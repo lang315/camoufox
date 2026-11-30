@@ -154,6 +154,20 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   browser still creates an empty `~/Library/Caches/camoufox` by itself, so check
   the file count, not whether the directory exists.
 
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `lang315/camoufox`, with `--repo lang315/camoufox` on every `gh` call. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human` and `wontfix`, each named after its role. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: a root `GLOSSARY.md`, with `ci/tribal-rules.yml` as the decision record. See `docs/agents/domain.md`.
+
 ## Verifying spoofing claims (learned the hard way)
 
 Lessons from the #44 fonts work and after, most of which produced green CI and
