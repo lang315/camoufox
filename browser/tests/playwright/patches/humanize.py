@@ -71,7 +71,8 @@ FRAMES = """() => {
 }"""
 TICK_MS = 2.5
 AT_TICK = 0.75
-SHORT_FRAME = 0.85
+# A move counts at its tick within TICK_MS either side, so two moves a frame apart can be 2 * TICK_MS closer than
+# a frame: only a gap shorter than that is under one frame. 0.85 of a frame, 14 ms, counted that jitter (#515).
 MAX_SHORT = 0.1
 ONE_FRAME = (0.85, 1.25)
 MIN_ONE_FRAME = 0.2
@@ -175,7 +176,7 @@ async def refresh_ticks(fingerprint, failures):
         return min(abs(frames[j] - t) for j in (i - 1, i) if 0 <= j < len(frames))
 
     at_tick = sum(from_tick(t) <= TICK_MS for t in moves) / len(moves)
-    short = sum(g < SHORT_FRAME * frame for g in gaps) / len(gaps)
+    short = sum(g < frame - 2 * TICK_MS for g in gaps) / len(gaps)
     one = sum(ONE_FRAME[0] * frame <= g <= ONE_FRAME[1] * frame for g in gaps) / len(gaps)
     print(f"refresh ticks: {len(moves)} mousemoves, {at_tick:.0%} at a tick; of the gaps, "
           f"{one:.0%} one {frame:.1f} ms frame and {short:.0%} under one")
