@@ -45,7 +45,6 @@ with tempfile.TemporaryDirectory() as tmp:
             await page.evaluate(g.FRAMES)
             await page.mouse.move(950, 650)
             real = await page.evaluate("[moves, frames]")
-            await page.evaluate(g.FRAMES)
             await page.evaluate(TIMER)
             ctl = await page.evaluate("[moves, frames]")
             return real, ctl
