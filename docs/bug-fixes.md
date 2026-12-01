@@ -13,6 +13,35 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #429: a driven move waited for a repaint on Windows and macOS, so no moves coalesced
+
+**Fixed by:** the PR that refs #429. **Found by:** #429, from the `driven-move-coalescing` guard, which `_PACED_AT_A_TICK` kept off Windows and macOS (the paragraph on that guard under #419's entry above).
+
+**Symptom.** `page.mouse.move(x, y, steps=N)` reached the page one move per refresh tick on Windows and macOS: the page's `pointerrawupdate` events were a tick apart (16.0 ms against a 15.6 ms tick, 17.0 against 16.7 on hosted runners) and every `pointermove` carried one coalesced move. On Linux the same call gave moves 8 ms apart and 1 to 3 coalesced moves per `pointermove`, as a 125 Hz mouse does.
+
+**Root cause.** `_dispatchMouseEvent` in `PageHandler.js` ran `windowUtils.flushApzRepaints()` and waited for `apz-repaints-flushed` before every event, moves included (upstream's Playwright, `92b1b160` / microsoft/playwright#29623, whose comment, "Make sure compositor is flushed after scrolling", is the only reason it gives). On Windows and macOS that topic fires at the parent's next paint: 13.6 to 14.0 ms a move on Windows and 12.8 to 14.4 ms on macOS (e2e runs 46563199365 and 46563193738), so the next move, which cannot start before this command returns, could not be sent sooner than a tick. Nothing was ever queued behind another move. On Linux the same wait ends in 0.1 ms (run 46562787103), so the 8 ms spacing of `_sendMove` was the pace.
+
+**Fix.** A move that scrolled nothing no longer calls `flushApzRepaints()`. The browser rect is measured before and after `scrollRectIntoViewIfNeeded`; a move whose rect did not change skips the call, and a press, release or wheel still flushes, as does a move that scrolled. The rect measured for the dispatch is still taken after the last await (the fresh-rect rule in `docs/input-dispatch.md`). `docs/input-dispatch.md` records the numbers and what the wait was for.
+
+Measured and ruled out as the pace: the parent's 8 ms timer (5 to 7 ms asked) and the queue ack (1 to 2 ms). Not done: skipping the flush for every event; a press right after a scroll must see the scrolled position, and nothing here covers that case.
+
+**Evidence.** Red: `driven-move-coalescing` on the unfixed Windows and macOS builds fails with `SETUP-INVALID: the sweep did not outrun the refresh tick` (gap 16.0 ms against a 15.6 ms tick, run 46564754821; 17.0 against 16.7, run 46564750661; both at `383c18f9`, which only removed `_PACED_AT_A_TICK`). Green, on the fix builds (46564825438 Linux, 46564830049 Windows, 46564833964 macOS, all at `6a58c3f2`): the guard passes on Linux (e2e run 46608460104) and Windows (46608482709) at the head of this branch and on macOS at `f459bc40` (46594516971, the same target and no viewport read), and the pacing probe measures the send gap and the page's coalescing, per fresh launch:
+
+| | APZ wait | send gap | `pointermove` for 63 moves | coalesced per `pointermove` |
+|---|---|---|---|---|
+| Linux unfixed | 0.1 ms | 8.1 to 8.4 ms | 30 to 32 | 1 to 3, median 2 |
+| Windows unfixed | 13.6 to 14.0 ms | 15.9 to 16.1 ms | 62 to 63 | 1 to 2, median 1 |
+| macOS unfixed | 12.8 to 14.4 ms | 16.6 to 16.8 ms | 60 to 63 | 1 to 2, median 1 |
+| Linux fix (launch 0) | 0 | 8.2 ms | 31 | 1 to 3, median 2 |
+| Windows fix (launch 0) | 0 | 8.5 ms | 27 | 1 to 4, median 2 |
+| macOS fix (launches 3 to 7) | 0 | 8.2 to 8.9 ms | 26 to 39 | median 2 |
+
+`input-ack-backstop`, `near-edge-mouse-deadlock`, `driven-wheel-notches`, `popup-covered-click`, `driven-input-timestamp-grid` and `humanize` pass on all three fix builds. The guard's first macOS run also failed on a second line, after `move(700, 500)`, with or without the fix: that point was below the 466 px viewport of a 640 px window, so Juggler parked the move off content. The guard now reads the viewport and reports `SETUP-INVALID` when a target is outside it.
+
+No case was found where a stale APZ offset breaks without the flush for a move. The scroll checks (a wheel, then a click, on all three OSes) show the same behaviour on Windows and macOS as on Linux, where the wait took 0.1 ms; that is parity, not a proof of safety. The wheel-then-click finding in them is #534.
+
+**What misled.** The paced timer and the queue ack looked like the holders of the pace: the timer asked for 5 to 7 ms and the ack took 1 to 2 ms. The Linux flush looked refused or skipped, and returns true after 0.1 ms. The first scroll checks showed a miss in the arm that kept the wait, from a press and release landing mid-scroll, and not from a stale offset.
+
 ## #515: humanize.py's refresh-tick arm counted tick jitter as gaps under one frame
 
 **Fixed by:** the PR that refs #515. **Found by:** two red macOS probe runs of the patch guards (e2e runs 44876051546 and 44899378810), then 12 fresh launches per build on a hosted macOS arm64 runner (e2e runs 46597722700 and 46597727655).

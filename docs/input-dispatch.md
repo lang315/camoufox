@@ -171,6 +171,26 @@ sweep on Xvfb against stock 158.0.1: one
 `pointermove` per frame carrying 2 to 4 moves, and a `pointerrawupdate` for
 every move.
 
+The 8 ms spacing holds on every OS only because a move waits for nothing
+else. `Page.dispatchMouseEvent` flushes APZ's repaint requests before a press,
+a release or a wheel (`flushApzRepaints()`, then `apz-repaints-flushed`), so what
+follows a scroll sees its result. On Linux that flush ends in 0.1 ms. On a
+hosted Windows or macOS runner it ends at the parent's next paint, 13.9 ms and
+14.4 ms (median), whether or not anything scrolled, and a move that waited for
+it was sent one refresh tick after the last: 15.9 ms apart against a 15.6 ms
+tick, 16.9 ms against 16.7, so nothing queued behind it and the page saw a
+`pointermove` per move with a coalesced list of length 1 (#429). A move that
+did not scroll the browser element therefore skips the call, not only the
+wait: a flush requested and not awaited leaves its notification for the next
+waiter. A move that did scroll it (its rect moved across
+`scrollRectIntoViewIfNeeded`) still flushes. The upstream Playwright
+patch added the flush at both sites with the comment "Make sure compositor is
+flushed after scrolling" and no other reason (microsoft/playwright 92b1b160,
+#29623). No case was found where a stale APZ offset breaks a move or a click
+without it, and the cases tried (a wheel or a page's own smooth scroll, then a
+click at a point or on an element) behave on all three OSes as they do on Linux
+with the flush. That is parity, not a proof of safety.
+
 The queue is flushed once per frame on every OS, so how many moves a
 `pointermove` carries is the pointer's report rate over the display's refresh
 rate. A 100 Hz mouse on a 100 Hz display, or an 8 ms trackpad on a 120 Hz one,

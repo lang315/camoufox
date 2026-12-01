@@ -750,9 +750,15 @@ export class PageHandler {
     const eventArgs = {button, clickCount, modifiers, buttons};
     const sendEvents = async (types, at = {x, y}) => {
       // 1. Scroll element to the desired location first; the coordinates are relative to the element.
-      this._pageTarget._linkedBrowser.scrollRectIntoViewIfNeeded(x, y, 0, 0);
-      // 2. Make sure compositor is flushed after scrolling.
-      if (win.windowUtils.flushApzRepaints())
+      const browser = this._pageTarget._linkedBrowser;
+      const before = browser.getBoundingClientRect();
+      browser.scrollRectIntoViewIfNeeded(x, y, 0, 0);
+      const after = browser.getBoundingClientRect();
+      // 2. Make sure compositor is flushed after scrolling. Camoufox: a move that scrolled nothing skips the
+      //    flush, which on Windows and macOS waits for the parent's next paint and held moves to one per tick
+      //    (#429). A press, release, wheel or a move that scrolled still flushes.
+      const scrolled = before.top !== after.top || before.left !== after.left;
+      if ((scrolled || !types.every(t => t === 'mousemove')) && win.windowUtils.flushApzRepaints())
         await helper.awaitTopicWithin('apz-repaints-flushed', kAckDeadlineMs);
       // Camoufox: counted after that wait, synchronously before the dispatch
       // stamps the press, so a page reads the count and the timeStamp of one moment.

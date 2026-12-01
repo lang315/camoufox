@@ -22,11 +22,9 @@ px, read back as 519 / 1.25 = 415.2), as it does from a real mouse.
 Coalescing needs moves that outrun a refresh tick, so the guard reads the tick from
 requestAnimationFrame and the pace from the arrival times of the raw moves, and fails with
 SETUP-INVALID when the sweep is not faster. Juggler paces its moves at 8 ms (PageHandler.js
-kMoveIntervalMs). On Linux they arrive 8.0 ms apart against a 17.1 ms tick (Tests run 42914357955). On a hosted
-Windows runner they arrive 16.0 ms apart (median, max 32.0; performance.now() resolves 1 ms) against a 15.6 ms tick
-(run 42909452571) and on a hosted macOS runner 17.0 ms apart against a 16.7 ms tick (run 42923629488); stock's real
-input at 25 ms a move gives one pointermove each on Windows. No sweep there can show coalescing, so the runner does
-not run the guard on Windows or macOS (NOT_ON).
+kMoveIntervalMs) and they must arrive that far apart on every OS: on a hosted Windows or macOS runner each
+move once waited for the parent's next paint before it was sent (the APZ repaint flush), which put them a
+tick apart, 16.0 ms against a 15.6 ms tick and 17.0 ms against 16.7 ms (#429).
 
     python browser/tests/playwright/patches/driven-move-coalescing.py
 """
@@ -63,6 +61,8 @@ TICK = """() => new Promise((resolve) => {
 })"""
 STEPS = 63
 DPR = 1.25
+SWEEP_END = (100 + STEPS * 5, 100 + STEPS * 2)
+FINAL = (700, 400)
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -82,19 +82,20 @@ def probe(binary):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        with Camoufox(executable_path=str(binary), headless=False, os="linux", window=(1000, 700),
+        with Camoufox(executable_path=str(binary), headless=False, os="linux", window=(1000, 640),
                       config={"window.devicePixelRatio": DPR}, i_know_what_im_doing=True) as browser:
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
             tick = page.evaluate(TICK)
+            viewport = page.evaluate("() => [innerWidth, innerHeight]")
             page.mouse.move(100, 100)
             page.wait_for_timeout(300)
             page.keyboard.press("Shift")  # the page starts counting afresh
-            page.mouse.move(100 + STEPS * 5, 100 + STEPS * 2, steps=STEPS)
+            page.mouse.move(*SWEEP_END, steps=STEPS)
             sweep = page.evaluate(SEEN)
-            page.mouse.move(700, 500)
+            page.mouse.move(*FINAL)
             last = page.evaluate(SEEN)[0][-1]
-            return sweep, last, tick
+            return sweep, last, tick, viewport
     finally:
         server.shutdown()
 
@@ -110,11 +111,14 @@ def at(move, point):
 
 def main() -> int:
     with hidden_display("1920x1080"):
-        (moves, raws), last, tick = probe(resolve_binary())
+        (moves, raws), last, tick, viewport = probe(resolve_binary())
     lens = [m[0] for m in moves] or [0]
     gaps = sorted(b - a for a, b in zip(raws, raws[1:]))
     gap = gaps[len(gaps) // 2] if gaps else float("inf")
     failures = []
+    # A move beyond the viewport is parked off the page: the page never sees it, so the checks below would fail on that.
+    if not all(x < viewport[0] and y < viewport[1] for x, y in (SWEEP_END, FINAL)):
+        failures.append(f"SETUP-INVALID: {SWEEP_END} and {FINAL} are not both inside the {viewport[0]}x{viewport[1]} viewport")
     # The premise of the two rate checks below is a sweep faster than the refresh tick. Without it nothing
     # queues, in stock as in Camoufox (stock real input at 25 ms a move is one pointermove each), so a
     # sweep that does not outrun the tick measures nothing.
@@ -129,10 +133,10 @@ def main() -> int:
         failures.append(f"{len(moves)} pointermoves for {STEPS} moves at 125 Hz: stock dispatches one per frame")
     if outran and sorted(lens)[len(lens) // 2] < 2:
         failures.append(f"coalesced lengths {lens}: stock carries 2 to 4 per frame")
-    if not moves or not at(moves[-1], lands(100 + STEPS * 5, 100 + STEPS * 2)):
+    if not moves or not at(moves[-1], lands(*SWEEP_END)):
         failures.append(f"the page's last move is {moves[-1] if moves else None} when move() returned")
-    if not at(last, lands(700, 500)):
-        failures.append(f"after move(700, 500) returned, the page's last move is {last}")
+    if not at(last, lands(*FINAL)):
+        failures.append(f"after move{FINAL} returned, the page's last move is {last}")
     for failure in failures:
         print(f"FAIL: {failure}")
     if failures:
