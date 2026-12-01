@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as tmp:
             return await page.evaluate("[moves, frames]")
 
     fp = g.identity()
-    for i in range(args.runs):
+    for i in range(max(args.runs, 12)):
         moves, frames = asyncio.run(one(fp))
         frame = statistics.median(b - a for a, b in zip(frames, frames[1:]))
         tick_gaps = [b - a for a, b in zip(frames, frames[1:])]
@@ -47,5 +47,5 @@ with tempfile.TemporaryDirectory() as tmp:
         n = len(moves) - 1
         print(f"run {i}: {len(moves)} moves, frame {frame:.1f}, ticks under 0.85 frame apart {sum(t < 0.85 * frame for t in tick_gaps)}/{len(tick_gaps)}; "
               f"short gaps {short}/{n}: same tick {same}, adjacent ticks that are themselves short {adj_short}, other {other}", flush=True)
-        if short and i < 2:
-            print("  short gap examples (ms): " + ", ".join(f"{moves[k+1]-moves[k]:.1f}@t{idx[k]}->{idx[k+1]}" for k in range(n) if moves[k+1]-moves[k] < 0.85*frame)[:400], flush=True)
+        sg = sorted(round(moves[k + 1] - moves[k], 1) for k in range(n) if moves[k + 1] - moves[k] < 0.85 * frame)
+        print(f"  all short gaps ms: {sg}; under frame - 2*2.5 ms ({frame - 5:.1f}): {sum(x < frame - 5 for x in sg)}/{n}", flush=True)
