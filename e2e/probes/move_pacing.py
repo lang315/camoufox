@@ -5,9 +5,11 @@
 Juggler spaces driven moves at kMoveIntervalMs (8 ms) and each move waits for the
 renderer's "mousequeued" ack before page.mouse.move() sends the next. The probe
 launches the browser as driven-move-coalescing.py does, with Marionette, and wraps
-PageHandler._sendMove and MouseDispatch.sendQueuedMove in the parent, so for each
-move of a 63-step sweep it reads the wait the handler asked for, the time its timer
-took, and the queue-ack round trip, all on the parent's clock. The page records its
+the handler's steps in the parent, so for each move of a 63-step sweep it reads,
+on the parent's clock: the wait for the command's turn, the input gate and
+activation, the APZ repaint flush, the timer _sendMove set and the time it took,
+the queue-ack round trip, the rest of the command, and the client's round trip to
+the next move. The page records its
 pointerrawupdate and pointermove times and its requestAnimationFrame ticks, on the
 page's clock; the two clocks are never compared. It also times bare 1 ms and 7 ms
 parent timers with no input, for the host's timer granularity.
@@ -42,30 +44,65 @@ PAGE = b"""<!doctype html><html><body style="margin:0;width:1200px;height:800px"
 </script></body></html>"""
 SEEN = "() => JSON.parse(document.body.dataset.seen || '[[], [], []]')"
 
-# Chrome context. Wraps the two methods once; the log lives on the module's class.
+# Chrome context. Wraps the handler's steps once and stamps each move as it passes
+# them: arrive (beforeDispatch), cmd (handler starts), apz0/apz1 (the APZ repaint
+# flush wait, when there is one), enter (_sendMove), send/ack (queue ack), done
+# (the command returns). The log lives on the module's class.
 INSTALL = """
 const {PageHandler} = ChromeUtils.importESModule("resource://gre/modules/juggler/protocol/PageHandler.js");
 const {MouseDispatch} = ChromeUtils.importESModule("resource://gre/modules/juggler/input/MouseDispatch.js");
+const {Helper} = ChromeUtils.importESModule("resource://gre/modules/juggler/Helper.js");
 if (!PageHandler.prototype.__probe) {
   const log = [];
   const clock = performance;  // the chrome window's
   const now = () => clock.now();
+  const byParams = new WeakMap();
   let cur = null;
-  const sendMove = PageHandler.prototype._sendMove;
-  PageHandler.prototype._sendMove = function (...args) {
-    cur = {enter: now(), want: this._lastMoveAt + 8 - Date.now()};
-    log.push(cur);
-    return sendMove.apply(this, args);
+  const wrap = (proto, name, around) => {
+    const original = proto[name];
+    proto[name] = function (...args) { return around.call(this, original, args); };
   };
-  const queued = MouseDispatch.prototype.sendQueuedMove;
-  MouseDispatch.prototype.sendQueuedMove = async function (...args) {
+  wrap(PageHandler.prototype, 'beforeDispatch', function (original, [method, params]) {
+    if (method === 'Page.dispatchMouseEvent' && params.type === 'mousemove') {
+      cur = {arrive: now()};
+      byParams.set(params, cur);
+      log.push(cur);
+    }
+    return original.call(this, method, params);
+  });
+  wrap(PageHandler.prototype, 'Page.dispatchMouseEvent', async function (original, [params]) {
+    const entry = byParams.get(params);
+    if (entry)
+      entry.cmd = now();
+    try {
+      return await original.call(this, params);
+    } finally {
+      if (entry)
+        entry.done = now();
+    }
+  });
+  wrap(Helper.prototype, 'awaitTopicWithin', async function (original, [topic, ms]) {
+    const entry = topic === 'apz-repaints-flushed' ? cur : null;
+    if (entry)
+      entry.apz0 = now();
+    const result = await original.call(this, topic, ms);
+    if (entry)
+      entry.apz1 = now();
+    return result;
+  });
+  wrap(PageHandler.prototype, '_sendMove', function (original, args) {
+    cur.enter = now();
+    cur.want = this._lastMoveAt + 8 - Date.now();
+    return original.apply(this, args);
+  });
+  wrap(MouseDispatch.prototype, 'sendQueuedMove', async function (original, args) {
     const entry = cur;
     entry.send = now();
-    const result = await queued.apply(this, args);
+    const result = await original.apply(this, args);
     entry.ack = now();
     entry.ok = !!result;
     return result;
-  };
+  });
   PageHandler.prototype.__probe = log;
 }
 PageHandler.prototype.__probe.length = 0;
@@ -136,24 +173,36 @@ def sweep(page, m, i):
     raws, moves, ticks = page.evaluate(SEEN)
     if moves:
         ticks = [t for t in ticks if t >= moves[0][0] - 50]
-    timer = [e["send"] - e["enter"] for e in log]
-    ack = [e["ack"] - e["send"] for e in log if "ack" in e]
+    log = [e for e in log if "done" in e]
+    # Each phase of a move, in order; together with "client" they make the send gap.
+    phases = {
+        "turn": [e["cmd"] - e["arrive"] for e in log],
+        "gate": [e.get("apz0", e["enter"]) - e["cmd"] for e in log],
+        "apz": [e["apz1"] - e["apz0"] if "apz1" in e else 0 for e in log],
+        "pre": [e["enter"] - e.get("apz1", e["enter"]) for e in log],
+        "timer": [e["send"] - e["enter"] for e in log],
+        "ack": [e["ack"] - e["send"] for e in log],
+        "tail": [e["done"] - e["ack"] for e in log],
+        "client": [b["arrive"] - a["done"] for a, b in zip(log, log[1:])],
+    }
     want = [max(e["want"], 0) for e in log]
     sends = gaps([e["send"] for e in log])
     lens = [n for _, n in moves]
-    print(f"run {i}: parent moves {len(log)} (unacked {sum(1 for e in log if not e.get('ok'))}), "
-          f"wait asked {med(want):.1f}, timer {med(timer):.1f}, queue ack {med(ack):.1f}, send gap {med(sends):.1f} ms "
-          f"| page raw {len(raws)} gap {med(gaps(raws)):.1f}, pointermove {len(moves)} coalesced {min(lens or [0])}-"
-          f"{max(lens or [0])} median {med(lens)}, tick {med(gaps(ticks)):.1f} ms", flush=True)
+    print(f"run {i}: parent moves {len(log)} (unacked {sum(1 for e in log if not e.get('ok'))}, "
+          f"apz waits {sum(1 for e in log if 'apz1' in e)}), wait asked {med(want):.1f}, "
+          + ", ".join(f"{k} {med(v):.1f}" for k, v in phases.items())
+          + f", send gap {med(sends):.1f} ms | page raw {len(raws)} gap {med(gaps(raws)):.1f}, pointermove "
+          f"{len(moves)} coalesced {min(lens or [0])}-{max(lens or [0])} median {med(lens)}, "
+          f"tick {med(gaps(ticks)):.1f} ms", flush=True)
     if i == 0:
         print(f"  wait asked:  {fmt(want)}")
-        print(f"  timer:       {fmt(timer)}")
-        print(f"  queue ack:   {fmt(ack)}")
+        for k, v in phases.items():
+            print(f"  {k + ':':12} {fmt(v)}")
         print(f"  send gaps:   {fmt(sends)}")
         print(f"  raw gaps:    {fmt(gaps(raws))}")
         print(f"  move gaps:   {fmt(gaps([t for t, _ in moves]))}")
         print(f"  tick gaps:   {fmt(gaps(ticks))}")
-    return timer, ack, sends, gaps(raws), gaps(ticks)
+    return [*phases.values(), sends, gaps(raws), gaps(ticks)]
 
 
 def measure(binary: Path, runs: int) -> int:
@@ -162,7 +211,9 @@ def measure(binary: Path, runs: int) -> int:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     port = free_port()
-    totals = [[], [], [], [], []]
+    names = ["turn", "gate", "apz", "pre", "timer", "queue ack", "tail", "client",
+             "parent send gap", "page raw gap", "page tick"]
+    totals = [[] for _ in names]
     try:
         with hidden_display("1920x1080"), Camoufox(
                 executable_path=str(binary), headless=False, os="linux", window=(1000, 600),
@@ -188,7 +239,6 @@ def measure(binary: Path, runs: int) -> int:
                 m.close()
     finally:
         server.shutdown()
-    names = ["parent timer", "queue ack", "parent send gap", "page raw gap", "page tick"]
     for name, xs in zip(names, totals):
         if xs:
             q = statistics.quantiles(xs, n=10)
