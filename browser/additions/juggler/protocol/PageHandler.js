@@ -754,12 +754,9 @@ export class PageHandler {
       const before = browser.getBoundingClientRect();
       browser.scrollRectIntoViewIfNeeded(x, y, 0, 0);
       const after = browser.getBoundingClientRect();
-      // 2. Make sure compositor is flushed after scrolling. Camoufox: a move that
-      //    scrolled nothing does not wait. On Windows and macOS the flush ends at
-      //    the parent's next paint (14 ms a move, #429), which held every move of a
-      //    path to one per refresh tick: nothing could queue behind another, and the
-      //    page never saw coalesced moves. A real mouse's moves wait for no paint.
-      //    A press, release or wheel still flushes, and so does a move that scrolled.
+      // 2. Make sure compositor is flushed after scrolling. Camoufox: a move that scrolled nothing skips the
+      //    flush, which on Windows and macOS waits for the parent's next paint and held moves to one per tick
+      //    (#429). A press, release, wheel or a move that scrolled still flushes.
       const scrolled = before.top !== after.top || before.left !== after.left;
       if ((scrolled || !types.every(t => t === 'mousemove')) && win.windowUtils.flushApzRepaints())
         await helper.awaitTopicWithin('apz-repaints-flushed', kAckDeadlineMs);
