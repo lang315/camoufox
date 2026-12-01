@@ -22,11 +22,9 @@ px, read back as 519 / 1.25 = 415.2), as it does from a real mouse.
 Coalescing needs moves that outrun a refresh tick, so the guard reads the tick from
 requestAnimationFrame and the pace from the arrival times of the raw moves, and fails with
 SETUP-INVALID when the sweep is not faster. Juggler paces its moves at 8 ms (PageHandler.js
-kMoveIntervalMs). On Linux they arrive 8.0 ms apart against a 17.1 ms tick (Tests run 42914357955). On a hosted
-Windows runner they arrive 16.0 ms apart (median, max 32.0; performance.now() resolves 1 ms) against a 15.6 ms tick
-(run 42909452571) and on a hosted macOS runner 17.0 ms apart against a 16.7 ms tick (run 42923629488); stock's real
-input at 25 ms a move gives one pointermove each on Windows. No sweep there can show coalescing, so the runner does
-not run the guard on Windows or macOS (NOT_ON).
+kMoveIntervalMs) and they must arrive that far apart on every OS: on a hosted Windows or macOS runner each
+move once waited for the parent's next paint before it was sent (the APZ repaint flush), which put them a
+tick apart, 16.0 ms against a 15.6 ms tick and 17.0 ms against 16.7 ms (#429).
 
     python browser/tests/playwright/patches/driven-move-coalescing.py
 """
@@ -82,7 +80,7 @@ def probe(binary):
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        with Camoufox(executable_path=str(binary), headless=False, os="linux", window=(1000, 700),
+        with Camoufox(executable_path=str(binary), headless=False, os="linux", window=(1000, 640),
                       config={"window.devicePixelRatio": DPR}, i_know_what_im_doing=True) as browser:
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
