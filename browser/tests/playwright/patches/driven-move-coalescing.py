@@ -90,7 +90,7 @@ def probe(binary):
             page.keyboard.press("Shift")  # the page starts counting afresh
             page.mouse.move(100 + STEPS * 5, 100 + STEPS * 2, steps=STEPS)
             sweep = page.evaluate(SEEN)
-            page.mouse.move(700, 500)
+            page.mouse.move(700, 400)  # inside the 466 px viewport a hosted macOS runner gives; a move beyond it is parked off the page
             last = page.evaluate(SEEN)[0][-1]
             return sweep, last, tick
     finally:
@@ -129,8 +129,8 @@ def main() -> int:
         failures.append(f"coalesced lengths {lens}: stock carries 2 to 4 per frame")
     if not moves or not at(moves[-1], lands(100 + STEPS * 5, 100 + STEPS * 2)):
         failures.append(f"the page's last move is {moves[-1] if moves else None} when move() returned")
-    if not at(last, lands(700, 500)):
-        failures.append(f"after move(700, 500) returned, the page's last move is {last}")
+    if not at(last, lands(700, 400)):
+        failures.append(f"after move(700, 400) returned, the page's last move is {last}")
     for failure in failures:
         print(f"FAIL: {failure}")
     if failures:
