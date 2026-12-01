@@ -43,6 +43,17 @@ PAGE = b"""<!doctype html><html><body style="margin:0;width:1200px;height:800px"
   requestAnimationFrame(frame);
 </script></body></html>"""
 SEEN = "() => JSON.parse(document.body.dataset.seen || '[[], [], []]')"
+# 60 rows of 100 px. Each click records its target, coordinates, scroll offset and
+# the element the page's layout has under those coordinates at that moment.
+SCROLL_PAGE = (b"""<!doctype html><html><body style="margin:0"><script>
+  const clicks = [];
+  addEventListener('click', (e) => {
+    clicks.push([e.target.id, e.clientX, e.clientY, scrollY, document.elementFromPoint(e.clientX, e.clientY)?.id]);
+    document.body.dataset.clicks = JSON.stringify(clicks);
+  }, true);
+</script>""" + b"".join(b'<div id="r%d" style="height:100px;background:%s"></div>' % (i, b"#ddd" if i % 2 else b"#fff")
+                for i in range(60)) + b"</body></html>")
+CLICKS = "() => JSON.parse(document.body.dataset.clicks || '[]')"
 
 # Chrome context. Wraps the handler's steps once and stamps each move as it passes
 # them: arrive (beforeDispatch), cmd (handler starts), apz0/apz1 (the APZ repaint
@@ -85,6 +96,12 @@ if (!PageHandler.prototype.__probe) {
     const entry = topic === 'apz-repaints-flushed' ? cur : null;
     if (entry)
       entry.apz0 = now();
+    // The flush was still requested; only the wait for it is dropped.
+    if (topic === 'apz-repaints-flushed' && PageHandler.prototype.__nowait) {
+      if (entry)
+        entry.apz1 = now();
+      return true;
+    }
     const result = await original.call(this, topic, ms);
     if (entry)
       entry.apz1 = now();
@@ -106,6 +123,11 @@ if (!PageHandler.prototype.__probe) {
   PageHandler.prototype.__probe = log;
 }
 PageHandler.prototype.__probe.length = 0;
+return true;
+"""
+NOWAIT = """
+const {PageHandler} = ChromeUtils.importESModule("resource://gre/modules/juggler/protocol/PageHandler.js");
+PageHandler.prototype.__nowait = arguments[0];
 return true;
 """
 READ = """
@@ -140,7 +162,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        self.wfile.write(PAGE)
+        self.wfile.write(SCROLL_PAGE if self.path == "/scroll" else PAGE)
 
 
 def unpack(zp: str, dest: Path) -> Path:
@@ -163,7 +185,7 @@ def fmt(xs):
     return " ".join(f"{x:.1f}" for x in xs)
 
 
-def sweep(page, m, i):
+def sweep(page, m, i, label=""):
     page.mouse.move(100, 100)
     page.wait_for_timeout(300)
     page.keyboard.press("Shift")  # the page starts counting afresh
@@ -188,13 +210,13 @@ def sweep(page, m, i):
     want = [max(e["want"], 0) for e in log]
     sends = gaps([e["send"] for e in log])
     lens = [n for _, n in moves]
-    print(f"run {i}: parent moves {len(log)} (unacked {sum(1 for e in log if not e.get('ok'))}, "
+    print(f"{label}run {i}: parent moves {len(log)} (unacked {sum(1 for e in log if not e.get('ok'))}, "
           f"apz waits {sum(1 for e in log if 'apz1' in e)}), wait asked {med(want):.1f}, "
           + ", ".join(f"{k} {med(v):.1f}" for k, v in phases.items())
           + f", send gap {med(sends):.1f} ms | page raw {len(raws)} gap {med(gaps(raws)):.1f}, pointermove "
           f"{len(moves)} coalesced {min(lens or [0])}-{max(lens or [0])} median {med(lens)}, "
           f"tick {med(gaps(ticks)):.1f} ms", flush=True)
-    if i == 0:
+    if i == 0 and not label:
         print(f"  wait asked:  {fmt(want)}")
         for k, v in phases.items():
             print(f"  {k + ':':12} {fmt(v)}")
@@ -203,6 +225,42 @@ def sweep(page, m, i):
         print(f"  move gaps:   {fmt(gaps([t for t, _ in moves]))}")
         print(f"  tick gaps:   {fmt(gaps(ticks))}")
     return [*phases.values(), sends, gaps(raws), gaps(ticks)]
+
+
+def lands(x, y, dpr=1.25):
+    """The CSS point a pointer moved to (x, y) reports: the nearest device pixel."""
+    return [round(v * dpr) / dpr for v in (x, y)]
+
+
+def scroll_checks(page, url, label, trials=4):
+    """A click right after a wheel or a smooth scroll the page started: does it land on
+    the element the page's layout has under the click, at the point asked for, and
+    does an element click hit its element? Returns the number of misses."""
+    misses = 0
+    cases = [
+        ("wheel, then click(300, 350)", lambda: page.mouse.wheel(0, 1200), lambda: page.mouse.click(300, 350), None),
+        ("wheel, then click #r25", lambda: page.mouse.wheel(0, 800), lambda: page.click("#r25"), "r25"),
+        ("smooth scroll, then click(300, 350)",
+         lambda: page.evaluate("() => scrollTo({top: 2000, behavior: 'smooth'})"), lambda: page.mouse.click(300, 350), None),
+        ("smooth scroll, then click #r40",
+         lambda: page.evaluate("() => scrollTo({top: 3000, behavior: 'smooth'})"), lambda: page.click("#r40"), "r40"),
+    ]
+    want = lands(300, 350)
+    for name, scroll, click, target in cases:
+        rows = []
+        for _ in range(trials):
+            page.goto(url)
+            page.mouse.move(300, 300)
+            scroll()
+            click()
+            page.wait_for_timeout(200)
+            got = page.evaluate(CLICKS)
+            ok = len(got) == 1 and got[0][0] == got[0][4] and (
+                got[0][0] == target if target else abs(got[0][1] - want[0]) < 0.5 and abs(got[0][2] - want[1]) < 0.5)
+            misses += not ok
+            rows.append(("ok " if ok else "MISS ") + (str(got[0]) if len(got) == 1 else f"{len(got)} clicks {got}"))
+        print(f"{label} {name}: " + "; ".join(rows), flush=True)
+    return misses
 
 
 def measure(binary: Path, runs: int) -> int:
@@ -235,6 +293,16 @@ def measure(binary: Path, runs: int) -> int:
                 for i in range(runs):
                     for total, xs in zip(totals, sweep(page, m, i)):
                         total.extend(xs)
+                # The same sweep with the flush requested but its wait dropped: what the
+                # page gets when nothing holds a move for the chrome's paint.
+                m.call("WebDriver:ExecuteScript", {"script": NOWAIT, "args": [True]})
+                for i in range(max(runs // 2, 1)):
+                    sweep(page, m, i, label="no flush wait, ")
+                base = f"http://127.0.0.1:{server.server_address[1]}/scroll"
+                missed = {"no flush wait": scroll_checks(page, base, "no flush wait:")}
+                m.call("WebDriver:ExecuteScript", {"script": NOWAIT, "args": [False]})
+                missed["flush wait"] = scroll_checks(page, base, "flush wait:")
+                print(f"scroll checks, misses: {missed}")
             finally:
                 m.close()
     finally:
