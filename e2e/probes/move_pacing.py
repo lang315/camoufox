@@ -48,7 +48,8 @@ const {PageHandler} = ChromeUtils.importESModule("resource://gre/modules/juggler
 const {MouseDispatch} = ChromeUtils.importESModule("resource://gre/modules/juggler/input/MouseDispatch.js");
 if (!PageHandler.prototype.__probe) {
   const log = [];
-  const now = () => Components.utils.now();
+  const clock = performance;  // the chrome window's
+  const now = () => clock.now();
   let cur = null;
   const sendMove = PageHandler.prototype._sendMove;
   PageHandler.prototype._sendMove = function (...args) {
@@ -77,7 +78,7 @@ return JSON.parse(JSON.stringify(PageHandler.prototype.__probe));
 # Bare parent timers, one after another, with no input in flight.
 TIMERS = """
 const {setTimeout} = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
-const now = () => Components.utils.now();
+const now = () => performance.now();
 const done = arguments[arguments.length - 1];
 (async () => {
   const out = {};
@@ -90,7 +91,7 @@ const done = arguments[arguments.length - 1];
     }
   }
   done(out);
-})();
+})().catch(e => done({error: String(e)}));
 """
 
 
@@ -164,16 +165,22 @@ def measure(binary: Path, runs: int) -> int:
     totals = [[], [], [], [], []]
     try:
         with hidden_display("1920x1080"), Camoufox(
-                executable_path=str(binary), headless=False, os="linux", window=(1000, 700),
+                executable_path=str(binary), headless=False, os="linux", window=(1000, 600),
                 config={"window.devicePixelRatio": 1.25}, i_know_what_im_doing=True,
                 args=marionette_args(), env=marionette_env(), firefox_user_prefs={"marionette.port": port}) as browser:
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{server.server_address[1]}/")
             m = Marionette(port)
             try:
-                bare = m.call("WebDriver:ExecuteAsyncScript", {"script": TIMERS, "args": []})["value"]
+                try:
+                    bare = m.call("WebDriver:ExecuteAsyncScript", {"script": TIMERS, "args": []})["value"]
+                except RuntimeError as e:
+                    bare = {"error": str(e)[:300]}
                 for ms, xs in bare.items():
-                    print(f"bare parent setTimeout({ms}): median {med(xs):.1f}, min {min(xs):.1f}, max {max(xs):.1f} ms")
+                    if ms == "error":
+                        print(f"bare parent timers failed: {xs}")
+                    else:
+                        print(f"bare parent setTimeout({ms}): median {med(xs):.1f}, min {min(xs):.1f}, max {max(xs):.1f} ms")
                 for i in range(runs):
                     for total, xs in zip(totals, sweep(page, m, i)):
                         total.extend(xs)
