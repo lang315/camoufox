@@ -512,6 +512,16 @@ def test_the_launchers_default_browser_is_the_fork_alone():
     assert default["repo"] == "lang315/camoufox", explain("launcher-default-browser-is-the-fork-alone")
 
 
+def test_the_fork_keeps_its_launchers_and_none_of_the_camoucore_wiring():
+    """Rule: fork-keeps-its-launchers."""
+    kept = [p for p in ("python/pyproject.toml", "python/src/camoufox", "typescript/package.json", "typescript/src")
+            if not (REPO_ROOT / p).exists()]
+    wiring = [p for p in ("camoufox", "camoufox_pin", "npm", "pyproject.toml", ".github/actions/driver",
+                          "ci/check_wrapper.py", "ci/check_no_driver.py", "browser/INTERFACE",
+                          "browser/scripts/_camoufox_package.py") if (REPO_ROOT / p).exists()]
+    assert not kept and not wiring, f"missing: {kept}, merged from upstream: {wiring}" + explain("fork-keeps-its-launchers")
+
+
 # ---------------------------------------------------------------------------
 # teardown
 # ---------------------------------------------------------------------------
