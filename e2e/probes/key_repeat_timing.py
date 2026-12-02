@@ -3,7 +3,9 @@
     python e2e/probes/key_repeat_timing.py --zip ZIP [--runs N]
 
 Runs driven-key-repeat's arms (its page, holds and bounds) N*3 times per drawable identity and
-prints one `KR {json}` line per arm. Juggler's PageHandler.js in the unpacked build is
+prints one `KR {json}` line per arm. Each launch of the instrumented build ("patched") is followed
+by one of an untouched copy of the same package ("plain", the guard's own page, counts only), so
+the two count distributions can be set side by side. Juggler's PageHandler.js in the unpacked build is
 patched at run time to log, in the parent, each key command, each repeat timer fire (and when it
 was due) and every gap of 40 ms or more in a 10 ms heartbeat. The page logs Date.now() beside
 each key event's timeStamp (a repeat's timeStamp is the OS's time, not the arrival) and its own
@@ -91,7 +93,7 @@ def drive(page, marks):
     page.keyboard.press("x")  # a last command, so the parent flushes its log
 
 
-def launch(binary, os_name, log):
+def launch(binary, os_name, log, plain):
     from camoufox.sync_api import Camoufox
 
     prefs = {"privacy.reduceTimerPrecision": False}
@@ -99,7 +101,7 @@ def launch(binary, os_name, log):
     with Camoufox(executable_path=str(binary), headless=False, os=os_name, firefox_user_prefs=prefs,
                   i_know_what_im_doing=True) as browser:
         page = browser.new_page()
-        page.set_content(PAGE)
+        page.set_content(g.PAGE if plain else PAGE)
         page.click("#field")
         t = time.perf_counter()
         g.settle(page)
@@ -110,7 +112,7 @@ def launch(binary, os_name, log):
     return marks, seen, gaps, parent, settled
 
 
-def report(os_name, i, marks, seen, gaps, parent, settled):
+def report(os_name, i, plain, marks, seen, gaps, parent, settled):
     delay, interval, _ = g.REPEAT[os_name]
     expected = int((g.HOLD - delay) / interval)
     stalls = [(round(e["t"] - e["gap"]), e["gap"]) for e in parent if e["ev"] == "stall"]
@@ -118,13 +120,17 @@ def report(os_name, i, marks, seen, gaps, parent, settled):
     for arm, (t0, t1, t2, t3) in marks.items():
         key = arm
         downs = [e for e in seen if e[0] == "keydown" and e[1] == key]
-        arrivals = [round(e[4] - t0) for e in downs[1:]]
-        n = len(arrivals)
+        n = len(downs) - 1
         hi = int(((t2 - t0) - delay) / interval) + 1
-        row = {"os": os_name, "i": i, "arm": arm, "n": n, "lo": expected - 3, "hi": hi,
+        row = {"build": "plain" if plain else "patched", "os": os_name, "i": i, "arm": arm, "n": n, "lo": expected - 3, "hi": hi,
                "ok": expected - 3 <= n <= hi if arm in ("a", "f") else None,
-               "client": [round(t1 - t0), round(t2 - t0), round(t3 - t0)],
-               "page_first_last_maxgap": [arrivals[0], arrivals[-1], max([b - a for a, b in zip(arrivals, arrivals[1:])] or [0])] if arrivals else None}
+               "client": [round(t1 - t0), round(t2 - t0), round(t3 - t0)]}
+        if plain:
+            bad += row["ok"] is False
+            print("KR " + json.dumps(row), flush=True)
+            continue
+        arrivals = [round(e[4] - t0) for e in downs[1:]]
+        row |= {"page_first_last_maxgap": [arrivals[0], arrivals[-1], max([b - a for a, b in zip(arrivals, arrivals[1:])] or [0])] if arrivals else None}
         pe = [e for e in parent if e.get("key") == key and t0 - 100 <= e["t"] <= t3 + 3000]
         fires = [e for e in pe if e["ev"] == "fire"]
         row["parent"] = {
@@ -138,7 +144,8 @@ def report(os_name, i, marks, seen, gaps, parent, settled):
         if row["ok"] is False:
             bad += 1
         print("KR " + json.dumps(row), flush=True)
-    print("KR " + json.dumps({"os": os_name, "i": i, "settle_ms": round(settled), "parent_stalls_all": stalls, "bad_arms": bad}), flush=True)
+    if not plain:
+        print("KR " + json.dumps({"os": os_name, "i": i, "settle_ms": round(settled), "parent_stalls_all": stalls, "bad_arms": bad}), flush=True)
     return bad
 
 
@@ -151,17 +158,20 @@ def main() -> int:
         tmp = Path(tmp)
         log = tmp / "parent.log"
         binary = unpack(args.zip, tmp / "build")
+        plain_binary = unpack(args.zip, tmp / "plain")
         patch_juggler(tmp / "build", log)
         skipped = skipped_identity("driven-key-repeat", sys.platform)
         identities = [o for o in g.REPEAT if o != skipped]
-        bad = total = 0
+        bad = {False: 0, True: 0}
+        total = 0
         with g.hidden_display("1920x1080"):
             for i in range(args.runs * 3):
                 for os_name in identities:
-                    log.unlink(missing_ok=True)
-                    bad += report(os_name, i, *launch(binary, os_name, log))
+                    for plain in (False, True):
+                        log.unlink(missing_ok=True)
+                        bad[plain] += report(os_name, i, plain, *launch(plain_binary if plain else binary, os_name, log, plain))
                     total += 1
-        print(f"KR-SUMMARY {total} launches, {bad} arms outside the guard's window", flush=True)
+        print(f"KR-SUMMARY {total} launches each: {bad[False]} patched and {bad[True]} plain arms outside the guard's window", flush=True)
     return 0
 
 
