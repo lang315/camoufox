@@ -32,7 +32,7 @@ Measured on main `d7511268` plus a diagnostic branch that changed no browser fil
 - Run 46785602122 read the iframe's rect back in its 3 misses: `[196, 360, 200, 120]` each, 124 px left of where it was placed, so x = 420 is right of its edge at 396.
 - Run 46788564043 logged the view in every launch. All 5 misses had `innerWidth` 676 (the window drawn 676x1070), `scrollX` 124 and `scrollWidth` 800. The 195 picker launches that saw the move all had `innerWidth` of 958 or more and `scrollX` 0. Scrolled and `innerWidth < 800` coincided in every picker launch.
 - The control: 3 bare launches in the same run had the same 676 px window. With no click they did not scroll, and their move was seen.
-- #480's three diagnostics (`37a7527c`, `d6558953`, `ccfeb1d2`) all use that page, the same iframe offset and the same `IN_FRAME`, and all click first. Their 2-4% is the share of 676 px draws; I did not re-run them.
+- #480's three diagnostics (`37a7527c`, `d6558953`, `ccfeb1d2`) all use that page, the same iframe offset and the same `IN_FRAME`, and all click first. Their 2-4% fits the share of 676 px draws: 8 of the 400 launches of run 46788564043 (2%) drew that window. Those diagnostics were not re-run.
 
 **Fix.** None. Main has no fixed point inside a frame to correct. A guard that moves into a frame must read the frame's rect when it sends the move (`getBoundingClientRect()`), and read the frame's own `mousemove`, not a `postMessage`.
 
