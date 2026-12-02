@@ -20,6 +20,7 @@ there), canvas text (readback of a non-host identity is randomized), and
 anything the window capture does not include.
 """
 
+import hashlib
 import json
 import os
 import platform
@@ -46,6 +47,8 @@ console.log(JSON.stringify(l.filter(w => w.kCGWindowLayer === 0)
 """
 
 
+DIAG = []
+
 # The crop must fit in the narrowest window an identity draws.
 CROP_W, CROP_H = 500, 5 * 30 + 8
 
@@ -67,9 +70,15 @@ def window_crop(tmp_path, name, page):
     crop = tmp_path / f"{name}-crop.bmp"
     left, top = round((inner_x - wx) * dpr), round((inner_y - wy) * dpr)
     # sips: --cropOffset <y> <x>, then the size to keep. BMP is raw pixels: two PNGs of equal pixels can differ in bytes.
+    DIAG.append(dict(name=name, windows=owners, chosen=windows[0], inner=[inner_x, inner_y, dpr], left=left, top=top,
+                     shot_bytes=shot.stat().st_size, shot_sips=subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(shot)], capture_output=True, text=True).stdout.split()[-4:]))
     subprocess.run(["sips", "-s", "format", "bmp", "--cropOffset", str(top), str(left), "-c", str(round(CROP_H * dpr)), str(round(CROP_W * dpr)),
                     str(shot), "--out", str(crop)], check=True, capture_output=True)
-    return crop.read_bytes()
+    raw = crop.read_bytes()
+    DIAG[-1].update(crop_bytes=len(raw), crop_sha=hashlib.sha256(raw).hexdigest()[:16], shot_sha=hashlib.sha256(shot.read_bytes()).hexdigest()[:16],
+                    crop_sips=subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(crop)], capture_output=True, text=True).stdout.split()[-4:])
+    print("DIAG455", json.dumps(DIAG[-1]), flush=True)
+    return raw
 
 
 def one_launch(drv, tmp_path, name, prefs):
@@ -92,6 +101,7 @@ def keep_images(tmp_path):
     if not logdir:
         return
     os.makedirs(logdir, exist_ok=True)
+    open(os.path.join(logdir, f"bundled-fonts-diag-{os.getpid()}-{time.time_ns()}.json"), "w").write(json.dumps(DIAG, indent=1))
     for img in sorted(tmp_path.glob("*.bmp")) + sorted(tmp_path.glob("*.png")):
         subprocess.run(["sips", "-s", "format", "png", str(img), "--out", os.path.join(logdir, f"bundled-fonts-{img.stem}.png")],
                        check=True, capture_output=True)
