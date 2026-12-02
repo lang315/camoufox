@@ -5,14 +5,12 @@ import (
 	"math"
 )
 
-// Scroll planning (scroll-plan.ts, actions.ts). The page-side reads are the
-// Target's: myuri runs SCROLL_PLAN_JS and HIT_TEST_JS in the page, and so must
+// Scroll planning (scroll-plan.ts, actions.ts). Settings.Scroll.FinishPosition
+// is where the planner puts the target: 0 top, 0.5 middle, 1 bottom of the
+// clear band. The page-side reads are the Target's: myuri runs SCROLL_PLAN_JS and HIT_TEST_JS in the page, and so must
 // whoever implements Target.
 
 const (
-	// finishPosition is where the planner puts the target: 0 top, 0.5 middle, 1
-	// bottom of the clear band.
-	finishPosition = 0.5
 	// scrollPad is the top and bottom margin (px) of the band the target is scrolled into.
 	scrollPad = 20 // max(20, viewportPadding+5)
 	// scrollEdge is the left and right margin (px) of the region the cursor may land in.
@@ -20,6 +18,11 @@ const (
 	// scrollPasses are the scroll plans played before an element is taken as in view
 	// (one that moves as it scrolls needs more than one).
 	scrollPasses = 3
+	// Until the wheel is calibrated, a scroll into view of more than wheelProbeMinPx
+	// page px turns only wheelProbeShare of it first and measures how far the page
+	// moved, so the rest lands where it should: a browser whose notch moves the page
+	// 132 px rather than 100 would otherwise overshoot by a third.
+	wheelProbeMinPx, wheelProbeShare = 400, 0.5
 	// landingEvery and landingLimit: how often a wheel's scroll is checked for
 	// having landed, and how long it may take, in ms.
 	landingEvery, landingLimit = 50, 1000
@@ -69,7 +72,7 @@ func (a *Actions) measure(ctx context.Context, target Target) (*ScrollPlan, erro
 	if err != nil {
 		return nil, err
 	}
-	plan, err := target.Plan(ctx, PlanArgs{finishPosition, scrollPad, scrollEdge, here.X - dx, here.Y - dy})
+	plan, err := target.Plan(ctx, PlanArgs{a.settings.Scroll.FinishPosition, scrollPad, scrollEdge, here.X - dx, here.Y - dy})
 	if err != nil || plan == nil {
 		return nil, err
 	}
@@ -91,7 +94,8 @@ func (a *Actions) IntoView(ctx context.Context, target Target) error {
 	if a.intoView != nil {
 		return a.intoView(ctx, target)
 	}
-	for i := 0; i < scrollPasses; i++ {
+	probed := false
+	for i := 0; i < scrollPasses; {
 		plan, err := a.measure(ctx, target)
 		if err != nil {
 			return err
@@ -103,11 +107,33 @@ func (a *Actions) IntoView(ctx context.Context, target Target) error {
 		if err := a.Move(ctx, plan.HoverX, plan.HoverY); err != nil {
 			return err
 		}
-		if err := a.Wheel(ctx, 0, plan.DeltaY); err != nil {
+		probe := !probed && a.wheelScale == 0 && math.Abs(plan.DeltaY) > wheelProbeMinPx
+		probed = probed || probe
+		delta := plan.DeltaY
+		if probe {
+			delta *= wheelProbeShare
+		}
+		a.wheelSent = math.NaN()
+		if err := a.Wheel(ctx, 0, delta); err != nil {
 			return err
 		}
 		if err := a.landed(ctx, target); err != nil {
 			return err
+		}
+		if a.wheelScale == 0 {
+			// The target moves up the page as the page scrolls down. A scroller
+			// that ran out (no move left in the plan) may have cut the scroll short.
+			after, err := a.measure(ctx, target)
+			if err != nil {
+				return err
+			}
+			if after != nil && math.Abs(after.DeltaY) >= 1 {
+				a.wheelScale = wheelScaleFrom(a.wheelSent, plan.Box.Y-after.Box.Y)
+			}
+		}
+		// The probe is a person's first flick, not one of the passes.
+		if !probe {
+			i++
 		}
 	}
 	return nil

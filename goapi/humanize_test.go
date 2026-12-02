@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
+	"github.com/lang315/camoufox/goapi/pkg/myuri"
 )
 
 // fakeBrowser answers a page session's requests itself and records them, so a
@@ -293,14 +294,16 @@ func TestHumanizeRawIsPlaywrightDispatch(t *testing.T) {
 
 func TestHumanizeUnknownEngineFails(t *testing.T) {
 	for name, h := range map[string]*Humanize{
-		"unknown mouse engine":    {Mouse: &Engine{Name: "bezier"}},
-		"wpm on the mouse":        {Mouse: &Engine{WPM: 50}},
-		"wpm on a raw keyboard":   {Keyboard: &Engine{Name: "raw", WPM: 50}},
-		"negative wpm":            {Keyboard: &Engine{WPM: -1}},
-		"unknown keyboard engine": {Keyboard: &Engine{Name: "bezier"}},
-		"unknown scroll engine":   {Scroll: &Engine{Name: "Myuri"}},
-		"unnamed engine":          {Mouse: &Engine{}},
-		"seed past 2^32":          {Seed: u64(1 << 32)},
+		"unknown mouse engine":      {Mouse: &Engine{Name: "bezier"}},
+		"unknown setting":           {Settings: map[string]any{"typing": map[string]any{"speed": 50}}},
+		"unknown settings group":    {Settings: map[string]any{"wpm": 50}},
+		"setting of the wrong type": {Settings: map[string]any{"typing": map[string]any{"wpm": "fast"}}},
+		"trackpad":                  {Settings: map[string]any{"scroll": map[string]any{"device": "trackpad"}}},
+		"settings on raw engines":   {Mouse: &Engine{Name: "raw"}, Keyboard: &Engine{Name: "raw"}, Scroll: &Engine{Name: "raw"}, Settings: map[string]any{"typing": map[string]any{"speed": 50}}},
+		"unknown keyboard engine":   {Keyboard: &Engine{Name: "bezier"}},
+		"unknown scroll engine":     {Scroll: &Engine{Name: "Myuri"}},
+		"unnamed engine":            {Mouse: &Engine{}},
+		"seed past 2^32":            {Seed: u64(1 << 32)},
 	} {
 		if _, err := newHumanizeSetup(h); err == nil {
 			t.Errorf("%s: newHumanizeSetup accepted it", name)
@@ -310,8 +313,8 @@ func TestHumanizeUnknownEngineFails(t *testing.T) {
 			t.Errorf("%s: Launch error = %v, want the humanize error", name, err)
 		}
 	}
-	if _, err := newHumanizeSetup(&Humanize{Mouse: &Engine{Name: "cursory"}, Keyboard: &Engine{Name: "myuri", WPM: 70}}); err != nil {
-		t.Errorf("cursory is another name for myuri, and a myuri keyboard has a speed: %v", err)
+	if _, err := newHumanizeSetup(&Humanize{Mouse: &Engine{Name: "cursory"}, Keyboard: &Engine{Name: "myuri"}, Settings: map[string]any{"typing": map[string]any{"wpm": 70}}}); err != nil {
+		t.Errorf("cursory is another name for myuri, and settings name a speed: %v", err)
 	}
 	if _, err := newHumanizeSetup(&Humanize{}); err != nil {
 		t.Errorf("the zero Humanize is myuri everywhere: %v", err)
@@ -492,5 +495,35 @@ func TestHumanizeReleasesModifiersOnFailure(t *testing.T) {
 	}
 	if !reflect.DeepEqual(shift, []string{"keydown", "keyup"}) {
 		t.Fatalf("Shift events %v, want a keydown then the keyup that releases it", shift)
+	}
+}
+
+// A seed draws one person around Humanize.Settings: the same seed the same
+// person, and variation 0 exactly the settings.
+func TestHumanizeSettingsPerson(t *testing.T) {
+	person := func(h *Humanize) myuri.Settings {
+		s, err := newHumanizeSetup(h)
+		if err != nil || s == nil {
+			t.Fatalf("newHumanizeSetup(%+v) = %v, %v", h, s, err)
+		}
+		if err := s.useOS("linux"); err != nil {
+			t.Fatal(err)
+		}
+		return s.person
+	}
+	wpm := map[string]any{"typing": map[string]any{"wpm": 70}}
+	a, b := person(&Humanize{Seed: u64(9), Settings: wpm}), person(&Humanize{Seed: u64(9), Settings: wpm})
+	if a != b {
+		t.Fatal("one seed and settings drew two people")
+	}
+	if other := person(&Humanize{Seed: u64(10), Settings: wpm}); other == a {
+		t.Fatal("two seeds drew the same person")
+	}
+	if a.Typing.WPM == 70 || a.Typing.WPM < 56 || a.Typing.WPM > 84 {
+		t.Fatalf("typing.wpm = %v, want a draw within 20%% of 70", a.Typing.WPM)
+	}
+	exact := map[string]any{"variation": 0, "typing": map[string]any{"wpm": 70}}
+	if got := person(&Humanize{Seed: u64(9), Settings: exact}).Typing.WPM; got != 70 {
+		t.Fatalf("variation 0: typing.wpm = %v, want exactly 70", got)
 	}
 }

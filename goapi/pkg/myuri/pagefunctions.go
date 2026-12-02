@@ -8,7 +8,7 @@ import (
 //go:embed page_functions.json
 var pageFunctions []byte
 
-// The functions the smart actions run in the page, as source, from myuri 4.0.0
+// The functions the smart actions run in the page, as source, from myuri 5.1.0
 // (testdata/gen writes page_functions.json). Each is an arrow function of the
 // element: `(el, arg) => ...`. Coordinates are in the viewport of the window that runs them.
 var (

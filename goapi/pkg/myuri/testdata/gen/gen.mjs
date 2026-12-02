@@ -16,7 +16,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Actions, HIT_TEST_JS, SCROLL_PLAN_JS, makeRng } from '@jwriter20/myuri';
+import { Actions, HIT_TEST_JS, SCROLL_PLAN_JS, generateProfile, makeRng } from '@jwriter20/myuri';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Recorded in each golden, so a stale one is visible. The packages export no package.json.
@@ -67,7 +67,7 @@ async function record(scenario) {
             throw new Error('unexpected page function');
         },
     };
-    const actions = new Actions(host, makeRng(scenario.seed), { os: scenario.os, device: 'mouse', wpm: scenario.wpm });
+    const actions = new Actions(host, makeRng(scenario.seed), { os: scenario.os, device: 'mouse', settings: scenario.settings });
     for (const op of scenario.ops) {
         try {
             if (op.op === 'move') await actions.move(op.x, op.y);
@@ -93,8 +93,14 @@ const plan = (over) => ({
     ...over,
 });
 
-// seed -> the OS its person is on, so every wheel style and move cadence is covered.
-const SEEDS = [[1, 'macos'], [7, 'windows'], [42, 'linux'], [12345, 'macos'], [4294967295, 'windows']];
+// seed -> the OS its person is on, so every wheel style and move cadence is
+// covered. The third value is the settings the Actions run with (undefined: myuri's).
+const TUNED = {
+    mouse: { speedFactor: 1.5 },
+    overshoot: { radius: 80, threshold: 200, correctionSpeedFactor: 0.8, dwell: { minMs: 10, maxMs: 30 } },
+    scroll: { speedFactor: 2, finishPosition: 0.3, realism: { speedIrregularity: 0.2 }, wheel: { pxPerNotch: 120, pxPerLine: 20 } },
+};
+const SEEDS = [[1, 'macos'], [7, 'windows'], [42, 'linux'], [12345, 'macos'], [4294967295, 'windows'], [99, 'linux', TUNED], [5, 'macos', TUNED]];
 
 const mouseTargets = {
     // The first press misses (another element covers it); the retry reaches.
@@ -181,8 +187,8 @@ const scrollOps = [
 
 async function write(file, targets, ops, seeds = SEEDS) {
     const cases = [];
-    for (const [seed, os, wpm] of seeds) {
-        cases.push(await record({ name: `${file}-${seed}-${os}`, seed, os, wpm, targets, ops }));
+    for (const [seed, os, settings] of seeds) {
+        cases.push(await record({ name: `${file}-${seed}-${os}`, seed, os, settings, targets, ops }));
     }
     writeFileSync(join(here, '..', `${file}.json`), `${JSON.stringify({ versions, viewport: VIEWPORT, clockStart: CLOCK_START, cases })}\n`);
 }
@@ -195,8 +201,13 @@ await write('scroll', scrollTargets, scrollOps);
 // Typing and keys: a capital and punctuation, non-ASCII (accents the typer may
 // mistype, CJK and an emoji it types literally), and a long text with a newline
 // and digits. One stream per case, so each text starts where the last left off.
-// The third value is the typist's wpm (undefined: myuri's 80).
-const KEY_SEEDS = [[1, 'macos', undefined], [42, 'linux', 55], [4294967295, 'windows', 120]];
+// The third value is the settings (undefined: myuri's, 80 wpm).
+const KEY_SEEDS = [
+    [1, 'macos', undefined],
+    [42, 'linux', { typing: { wpm: 55 } }],
+    [4294967295, 'windows', { typing: { wpm: 120 } }],
+    [3, 'linux', { typing: { mistakeMultiplier: 3, pauses: { rate: 2, length: 2 } } }],
+];
 const typingOps = [
     { op: 'type', text: 'Hello, World.' },
     { op: 'type', text: 'café naïve ÉCOLE 日本語 😀' },
@@ -208,3 +219,21 @@ const keyOps = ['Enter', 'Tab', 'Control+a', 'Meta+Shift+z', 'A', '?', 'Control+
 
 await write('typing', {}, typingOps, KEY_SEEDS);
 await write('key', {}, keyOps, KEY_SEEDS);
+
+// The person a seed draws around settings (profile.ts), for the Go port's
+// profile function: each case is (seed, settings, os) and the settings it draws.
+// The settings name the mouse, as the launchers' glue does: the port has no trackpad.
+const PROFILES = [
+    [1, undefined, 'macos'],
+    [42, undefined, 'linux'],
+    [4294967295, { variation: 0 }, 'windows'],
+    [7, { variation: 0.5, typing: { wpm: 60, pauses: { rate: 2, length: 0.5 } }, scroll: { device: 'mouse' } }, 'windows'],
+    [12345, { mouse: { speedFactor: 2 }, scroll: { wheel: { style: 'notched' } } }, 'macos'],
+];
+writeFileSync(join(here, '..', 'profile.json'), `${JSON.stringify({
+    versions,
+    cases: PROFILES.map(([seed, settings, os]) => {
+        const named = { ...settings, scroll: { device: 'mouse', ...settings?.scroll } };
+        return { seed, settings: named, os, profile: generateProfile(seed, named, os) };
+    }),
+})}\n`);

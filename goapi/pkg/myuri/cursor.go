@@ -5,30 +5,22 @@ import (
 	"math"
 )
 
-// myuri's default overshoot settings (settings.ts): a move longer than the
-// threshold overshoots the target and corrects after a short dwell.
-const (
-	overshootRadius       = 120
-	overshootThreshold    = 500
-	correctionSpeedFactor = 1
-	dwellMinMS            = 20
-	dwellMaxMS            = 60
-)
-
-// moveWith plans a move from start to end as the actions play it. settle maps a
-// point to where the pointer actually ends up, which is where the correction
-// after an overshoot starts.
-func moveWith(start, end Point, rng RNG, overshoot bool, settle func(Point) Point) ([]trajPoint, error) {
+// moveWith plans a move from start to end as the actions play it: at moveSpeed
+// (a multiplier), and when overshoot is set past the target by the settings'
+// radius, with a short dwell and a correction. settle maps a point to where the
+// pointer actually ends up, which is where the correction starts.
+func moveWith(start, end Point, rng RNG, moveSpeed float64, overshoot bool, o *Settings, settle func(Point) Point) ([]trajPoint, error) {
 	if !overshoot {
-		return trajectory(start, end, 0, rng)
+		return trajectory(start, end, moveSpeed, rng)
 	}
-	out, err := trajectory(start, overshootPoint(end, overshootRadius, rng), 0, rng)
+	out, err := trajectory(start, overshootPoint(end, o.Overshoot.Radius, rng), moveSpeed, rng)
 	if err != nil {
 		return nil, err
 	}
 	last := out[len(out)-1]
-	resume := last.T + dwellMinMS + float64(rng()*math.Max(0, dwellMaxMS-dwellMinMS))
-	back, err := trajectory(settle(Point{last.X, last.Y}), end, correctionSpeedFactor, rng)
+	dwell := o.Overshoot.Dwell
+	resume := last.T + dwell.MinMS + float64(rng()*math.Max(0, dwell.MaxMS-dwell.MinMS))
+	back, err := trajectory(settle(Point{last.X, last.Y}), end, float64(moveSpeed*o.Overshoot.CorrectionSpeedFactor), rng)
 	if err != nil {
 		return nil, err
 	}
@@ -78,7 +70,7 @@ func (a *Actions) Move(ctx context.Context, x, y float64) error {
 	if err != nil {
 		return err
 	}
-	points, err := moveWith(start, end, a.rng, shouldOvershoot(start, end, overshootThreshold), settle)
+	points, err := moveWith(start, end, a.rng, a.settings.Mouse.SpeedFactor, shouldOvershoot(start, end, a.settings.Overshoot.Threshold), &a.settings, settle)
 	if err != nil {
 		return err
 	}

@@ -82,8 +82,9 @@ myuri's `make_rng`, which draws the same numbers in Python and TypeScript;
 and both launchers are tested against it. Without a seed, each launch draws a
 random one.
 
-goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 4.0.0 by
-golden traces recorded from the JS library. `sequence.json` needs caller-replaced
+goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.0 by
+golden traces recorded from the JS library, and draws its seed's person with myuri's profile
+function from `Humanize.Settings`, a map with myuri's TypeScript names. `sequence.json` needs caller-replaced
 parts, `fill`, `position=` and `trial=`, which goapi has none of, so a second
 scenario, `browser/tests/humanize/sequence-default.json`, plays myuri's own parts
 on every channel with their waits on a virtual clock, and Python, TypeScript and

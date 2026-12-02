@@ -1,4 +1,4 @@
-// Package myuri is a Go port of the myuri 4.0.0 human-input library
+// Package myuri is a Go port of the myuri 5.1.0 human-input library
 // (@jwriter20/myuri) on cursory-js 2.1.0: the timing and motion of the mouse
 // and the wheel, and the decisions around a click. For one seed and one
 // sequence of calls it asks its Host for the same events, at the same times, as
@@ -33,12 +33,13 @@ type Host interface {
 }
 
 // Options configure Actions. OS is the OS the browser claims ("macos", "windows"
-// or "linux"); Seed seeds the stream every draw comes from, taken mod 2^32; WPM
-// is the typing speed (0: 80).
+// or "linux"); Seed seeds the stream every draw comes from, taken mod 2^32.
 type Options struct {
 	OS   string
 	Seed uint64
-	WPM  float64
+	// Settings are the behaviour the actions play, as they are (Profile draws a
+	// person around some); nil is myuri's defaults.
+	Settings *Settings
 	// RNG, when set, is the stream every draw comes from, instead of one made from Seed:
 	// actions on several pages draw from one stream, which the caller must make safe for
 	// concurrent use.
@@ -60,7 +61,12 @@ type Actions struct {
 	host Host
 	rng  RNG
 	os   string
-	wpm  float64
+
+	settings Settings
+	// wheelScale is the wheel px per page px, learned on the first scroll into
+	// view (browsers and DPRs move the page more or less than a delta asks);
+	// zero until then. wheelSent is the wheel px the last wheel turn sent.
+	wheelScale, wheelSent float64
 
 	intoView func(ctx context.Context, target Target) error
 	rawMove  bool
@@ -82,13 +88,14 @@ func New(host Host, opts Options) *Actions {
 	default:
 		panic(fmt.Sprintf("myuri: unknown os %q; use 'macos', 'windows' or 'linux'", opts.OS))
 	}
-	wpm := opts.WPM
-	if wpm == 0 {
-		wpm = defaultWPM
+	settings := DefaultSettings()
+	if opts.Settings != nil {
+		settings = *opts.Settings
 	}
+	settings.Scroll.Wheel.Style = wheelStyleFor(opts.OS, settings.Scroll.Wheel.Style)
 	rng := opts.RNG
 	if rng == nil {
 		rng = MakeRNG(opts.Seed)
 	}
-	return &Actions{host: host, rng: rng, os: opts.OS, wpm: wpm, intoView: opts.IntoView, rawMove: opts.RawMove, movedAt: math.Inf(-1), releasedAt: math.Inf(-1)}
+	return &Actions{host: host, rng: rng, os: opts.OS, settings: settings, intoView: opts.IntoView, rawMove: opts.RawMove, movedAt: math.Inf(-1), releasedAt: math.Inf(-1)}
 }
