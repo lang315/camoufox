@@ -18,6 +18,7 @@ import json
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -64,17 +65,36 @@ def now() -> float:
     return time.time() * 1000
 
 
-def patch_juggler(root: Path, log: Path) -> None:
-    found = list(root.rglob("PageHandler.js"))
-    if not found:
-        raise SystemExit(f"no loose PageHandler.js under {root}; omni.ja: {list(root.rglob('omni.ja'))}")
-    print(f"patching {found[0]}", flush=True)
-    text = found[0].read_text()
+def patched(text: str, log: Path) -> str:
     for old, new in EDITS:
         if text.count(old) != 1:
             raise SystemExit(f"anchor not unique ({text.count(old)}): {old!r}")
         text = text.replace(old, new.replace("%s", json.dumps(str(log))) if "%s" in new else new)
-    found[0].write_text(text)
+    return text
+
+
+def patch_juggler(root: Path, log: Path) -> None:
+    """Patch PageHandler.js where the package keeps it: a loose file, or a member of an omni.ja."""
+    for loose in root.rglob("PageHandler.js"):
+        print(f"patching {loose}", flush=True)
+        loose.write_text(patched(loose.read_text(), log))
+        return
+    member = "modules/juggler/protocol/PageHandler.js"
+    for omni in root.rglob("omni.ja"):
+        with zipfile.ZipFile(omni) as z:
+            if member not in z.namelist():
+                continue
+            entries = [(i, z.read(i.filename)) for i in z.infolist()]
+        print(f"patching {member} in {omni}", flush=True)
+        tmp = omni.with_suffix(".new")
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+            for info, data in entries:
+                if info.filename == member:
+                    data = patched(data.decode(), log).encode()
+                out.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+        tmp.replace(omni)
+        return
+    raise SystemExit(f"no PageHandler.js under {root}, loose or in an omni.ja")
 
 
 def drive(page, marks):
