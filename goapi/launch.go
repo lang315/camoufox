@@ -59,6 +59,13 @@ var defaultOS string
 // Launch spawns the Camoufox binary and connects via the Juggler pipe
 // transport. The returned Browser owns the subprocess; call Close.
 func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
+	done := timed("launch")
+	b, err := launch(ctx, opts...)
+	done(err)
+	return b, err
+}
+
+func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc := &launchConfig{
 		geoIPTimeout: 8 * time.Second,
 	}
@@ -195,19 +202,27 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		return nil, err
 	}
 
+	var out *os.File // the browser's stdout and stderr; nil discards them
 	if lc.debug {
-		cmd.Stdout = os.Stderr
-		cmd.Stderr = os.Stderr
+		out = os.Stderr
+	} else if captureDir != "" {
+		if out, err = createBrowserLog(); err != nil {
+			_ = closePipes()
+			return nil, err
+		}
+		defer out.Close()
+	}
+	if out != nil {
+		cmd.Stdout, cmd.Stderr = out, out
 	} else {
-		cmd.Stdout = io.Discard
-		cmd.Stderr = io.Discard
+		cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	}
 
 	// startBrowser spawns the child and releases the parent's copy of
 	// the child-side pipe handles. On Windows this is a raw
 	// CreateProcessW that wires the juggler pipe to CRT fds 3/4; on Unix
 	// it is cmd.Start() with fd 3/4 inherited via ExtraFiles.
-	proc, err := startBrowser(cmd, lc.debug)
+	proc, err := startBrowser(cmd)
 	if err != nil {
 		_ = closePipes()
 		return nil, fmt.Errorf("camoufox: start: %w", err)

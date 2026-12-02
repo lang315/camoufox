@@ -15,9 +15,8 @@ func (p cmdProc) Kill() error                { return p.cmd.Process.Kill() }
 func (p cmdProc) Wait() error                { return p.cmd.Wait() }
 
 // startBrowser launches the command. On Unix the child inherits the
-// juggler pipe as FDs 3/4 via cmd.ExtraFiles (set by setupPipes); the
-// debug flag is already reflected in cmd.Stdout/Stderr by the caller.
-func startBrowser(cmd *exec.Cmd, _ bool) (browserProc, error) {
+// juggler pipe as FDs 3/4 via cmd.ExtraFiles (set by setupPipes).
+func startBrowser(cmd *exec.Cmd) (browserProc, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}

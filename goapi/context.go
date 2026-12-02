@@ -31,7 +31,10 @@ type BrowserContext struct {
 func (b *Browser) NewContext(ctx context.Context) (*BrowserContext, error) {
 	var res juggler.CreateBrowserContextResult
 	params := juggler.CreateBrowserContextParams{RemoveOnDetach: true}
-	if err := b.root.Call(ctx, "Browser.createBrowserContext", params, &res); err != nil {
+	done := timed("Browser.createBrowserContext")
+	err := b.root.Call(ctx, "Browser.createBrowserContext", params, &res)
+	done(err)
+	if err != nil {
 		return nil, fmt.Errorf("camoufox: createBrowserContext: %w", err)
 	}
 	bc := &BrowserContext{b: b, id: res.BrowserContextID}
