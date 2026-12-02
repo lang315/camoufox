@@ -1139,13 +1139,15 @@ rules:
       - "private recordings: held keys repeat after 500 ms, every 31.25 ms on Windows and 83.3 ms on macOS; a Windows Shift held about half a second or longer repeats, a macOS modifier never does; only the last key pressed repeats"
       - "GNOME's schema defaults: repeat delay 500 ms, interval 30 ms; the XKB keymap sets repeat= False for the modifiers"
       - "camoufox replays of the same tasks before the change: every driven press reported the client's clickCount (1 for each page.click) and no held key repeated"
+      - "stock 159.0 source: BrowserChild::SkipRepeatedKeyEvent drops a repeat keydown stamped before the last repeat was handled; stock 159.0 on Linux, its keydown handler busy for 100 ms, got one repeat every 120 ms with X repeating every 40 (daijro/camoufox#1122)"
     rationale: >-
       Both are the OS's, read off the event, so they follow the claimed OS for
       every driven press and key, raw Playwright included, not only a
       humanizer's: a page sees fifteen quick clicks counted 1, 1, 1 or a key
       held a second that never repeats whoever drove it. Juggler ignores the
       client's clickCount (driven-click-count) and repeats the last held key
-      with the OS's delay and interval (driven-key-repeat). The Linux values
+      with the OS's delay and interval, skipping the ones a busy page would
+      skip (driven-key-repeat). The Linux values
       come from the defaults, not recordings. docs/input-dispatch.md has the
       rules.
 
