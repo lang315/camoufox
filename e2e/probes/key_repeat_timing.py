@@ -1,15 +1,12 @@
-"""#535 diagnostic: where do the repeats of a held key land, on the client, in the parent and in the page?
+"""#535 diagnostic: does uBlock Origin's start-up work stall the parent during the first held key?
 
     python e2e/probes/key_repeat_timing.py --zip ZIP [--runs N]
 
-Runs driven-key-repeat's arms (its page, holds and bounds) N*3 times per drawable identity and
-prints one `KR {json}` line per arm. Each launch of the instrumented build ("patched") is followed
-by one of an untouched copy of the same package ("plain", the guard's own page, counts only), so
-the two count distributions can be set side by side. Juggler's PageHandler.js in the unpacked build is
-patched at run time to log, in the parent, each key command, each repeat timer fire (and when it
-was due) and every gap of 40 ms or more in a 10 ms heartbeat. The page logs Date.now() beside
-each key event's timeStamp (a repeat's timeStamp is the OS's time, not the arrival) and its own
-gaps. Every time is ms since the hold's press was sent, on one wall clock.
+Launches the build N*3 times per drawable identity, once with the default add-ons ("ubo": true) and once
+with uBO excluded, and holds `a` as driven-key-repeat does, once. Juggler's PageHandler.js in the
+unpacked build is patched at run time to log a 10 ms parent heartbeat from the moment the module
+loads, and every key command. One `KR {json}` line per launch gives the repeats read, the parent's
+stalls of 100 ms or more, and their start in ms after the guard's settle ended.
 """
 
 import argparse
@@ -38,7 +35,8 @@ const krFlush = () => { if (krBuf.length) IOUtils.writeUTF8(krPath, krBuf.splice
 let krBeating = false;
 const krBeat = () => { if (krBeating) return; krBeating = true; let last = Date.now();
   const beat = () => { const n = Date.now(); if (n - last >= 40) krLog({ev: 'stall', gap: n - last}); last = n; setTimeout(beat, 10); };
-  beat(); };
+  krLog({ev: 'beat0'}); beat(); };
+krBeat();
 export class PageHandler {"""
 EDITS = [
     ("export class PageHandler {", HELPER),
@@ -54,13 +52,6 @@ EDITS = [
      "      krLog({ev: 'fire', key: params.key, k, due: start + k * os.repeatEveryMs, held: this._heldKey === held});\n"
      "      if (this._heldKey !== held)\n"),
 ]
-PAGE = g.PAGE.replace("const seen = [];", "const seen = [], gaps = [];\n"
-    "  let last = Date.now();\n"
-    "  (function beat() { const n = Date.now(); if (n - last >= 40) { gaps.push([n, n - last]); document.body.dataset.gaps = JSON.stringify(gaps); }"
-    " last = n; setTimeout(beat, 5); })();").replace(
-    "e.repeat, e.timeStamp]", "e.repeat, e.timeStamp, Date.now()]")
-
-
 def now() -> float:
     return time.time() * 1000
 
@@ -97,76 +88,43 @@ def patch_juggler(root: Path, log: Path) -> None:
     raise SystemExit(f"no PageHandler.js under {root}, loose or in an omni.ja")
 
 
-def drive(page, marks):
-    def hold(arm, key, ms):
-        t0 = now(); page.keyboard.down(key); t1 = now(); page.wait_for_timeout(ms); t2 = now(); page.keyboard.up(key); t3 = now()
-        marks[arm] = (t0, t1, t2, t3)
-    hold("a", "a", g.HOLD)
-    hold("Shift", "Shift", g.HOLD)
-    page.keyboard.down("b"); page.wait_for_timeout(700); page.keyboard.down("c"); page.wait_for_timeout(700)
-    page.keyboard.up("b"); page.keyboard.up("c")
-    marks["d"] = (now(),) * 4
-    page.keyboard.press("d")
-    page.wait_for_timeout(100)
-    hold("e", "e", g.HOLD)
-    hold("f", "f", g.HOLD)
-    page.keyboard.press("x")  # a last command, so the parent flushes its log
-
-
-def launch(binary, os_name, log, plain):
+def launch(binary, os_name, log, ubo):
+    from camoufox import DefaultAddons
     from camoufox.sync_api import Camoufox
 
     prefs = {"privacy.reduceTimerPrecision": False}
-    marks = {}
+    extra = {} if ubo else {"exclude_addons": [DefaultAddons.UBO]}
+    t_launch = now()
     with Camoufox(executable_path=str(binary), headless=False, os=os_name, firefox_user_prefs=prefs,
-                  i_know_what_im_doing=True) as browser:
+                  i_know_what_im_doing=True, **extra) as browser:
         page = browser.new_page()
-        page.set_content(g.PAGE if plain else PAGE)
+        t_page = now()
+        page.set_content(g.PAGE)
         page.click("#field")
-        t = time.perf_counter()
         g.settle(page)
-        settled = (time.perf_counter() - t) * 1000
-        drive(page, marks)
-        seen, gaps = page.evaluate("() => [JSON.parse(document.body.dataset.seen || '[]'), JSON.parse(document.body.dataset.gaps || '[]')]")
+        t_settled = now()
+        t0 = now(); page.keyboard.down("a"); page.wait_for_timeout(g.HOLD); t2 = now(); page.keyboard.up("a"); t3 = now()
+        page.keyboard.press("x")  # a last command, so the parent flushes its log
+        seen = page.evaluate("() => JSON.parse(document.body.dataset.seen || '[]')")
     parent = [json.loads(l) for l in log.read_text().splitlines()] if log.exists() else []
-    return marks, seen, gaps, parent, settled
+    return t_launch, t_page, t_settled, t0, t2, t3, seen, parent
 
 
-def report(os_name, i, plain, marks, seen, gaps, parent, settled):
+def report(os_name, i, ubo, t_launch, t_page, t_settled, t0, t2, t3, seen, parent):
     delay, interval, _ = g.REPEAT[os_name]
-    expected = int((g.HOLD - delay) / interval)
-    stalls = [(round(e["t"] - e["gap"]), e["gap"]) for e in parent if e["ev"] == "stall"]
-    bad = 0
-    for arm, (t0, t1, t2, t3) in marks.items():
-        key = arm
-        downs = [e for e in seen if e[0] == "keydown" and e[1] == key]
-        n = len(downs) - 1
-        hi = int(((t2 - t0) - delay) / interval) + 1
-        row = {"build": "plain" if plain else "patched", "os": os_name, "i": i, "arm": arm, "n": n, "lo": expected - 3, "hi": hi,
-               "ok": expected - 3 <= n <= hi if arm in ("a", "f") else None,
-               "client": [round(t1 - t0), round(t2 - t0), round(t3 - t0)]}
-        if plain:
-            bad += row["ok"] is False
-            print("KR " + json.dumps(row), flush=True)
-            continue
-        arrivals = [round(e[4] - t0) for e in downs[1:]]
-        row |= {"page_first_last_maxgap": [arrivals[0], arrivals[-1], max([b - a for a, b in zip(arrivals, arrivals[1:])] or [0])] if arrivals else None}
-        pe = [e for e in parent if e.get("key") == key and t0 - 100 <= e["t"] <= t3 + 3000]
-        fires = [e for e in pe if e["ev"] == "fire"]
-        row["parent"] = {
-            "cmd_ret": [[e["ev"], e.get("type"), round(e["t"] - t0)] for e in pe if e["ev"] in ("cmd", "ret")],
-            "fires": len(fires), "fired_held": sum(e["held"] for e in fires),
-            "late_max": max([e["t"] - e["due"] for e in fires] or [0]),
-            "fire_span": [round(fires[0]["t"] - t0), round(fires[-1]["t"] - t0)] if fires else None,
-        }
-        row["stalls_in_hold"] = [(s - round(t0), gap) for s, gap in stalls if t0 - 100 <= s + gap and s <= t3 + 500]
-        row["page_gaps"] = [(round(t - gap - t0), round(gap)) for t, gap in gaps if t0 - 100 <= t <= t3 + 500]
-        if row["ok"] is False:
-            bad += 1
-        print("KR " + json.dumps(row), flush=True)
-    if not plain:
-        print("KR " + json.dumps({"os": os_name, "i": i, "settle_ms": round(settled), "parent_stalls_all": stalls, "bad_arms": bad}), flush=True)
-    return bad
+    n = sum(1 for e in seen if e[0] == "keydown" and e[1] == "a") - 1
+    lo, hi = int((g.HOLD - delay) / interval) - 3, int(((t2 - t0) - delay) / interval) + 1
+    rel = lambda t: round(t - t_settled)
+    stalls = [(e["t"] - e["gap"], e["gap"]) for e in parent if e["ev"] == "stall"]
+    beat0 = next((e["t"] for e in parent if e["ev"] == "beat0"), None)
+    in_hold = [(rel(s), gap) for s, gap in stalls if gap >= 250 and s < t3 and s + gap > t0]
+    row = {"ubo": ubo, "os": os_name, "i": i, "n": n, "ok": lo <= n <= hi,
+           "launch_to_page": round(t_page - t_launch), "page_to_settled": round(t_settled - t_page),
+           "beat0_rel_settled": rel(beat0) if beat0 else None, "hold_rel_settled": rel(t0),
+           "client_up": round(t2 - t0), "stall_ge250_in_hold": in_hold,
+           "stalls_ge100_rel_settled": [(rel(s), gap) for s, gap in stalls if gap >= 100 and s < t3]}
+    print("KR " + json.dumps(row), flush=True)
+    return row
 
 
 def main() -> int:
@@ -178,20 +136,20 @@ def main() -> int:
         tmp = Path(tmp)
         log = tmp / "parent.log"
         binary = unpack(args.zip, tmp / "build")
-        plain_binary = unpack(args.zip, tmp / "plain")
         patch_juggler(tmp / "build", log)
         skipped = skipped_identity("driven-key-repeat", sys.platform)
         identities = [o for o in g.REPEAT if o != skipped]
-        bad = {False: 0, True: 0}
-        total = 0
+        rows = []
         with g.hidden_display("1920x1080"):
             for i in range(args.runs * 3):
                 for os_name in identities:
-                    for plain in (False, True):
+                    for ubo in (True, False):
                         log.unlink(missing_ok=True)
-                        bad[plain] += report(os_name, i, plain, *launch(plain_binary if plain else binary, os_name, log, plain))
-                    total += 1
-        print(f"KR-SUMMARY {total} launches each: {bad[False]} patched and {bad[True]} plain arms outside the guard's window", flush=True)
+                        rows.append(report(os_name, i, ubo, *launch(binary, os_name, log, ubo)))
+        for ubo in (True, False):
+            mine = [r for r in rows if r["ubo"] == ubo]
+            print(f"KR-SUMMARY ubo={ubo}: {len(mine)} launches, {sum(bool(r['stall_ge250_in_hold']) for r in mine)} with a "
+                  f"250 ms+ parent stall in the first hold, {sum(not r['ok'] for r in mine)} outside the guard's window", flush=True)
     return 0
 
 
