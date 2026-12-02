@@ -13,6 +13,35 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #509: a driven move into a same-process iframe was "unseen" in 2-4% of #480's diagnostic launches
+
+**Resolved by:** the PR that refs #509, documentation only: there is no product bug, and no browser or guard change. **Found by:** #480's diagnostic loops (runs 44244194739, 44259511908 and 44269823155), Linux headless.
+
+**Symptom.** In those loops a driven `mouse.move` into a cross-site iframe was acked by the renderer, but the top page got no `postMessage` report of it within 1 s: 384 of 400, 201 of 206 and 285 of 293 launches saw it.
+
+**Root cause.** The diagnostics' own geometry. Their page puts `#open` at `left:600px; width:200px`, so it is 800 px wide, the iframe at `left:320px; top:360px; width:200px`, and the move at a fixed client point, `IN_FRAME = (420, 420)`. In a launch whose drawn window is narrower than 800 px, Playwright's click on `#open` scrolls the page sideways to bring the button into view. The iframe then sits left of where the move goes, and the move lands on the top document.
+
+Measured on main `d7511268` plus a diagnostic branch that changed no browser file (only `tests.yml`, `ci/run_patch_guards.py` and the diagnostic guard `iframe-move-diag.py`), with two documents each logging every `mousemove` and its target:
+
+| Run | Head | Bare arm (no click first) | Picker arm (click `#open`, then move) |
+|---|---|---|---|
+| 46785602122, job 143137404532 | `7cbd3e88` | 200 of 200 seen | 197 seen, 3 on the top document |
+| 46788564043, job 143147539173 | `fcb0b92f` | 200 of 200 seen | 195 seen, 5 on the top document |
+
+- In all 8 misses the frame saw no `mousemove`, and the top document got one at exactly (420, 420) with target `HTML`. The renderer delivered the move to the point it was given. A report lost or late: 0 of 800 launches.
+- Run 46785602122 read the iframe's rect back in its 3 misses: `[196, 360, 200, 120]` each, 124 px left of where it was placed, so x = 420 is right of its edge at 396.
+- Run 46788564043 logged the view in every launch. All 5 misses had `innerWidth` 676 (the window drawn 676x1070), `scrollX` 124 and `scrollWidth` 800. The 195 picker launches that saw the move all had `innerWidth` of 958 or more and `scrollX` 0. Scrolled and `innerWidth < 800` coincided in every picker launch.
+- The control: 3 bare launches in the same run had the same 676 px window. With no click they did not scroll, and their move was seen.
+- #480's three diagnostics (`37a7527c`, `d6558953`, `ccfeb1d2`) all use that page, the same iframe offset and the same `IN_FRAME`, and all click first. Their 2-4% is the share of 676 px draws; I did not re-run them.
+
+**Fix.** None. Main has no fixed point inside a frame to correct. A guard that moves into a frame must read the frame's rect when it sends the move (`getBoundingClientRect()`), and read the frame's own `mousemove`, not a `postMessage`.
+
+**What misled the investigation.**
+
+- "Acked, so delivered." The ack means the renderer got a move; the diagnostics never recorded which element it hit.
+- `postMessage` timing looked like the suspect, since it was the only report. It lost nothing in 800 launches.
+- The rate looked like a race (2-4%, the same with and without #480's fix). It was a fixed, rare window width.
+
 ## #429: a driven move waited for a repaint on Windows and macOS, so no moves coalesced
 
 **Fixed by:** the PR that refs #429. **Found by:** #429, from the `driven-move-coalescing` guard, which `_PACED_AT_A_TICK` kept off Windows and macOS (the paragraph on that guard under #419's entry above).
