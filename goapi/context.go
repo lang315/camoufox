@@ -31,7 +31,7 @@ type BrowserContext struct {
 func (b *Browser) NewContext(ctx context.Context) (*BrowserContext, error) {
 	var res juggler.CreateBrowserContextResult
 	params := juggler.CreateBrowserContextParams{RemoveOnDetach: true}
-	done := timed("Browser.createBrowserContext")
+	done := timed("Browser.createBrowserContext", b)
 	err := b.root.Call(ctx, "Browser.createBrowserContext", params, &res)
 	done(err)
 	if err != nil {

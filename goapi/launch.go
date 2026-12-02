@@ -59,7 +59,7 @@ var defaultOS string
 // Launch spawns the Camoufox binary and connects via the Juggler pipe
 // transport. The returned Browser owns the subprocess; call Close.
 func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
-	done := timed("launch")
+	done := timed("launch", nil)
 	b, err := launch(ctx, opts...)
 	done(err)
 	return b, err

@@ -46,10 +46,9 @@ type Page struct {
 func (c *BrowserContext) NewPage(ctx context.Context) (*Page, error) {
 	params := juggler.BrowserNewPageParams{BrowserContextID: c.id}
 	var res juggler.BrowserNewPageResult
-	done := timed("Browser.newPage")
+	done := timed("Browser.newPage", c.b)
 	err := c.b.root.Call(ctx, "Browser.newPage", params, &res)
 	done(err)
-	c.b.traceRecent("Browser.newPage", err)
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: newPage: %w", err)
 	}
@@ -58,19 +57,17 @@ func (c *BrowserContext) NewPage(ctx context.Context) (*Page, error) {
 	// handles both orders.
 	awaitCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	done = timed("attach")
+	done = timed("attach", c.b)
 	p, err := c.b.awaitPage(awaitCtx, res.TargetID)
 	done(err)
-	c.b.traceRecent("attach", err)
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: await attach: %w", err)
 	}
 	// Wait for the main-world execution context so the first
 	// Evaluate doesn't fail. about:blank fires this within ms.
-	done = timed("main context")
+	done = timed("main context", c.b)
 	_, err = p.awaitMainContext(ctx, 30*time.Second)
 	done(err)
-	c.b.traceRecent("main context", err)
 	if err != nil {
 		_ = p.Close(ctx)
 		return nil, fmt.Errorf("camoufox: new page's main execution context: %w", err)
