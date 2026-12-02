@@ -230,6 +230,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 
 	pipe := juggler.NewPipe(parentRead, parentWrite, closePipes)
 	conn := juggler.NewConnection(pipe)
+	if trace != nil {
+		conn.KeepRecent(200)
+	}
 	b := &Browser{
 		proc:           proc,
 		conn:           conn,

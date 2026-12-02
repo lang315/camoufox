@@ -49,6 +49,7 @@ func (c *BrowserContext) NewPage(ctx context.Context) (*Page, error) {
 	done := timed("Browser.newPage")
 	err := c.b.root.Call(ctx, "Browser.newPage", params, &res)
 	done(err)
+	c.b.traceRecent("Browser.newPage", err)
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: newPage: %w", err)
 	}
@@ -60,6 +61,7 @@ func (c *BrowserContext) NewPage(ctx context.Context) (*Page, error) {
 	done = timed("attach")
 	p, err := c.b.awaitPage(awaitCtx, res.TargetID)
 	done(err)
+	c.b.traceRecent("attach", err)
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: await attach: %w", err)
 	}
@@ -68,6 +70,7 @@ func (c *BrowserContext) NewPage(ctx context.Context) (*Page, error) {
 	done = timed("main context")
 	_, err = p.awaitMainContext(ctx, 30*time.Second)
 	done(err)
+	c.b.traceRecent("main context", err)
 	if err != nil {
 		_ = p.Close(ctx)
 		return nil, fmt.Errorf("camoufox: new page's main execution context: %w", err)

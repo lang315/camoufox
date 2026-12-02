@@ -34,3 +34,11 @@ func createBrowserLog() (*os.File, error) {
 	trace("browser output: %s", f.Name())
 	return f, nil
 }
+
+// traceRecent lists the last Juggler messages when a step failed, to show what the browser
+// sent, or did not send, while the step waited.
+func (b *Browser) traceRecent(step string, err error) {
+	if err != nil && trace != nil {
+		trace("%s failed (%v); last Juggler messages:\n%s", step, err, b.conn.Recent())
+	}
+}
