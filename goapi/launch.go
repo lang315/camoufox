@@ -299,6 +299,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		addCanvasPlaceholder(prefs)
 	}
 	setSearchRegion(prefs, cfg.LocaleRegion)
+	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
 	if err := b.enable(ctx, prefs); err != nil {
@@ -323,6 +324,27 @@ func setSearchRegion(prefs map[string]any, region string) {
 	if _, set := prefs["browser.search.region"]; !set && region != "" {
 		prefs["browser.search.region"] = region
 	}
+}
+
+// setRequestedLocale asks for the identity's language, as a localized build
+// does, so validation messages and parse errors are not left in English under a
+// spoofed fr-FR. It is always set: an empty value follows the host's locale.
+// A pref the caller set is kept.
+func setRequestedLocale(prefs map[string]any, language, script, region string) {
+	if _, set := prefs["intl.locale.requested"]; set {
+		return
+	}
+	requested := "en-US"
+	if language != "" {
+		parts := []string{language}
+		for _, p := range []string{script, region} {
+			if p != "" {
+				parts = append(parts, p)
+			}
+		}
+		requested = strings.Join(parts, "-")
+	}
+	prefs["intl.locale.requested"] = requested
 }
 
 // launchEnv builds the browser's environment: the caller's env (or the parent's),
