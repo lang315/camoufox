@@ -175,6 +175,11 @@ jobs:
           CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs
           MOZ_LOG: ${{ inputs.goapi_mozlog && 'timestamp,ProcessIsolation:5,ContentParent:5,BrowsingContext:5' || '' }}
           MOZ_LOG_FILE: ${{ github.workspace }}/.ci-work/goapi-logs/moz-%PID
+          MOZ_PROFILER_STARTUP: "1"
+          MOZ_PROFILER_STARTUP_FILTERS: GeckoMain,MainThread
+          MOZ_PROFILER_STARTUP_INTERVAL: "5"
+          MOZ_PROFILER_STARTUP_FEATURES: js,mainthreadio,ipcmessages
+          MOZ_PROFILER_SHUTDOWN: ${{ github.workspace }}/.ci-work/goapi-logs/profile-%p.json
         run: |
           mkdir -p "$CAMOUFOX_TEST_BROWSER_LOGS"
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; else python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; fi
