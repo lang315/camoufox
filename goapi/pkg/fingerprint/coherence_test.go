@@ -10,7 +10,6 @@ import (
 // A Windows UA with an Apple GPU, or a macOS UA with a Direct3D/ANGLE renderer,
 // is a physically impossible device and an instant anti-bot flag. This guards
 // the fingerprint dataset against edits that trade one leak for a contradiction.
-// See plan/anti-detect-review-and-optimize.md (T7).
 func TestPresetCoherence(t *testing.T) {
 	pf, err := loadPresets()
 	if err != nil {

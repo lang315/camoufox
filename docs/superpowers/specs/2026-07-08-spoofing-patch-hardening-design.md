@@ -2,7 +2,7 @@
 
 Date: 2026-07-08
 Status: revised after adversarial panel review (4 reviewers + moderator); ready for implementation plan
-Source review: `plan/review-spoofing-patches.md`
+Source review: `plan/review-spoofing-patches.md` (removed by #554; read it in the git history)
 Revision: r2 — folds in 13 panel amendments + 2 owner decisions (system-color = PreferenceSheet
 C++ patch; deterministic-noise known-answer risk = documented, mitigation deferred to P4).
 
