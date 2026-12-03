@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"runtime"
+	"strings"
+	"unicode/utf16"
+	"unicode/utf8"
 )
 
 // Chunk size limits mirror python/src/camoufox/utils.py:get_env_vars:
@@ -84,25 +87,59 @@ func (c *Config) Marshal() ([]byte, error) {
 // Each returned string is in "KEY=VALUE" form, ready to append to
 // (*exec.Cmd).Env.
 func (c *Config) EnvVars(hostOS string) ([]string, error) {
-	if hostOS == "" {
-		hostOS = HostOS()
-	}
 	blob, err := c.Marshal()
 	if err != nil {
 		return nil, err
 	}
-	chunk := ChunkSizeFor(hostOS)
-	var out []string
-	for i := 0; i < len(blob); i += chunk {
-		end := min(i+chunk, len(blob))
-		out = append(out, fmt.Sprintf("CAMOU_CONFIG_%d=%s", (i/chunk)+1, blob[i:end]))
-	}
+	out := chunkEnv("CAMOU_CONFIG", string(blob), hostOS)
 	if len(out) == 0 {
 		// Always emit at least one chunk so the parser sees an empty
 		// object instead of an unset variable.
 		out = append(out, "CAMOU_CONFIG_1="+string(blob))
 	}
 	return out, nil
+}
+
+// PrefsEnvVars returns the CAMOU_PREFS_N entries through which
+// browser/settings/camoufox.cfg applies the launch prefs at startup, as
+// utils.get_pref_env_vars writes them. Browser.enable sets them only after
+// startup, too late for a pref Gecko reads while starting up (#559).
+func PrefsEnvVars(prefs map[string]any, hostOS string) ([]string, error) {
+	if len(prefs) == 0 {
+		return nil, nil
+	}
+	blob, err := json.Marshal(prefs)
+	if err != nil {
+		return nil, fmt.Errorf("config: marshal prefs: %w", err)
+	}
+	// ASCII only, as Python's ensure_ascii: on Windows autoconfig's getenv() reads
+	// the environment through the ANSI code page, which would mangle raw UTF-8.
+	// Outside a string JSON is ASCII, so every rune escaped here is in one.
+	var ascii strings.Builder
+	for _, r := range string(blob) {
+		if r < utf8.RuneSelf {
+			ascii.WriteRune(r)
+			continue
+		}
+		for _, u := range utf16.Encode([]rune{r}) {
+			fmt.Fprintf(&ascii, `\u%04x`, u)
+		}
+	}
+	return chunkEnv("CAMOU_PREFS", ascii.String(), hostOS), nil
+}
+
+// chunkEnv splits value into NAME_1..N entries of at most ChunkSizeFor(hostOS)
+// bytes; an empty hostOS means this host.
+func chunkEnv(name, value, hostOS string) []string {
+	if hostOS == "" {
+		hostOS = HostOS()
+	}
+	size := ChunkSizeFor(hostOS)
+	var out []string
+	for i := 0; i < len(value); i += size {
+		out = append(out, fmt.Sprintf("%s_%d=%s", name, i/size+1, value[i:min(i+size, len(value))]))
+	}
+	return out
 }
 
 // structCopy returns a shallow copy of c with Extra cleared so json

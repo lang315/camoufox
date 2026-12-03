@@ -196,7 +196,8 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc.executablePath = exe
 	cmd := exec.CommandContext(ctx, lc.executablePath, args...)
 
-	env, err := launchEnv(lc, cfg, envVars, config.HostOS())
+	prefs := launchPrefs(lc, cfg)
+	env, err := launchEnv(lc, cfg, envVars, prefs, config.HostOS())
 	if err != nil {
 		return nil, err
 	}
@@ -252,6 +253,23 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	b.subscribeAttach()
 
+	if err := b.enable(ctx, prefs); err != nil {
+		_ = b.Close()
+		return nil, err
+	}
+	if lc.proxy != nil {
+		if err := b.applyBrowserProxy(ctx, lc.proxy); err != nil {
+			_ = b.Close()
+			return nil, err
+		}
+	}
+	launched = true
+	return b, nil
+}
+
+// launchPrefs returns the prefs this launch sets. Browser.enable sends them after
+// startup, and launchEnv hands them to camoufox.cfg for startup as well (#559).
+func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	// Default hardening prefs. Caller-supplied prefs override these via
 	// the lc.firefoxUserPrefs map (last-write-wins below).
 	prefs := map[string]any{}
@@ -302,18 +320,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
-	if err := b.enable(ctx, prefs); err != nil {
-		_ = b.Close()
-		return nil, err
-	}
-	if lc.proxy != nil {
-		if err := b.applyBrowserProxy(ctx, lc.proxy); err != nil {
-			_ = b.Close()
-			return nil, err
-		}
-	}
-	launched = true
-	return b, nil
+	return prefs
 }
 
 // setSearchRegion writes the home region stock Firefox learns from a network
@@ -348,11 +355,14 @@ func setRequestedLocale(prefs map[string]any, language, script, region string) {
 }
 
 // launchEnv builds the browser's environment: the caller's env (or the parent's),
-// CAMOU_CONFIG_N, the per-OS fontconfig on Linux and the optional Xvfb display.
-// cfg must be the final config, so the fontconfig follows the generated
-// identity. Firefox preferences are not env vars; they go through the
-// browser's userPrefs facility via Browser.enable.
-func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS string) ([]string, error) {
+// CAMOU_CONFIG_N, the launch prefs as CAMOU_PREFS_N, the per-OS fontconfig on
+// Linux and the optional Xvfb display. cfg must be the final config, so the
+// fontconfig follows the generated identity.
+func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, prefs map[string]any, hostOS string) ([]string, error) {
+	prefsEnv, err := config.PrefsEnvVars(prefs, hostOS)
+	if err != nil {
+		return nil, err
+	}
 	fontconfig, err := fontconfigEnv(hostOS, lc.executablePath, cfg.NavigatorUserAgent)
 	if err != nil {
 		return nil, err
@@ -362,6 +372,7 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS st
 		env = append(env, os.Environ()...)
 	}
 	env = append(env, envVars...)
+	env = append(env, prefsEnv...)
 	// A caller-supplied FONTCONFIG_FILE wins, as in pythonlib's `**env`.
 	if fontconfig != "" && !slices.ContainsFunc(lc.env, func(e string) bool {
 		return strings.HasPrefix(e, "FONTCONFIG_FILE=")
