@@ -156,8 +156,8 @@ jobs:
           (cd browser/tests/build-tester && pip install -r requirements.txt)
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m ci.run_observer --binary "$CAMOUFOX_BINARY"; else python -m ci.run_observer --binary "$CAMOUFOX_BINARY"; fi
       # A stalled newPage (#454) leaves no trace of its own: every launched browser's output, the
-      # time each Launch, NewContext and NewPage took, the last Juggler messages of a failed step, and a MOZ_LOG
-      # of its processes are kept for a failed run. The MOZ_LOG slows launches a little.
+      # time each Launch, NewContext and NewPage took, and the last Juggler messages of a failed step
+      # are kept for a failed run.
       - name: goapi browser tests
         id: goapi
         if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' }}
@@ -165,8 +165,6 @@ jobs:
         env:
           CAMOUFOX_TEST_OS: ${{ runner.os == 'Windows' && 'windows' || '' }}
           CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs
-          MOZ_LOG: timestamp,ProcessIsolation:5,ContentParent:5,BrowsingContext:5
-          MOZ_LOG_FILE: ${{ github.workspace }}/.ci-work/goapi-logs/moz-%PID
         run: |
           mkdir -p "$CAMOUFOX_TEST_BROWSER_LOGS"
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; else python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; fi

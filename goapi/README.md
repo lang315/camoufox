@@ -93,6 +93,8 @@ _ = p.Click(ctx, "a[target=_blank]")
 popup := <-popups // still on about:blank; it navigates to the link afterwards
 ```
 
+`Launch` starts the browser with `-silent`, as Playwright does: no window opens until `NewPage`, so a context's `Pages` holds only the pages it opened afterwards. A startup window made the first `NewPage` wait seconds on Windows (#454).
+
 A page leaves `Pages` when the browser closes it. `OnPage` fires once the page's main execution context exists, so the function may `Evaluate`.
 
 ## Main-world evaluation

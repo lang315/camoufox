@@ -173,6 +173,11 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	if lc.headless {
 		args = append(args, "--headless")
 	}
+	// No startup window, as Playwright's non-persistent launch: with one, the first NewPage window
+	// waited seconds behind it on Windows (#454).
+	if !slices.ContainsFunc(lc.args, func(a string) bool { return strings.TrimLeft(a, "-") == "silent" }) {
+		args = append(args, "-silent")
+	}
 	args = append(args, lc.args...)
 
 	// Firefox locates libxul from the path it is started with: a ".." component

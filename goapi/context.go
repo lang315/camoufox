@@ -45,7 +45,8 @@ func (b *Browser) NewContext(ctx context.Context) (*BrowserContext, error) {
 }
 
 // DefaultContext returns the implicit context attached at startup
-// (no browserContextId — applies to default profile).
+// (no browserContextId — applies to default profile). It holds no page until
+// NewPage or the browser opens one: Launch starts the browser without a startup window.
 func (b *Browser) DefaultContext() *BrowserContext {
 	b.mu.Lock()
 	defer b.mu.Unlock()
