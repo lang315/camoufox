@@ -31,6 +31,20 @@ later change should read first.
 
 **What misled the investigation.** The 1.6 s first `NewPage` was read as normal until the Linux control took 125 ms. A control stock Firefox run of the same shape was no control: stock opens a startup window too (`getTree` showed one top-level context in every launch), so its first BiDi window was a second window and could not differ between arms; runs 47074822344 and 47075895001 are partial and prove nothing. Run 47057258195's warm-cache arm was void: the browser rewrote the cache file during the gate (4852538 to 4033612 bytes), so its "0 of 58 first windows over 500 ms" was not evidence, and run 47064778585 made the file read-only and checked its hash. Profiled runs, which slow the browser, are labelled as such wherever their timings appear.
 
+## #550: goapi never set `intl.locale.requested`
+
+**Resolved by:** #550 (part of #549). **Found by:** #538's fix, which saw that goapi set neither this pref nor `browser.search.region`.
+
+**Symptom.** By reading, not measured: under a goapi identity with a non-English locale, the browser's own strings (`input.validationMessage`, XML parse errors) stay English, or follow the host's locale, while `Intl` formats in the identity's language. The Python launcher's comment names that mix as one no real Firefox produces.
+
+**Root cause.** `utils.py` always sets `intl.locale.requested`: the identity's language, script and region joined with `-`, or `en-US` when there is no `locale:language`. `Launch` in `goapi/launch.go` builds its prefs map without that pref, and nothing else writes it.
+
+**Fix.** `setRequestedLocale` writes the same value after the caller's prefs are merged, beside `setSearchRegion`, and keeps a value the caller set.
+
+**Evidence.** `TestRequestedLocaleFollowsTheIdentityUnlessTheCallerSetIt` covers fr-FR, zh-Hant-TW, a language alone, no locale, and a region with no language, plus the caller's value. It did not build before the fix (`undefined: setRequestedLocale`), and it passes with it.
+
+**What misled the investigation.** Nothing.
+
 ## #538: goapi never set `browser.search.region`
 
 **Resolved by:** #538. **Found by:** the upstream sync to daijro/camoufox `41ca0e4f` (#540).
