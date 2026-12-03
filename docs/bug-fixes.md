@@ -15,7 +15,7 @@ later change should read first.
 
 ## #454: goapi's first NewPage waited for seconds on Windows, and sometimes past its 30 s deadline
 
-**Resolved by:** the pull request that refs #454, which stays open until a run of the gate shows the stall gone. **Found by:** the hosted Windows e2e goapi gate.
+**Resolved by:** #548, which refs #454; #454 stays open until a run of the gate shows the stall gone. **Found by:** the hosted Windows e2e goapi gate.
 
 **Symptom.** `camoufox: newPage: context deadline exceeded` from the goapi gate on the Windows leg, now and then. The first `NewPage` of a browser took 1.3 to 2 s there where Linux took 125 ms, and some runs held one that took far longer: the longest `Browser.newPage` of a run was 22.5 s (run 46935135345), 15.6 s (47003994779), 16.7 s (47010605427), 34.5 s (47039559734, profiled), 11.4 s (47047033167, profiled), and 27.2 s in the run that failed.
 
