@@ -22,7 +22,7 @@ func TestKeyboardShiftA(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx, diag454Args(), camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
+	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}
@@ -87,7 +87,7 @@ func keyLogKeyboard(t *testing.T) (*camoufox.Page, *camoufox.Keyboard, context.C
 	t.Cleanup(srv.Close)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
-	b, err := camoufox.Launch(ctx, diag454Args(), camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
+	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}

@@ -39,7 +39,7 @@ func humanizedRun(t *testing.T, h *camoufox.Humanize) map[string]string {
 	if h != nil {
 		opts = append(opts, camoufox.WithHumanize(h))
 	}
-	b, err := camoufox.Launch(ctx, append([]camoufox.Option{diag454Args()}, opts...)...)
+	b, err := camoufox.Launch(ctx, opts...)
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}

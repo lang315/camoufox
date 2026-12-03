@@ -31,7 +31,7 @@ document.addEventListener('touchstart', function(e) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx, diag454Args(),
+	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true),
 		camoufox.WithFirefoxUserPref("dom.w3c_touch_events.enabled", 1))
@@ -100,7 +100,7 @@ func TestTouchscreenTouchEvents(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx, diag454Args(),
+	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true),
 		camoufox.WithFirefoxUserPref("dom.w3c_touch_events.enabled", 1))

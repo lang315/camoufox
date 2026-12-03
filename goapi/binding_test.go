@@ -58,7 +58,7 @@ func bindingPageFor(t *testing.T, opts ...camoufox.Option) (context.Context, *ca
 	bin := browserBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
-	b, err := camoufox.Launch(ctx, append([]camoufox.Option{diag454Args(), camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true)}, opts...)...)
+	b, err := camoufox.Launch(ctx, append([]camoufox.Option{camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true)}, opts...)...)
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}

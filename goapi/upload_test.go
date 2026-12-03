@@ -26,7 +26,7 @@ func TestSetInputFilesDirect(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx, diag454Args(),
+	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true))
 	if err != nil {
@@ -92,7 +92,7 @@ func TestOnFileChooser(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx, diag454Args(),
+	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true))
 	if err != nil {

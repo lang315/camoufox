@@ -112,7 +112,7 @@ func TestContextExposeBindingStaysInItsContext(t *testing.T) {
 	bin := browserBinary(t)
 	ctx, stop := context.WithTimeout(context.Background(), 60*time.Second)
 	defer stop()
-	b, err := camoufox.Launch(ctx, diag454Args(), camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
+	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}
