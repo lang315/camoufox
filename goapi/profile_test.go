@@ -40,7 +40,7 @@ func TestLaunchUsesAThrowawayProfile(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 
-	b, err := camoufox.Launch(ctx,
+	b, err := camoufox.Launch(ctx, diag454Args(),
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true),
 		camoufox.WithFirefoxUserPref("dom.webnotifications.enabled", false))
@@ -62,7 +62,7 @@ func TestLaunchUsesAThrowawayProfile(t *testing.T) {
 	}
 
 	// A second launch that sets no notification pref must not inherit the first's.
-	b2, err := camoufox.Launch(ctx,
+	b2, err := camoufox.Launch(ctx, diag454Args(),
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true))
 	if err != nil {
@@ -108,7 +108,7 @@ func TestCloseRemovesTheProfileDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := camoufox.Launch(ctx,
+	b, err := camoufox.Launch(ctx, diag454Args(),
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true))
 	if err != nil {
@@ -135,7 +135,7 @@ func TestWithUserDataDirIsUsedAndPreserved(t *testing.T) {
 	defer cancel()
 
 	dir := t.TempDir()
-	b, err := camoufox.Launch(ctx,
+	b, err := camoufox.Launch(ctx, diag454Args(),
 		camoufox.WithExecutablePath(bin),
 		camoufox.WithHeadless(true),
 		camoufox.WithUserDataDir(dir))

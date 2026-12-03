@@ -38,7 +38,7 @@ func launchForSpoofTest(t *testing.T) (context.Context, *camoufox.Page, *config.
 		t.Fatalf("generate: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
-	b, err := camoufox.Launch(ctx,
+	b, err := camoufox.Launch(ctx, diag454Args(),
 		camoufox.WithExecutablePath(exe),
 		camoufox.WithConfig(cfg),
 		camoufox.WithNoFingerprint(), // cfg is authoritative; do not regenerate

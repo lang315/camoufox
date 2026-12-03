@@ -31,7 +31,7 @@ func launchPages(t *testing.T) (context.Context, *camoufox.Browser) {
 	bin := browserBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	t.Cleanup(cancel)
-	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
+	b, err := camoufox.Launch(ctx, diag454Args(), camoufox.WithExecutablePath(bin), camoufox.WithHeadless(true))
 	if err != nil {
 		t.Fatalf("launch: %v", err)
 	}

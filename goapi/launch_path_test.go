@@ -51,7 +51,7 @@ func TestLaunchResolvesTheExecutablePath(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 			defer cancel()
-			b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(path), camoufox.WithHeadless(true))
+			b, err := camoufox.Launch(ctx, diag454Args(), camoufox.WithExecutablePath(path), camoufox.WithHeadless(true))
 			if err != nil {
 				t.Fatalf("Launch(%q): %v", path, err)
 			}

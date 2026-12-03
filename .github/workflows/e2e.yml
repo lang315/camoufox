@@ -45,6 +45,10 @@ on:
         description: "Diagnostic (#454): run the goapi gate on a startup cache warmed by an earlier launch, so no initial write happens"
         type: boolean
         default: false
+      goapi_silent:
+        description: "Diagnostic (#454): run the goapi gate with -silent (arm S), then as today (arm B), in one job"
+        type: boolean
+        default: false
       mozlog:
         description: "Capture MOZ_LOG (nsHttp, nsSocketTransport) for the fingerprint and fifty-contexts journeys (#171)"
         type: boolean
@@ -199,7 +203,8 @@ jobs:
         shell: bash
         env:
           CAMOUFOX_TEST_OS: ${{ runner.os == 'Windows' && 'windows' || '' }}
-          CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs${{ inputs.goapi_warm_cache && '/A' || '' }}
+          CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs${{ inputs.goapi_warm_cache && '/A' || inputs.goapi_silent && '/S' || '' }}
+          CAMOUFOX_TEST_EXTRA_ARGS: ${{ inputs.goapi_silent && '-silent' || '' }}
           MOZ_LOG: ${{ inputs.goapi_mozlog && 'timestamp,ProcessIsolation:5,ContentParent:5,BrowsingContext:5' || '' }}
           MOZ_LOG_FILE: ${{ github.workspace }}/.ci-work/goapi-logs/moz-%PID
           MOZ_PROFILER_STARTUP: ${{ inputs.goapi_profile && '1' || '' }}
@@ -219,9 +224,9 @@ jobs:
           { echo "after arm A: size $(stat -c %s "$f") mtime $(stat -c %Y "$f") sha256 $(sha256sum "$f" | cut -d' ' -f1)"
             echo "attributes after arm A: $(attrib "$(cygpath -w "$PWD/$f")")"
             echo "arm A browser logs mentioning startupcache: $(grep -il startupcache .ci-work/goapi-logs/A/browser-*.log 2>/dev/null | wc -l) of $(ls .ci-work/goapi-logs/A/browser-*.log | wc -l)"; } | tee -a .ci-work/goapi-logs/startup-cache-check.txt
-      - name: goapi browser tests, arm B (no MOZ_STARTUP_CACHE, #454)
+      - name: goapi browser tests, arm B (as today, #454)
         id: goapi_b
-        if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' && inputs.goapi_warm_cache && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' && (inputs.goapi_warm_cache || inputs.goapi_silent) && runner.os == 'Windows' }}
         shell: bash
         env:
           CAMOUFOX_TEST_OS: windows
