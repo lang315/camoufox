@@ -21,7 +21,7 @@ events it sends, never a second layer of delays on top of its own.
 ```python
 from camoufox.humanize import myuri, raw
 
-humanize = {"mouse": myuri(), "keyboard": myuri(wpm=70), "scroll": raw(), "seed": 1234}
+humanize = {"mouse": myuri(), "scroll": raw(), "seed": 1234, "settings": {"typing": {"wpm": 70}}}
 ```
 
 - `myuri()` is [myuri](https://github.com/JWriter20/Myuri)'s smart actions, fitted
@@ -39,6 +39,11 @@ humanize = {"mouse": myuri(), "keyboard": myuri(wpm=70), "scroll": raw(), "seed"
 - `raw()` is Playwright as it is.
 - `humanize=True` is `myuri()` on every channel, and a channel a dict leaves out
   is `myuri()`. `humanize=None` or `False` (the default) is `raw()` everywhere.
+- `settings` are [myuri's](https://github.com/JWriter20/Myuri#settings), checked by myuri before launch. The seed
+  draws one person around them for the whole browser (myuri's
+  `profile_from_seed(seed, settings, os)`), so one seed types, moves and
+  scrolls at one speed. A Camoufox identity points with a mouse unless
+  `settings["scroll"]["device"]` says otherwise.
 - Nothing about humanize reaches the browser's config. The `humanize*` keys are
   marked `removed` in `browser/settings/properties.json`.
 
@@ -77,8 +82,9 @@ myuri's `make_rng`, which draws the same numbers in Python and TypeScript;
 and both launchers are tested against it. Without a seed, each launch draws a
 random one.
 
-goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 4.0.0 by
-golden traces recorded from the JS library. `sequence.json` needs caller-replaced
+goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.0 by
+golden traces recorded from the JS library, and draws its seed's person with myuri's profile
+function from `Humanize.Settings`, a map with myuri's TypeScript names. `sequence.json` needs caller-replaced
 parts, `fill`, `position=` and `trial=`, which goapi has none of, so a second
 scenario, `browser/tests/humanize/sequence-default.json`, plays myuri's own parts
 on every channel with their waits on a virtual clock, and Python, TypeScript and

@@ -872,6 +872,28 @@ rules:
       browser stays one `camoufox set official/stable` away, and the Official,
       CoryKing and JWriter20 entries are kept for that.
 
+  - id: fork-keeps-its-launchers
+    title: The fork keeps its Python and TypeScript launchers; it does not follow upstream's move to camoucore
+    check: automated
+    evidence:
+      - "daijro/camoufox#1149: upstream moved both launchers to CamouBrowser/camoucore, deleted python/ and typescript/, and made `camoufox` a wrapper over camoucore.camoufox, installed in CI by .github/actions/driver"
+      - "daijro/camoufox#1154: the wiring followed camoucore's flattened layout"
+      - "issue #539: keep the launchers, or fork camoucore and port the fork's launcher changes to it; the maintainer chose to keep them"
+      - "the c7bc2136 sync (#539) merged upstream through #1154 with python/ and typescript/ kept, and took only #1153's README logo"
+    rationale: >-
+      The fork's launchers carry its own fixes and install its own browser
+      (repos.yml), and porting them into a camoucore fork would rewrite both
+      packages for no change in behaviour. The cost is that upstream's launcher
+      fixes now land in CamouBrowser/camoucore, not here: a sync reads
+      camoucore's changes since the last one and ports what applies by hand.
+      A sync takes upstream's browser, build and CI changes, and leaves out the
+      camoucore wiring: the wrapper (camoufox/, camoufox_pin/, npm/, the root
+      pyproject.toml), the driver action, ci/check_wrapper.py,
+      ci/check_no_driver.py, browser/INTERFACE and
+      browser/scripts/_camoufox_package.py, and every path rewritten from
+      python/src or typescript/ to the installed driver. A later sync adds new
+      files there without a conflict, so this rule checks for them.
+
   # -------------------------------------------------------------------------
   # Teardown
   # -------------------------------------------------------------------------
@@ -1139,13 +1161,15 @@ rules:
       - "private recordings: held keys repeat after 500 ms, every 31.25 ms on Windows and 83.3 ms on macOS; a Windows Shift held about half a second or longer repeats, a macOS modifier never does; only the last key pressed repeats"
       - "GNOME's schema defaults: repeat delay 500 ms, interval 30 ms; the XKB keymap sets repeat= False for the modifiers"
       - "camoufox replays of the same tasks before the change: every driven press reported the client's clickCount (1 for each page.click) and no held key repeated"
+      - "stock 159.0 source: BrowserChild::SkipRepeatedKeyEvent drops a repeat keydown stamped before the last repeat was handled; stock 159.0 on Linux, its keydown handler busy for 100 ms, got one repeat every 120 ms with X repeating every 40 (daijro/camoufox#1122)"
     rationale: >-
       Both are the OS's, read off the event, so they follow the claimed OS for
       every driven press and key, raw Playwright included, not only a
       humanizer's: a page sees fifteen quick clicks counted 1, 1, 1 or a key
       held a second that never repeats whoever drove it. Juggler ignores the
       client's clickCount (driven-click-count) and repeats the last held key
-      with the OS's delay and interval (driven-key-repeat). The Linux values
+      with the OS's delay and interval, skipping the ones a busy page would
+      skip (driven-key-repeat). The Linux values
       come from the defaults, not recordings. docs/input-dispatch.md has the
       rules.
 

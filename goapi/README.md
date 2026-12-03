@@ -156,16 +156,28 @@ b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(bin), camoufox.WithHu
 // per channel, replayable: the same seed makes a launch send the same calls
 seed := uint64(1234)
 camoufox.WithHumanize(&camoufox.Humanize{
-    Keyboard: &camoufox.Engine{Name: "myuri", WPM: 70},
-    Scroll:   &camoufox.Engine{Name: "raw"}, // goapi's own calls; "myuri" is the default
-    Seed:     &seed,
+    Scroll: &camoufox.Engine{Name: "raw"}, // goapi's own calls; "myuri" is the default
+    Seed:   &seed,
+    // myuri's settings, by the names of its README; any subset
+    Settings: map[string]any{"typing": map[string]any{"wpm": 70}},
 })
 ```
 
 Without `WithHumanize` every channel is raw: goapi sends what it always has. An engine name other
-than `"myuri"` (or its alias `"cursory"`) or `"raw"`, a `WPM` anywhere but on a myuri keyboard, or a
+than `"myuri"` (or its alias `"cursory"`) or `"raw"`, an unknown or mistyped key in `Settings`, or a
 seed of 2^32 or more, makes `Launch` return an error. The OS myuri
 models is the identity's (`WithOS`, or the config's user agent).
+
+`Settings` are [myuri's settings](https://github.com/JWriter20/Myuri#settings) (speeds, overshoot,
+typing mistakes and pauses), with the names it gives them in TypeScript; the Python launcher spells
+the same keys in snake_case. The seed draws one person around them for the whole browser, each value
+within ±`variation` (0.2) of the one set, so a seed types, moves and scrolls at one speed;
+`{"variation": 0}` plays them exactly. A Camoufox identity points with a mouse, the one scroll
+device the port has: `scroll.device: "trackpad"` is an error.
+
+**Breaking change:** `Engine.WPM` is gone, as myuri 5 dropped its `wpm` option for settings. Write
+`Settings: map[string]any{"typing": map[string]any{"wpm": 70}}` on the `Humanize` instead. It is the
+speed the seed draws around, not the one a keyboard types at, unless `variation` is 0.
 
 | Channel | Routed when it is myuri |
 |---|---|
@@ -184,7 +196,7 @@ of the browser, so two pages never replay the same draws; each page has its own 
 humanized call at a time. A humanized call that fails or is cancelled midway releases the keys and
 buttons it pressed.
 
-The port's planners are pinned to myuri 4.0.0 by golden traces recorded from the JS library, and
+The port's planners are pinned to myuri 5.1.0 by golden traces recorded from the JS library, and
 the whole humanized scenario of `browser/tests/humanize/sequence-default.json` (myuri's own parts,
 seed 1234) is pinned against the Python and TypeScript launchers. Their other shared scenario,
 `sequence.json`, is not, because it needs caller-replaced parts, `fill`, `position=` and `trial=`,

@@ -293,6 +293,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	if coversCanvas(lc.canvasPlaceholder) {
 		addCanvasPlaceholder(prefs)
 	}
+	setSearchRegion(prefs, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
 	if err := b.enable(ctx, prefs); err != nil {
@@ -307,6 +308,16 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	launched = true
 	return b, nil
+}
+
+// setSearchRegion writes the home region stock Firefox learns from a network
+// lookup this launch turns off. Without it the search service offers the
+// region-less engine list and the DoH rollout, which decides by region, never
+// decides. A pref the caller set is kept.
+func setSearchRegion(prefs map[string]any, region string) {
+	if _, set := prefs["browser.search.region"]; !set && region != "" {
+		prefs["browser.search.region"] = region
+	}
 }
 
 // launchEnv builds the browser's environment: the caller's env (or the parent's),

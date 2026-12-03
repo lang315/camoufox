@@ -1048,19 +1048,25 @@ export class PageHandler {
 
   _repeatKey(params, held) {
     const os = kOsInput[this._identityOS()];
+    // The OS sends a repeat every repeatEveryMs from start, and Firefox skips
+    // one sent while the page was still handling the last
+    // (BrowserChild::SkipRepeatedKeyEvent). A busy or late page gets the next
+    // repeat on the OS's schedule, never a burst of the ones it missed.
     const start = Date.now() + os.repeatDelayMs;
-    const next = k => setTimeout(() => {
+    const due = () => Math.max(0, Math.ceil((Date.now() - start) / os.repeatEveryMs));
+    const next = k => setTimeout(async () => {
       if (this._heldKey !== held)
         return;
-      // Stamped when the OS would have made it, however late the timer fires.
-      // Sent without waiting for the page to read the last one: a busy page
-      // reads the repeats an OS queued before the release, then the release.
-      this._dispatchKeyEvent({...params, repeat: true, afterMs: os.repeatDelayMs + k * os.repeatEveryMs}, held).catch(() => {
+      try {
+        // Stamped when the OS would have made it, however late the timer fires.
+        await this._dispatchKeyEvent({...params, repeat: true, afterMs: os.repeatDelayMs + k * os.repeatEveryMs}, held);
+      } catch (e) {
         // The page is gone or no longer takes keys: nothing is held there.
         if (this._heldKey === held)
           this._heldKey = null;
-      });
-      next(k + 1);
+        return;
+      }
+      next(Math.max(k + 1, due()));
     }, Math.max(0, start + k * os.repeatEveryMs - Date.now()));
     next(0);
   }

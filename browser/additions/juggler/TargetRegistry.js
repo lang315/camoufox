@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 const {Helper} = ChromeUtils.importESModule('resource://gre/modules/juggler/Helper.js');
+const {usesSystemProxy} = ChromeUtils.importESModule('resource://gre/modules/juggler/SystemProxy.js');
 const {Preferences} = ChromeUtils.importESModule("resource://gre/modules/Preferences.sys.mjs");
 const {ContextualIdentityService} = ChromeUtils.importESModule("moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs");
 const {NetUtil} = ChromeUtils.importESModule('resource://gre/modules/NetUtil.sys.mjs');
@@ -108,32 +109,16 @@ function disableDnsPrefetch() {
   Services.prefs.getDefaultBranch('network.dns.').setBoolPref('disablePrefetch', true);
 }
 
-// A system proxy is not in network.proxy.* either, and a content process
-// cannot ask the OS for it.
-function usesSystemProxy() {
-  if (Services.prefs.getIntPref('network.proxy.type') !== 5)
+// Whether a channel was made for a page (a document, a frame, a worker), as
+// opposed to the browser's own traffic, which has no browsing context and the
+// system principal.
+function belongsToPage(loadInfo) {
+  if (!loadInfo)
     return false;
-  const settings = Cc['@mozilla.org/system-proxy-settings;1'].getService(Ci.nsISystemProxySettings);
-  let pacURI = '';
-  try {
-    pacURI = settings.PACURI;
-  } catch (e) {
-    // macOS fails the getter when no autoconfig URL is set
-    // (nsOSXSystemProxySettings.mm, GetPACURI: return NS_ERROR_FAILURE). That
-    // means no PAC file; it must not stop the proxy lookup below.
-    if (e.result !== Cr.NS_ERROR_FAILURE)
-      throw e;
-  }
-  if (pacURI)
+  if (loadInfo.browsingContextID || loadInfo.workerAssociatedBrowsingContextID)
     return true;
-  try {
-    return settings.getProxyForURI('https://camoufox.invalid/', 'https', 'camoufox.invalid', 443) !== 'DIRECT';
-  } catch (e) {
-    // This is how Linux answers when no proxy is set.
-    if (e.result === Cr.NS_ERROR_FAILURE)
-      return false;
-    throw e;
-  }
+  const principal = loadInfo.loadingPrincipal || loadInfo.triggeringPrincipal;
+  return !!principal && !principal.isSystemPrincipal;
 }
 
 // Camoufox: every juggler browser context is a Firefox container. A PUBLIC
@@ -276,7 +261,10 @@ export class TargetRegistry {
     this._proxiesWithClashingAuthCacheKeys = new Set();
     this._browserProxy = null;
     this._launchProxyAuth = readLaunchProxyAuth();
-    if (usesSystemProxy())
+    // A system proxy is not in network.proxy.* either, and a content process
+    // cannot ask the OS for it.
+    const systemProxySettings = Cc['@mozilla.org/system-proxy-settings;1']?.getService(Ci.nsISystemProxySettings);
+    if (usesSystemProxy(Services.prefs.getIntPref('network.proxy.type'), systemProxySettings))
       disableDnsPrefetch();
 
     // Cleanup containers from previous runs (if any)
@@ -475,13 +463,29 @@ export class TargetRegistry {
   }
 
   getProxyInfo(channel) {
-    const originAttributes = channel.loadInfo && channel.loadInfo.originAttributes;
+    const loadInfo = channel.loadInfo;
+    const originAttributes = loadInfo && loadInfo.originAttributes;
     const browserContext = originAttributes ? this.browserContextForUserContextId(originAttributes.userContextId) : null;
     // Prefer context proxy and fallback to browser-level proxy.
-    const proxyInfo = (browserContext && browserContext._proxy) || this._browserProxy;
+    let proxyInfo = (browserContext && browserContext._proxy) || this._browserProxy;
+    // Camoufox: with proxies on contexts only, the browser's own traffic (the
+    // push websocket every context shares, media plugin update checks) went
+    // out direct, from this machine's address. It takes the newest proxied
+    // context's proxy instead. A page's own request keeps its context's choice.
+    if (!proxyInfo && !belongsToPage(loadInfo))
+      proxyInfo = this._newestContextProxy();
     if (!proxyInfo || proxyInfo.bypass.some(domainSuffix => channel.URI.host.endsWith(domainSuffix)))
       return null;
     return proxyInfo;
+  }
+
+  _newestContextProxy() {
+    let newest = null;
+    for (const browserContext of this._browserContextIdToBrowserContext.values()) {
+      if (browserContext._proxy)
+        newest = browserContext._proxy;
+    }
+    return newest;
   }
 
   defaultContext() {

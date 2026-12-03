@@ -27,9 +27,6 @@ type Engine struct {
 	// view, the point, whether it lands; "cursory" is another name for it) or
 	// "raw" (goapi's own calls).
 	Name string
-	// WPM is the typing speed of a myuri keyboard; 0 is myuri's 80. It is an
-	// error on any other channel or on a raw engine.
-	WPM float64
 }
 
 const (
@@ -58,6 +55,14 @@ type Humanize struct {
 	// every draw comes from: two pages never replay the same draws, and two
 	// launches given one seed make the same calls. Nil draws a random seed per launch.
 	Seed *uint64
+	// Settings are myuri's, by the names of its README (camelCase, nested as
+	// there): {"typing": {"wpm": 70}, "mouse": {"speedFactor": 1.5}}. Any subset;
+	// the rest keep myuri's defaults, and an unknown key makes Launch return an
+	// error. The seed draws one person around them for the whole browser, each
+	// speed within +-"variation" (0.2) of the value set; {"variation": 0} plays
+	// them exactly. A Camoufox identity points with a mouse, the one scroll
+	// device there is.
+	Settings map[string]any
 }
 
 // WithHumanize sets which input channels the driver humanizes. See Humanize.
@@ -67,8 +72,10 @@ func WithHumanize(h *Humanize) Option { return func(c *launchConfig) { c.humaniz
 // OS of the identity whose people it models.
 type humanizeSetup struct {
 	mouse, keyboard, scroll bool
-	wpm                     float64
-	rng                     myuri.RNG // the browser's one stream, safe for concurrent use
+	settings                map[string]any // myuri's settings as given, checked
+	seed                    uint64
+	person                  myuri.Settings // the person the seed draws around settings, for the OS
+	rng                     myuri.RNG      // the browser's one stream, safe for concurrent use
 	os                      string
 }
 
@@ -91,13 +98,11 @@ func newHumanizeSetup(h *Humanize) (*humanizeSetup, error) {
 		default:
 			return nil, fmt.Errorf("camoufox: Humanize.%s: unknown engine %q; use %q or %q", ch.name, ch.engine.Name, engineMyuri, engineRaw)
 		}
-		if e := ch.engine; e != nil && e.WPM != 0 {
-			if ch.name != "Keyboard" || !*ch.drives || e.WPM < 0 {
-				return nil, fmt.Errorf("camoufox: Humanize.%s: WPM is the typing speed of a myuri keyboard, and must be positive", ch.name)
-			}
-			s.wpm = e.WPM
-		}
 	}
+	if _, err := myuri.ResolveSettings(h.Settings); err != nil {
+		return nil, fmt.Errorf("camoufox: Humanize.Settings: %w", err)
+	}
+	s.settings = h.Settings
 	seed := uint64(rand.Uint32())
 	if h.Seed != nil {
 		if *h.Seed >= 1<<32 {
@@ -105,6 +110,7 @@ func newHumanizeSetup(h *Humanize) (*humanizeSetup, error) {
 		}
 		seed = *h.Seed
 	}
+	s.seed = seed
 	if !s.mouse && !s.keyboard && !s.scroll {
 		return nil, nil
 	}
@@ -119,12 +125,14 @@ func newHumanizeSetup(h *Humanize) (*humanizeSetup, error) {
 }
 
 // useOS sets the identity's OS, which picks myuri's model of how its people type
-// and turn a wheel.
+// and turn a wheel, and draws the person from the seed around the settings.
 func (s *humanizeSetup) useOS(os string) error {
 	switch os {
 	case "macos", "windows", "linux":
 		s.os = os
-		return nil
+		var err error
+		s.person, err = myuri.Profile(s.seed, s.settings, os)
+		return err
 	}
 	return fmt.Errorf("camoufox: Humanize: myuri has no model for the OS %q; use WithOS with macos, windows or linux", os)
 }
@@ -152,7 +160,7 @@ func (p *Page) humanizer() *humanizer {
 		h := &humanizer{humanizeSetup: s}
 		h.host = &pageHost{p: p, own: &Keyboard{page: p, modifiers: map[string]bool{}, pressed: map[string]bool{}}, start: time.Now()}
 		h.host.kb = h.host.own
-		opts := myuri.Options{OS: s.os, RNG: s.rng, WPM: s.wpm, RawMove: !s.mouse}
+		opts := myuri.Options{OS: s.os, RNG: s.rng, Settings: &s.person, RawMove: !s.mouse}
 		if !s.scroll {
 			// A raw scroll channel scrolls as goapi does; the wheel is for myuri's.
 			opts.IntoView = func(ctx context.Context, t myuri.Target) error {
@@ -226,7 +234,7 @@ func (h *humanizer) wheel(ctx context.Context, x, y, dx, dy float64) error {
 }
 
 func (h *humanizer) typeText(ctx context.Context, kb *Keyboard, text string) error {
-	return wrapHumanize("Type", h.do(ctx, kb, func(a *myuri.Actions) error { return a.Type(ctx, text, 0) }))
+	return wrapHumanize("Type", h.do(ctx, kb, func(a *myuri.Actions) error { return a.Type(ctx, text) }))
 }
 
 func (h *humanizer) pressKey(ctx context.Context, kb *Keyboard, key string) error {

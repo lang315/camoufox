@@ -4,7 +4,7 @@ myuri (Go port), in Camoufox's goapi
 This package is a Go port of two TypeScript libraries, which it follows
 function by function so that one seed makes the same input as theirs:
 
-  - @jwriter20/myuri 4.0.0, https://github.com/JWriter20/Myuri
+  - @jwriter20/myuri 5.1.0, https://github.com/JWriter20/Myuri
     © Jake Writer, licensed under the GNU Lesser General Public License v3.0 or
     later (LICENSE next to this file). The smart actions, the planners and the
     timing models.
@@ -30,7 +30,7 @@ original author to:
   - MIMIC-LOGICS, for Mouse-Synthesizer
     (https://github.com/MIMIC-LOGICS/Mouse-Synthesizer)
 
-page_functions.json holds the source of myuri 4.0.0's SCROLL_PLAN_JS and HIT_TEST_JS, the two
+page_functions.json holds the source of myuri 5.1.0's SCROLL_PLAN_JS and HIT_TEST_JS, the two
 functions it runs in the page, as testdata/gen/gen.mjs writes it from the pinned package.
 
 Typing
