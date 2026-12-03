@@ -5,37 +5,45 @@ import (
 	"testing"
 )
 
-// Type's wpm argument is the typist's speed, as Options.WPM is.
-func TestTypeWPMArgument(t *testing.T) {
-	run := func(opts Options, wpm float64) [][]any {
-		r := &recorder{g: &golden{Viewport: [2]float64{1280, 720}}, seen: map[string]int{}}
-		if err := New(r, opts).Type(context.Background(), "speed check", wpm); err != nil {
-			t.Fatal(err)
-		}
-		return r.calls
+func typed(t *testing.T, settings map[string]any) [][]any {
+	t.Helper()
+	s, err := ResolveSettings(settings)
+	if err != nil {
+		t.Fatal(err)
 	}
-	viaOption, viaArg := run(Options{OS: "linux", Seed: 3, WPM: 40}, 0), run(Options{OS: "linux", Seed: 3}, 40)
-	if len(viaOption) == 0 || len(viaOption) != len(viaArg) {
-		t.Fatalf("%d calls via Options.WPM, %d via the argument", len(viaOption), len(viaArg))
+	r := &recorder{g: &golden{Viewport: [2]float64{1280, 720}}, seen: map[string]int{}}
+	if err := New(r, Options{OS: "linux", Seed: 3, Settings: &s}).Type(context.Background(), "speed check"); err != nil {
+		t.Fatal(err)
 	}
-	for i := range viaOption {
-		if !sameCall(viaOption[i], viaArg[i]) {
-			t.Fatalf("call %d: %v vs %v", i, viaOption[i], viaArg[i])
+	return r.calls
+}
+
+func differ(a, b [][]any) bool {
+	if len(a) != len(b) {
+		return true
+	}
+	for i := range a {
+		if !sameCall(a[i], b[i]) {
+			return true
 		}
+	}
+	return false
+}
+
+// typing.wpm is the typist's speed: the same stream types the same text at another pace.
+func TestTypeSettingsWPM(t *testing.T) {
+	slow, again := typed(t, map[string]any{"typing": map[string]any{"wpm": 40}}), typed(t, map[string]any{"typing": map[string]any{"wpm": 40}})
+	if len(slow) == 0 || differ(slow, again) {
+		t.Fatal("a seed and its settings did not type the same keys twice")
 	}
 	// The control: the default speed must plan something different.
-	def := run(Options{OS: "linux", Seed: 3}, 0)
-	differs := len(def) != len(viaArg)
-	for i := 0; !differs && i < len(def); i++ {
-		differs = !sameCall(def[i], viaArg[i])
-	}
-	if !differs {
+	if !differ(slow, typed(t, nil)) {
 		t.Fatal("wpm 40 and the default 80 planned the same keys")
 	}
 }
 
 func TestTypeEmptyText(t *testing.T) {
-	if err := New(&recorder{}, Options{OS: "linux"}).Type(context.Background(), "", 0); err == nil {
+	if err := New(&recorder{}, Options{OS: "linux"}).Type(context.Background(), ""); err == nil {
 		t.Fatal("empty text typed without error")
 	}
 }

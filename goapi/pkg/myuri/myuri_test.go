@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// The goldens are the host calls @jwriter20/myuri 4.0.0 made for these scenarios
+// The goldens are the host calls @jwriter20/myuri 5.1.0 made for these scenarios
 // (testdata/gen/gen.mjs). The port must issue the same calls, floats within 1e-9.
 const tol = 1e-9
 
@@ -22,13 +22,13 @@ type golden struct {
 }
 
 type goldenCase struct {
-	Name    string                  `json:"name"`
-	Seed    uint64                  `json:"seed"`
-	OS      string                  `json:"os"`
-	WPM     float64                 `json:"wpm"`
-	Targets map[string]goldenTarget `json:"targets"`
-	Ops     []goldenOp              `json:"ops"`
-	Calls   [][]any                 `json:"calls"`
+	Name     string                  `json:"name"`
+	Seed     uint64                  `json:"seed"`
+	OS       string                  `json:"os"`
+	Settings map[string]any          `json:"settings"`
+	Targets  map[string]goldenTarget `json:"targets"`
+	Ops      []goldenOp              `json:"ops"`
+	Calls    [][]any                 `json:"calls"`
 }
 
 type goldenTarget struct {
@@ -144,7 +144,11 @@ func (t scripted) HitTest(_ context.Context, x, y float64, pressing bool) (strin
 func replay(t *testing.T, g *golden, c *goldenCase) [][]any {
 	t.Helper()
 	r := &recorder{g: g, c: c, now: g.ClockStart, seen: map[string]int{}}
-	a := New(r, Options{OS: c.OS, Seed: c.Seed, WPM: c.WPM})
+	settings, err := ResolveSettings(c.Settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := New(r, Options{OS: c.OS, Seed: c.Seed, Settings: &settings})
 	ctx := context.Background()
 	target := func(name string) Target { return scripted{r: r, name: name, spec: c.Targets[name]} }
 	for _, op := range c.Ops {
@@ -159,7 +163,7 @@ func replay(t *testing.T, g *golden, c *goldenCase) [][]any {
 		case "wheel":
 			err = a.Wheel(ctx, op.Dx, op.Dy)
 		case "type":
-			err = a.Type(ctx, op.Text, 0)
+			err = a.Type(ctx, op.Text)
 		case "key":
 			err = a.Key(ctx, op.Key)
 		case "intoView":
@@ -211,8 +215,8 @@ func runGolden(t *testing.T, file string, cases int) {
 	if err := json.Unmarshal(raw, &g); err != nil {
 		t.Fatal(err)
 	}
-	if g.Versions["myuri"] != "4.0.0" || g.Versions["cursory-js"] != "2.1.0" {
-		t.Fatalf("golden recorded from %v, the port tracks myuri 4.0.0 on cursory-js 2.1.0", g.Versions)
+	if g.Versions["myuri"] != "5.1.0" || g.Versions["cursory-js"] != "2.1.0" {
+		t.Fatalf("golden recorded from %v, the port tracks myuri 5.1.0 on cursory-js 2.1.0", g.Versions)
 	}
 	if len(g.Cases) != cases {
 		t.Fatalf("%d cases, want %d seeds", len(g.Cases), cases)
@@ -233,7 +237,7 @@ func runGolden(t *testing.T, file string, cases int) {
 	}
 }
 
-func TestGoldenMouse(t *testing.T)  { runGolden(t, "mouse.json", 5) }
-func TestGoldenScroll(t *testing.T) { runGolden(t, "scroll.json", 5) }
-func TestGoldenTyping(t *testing.T) { runGolden(t, "typing.json", 3) }
-func TestGoldenKey(t *testing.T)    { runGolden(t, "key.json", 3) }
+func TestGoldenMouse(t *testing.T)  { runGolden(t, "mouse.json", 7) }
+func TestGoldenScroll(t *testing.T) { runGolden(t, "scroll.json", 7) }
+func TestGoldenTyping(t *testing.T) { runGolden(t, "typing.json", 4) }
+func TestGoldenKey(t *testing.T)    { runGolden(t, "key.json", 4) }

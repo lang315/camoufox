@@ -291,7 +291,10 @@ The OS repeats a held key, and only the last key pressed. Juggler repeats a
 held driven key with the claimed OS's delay and interval, as keydowns with
 `repeat` set; pressing another key moves the repeat to it, and releasing the
 key stops it. A repeat the client sends for the held key is dispatched as sent
-and does not restart the browser's.
+and does not restart the browser's. A repeat that comes due while the page is
+still handling the last is skipped, as Firefox skips an OS repeat that arrives
+while the page is busy (`BrowserChild::SkipRepeatedKeyEvent`): a busy page gets
+the next repeat on the OS's schedule, never a burst of the ones it missed.
 
 The delay starts when the page has handled the keydown, not when the command
 arrives. A client sends the keyup only after the keydown returns, so a delay
@@ -299,12 +302,14 @@ counted from the command fired a repeat whenever the page took longer than the
 delay to handle the press. A person's quick press on a busy page then typed its
 character twice (#510).
 
-After that, Juggler sends each repeat on time without waiting for the page to
-read the one before. An OS queues the repeats it makes while the page is busy,
-and the page reads them all, then the release. Juggler used to make a repeat
-only once the page had read the last one, and a release stopped the rest. So a
-page busy from before the first repeat until after the release read one repeat
-(#518).
+After that, Juggler sends a repeat once the page has read the last, at the
+next time the OS would make one. Firefox's skip drops a repeat stamped before
+the last repeat was handled, so a page busy from before the first repeat until
+after the release reads the first repeat the OS queued and none of the rest.
+Juggler dispatches in the content process, which that skip never sees, so it
+skips the same way itself. From #518 to the 41ca0e4f upstream sync, Juggler
+sent each repeat on time instead, and such a page read every repeat of the
+hold.
 
 Juggler's repeats run on the parent's main thread, so a stall there stops
 them. An OS would keep queuing repeats. A hosted Windows runner stalls the

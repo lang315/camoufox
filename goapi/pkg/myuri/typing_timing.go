@@ -15,15 +15,21 @@ import (
 
 // Fitted constants (log-space coefficients on the gap in ms).
 const (
-	gapBase     = 4.618
-	gapBigram   = -0.338 // per decade of bigram frequency
-	sameFinger  = 0.289
-	repeatKey   = 0.178
-	rowJump     = 0.04
-	shiftedGap  = 0.976 // the Shift press is inside this gap
+	gapBase    = 4.618
+	gapBigram  = -0.338 // per decade of bigram frequency
+	sameFinger = 0.289
+	repeatKey  = 0.178
+	rowJump    = 0.04
+	shiftedGap = 0.976 // the Shift press is inside this gap
+	// A shifted common mark keeps this share of its punctuation context on top of
+	// shiftedGap: the reach for Shift and the mark overlap.
+	shiftedPunctShare = 0.5
+	// commonPunct is punctuation common in prose, addresses and URLs, which people
+	// type nearly in stride.
+	commonPunct = ".,'-/@:;?!"
 	noiseSD     = 0.48
-	pauseProb   = 0.08
-	pauseMean   = 1.2
+	pauseProb   = 0.06 // rarer and shorter than the fit (0.08, 1.2): the fitted pauses read as stalls
+	pauseMean   = 1.0
 	pauseSD     = 0.5
 	driftRho    = 0.97 // slow speed drift: AR(1) on log speed
 	driftStepSD = 0.03
@@ -54,6 +60,7 @@ var gapContext = map[string]float64{
 	"inWord": 0, "wordStart": 0.788, "toSpace": 0.071,
 	"toEnter": 1.2, // only two Enter presses were recorded
 	"toDigit": 1.848, "digitRun": 0.301, "toPunct": 1.045, "fromPunct": 1.316,
+	"toCommonPunct": 0.833, "fromCommonPunct": 0.223,
 	"bsNotice": 1.378, "bsRepeat": 0.449, "afterBs": 0.657,
 }
 
@@ -180,7 +187,12 @@ func gapContextOf(prev, cur stroke) string {
 	case isDigit(c):
 		return "toDigit"
 	case len(c) == 1 && !isAlnum(c):
+		if strings.Contains(commonPunct, c) {
+			return "toCommonPunct"
+		}
 		return "toPunct"
+	case len(p) == 1 && strings.Contains(commonPunct, p):
+		return "fromCommonPunct"
 	case prev.insert || (len(p) == 1 && !isAlnum(p)) || isDigit(p):
 		return "fromPunct"
 	}
@@ -189,7 +201,13 @@ func gapContextOf(prev, cur stroke) string {
 
 // logGapMean is the deterministic part of log(gap) for the pair prev -> cur.
 func logGapMean(prev, cur stroke) float64 {
-	mu := gapBase + gapContext[gapContextOf(prev, cur)]
+	context := gapContextOf(prev, cur)
+	shifted := !cur.insert && needsShift(cur.key) && !needsShift(prev.key)
+	contextShare := 1.0
+	if shifted && context == "toCommonPunct" {
+		contextShare = shiftedPunctShare
+	}
+	mu := gapBase + float64(gapContext[context]*contextShare)
 	if cur.insert || prev.insert {
 		return mu
 	}
@@ -210,7 +228,7 @@ func logGapMean(prev, cur stroke) float64 {
 			mu += float64(rowJump * math.Abs(float64(ra-rb)))
 		}
 	}
-	if needsShift(cur.key) && !needsShift(prev.key) {
+	if shifted {
 		mu += shiftedGap
 	}
 	return mu
@@ -265,25 +283,28 @@ type timing struct {
 	scale      float64
 	holdFactor float64
 	drift      float64
+	// pauses scale how often (rate) and how long (length) the typist stalls.
+	pauseRate, pauseLength float64
 }
 
-func newTiming(wpm float64, rng RNG) *timing {
-	return &timing{rng: rng, scale: (12000 / wpm) / referenceMeanGapMS, holdFactor: math.Exp(gaussian(rng, 0, sessionHoldSD))}
+func newTiming(wpm float64, rng RNG, pauseRate, pauseLength float64) *timing {
+	return &timing{rng: rng, scale: (12000 / wpm) / referenceMeanGapMS, holdFactor: math.Exp(gaussian(rng, 0, sessionHoldSD)), pauseRate: pauseRate, pauseLength: pauseLength}
 }
 
-// newSession draws a session's speed around wpm and starts its timing.
-func newSession(rng RNG, wpm float64) *timing {
-	return newTiming(math.Max(10, gaussian(rng, wpm, wpmSD)), rng)
+// newSession draws a session's speed around the settings' wpm and starts its timing.
+func (a *Actions) newSession() *timing {
+	t := a.settings.Typing
+	return newTiming(math.Max(10, gaussian(a.rng, t.WPM, wpmSD)), a.rng, t.Pauses.Rate, t.Pauses.Length)
 }
 
 // gap is one sampled keydown-to-keydown gap, ms.
 func (t *timing) gap(prev, cur stroke) float64 {
 	t.drift = float64(driftRho*t.drift) + gaussian(t.rng, 0, driftStepSD)
 	noise := gaussian(t.rng, 0, noiseSD)
-	if t.rng() < pauseProb {
-		noise += math.Max(0, gaussian(t.rng, pauseMean, pauseSD))
-	}
 	ms := t.scale * math.Exp(logGapMean(prev, cur)+noise+t.drift)
+	if t.rng() < pauseProb*t.pauseRate {
+		ms *= 1 + float64(t.pauseLength*(math.Exp(math.Max(0, gaussian(t.rng, pauseMean, pauseSD)))-1))
+	}
 	return math.Min(maxGapMS, math.Max(minGapMS, ms))
 }
 
@@ -426,15 +447,12 @@ func keySteps(actions []keyAction) []Step {
 	return steps
 }
 
-// Type types text with a typist's typos and corrections at wpm words a minute
-// (0: the wpm the actions were made with, else myuri's 80). Each call draws its
-// own session speed and hold style from the stream.
-func (a *Actions) Type(ctx context.Context, text string, wpm float64) error {
-	if wpm <= 0 {
-		wpm = a.wpm
-	}
-	session := newSession(a.rng, wpm)
-	m, err := newMarkov(text, 1, a.rng)
+// Type types text with a typist's typos and corrections, at the settings' wpm,
+// mistake rate and pauses. Each call draws its own session speed and hold style
+// from the stream.
+func (a *Actions) Type(ctx context.Context, text string) error {
+	session := a.newSession()
+	m, err := newMarkov(text, a.settings.Typing.MistakeMultiplier, a.rng)
 	if err != nil {
 		return err
 	}
@@ -454,7 +472,7 @@ func (a *Actions) Type(ctx context.Context, text string, wpm float64) error {
 // Key presses a key or chord in Playwright's notation ('Enter', 'Control+a',
 // 'Meta+Shift+z', 'A'). A key that needs Shift gets it.
 func (a *Actions) Key(ctx context.Context, key string) error {
-	session := newSession(a.rng, a.wpm)
+	session := a.newSession()
 	parts := strings.Split(key, "+")
 	var main string
 	var modifiers []string

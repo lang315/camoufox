@@ -13,6 +13,34 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #541: a timeout in `ci._util.run` could not end a command on Windows
+
+**Resolved by:** #541, the 41ca0e4f upstream sync. **Found by:** a review of #541 before merge, not in a run.
+
+**Symptom.** None seen yet. On Windows, a command past its `timeout` would have kept running until the job's own limit, and an interrupt would have raised `AttributeError` in place of the real exception.
+
+**Root cause.** The sync took upstream's `run()`, which starts each command in its own session and ends it with `os.killpg(proc.pid, signal.SIGKILL)` in `_end_group`. Windows has no process groups and no `os.killpg`. The fork's Windows e2e leg runs the observer, the goapi gate and the patch guards through `run(..., timeout=...)`.
+
+**Fix.** On Windows, `_end_group` runs `taskkill /T /F /PID <pid>`, which ends the command and its children. The same review found that `test_run_build.py`'s `_gone()` read `/proc`, which macOS lacks. It took the missing file as "exited", so the child-reaping test passed there without checking anything. It now asks psutil.
+
+**Evidence.** `test_a_timeout_on_windows_ends_the_command_with_its_children` sets `os.name` to `nt` and removes `os.killpg`. It failed with `AttributeError: module 'os' has no attribute 'killpg'`, and passes with the fix. On macOS, `_gone()` now returns False for a live `sleep 5` within 0.5 s and True once it is killed; before the fix it returned True for both.
+
+**What misled the investigation.** The Windows e2e legs passed after the sync. No command on them reached its timeout, so that path never ran.
+
+## #541: goapi took a myuri setting named in the wrong case
+
+**Resolved by:** #541, which ports goapi to myuri 5.1.0. **Found by:** a review of #541 before merge.
+
+**Symptom.** `ResolveSettings(map[string]any{"typing": map[string]any{"WPM": 70}})` returned no error and set the typing speed. The Python and TypeScript launchers refuse the same key with `unknown setting 'typing.WPM'`, so one config behaved differently in goapi.
+
+**Root cause.** `ResolveSettings` decodes the override into `Settings` with `encoding/json`'s `DisallowUnknownFields`. That still matches a key to a field's json name without regard to case.
+
+**Fix.** Before decoding, `checkKeys` compares every key of the override, at every depth, against `Settings`' json names exactly, and refuses one that differs.
+
+**Evidence.** Two cases were added to `TestResolveSettingsRefusesWhatMyuriDoesNot`: `typing.WPM`, and `Mouse` as a group. Both failed with `err = <nil>`, and pass with the fix. `go vet ./...` and `go test ./...` pass.
+
+**What misled the investigation.** `DisallowUnknownFields` reads as a strict decoder, and the port's tests covered unknown keys, not keys that differ only in case.
+
 ## #509: a driven move into a same-process iframe was "unseen" in 2-4% of #480's diagnostic launches
 
 **Resolved by:** the PR that refs #509, documentation only: there is no product bug, and no browser or guard change. **Found by:** #480's diagnostic loops (runs 44244194739, 44259511908 and 44269823155), Linux headless.
@@ -182,6 +210,8 @@ The guard itself compared two launches that could differ by timing. Without a fo
 - *Green.* The Linux Tests run of this PR, with the fixed Juggler overlaid on main's browser.
 
 **What misled.** The guard printed `first repeat after 500.0 ms` while the repeat came over a second late. That number is the repeat's stamp, which #510 made the time the OS would have made it, so it is right however late the repeat lands. The parent stall then hid the Juggler defect: on a Windows host every hold landed in it, so the defect looked Windows-only. A diagnostic first blamed `initFOG`, the startup idle task the profiler sampled during the stall. Removing it left the stall in place.
+
+**Since the 41ca0e4f upstream sync.** This entry's fix was wrong about stock Firefox, and is reverted. An OS does queue the repeats it makes while a page is busy, but Firefox drops every queued repeat keydown stamped before the last repeat was handled (`BrowserChild::SkipRepeatedKeyEvent` and `UpdateRepeatedKeyEventEndTime`, `dom/ipc/BrowserChild.cpp:2416` and `:2441` at `FIREFOX_159_0_RELEASE`). So a page busy past the release reads one repeat, which is what this entry called red. Juggler dispatches through `nsITextInputProcessor` in the content process, so that skip never runs on its repeats; the fork read 19 to 21. Upstream measured the skip on stock 159.0 (daijro/camoufox#1122): a keydown handler busy for 100 ms got one repeat every 120 ms, with the X server repeating every 40. Juggler now waits for each repeat and sends the next one the OS would make after it. `driven-key-repeat.py`'s `f` arm expects one repeat, and a new `g` arm, busy 100 ms on every keydown, expects gaps of whole intervals, at least two. The count of 1 is derived from the source, not measured on stock Firefox. What misled: the entry reasoned from what the OS does and never compared stock Firefox on a busy page.
 
 ## #519: driven-click-count failed when the parent stalled between two presses
 

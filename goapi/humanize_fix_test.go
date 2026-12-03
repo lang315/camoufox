@@ -273,10 +273,12 @@ func TestHumanizeRawClickAfterMyuriScroll(t *testing.T) {
 	}
 }
 
-// The keyboard's speed is the engine's WPM.
+// The keyboard's speed is the settings' typing.wpm, and a seed draws a person around it:
+// variation 0 plays it exactly.
 func TestHumanizeKeyboardWPM(t *testing.T) {
 	elapsed := func(wpm float64) float64 {
-		p, _ := newHumanizePage(t, &Humanize{Seed: u64(6), Keyboard: &Engine{Name: "myuri", WPM: wpm}}, "linux")
+		settings := map[string]any{"variation": 0, "typing": map[string]any{"wpm": wpm}}
+		p, _ := newHumanizePage(t, &Humanize{Seed: u64(6), Settings: settings}, "linux")
 		hum := p.humanizer()
 		now := 0.0
 		hum.host.nowFn = func() float64 { return now }
