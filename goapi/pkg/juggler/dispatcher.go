@@ -74,6 +74,8 @@ type Connection struct {
 	holdMu sync.Mutex
 	holds  map[string]*sessionHold // sessionId → events buffered since its attach
 
+	recent atomic.Pointer[recentLog] // nil unless KeepRecent was called
+
 	closeOnce sync.Once
 	closed    chan struct{}
 	closeErr  error
@@ -155,6 +157,7 @@ func (c *Connection) Call(ctx context.Context, sessionID, method string, params 
 	if err := c.pipe.SendJSON(envelope); err != nil {
 		return nil, err
 	}
+	c.note('>', &envelope)
 
 	select {
 	case env := <-ch:
@@ -307,6 +310,7 @@ func (c *Connection) readLoop() {
 			c.failPending(c.closeErr)
 			return
 		}
+		c.note('<', &env)
 		if env.ID != 0 {
 			c.deliverResponse(env)
 			continue

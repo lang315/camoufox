@@ -171,14 +171,14 @@ func (p *winProc) Wait() error {
 // startBrowser spawns camoufox.exe with the juggler pipe wired to CRT
 // fds 3 and 4 via an lpReserved2 block, then releases the parent's copy
 // of the child-side handles.
-func startBrowser(cmd *exec.Cmd, debug bool) (browserProc, error) {
+func startBrowser(cmd *exec.Cmd) (browserProc, error) {
 	v, ok := winChildFiles.Load(cmd)
 	if !ok {
 		return nil, fmt.Errorf("camoufox: windows pipe files missing")
 	}
 	files := v.([2]*os.File) // [fd3=browser-read, fd4=browser-write]
 
-	// stdio: NUL for stdin; browser stderr to our stderr only in debug.
+	// stdio: NUL for stdin; stdout and stderr to the files Launch set on cmd, else NUL.
 	nul, err := os.OpenFile("NUL", os.O_RDWR, 0)
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: open NUL: %w", err)
@@ -187,9 +187,11 @@ func startBrowser(cmd *exec.Cmd, debug bool) (browserProc, error) {
 	stdin := syscall.Handle(nul.Fd())
 	stdout := syscall.Handle(nul.Fd())
 	stderr := syscall.Handle(nul.Fd())
-	if debug {
-		stdout = syscall.Handle(os.Stdout.Fd())
-		stderr = syscall.Handle(os.Stderr.Fd())
+	if f, ok := cmd.Stdout.(*os.File); ok {
+		stdout = syscall.Handle(f.Fd())
+	}
+	if f, ok := cmd.Stderr.(*os.File); ok {
+		stderr = syscall.Handle(f.Fd())
 	}
 	h3 := syscall.Handle(files[0].Fd())
 	h4 := syscall.Handle(files[1].Fd())

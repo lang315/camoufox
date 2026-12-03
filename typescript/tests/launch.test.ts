@@ -1054,6 +1054,10 @@ describe("test_humanize", () => {
 		],
 		[{ settings: 70 }, "humanize.settings must be an object"],
 		[
+			{ settings: { typing: { wpm: "fast" } } },
+			"humanize.settings.typing.wpm must be a number",
+		],
+		[
 			{ settings: { typing: { speed: 70 } } },
 			"humanize.settings: myuri: unknown setting 'typing.speed'",
 		],

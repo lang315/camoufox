@@ -109,7 +109,7 @@ Playbook for FB's linkage cookies (`datr`/`sb`/`fr`) — the ephemeral default
 (`persistent_context=False`, `sync_api.py:90`) already handles the common case. Rules mapped
 to verified pythonlib kwargs (grep-checked): one identity = one fresh profile; distinct
 `user_data_dir` if persisting; one egress IP per identity (`proxy=`); don't route TLS through
-a ClientHello-rewriting proxy (genuine FF JA3 is a strength, `plan/device-faking-targets.md:140,218`).
+a ClientHello-rewriting proxy (genuine FF JA3 is a strength, `docs/device-faking-targets.md:140,218`).
 Also note (provenance): dpr is confirmed coherent via `overrideDPPX` (narrows
 `device-faking-targets.md:56` #24), and `docs/observer/README.md:108-111` carried a stale
 "canvas-only observer" claim (all 7 surfaces are wired).

@@ -30,8 +30,17 @@ func TestStateSnapshot(t *testing.T) {
 	}
 	defer b.Close()
 
-	bc, _ := b.NewContext(ctx)
-	p, _ := bc.NewPage(ctx)
+	bc, err := b.NewContext(ctx)
+
+	if err != nil {
+
+		t.Fatalf("context: %v", err)
+
+	}
+	p, err := bc.NewPage(ctx)
+	if err != nil {
+		t.Fatalf("page: %v", err)
+	}
 	defer p.Close(ctx)
 
 	if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {

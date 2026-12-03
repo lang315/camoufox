@@ -13,6 +13,66 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #454: goapi's first NewPage waited for seconds on Windows, and sometimes past its 30 s deadline
+
+**Resolved by:** #548, which refs #454; #454 stays open until a run of the gate shows the stall gone. **Found by:** the hosted Windows e2e goapi gate.
+
+**Symptom.** `camoufox: newPage: context deadline exceeded` from the goapi gate on the Windows leg, now and then. The first `NewPage` of a browser took 1.3 to 2 s there where Linux took 125 ms, and some runs held one that took far longer: the longest `Browser.newPage` of a run was 22.5 s (run 46935135345), 15.6 s (47003994779), 16.7 s (47010605427), 34.5 s (47039559734, profiled), 11.4 s (47047033167, profiled), and 27.2 s in the run that failed.
+
+**Root cause.** `Launch` started Firefox without `-silent`, so the browser opened a startup window. Playwright adds `-silent` to a non-persistent launch (`defaultArgs` in `firefox.ts`, read at v1.55.0, v1.58.0, v1.60.0 and v1.62.0), and goapi had never considered it. Every goapi browser had a page target before its first `NewPage` (58 of 58 in run 47064778585), and the first `NewPage` window then waited, in its `browser.xhtml` startup between `MozBeforeInitialXULLayout` and `DOMContentLoaded`: 1.4 to 1.9 s at the median, with the parent main thread blocked the whole time and the parent doing about 7% of the interval's CPU. The profiles of two stalled runs (47039559734 and 47047033167) show that main thread inside `StartupCache::HasEntry` for 96 to 100% of every first window over a second, and, in the five longest, a background I/O thread inside `NtWriteFile` for 91 to 100% of that wait, ending within 35 ms of the main thread resuming. That the holder is the startup cache's initial write is read from `startupcache/StartupCache.cpp` at `FIREFOX_159_0_RELEASE` (the write holds the table lock `HasEntry` takes), not observed.
+
+**Cause by removal.** Run 47064778585 ran the gate twice in one job on one runner: arm A with a warm, read-only startup cache file whose size, mtime and sha256 were the same after the gate, arm B without. The first window took a median of 0.043 s in A (max 0.082 s, 0 of 65 over 500 ms) and 1.421 s in B (max 2.774 s, 49 of 65 over 500 ms). That shows the 1.5 s first-window cost is the initial write. The 8 to 34 s stalls are tied to the same wait only by the two profiles above: run 47064778585 did not reproduce one (B's worst `newPage` was 2.9 s).
+
+**Fix.** `Launch` adds `-silent`, so no window opens until `NewPage`, unless the caller's `WithArgs` already holds it. It applies to a `WithUserDataDir` launch too: Playwright keeps `about:blank` for a persistent launch only because its persistent context uses the startup page, and nothing in goapi does. The visible change is that `DefaultContext().Pages()` is empty until a page is opened. Run 47080102373 tried it first, in the same job as the old launch: the first window took a median of 0.056 s (max 0.121 s) with `-silent` against 1.893 s (max 3.648 s) without, 0 of 58 against 53 of 58 over 500 ms, and all 231 tests passed. Not done, by the repository's rules: raising the 30 s deadline, retrying the call, skipping a test. A browser patch (normal I/O priority for the initial write) is not needed to remove the first-window wait; it would only matter if the write moves to a later window (see below).
+
+**Evidence.** `TestLaunchOpensNoWindowBeforeNewPage` counts the page targets the browser attached once the first `NewPage` has returned, in every context, with no clock. Windows leg, browser build 46785051386: red on `launch.go` as `main` has it (run 47090928756, head f45e66ff), 242 passed and 1 failed of 243, with `the browser attached 2 page targets after one NewPage, want 1`; green with the fix (run 47093422442, head 0d5bbda1), 243 passed, 0 failed. The `[goapi-trace]` lines the gate prints: `Browser.newPage` median 2.07 s, p95 2.57 s, max 11.33 s over the 68 calls of the red run, and median 0.87 s, p95 1.04 s, max 2.76 s over the 68 calls of the green one; `launch` median 2.24 s against 0.46 s. A launch now pays the first window's ordinary work (about 0.4 s to open it and 0.2 s for its delayed startup) in `NewPage` instead of in `Launch`. Both runs were cancelled after the gate step, once its log could be read.
+
+**Not shown.** Whether the initial write now lands on a later window, which would make the fix move the cost instead of removing it: only 3 browsers in the suite open a second page, and the suite's browsers are short-lived. The 8 to 34 s stalls were not seen gone, only the cost that the profiles tie them to. The Linux and macOS legs were not read. The green run's longest `newPage` was 2.76 s; it was not traced.
+
+**What misled the investigation.** The 1.6 s first `NewPage` was read as normal until the Linux control took 125 ms. A control stock Firefox run of the same shape was no control: stock opens a startup window too (`getTree` showed one top-level context in every launch), so its first BiDi window was a second window and could not differ between arms; runs 47074822344 and 47075895001 are partial and prove nothing. Run 47057258195's warm-cache arm was void: the browser rewrote the cache file during the gate (4852538 to 4033612 bytes), so its "0 of 58 first windows over 500 ms" was not evidence, and run 47064778585 made the file read-only and checked its hash. Profiled runs, which slow the browser, are labelled as such wherever their timings appear.
+
+## #550: goapi never set `intl.locale.requested`
+
+**Resolved by:** #550 (part of #549). **Found by:** #538's fix, which saw that goapi set neither this pref nor `browser.search.region`.
+
+**Symptom.** By reading, not measured: under a goapi identity with a non-English locale, the browser's own strings (`input.validationMessage`, XML parse errors) stay English, or follow the host's locale, while `Intl` formats in the identity's language. The Python launcher's comment names that mix as one no real Firefox produces.
+
+**Root cause.** `utils.py` always sets `intl.locale.requested`: the identity's language, script and region joined with `-`, or `en-US` when there is no `locale:language`. `Launch` in `goapi/launch.go` builds its prefs map without that pref, and nothing else writes it.
+
+**Fix.** `setRequestedLocale` writes the same value after the caller's prefs are merged, beside `setSearchRegion`, and keeps a value the caller set.
+
+**Evidence.** `TestRequestedLocaleFollowsTheIdentityUnlessTheCallerSetIt` covers fr-FR, zh-Hant-TW, a language alone, no locale, and a region with no language, plus the caller's value. It did not build before the fix (`undefined: setRequestedLocale`), and it passes with it.
+
+**What misled the investigation.** Nothing.
+
+## #538: goapi never set `browser.search.region`
+
+**Resolved by:** #538. **Found by:** the upstream sync to daijro/camoufox `41ca0e4f` (#540).
+
+**Symptom.** Since the sync, the Python and TypeScript launchers set `browser.search.region` from the identity's `locale:region` (daijro/camoufox#1066). goapi launches the browser itself and set nothing, so a goapi browser with a German identity got the region-less search engine list, which lacks Ecosia and Startpage, and the DoH rollout, which decides by region, never decided.
+
+**Root cause.** Stock Firefox learns its home region from a network lookup that the launch turns off, and writes it to `browser.search.region`. `Launch` in `goapi/launch.go` builds its prefs map without that pref, and nothing else writes it.
+
+**Fix.** `setSearchRegion` writes `cfg.LocaleRegion` into the prefs after the caller's prefs are merged. It keeps a pref the caller set and writes nothing when the identity has no region, as `utils.py` does with `setdefault`.
+
+**Evidence.** `TestSearchRegionFollowsTheIdentityUnlessTheCallerSetIt` did not build before the fix (`undefined: setSearchRegion`) and passes with it.
+
+**What misled the investigation.** Nothing. goapi does not set `intl.locale.requested` either, but that pref is outside this issue.
+
+## #545: a humanize setting of the wrong type passed the check before launch
+
+**Resolved by:** #545. **Found by:** the review of #541.
+
+**Symptom.** `humanize={'settings': {'typing': {'wpm': 'fast'}}}` raised `TypeError` after the browser had launched, and `NewBrowser` leaked that browser. In TypeScript the same input ran with `wpm` NaN and every timing was wrong, with no error. In Python, `{'settings': 0}`, `''` and `[]` launched with myuri's defaults and no error.
+
+**Root cause.** `humanize.normalize()` called myuri's `resolve_settings` / `resolveSettings`, which refuse unknown keys and nothing else: `resolve_settings({'typing': 5})` returns without error. The values are first used in `profile_from_seed(seed, ...)` (`_humanize_playwright.py`, `_Setup.__init__`) and `generateProfile` (`_humanize_playwright.ts`, `Setup`), which `attach()` runs after launch. Python also read `humanize.get('settings') or {}`, so any falsy value counted as "no settings"; TypeScript's `?? {}` did not.
+
+**Fix.** `normalize()` compares each given value's type with myuri's resolved defaults (`_check_types`, `checkTypes`) and raises `ValueError` naming the setting. Python reads the setting as `{}` only when it is `None`. Building the profile in `normalize()` was tried first: Python raises a bare `TypeError` that names no setting, and TypeScript returns NaN without throwing, so a type walk is the smaller correct check.
+
+**Evidence.** Four cases in `test_malformed_settings_are_refused` (`0`, `''`, `[]`, `typing.wpm = 'fast'`) and one in `launch.test.ts` failed before the fix (`4 failed, 15 passed`; `expected [Function] to throw an error`), and pass with it.
+
+**What misled the investigation.** Python's failure came late, from inside `profile_from_seed`, so it looked like a launch problem. TypeScript never failed, so only reading the NaN timings showed it.
+
 ## #541: a timeout in `ci._util.run` could not end a command on Windows
 
 **Resolved by:** #541, the 41ca0e4f upstream sync. **Found by:** a review of #541 before merge, not in a run.

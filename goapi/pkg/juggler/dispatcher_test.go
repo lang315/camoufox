@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -108,5 +109,40 @@ func TestCallSendsRequest(t *testing.T) {
 	}
 	if !bytes.HasSuffix(written.Bytes(), []byte{0}) {
 		t.Fatalf("payload not NUL-terminated: %q", written.String())
+	}
+}
+
+// A call that never gets its reply is explained by what the browser did send:
+// Recent lists the last messages both ways, oldest first, and drops the rest.
+func TestRecentKeepsTheLastMessagesBothWays(t *testing.T) {
+	in := make(chan []byte, 8)
+	c := NewConnection(NewPipe(&pipeReadEnd{in: in}, &bytes.Buffer{}, nil))
+	defer c.Close()
+	c.KeepRecent(3)
+
+	for _, m := range []string{"Test.a", "Test.b", "Test.c"} {
+		in <- []byte(`{"method":"` + m + `","sessionId":"s1","params":{"targetId":"t-` + m + `"}}` + "\x00")
+	}
+	time.Sleep(50 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := c.Call(ctx, "", "Browser.newPage", map[string]string{"browserContextId": "ctx-1"}); err == nil {
+		t.Fatal("a call with no reply returned no error")
+	}
+
+	got := c.Recent()
+	for _, want := range []string{"< id=0 session=s1 Test.b", "< id=0 session=s1 Test.c", "t-Test.c", "> id=1 session= Browser.newPage", "ctx-1"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("Recent() lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "Test.a") {
+		t.Errorf("Recent() kept a message past its limit of 3:\n%s", got)
+	}
+	if strings.Index(got, "Test.b") > strings.Index(got, "Browser.newPage") {
+		t.Errorf("Recent() is not oldest first:\n%s", got)
+	}
+	if off := NewConnection(NewPipe(&pipeReadEnd{in: make(chan []byte)}, &bytes.Buffer{}, nil)); off.Recent() != "" {
+		t.Errorf("a connection that keeps nothing reports %q", off.Recent())
 	}
 }

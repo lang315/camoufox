@@ -59,6 +59,13 @@ var defaultOS string
 // Launch spawns the Camoufox binary and connects via the Juggler pipe
 // transport. The returned Browser owns the subprocess; call Close.
 func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
+	done := timed("launch", nil)
+	b, err := launch(ctx, opts...)
+	done(err)
+	return b, err
+}
+
+func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc := &launchConfig{
 		geoIPTimeout: 8 * time.Second,
 	}
@@ -166,6 +173,11 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	if lc.headless {
 		args = append(args, "--headless")
 	}
+	// No startup window, as Playwright's non-persistent launch: with one, the first NewPage window
+	// waited seconds behind it on Windows (#454).
+	if !slices.ContainsFunc(lc.args, func(a string) bool { return strings.TrimLeft(a, "-") == "silent" }) {
+		args = append(args, "-silent")
+	}
 	args = append(args, lc.args...)
 
 	// Firefox locates libxul from the path it is started with: a ".." component
@@ -195,19 +207,27 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		return nil, err
 	}
 
+	var out *os.File // the browser's stdout and stderr; nil discards them
 	if lc.debug {
-		cmd.Stdout = os.Stderr
-		cmd.Stderr = os.Stderr
+		out = os.Stderr
+	} else if captureDir != "" {
+		if out, err = createBrowserLog(); err != nil {
+			_ = closePipes()
+			return nil, err
+		}
+		defer out.Close()
+	}
+	if out != nil {
+		cmd.Stdout, cmd.Stderr = out, out
 	} else {
-		cmd.Stdout = io.Discard
-		cmd.Stderr = io.Discard
+		cmd.Stdout, cmd.Stderr = io.Discard, io.Discard
 	}
 
 	// startBrowser spawns the child and releases the parent's copy of
 	// the child-side pipe handles. On Windows this is a raw
 	// CreateProcessW that wires the juggler pipe to CRT fds 3/4; on Unix
 	// it is cmd.Start() with fd 3/4 inherited via ExtraFiles.
-	proc, err := startBrowser(cmd, lc.debug)
+	proc, err := startBrowser(cmd)
 	if err != nil {
 		_ = closePipes()
 		return nil, fmt.Errorf("camoufox: start: %w", err)
@@ -215,6 +235,9 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 
 	pipe := juggler.NewPipe(parentRead, parentWrite, closePipes)
 	conn := juggler.NewConnection(pipe)
+	if trace != nil {
+		conn.KeepRecent(200)
+	}
 	b := &Browser{
 		proc:           proc,
 		conn:           conn,
@@ -275,6 +298,8 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	if coversCanvas(lc.canvasPlaceholder) {
 		addCanvasPlaceholder(prefs)
 	}
+	setSearchRegion(prefs, cfg.LocaleRegion)
+	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
 	if err := b.enable(ctx, prefs); err != nil {
@@ -289,6 +314,37 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	launched = true
 	return b, nil
+}
+
+// setSearchRegion writes the home region stock Firefox learns from a network
+// lookup this launch turns off. Without it the search service offers the
+// region-less engine list and the DoH rollout, which decides by region, never
+// decides. A pref the caller set is kept.
+func setSearchRegion(prefs map[string]any, region string) {
+	if _, set := prefs["browser.search.region"]; !set && region != "" {
+		prefs["browser.search.region"] = region
+	}
+}
+
+// setRequestedLocale asks for the identity's language, as a localized build
+// does, so validation messages and parse errors are not left in English under a
+// spoofed fr-FR. It is always set: an empty value follows the host's locale.
+// A pref the caller set is kept.
+func setRequestedLocale(prefs map[string]any, language, script, region string) {
+	if _, set := prefs["intl.locale.requested"]; set {
+		return
+	}
+	requested := "en-US"
+	if language != "" {
+		parts := []string{language}
+		for _, p := range []string{script, region} {
+			if p != "" {
+				parts = append(parts, p)
+			}
+		}
+		requested = strings.Join(parts, "-")
+	}
+	prefs["intl.locale.requested"] = requested
 }
 
 // launchEnv builds the browser's environment: the caller's env (or the parent's),

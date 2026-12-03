@@ -111,7 +111,10 @@ func TestClosedPopupLeavesPages(t *testing.T) {
 	srv := popupServer()
 	defer srv.Close()
 	ctx, b := launchPages(t)
-	bc, _ := b.NewContext(ctx)
+	bc, err := b.NewContext(ctx)
+	if err != nil {
+		t.Fatalf("context: %v", err)
+	}
 	opener, err := bc.NewPage(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -142,7 +145,10 @@ func TestClosedPopupLeavesPages(t *testing.T) {
 
 func TestNewPageAppearsOnceAndOnPageSeesIt(t *testing.T) {
 	ctx, b := launchPages(t)
-	bc, _ := b.NewContext(ctx)
+	bc, err := b.NewContext(ctx)
+	if err != nil {
+		t.Fatalf("context: %v", err)
+	}
 	calls := make(chan *camoufox.Page, 4)
 	defer bc.OnPage(func(p *camoufox.Page) { calls <- p })()
 	p, err := bc.NewPage(ctx)
@@ -171,8 +177,14 @@ func TestContextsDoNotCross(t *testing.T) {
 	srv := popupServer()
 	defer srv.Close()
 	ctx, b := launchPages(t)
-	a, _ := b.NewContext(ctx)
-	other, _ := b.NewContext(ctx)
+	a, err := b.NewContext(ctx)
+	if err != nil {
+		t.Fatalf("context: %v", err)
+	}
+	other, err := b.NewContext(ctx)
+	if err != nil {
+		t.Fatalf("context: %v", err)
+	}
 	pa, err := a.NewPage(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -207,7 +219,10 @@ func TestPopupsWhileNewPageIsInFlight(t *testing.T) {
 	srv := popupServer()
 	defer srv.Close()
 	ctx, b := launchPages(t)
-	bc, _ := b.NewContext(ctx)
+	bc, err := b.NewContext(ctx)
+	if err != nil {
+		t.Fatalf("context: %v", err)
+	}
 	opener, err := bc.NewPage(ctx)
 	if err != nil {
 		t.Fatal(err)

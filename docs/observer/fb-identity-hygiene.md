@@ -111,14 +111,14 @@ Camoufox's Python API defaults to `persistent_context=False` (`sync_api.py:90`,
    IP across identities links them server-side even with different cookies and a
    different fingerprint.
 4. **Do not route TLS through a ClientHello-rewriting proxy.** Camoufox's JA3 is a
-   genuine Firefox handshake — a strength (`plan/device-faking-targets.md:140,218`);
+   genuine Firefox handshake — a strength (`docs/device-faking-targets.md:140,218`);
    a rewriting proxy regresses an authentic fingerprint into a synthetic one.
 
 ## Notes (measured, for provenance)
 
 - `devicePixelRatio` is coherent and host-independent through the real Playwright
   launch (driven by Juggler `overrideDPPX` / `device_scale_factor`, not a JS-getter
-  override). This narrows `plan/device-faking-targets.md:56` (#24) — dpr is tracked
+  override). This narrows `docs/device-faking-targets.md:56` (#24) — dpr is tracked
   for the real launch path, not merely "already tracked" in general.
 - Window geometry (`wd` cookie) is coherent in current pythonlib (the #647/#666
   fix, `spoofs_window_dimensions` + `clamp_window_dimensions`). A stale

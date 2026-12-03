@@ -225,6 +225,7 @@ export function normalize(humanize: unknown): Humanize {
 	} catch (e) {
 		throw new ValueError(`humanize.settings: ${(e as Error).message}`);
 	}
+	checkTypes(settings, resolveSettings({}), "humanize.settings");
 	const engines = Object.fromEntries(
 		CHANNELS.map((c) => [
 			c,
@@ -232,6 +233,24 @@ export function normalize(humanize: unknown): Humanize {
 		]),
 	) as Record<Channel, Engine>;
 	return { engines, seed, settings };
+}
+
+/** Refuses a setting whose type differs from myuri's default, as myuri checks only the keys. */
+function checkTypes(given: object, defaults: object, path: string): void {
+	for (const [key, value] of Object.entries(given)) {
+		const dflt = (defaults as Record<string, unknown>)[key];
+		const at = `${path}.${key}`;
+		if (typeof dflt === "object" && dflt !== null) {
+			if (typeof value !== "object" || value === null || Array.isArray(value))
+				throw new ValueError(
+					`${at} must be an object of myuri settings, got ${pyRepr(value)}`,
+				);
+			checkTypes(value, dflt, at);
+		} else if (typeof value !== typeof dflt || Number.isNaN(value))
+			throw new ValueError(
+				`${at} must be a ${typeof dflt}, got ${pyRepr(value)}`,
+			);
+	}
 }
 
 /** The channels of a `humanize` setting that an engine in this process drives. */
