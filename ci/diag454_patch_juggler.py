@@ -14,7 +14,14 @@ EDITS = [
     (
         "  async newPage({browserContextId}) {\n    const result = globalNewPageChain.then(() => this._newPageInternal({browserContextId}));",
         "  async newPage({browserContextId}) {\n    " + STEP % "newPage entry" + "\n"
-        "    const result = globalNewPageChain.then(() => { " + STEP % "chain resolved" + " return this._newPageInternal({browserContextId}); });",
+        "    const result = globalNewPageChain.then(() => { " + STEP % "chain resolved" + " return this._newPageInternal({browserContextId}); });\n"
+        "    const timer454 = Cc[\"@mozilla.org/timer;1\"].createInstance(Ci.nsITimer);\n"
+        "    let last454 = Date.now();\n"
+        "    timer454.initWithCallback(() => { const now = Date.now(); if (now - last454 > 500) dump(`[454] parent tick gap ${now - last454} ms ending ${now}\\n`); last454 = now; }, 100, Ci.nsITimer.TYPE_REPEATING_SLACK);\n"
+        "    const observer454 = {observe(subject, topic) { " + STEP % "window watcher ${topic}" + " }};\n"
+        "    Services.ww.registerNotification(observer454);\n"
+        "    const stop454 = () => { timer454.cancel(); Services.ww.unregisterNotification(observer454); };\n"
+        "    result.then(stop454, stop454);",
     ),
     (
         "    const window = Services.ww.openWindow(null, AppConstants.BROWSER_CHROME_URL, '_blank', features, args);\n    await waitForWindowReady(window);\n",
@@ -22,6 +29,8 @@ EDITS = [
         "    const window = Services.ww.openWindow(null, AppConstants.BROWSER_CHROME_URL, '_blank', features, args);\n"
         "    " + STEP % "openWindow returned" + "\n"
         "    window.addEventListener('load', () => { " + STEP % "window load" + " }, {once: true});\n"
+        "    window.addEventListener('MozBeforeInitialXULLayout', () => { " + STEP % "MozBeforeInitialXULLayout" + " }, {once: true});\n"
+        "    window.addEventListener('DOMContentLoaded', () => { " + STEP % "window DOMContentLoaded" + " }, {once: true});\n"
         "    await waitForWindowReady(window);\n"
         "    " + STEP % "window ready" + "\n",
     ),

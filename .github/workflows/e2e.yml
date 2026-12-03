@@ -163,7 +163,7 @@ jobs:
       # time each Launch, NewContext and NewPage took, the last Juggler messages of a failed step, and a MOZ_LOG
       # of its processes are kept for a failed run. The MOZ_LOG slows launches a little.
       - name: DIAGNOSTIC (#454) stamp Juggler's newPage steps
-        if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' }}
         shell: bash
         run: python ci/diag454_patch_juggler.py "$CAMOUFOX_BINARY"
       - name: goapi browser tests
