@@ -32,6 +32,11 @@ matches (`browser/patches/`, `browser/additions/`, `browser/settings/`,
 raises `MissingRelease`, by design, because a second repo in that entry would install upstream's
 unpatched browser there.
 
+**The fork keeps its launchers; upstream moved its own to camoucore.** Since daijro/camoufox#1149,
+upstream's launcher fixes land in CamouBrowser/camoucore. An upstream sync leaves out the camoucore
+wiring and ports camoucore's launcher fixes by hand: `fork-keeps-its-launchers` in `ci/tribal-rules.yml`
+lists what stays out and checks for it.
+
 **Releasing a fork build is manual.** `release.yml` runs only on `daijro/camoufox`.
 Dispatch `build.yml` from `main` for each target, download the artifacts, then
 `gh release create v<version>-<release>-fork.<n> --target <main sha>` with the
