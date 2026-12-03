@@ -15,8 +15,7 @@ import (
 // canonical schema). They are live — shipped in media-codec-spoofing — so
 // properties.json simply lags. Freezing them here means a NEW divergence fails
 // the test while this documented lag passes. When properties.json is updated to
-// register a key, remove it from this set. See
-// plan/anti-detect-review-and-optimize.md (T10).
+// register a key, remove it from this set.
 //
 // The cssMedia:* and screen:orientation* keys that used to sit here were
 // declared in properties.json during the beta.31 sync, so they are gone.
