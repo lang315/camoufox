@@ -115,6 +115,10 @@ func WithFingerprintOverride(o fingerprint.Options) Option {
 // directory is populated), so a caller-supplied one would never take
 // effect, and the profile Firefox did use would be deleted on Close.
 // Use WithUserDataDir to run against a specific profile directory.
+//
+// Launch adds -silent, so the browser opens no window until NewPage; a -silent here is
+// not repeated. A URL argument makes Firefox open a window for it at launch, which is the
+// startup window -silent avoids.
 func WithArgs(args ...string) Option {
 	return func(c *launchConfig) { c.args = append(c.args, args...) }
 }
