@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"reflect"
 )
 
 // Settings are myuri's behavioural tuning (settings.ts), with its keys. The
@@ -80,6 +81,10 @@ func ResolveSettings(override map[string]any) (Settings, error) {
 	if len(override) == 0 {
 		return s, nil
 	}
+	// encoding/json matches field names without regard to case; myuri does not.
+	if err := checkKeys(override, reflect.TypeOf(s), ""); err != nil {
+		return s, err
+	}
 	raw, err := json.Marshal(override)
 	if err != nil {
 		return s, fmt.Errorf("myuri: settings: %w", err)
@@ -96,6 +101,32 @@ func ResolveSettings(override map[string]any) (Settings, error) {
 		return s, fmt.Errorf("myuri: settings: scroll.wheel.style %q: use \"notched\" or \"macos\"", st)
 	}
 	return s, nil
+}
+
+// checkKeys refuses a key of override that is not exactly one of t's json
+// names, at any depth.
+func checkKeys(override map[string]any, t reflect.Type, path string) error {
+	for key, value := range override {
+		field, ok := fieldByJSONName(t, key)
+		if !ok {
+			return fmt.Errorf("myuri: settings: unknown setting '%s%s'", path, key)
+		}
+		if nested, isMap := value.(map[string]any); isMap && field.Type.Kind() == reflect.Struct {
+			if err := checkKeys(nested, field.Type, path+key+"."); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func fieldByJSONName(t reflect.Type, name string) (reflect.StructField, bool) {
+	for i := 0; i < t.NumField(); i++ {
+		if f := t.Field(i); f.Tag.Get("json") == name {
+			return f, true
+		}
+	}
+	return reflect.StructField{}, false
 }
 
 // wheelStyleFor is the wheel style a person has: the one named, else the OS's.

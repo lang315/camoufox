@@ -68,11 +68,13 @@ func TestGoldenProfile(t *testing.T) {
 
 func TestResolveSettingsRefusesWhatMyuriDoesNot(t *testing.T) {
 	for name, override := range map[string]map[string]any{
-		"unknown key":   {"typing": map[string]any{"speed": 1}},
-		"unknown group": {"keyboard": map[string]any{}},
-		"wrong type":    {"typing": map[string]any{"wpm": "fast"}},
-		"trackpad":      {"scroll": map[string]any{"device": "trackpad"}},
-		"unknown style": {"scroll": map[string]any{"wheel": map[string]any{"style": "smooth"}}},
+		"unknown key":             {"typing": map[string]any{"speed": 1}},
+		"unknown group":           {"keyboard": map[string]any{}},
+		"key in the wrong case":   {"typing": map[string]any{"WPM": 70}},
+		"group in the wrong case": {"Mouse": map[string]any{"speedFactor": 2}},
+		"wrong type":              {"typing": map[string]any{"wpm": "fast"}},
+		"trackpad":                {"scroll": map[string]any{"device": "trackpad"}},
+		"unknown style":           {"scroll": map[string]any{"wheel": map[string]any{"style": "smooth"}}},
 	} {
 		if _, err := ResolveSettings(override); err == nil || !strings.Contains(err.Error(), "settings") {
 			t.Errorf("%s: err = %v, want a settings error", name, err)
