@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #538: goapi never set `browser.search.region`
+
+**Resolved by:** #538. **Found by:** the upstream sync to daijro/camoufox `41ca0e4f` (#540).
+
+**Symptom.** Since the sync, the Python and TypeScript launchers set `browser.search.region` from the identity's `locale:region` (daijro/camoufox#1066). goapi launches the browser itself and set nothing, so a goapi browser with a German identity got the region-less search engine list, which lacks Ecosia and Startpage, and the DoH rollout, which decides by region, never decided.
+
+**Root cause.** Stock Firefox learns its home region from a network lookup that the launch turns off, and writes it to `browser.search.region`. `Launch` in `goapi/launch.go` builds its prefs map without that pref, and nothing else writes it.
+
+**Fix.** `setSearchRegion` writes `cfg.LocaleRegion` into the prefs after the caller's prefs are merged. It keeps a pref the caller set and writes nothing when the identity has no region, as `utils.py` does with `setdefault`.
+
+**Evidence.** `TestSearchRegionFollowsTheIdentityUnlessTheCallerSetIt` did not build before the fix (`undefined: setSearchRegion`) and passes with it.
+
+**What misled the investigation.** Nothing. goapi does not set `intl.locale.requested` either, but that pref is outside this issue.
+
 ## #545: a humanize setting of the wrong type passed the check before launch
 
 **Resolved by:** #545. **Found by:** the review of #541.
