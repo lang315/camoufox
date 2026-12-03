@@ -188,13 +188,15 @@ jobs:
           test -s "$f" || { echo "warm-up left no startup cache file"; exit 1; }
           test "$(head -c 12 "$f")" = "startupcache" || { echo "warm-up file has no startupcache header"; head -c 32 "$f" | od -c; exit 1; }
           { echo "after warm-up: size $(stat -c %s "$f") mtime $(stat -c %Y "$f") sha256 $(sha256sum "$f" | cut -d' ' -f1)"; } | tee .ci-work/goapi-logs/startup-cache-check.txt
+          attrib +R "$cache"
+          echo "attributes after attrib +R: $(attrib "$cache")" | tee -a .ci-work/goapi-logs/startup-cache-check.txt
       - name: goapi browser tests
         id: goapi
         if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' }}
         shell: bash
         env:
           CAMOUFOX_TEST_OS: ${{ runner.os == 'Windows' && 'windows' || '' }}
-          CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs
+          CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs${{ inputs.goapi_warm_cache && '/A' || '' }}
           MOZ_LOG: ${{ inputs.goapi_mozlog && 'timestamp,ProcessIsolation:5,ContentParent:5,BrowsingContext:5' || '' }}
           MOZ_LOG_FILE: ${{ github.workspace }}/.ci-work/goapi-logs/moz-%PID
           MOZ_PROFILER_STARTUP: ${{ inputs.goapi_profile && '1' || '' }}
@@ -206,13 +208,32 @@ jobs:
         run: |
           mkdir -p "$CAMOUFOX_TEST_BROWSER_LOGS"
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; else python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"; fi
-      - name: DIAGNOSTIC (#454) check the startup cache was left alone
+      - name: DIAGNOSTIC (#454) check the startup cache was left alone by arm A
         if: ${{ !cancelled() && steps.goapi.outcome != 'skipped' && inputs.goapi_warm_cache && runner.os == 'Windows' }}
         shell: bash
         run: |
           f=.ci-work/startup-cache/startupCache.bin
-          { echo "after the gate: size $(stat -c %s "$f") mtime $(stat -c %Y "$f") sha256 $(sha256sum "$f" | cut -d' ' -f1)"
-            echo "browser logs mentioning startupcache: $(grep -il startupcache .ci-work/goapi-logs/browser-*.log 2>/dev/null | wc -l) of $(ls .ci-work/goapi-logs/browser-*.log | wc -l)"; } | tee -a .ci-work/goapi-logs/startup-cache-check.txt
+          { echo "after arm A: size $(stat -c %s "$f") mtime $(stat -c %Y "$f") sha256 $(sha256sum "$f" | cut -d' ' -f1)"
+            echo "attributes after arm A: $(attrib "$(cygpath -w "$PWD/$f")")"
+            echo "arm A browser logs mentioning startupcache: $(grep -il startupcache .ci-work/goapi-logs/A/browser-*.log 2>/dev/null | wc -l) of $(ls .ci-work/goapi-logs/A/browser-*.log | wc -l)"; } | tee -a .ci-work/goapi-logs/startup-cache-check.txt
+      - name: goapi browser tests, arm B (no MOZ_STARTUP_CACHE, #454)
+        id: goapi_b
+        if: ${{ !cancelled() && inputs.probe == '' && inputs.k == '' && inputs.goapi_warm_cache && runner.os == 'Windows' }}
+        shell: bash
+        env:
+          CAMOUFOX_TEST_OS: windows
+          CAMOUFOX_TEST_BROWSER_LOGS: ${{ github.workspace }}/.ci-work/goapi-logs/B
+          MOZ_LOG: ${{ inputs.goapi_mozlog && 'timestamp,ProcessIsolation:5,ContentParent:5,BrowsingContext:5' || '' }}
+          MOZ_LOG_FILE: ${{ github.workspace }}/.ci-work/goapi-logs/moz-%PID
+          MOZ_PROFILER_STARTUP: ${{ inputs.goapi_profile && '1' || '' }}
+          MOZ_PROFILER_STARTUP_FILTERS: GeckoMain,MainThread,BgIOThreadPool
+          MOZ_PROFILER_STARTUP_INTERVAL: "5"
+          MOZ_PROFILER_STARTUP_FEATURES: js,mainthreadio,fileio,ipcmessages
+          MOZ_PROFILER_SHUTDOWN: ${{ inputs.goapi_profile && format('{0}/.ci-work/goapi-logs/profile-%p.json', github.workspace) || '' }}
+          MOZ_STARTUP_CACHE: ""
+        run: |
+          mkdir -p "$CAMOUFOX_TEST_BROWSER_LOGS"
+          python -m ci.run_goapi --binary "$CAMOUFOX_BINARY"
       - if: ${{ !cancelled() && steps.goapi.outcome != 'skipped' }}
         uses: actions/upload-artifact@v4
         with:
