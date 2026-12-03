@@ -20,3 +20,10 @@ func SetDefaultOS(name string) func() {
 	defaultOS = name
 	return func() { defaultOS = old }
 }
+
+// PageTargetCount is the number of page targets the browser has attached to b.
+func PageTargetCount(b *Browser) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return len(b.pages)
+}
