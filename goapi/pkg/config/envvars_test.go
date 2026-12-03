@@ -178,3 +178,17 @@ func TestPrefsEnvVarsSetNothingWithoutPrefs(t *testing.T) {
 		t.Fatalf("got %v, %v", vars, err)
 	}
 }
+
+// camoufox.cfg quits the browser on a pref it cannot apply, and goapi discards the
+// browser's stderr, so a bad value must fail here with the pref's name instead.
+func TestPrefsEnvVarsRefuseWhatCamoufoxCfgCannotApply(t *testing.T) {
+	for _, bad := range []any{0.5, nil, map[string]any{"a": 1}, []int{1}} {
+		_, err := PrefsEnvVars(map[string]any{"ok.pref": 1, "bad.pref": bad}, "linux")
+		if err == nil || !strings.Contains(err.Error(), `"bad.pref"`) {
+			t.Errorf("%v: got %v, want an error naming bad.pref", bad, err)
+		}
+	}
+	if _, err := PrefsEnvVars(map[string]any{"i": int64(-1), "f": 2.0, "s": "x", "b": true}, "linux"); err != nil {
+		t.Errorf("valid prefs refused: %v", err)
+	}
+}

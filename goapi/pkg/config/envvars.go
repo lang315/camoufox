@@ -3,13 +3,15 @@ package config
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"runtime"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
 )
 
-// Chunk size limits mirror python/src/camoufox/utils.py:get_env_vars:
+// Chunk size limits of CAMOU_CONFIG_N and CAMOU_PREFS_N mirror
+// python/src/camoufox/utils.py:get_env_vars and get_pref_env_vars:
 //
 //	chunk_size = 2047 if OS_NAME == 'win' else 32767
 //
@@ -35,7 +37,7 @@ func HostOS() string {
 	}
 }
 
-// ChunkSizeFor returns the byte-budget for a single CAMOU_CONFIG_N
+// ChunkSizeFor returns the byte-budget for a single CAMOU_CONFIG_N or CAMOU_PREFS_N
 // variable on the given target host OS ("windows" gets the smaller
 // limit; everything else gets the Unix limit).
 func ChunkSizeFor(hostOS string) int {
@@ -111,6 +113,25 @@ func PrefsEnvVars(prefs map[string]any, hostOS string) ([]string, error) {
 	blob, err := json.Marshal(prefs)
 	if err != nil {
 		return nil, fmt.Errorf("config: marshal prefs: %w", err)
+	}
+	// The loader quits the browser on a value it cannot apply, and the browser's
+	// stderr is discarded by default: refuse such a value here, by name.
+	var values map[string]json.RawMessage
+	if err := json.Unmarshal(blob, &values); err != nil {
+		return nil, fmt.Errorf("config: re-decode prefs: %w", err)
+	}
+	for name, raw := range values {
+		var v any
+		_ = json.Unmarshal(raw, &v)
+		switch v := v.(type) {
+		case string, bool:
+			continue
+		case float64:
+			if v == math.Trunc(v) {
+				continue
+			}
+		}
+		return nil, fmt.Errorf("config: pref %q is %s: camoufox.cfg applies only a string, an integer or a boolean", name, raw)
 	}
 	// ASCII only, as Python's ensure_ascii: on Windows autoconfig's getenv() reads
 	// the environment through the ANSI code page, which would mangle raw UTF-8.

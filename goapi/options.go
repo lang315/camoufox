@@ -129,7 +129,9 @@ func WithEnv(env ...string) Option {
 }
 
 // WithFirefoxUserPref sets a Firefox about:config preference. Multiple
-// calls accumulate.
+// calls accumulate. The value must be a string, an integer or a boolean:
+// browser/settings/camoufox.cfg applies the prefs at startup and can set no
+// other kind, so Launch refuses any other value.
 func WithFirefoxUserPref(name string, value any) Option {
 	return func(c *launchConfig) {
 		if c.firefoxUserPrefs == nil {

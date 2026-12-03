@@ -6,15 +6,15 @@ import (
 	"testing"
 )
 
-// #559: the prefs Launch sends through Browser.enable also reach the browser's
+// #559: the prefs launchEnv returns for Browser.enable also reach the browser's
 // environment, so camoufox.cfg applies them at startup.
 func TestLaunchEnvCarriesTheLaunchPrefs(t *testing.T) {
 	exe, _ := fakeBundle(t)
-	lc := &launchConfig{executablePath: exe, firefoxUserPrefs: map[string]any{"caller.pref": "kept"}}
+	// An env of its own, so a CAMOU_PREFS_N exported by the test runner cannot join in.
+	lc := &launchConfig{executablePath: exe, env: []string{"A=1"}, firefoxUserPrefs: map[string]any{"caller.pref": "kept"}}
 	cfg := generatedConfig(t, "windows")
 	cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = "fr", "", "FR"
-	prefs := launchPrefs(lc, cfg)
-	env, err := launchEnv(lc, cfg, nil, prefs, "windows")
+	env, prefs, err := launchEnv(lc, cfg, nil, "windows")
 	if err != nil {
 		t.Fatal(err)
 	}

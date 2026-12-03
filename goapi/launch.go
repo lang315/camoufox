@@ -196,8 +196,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc.executablePath = exe
 	cmd := exec.CommandContext(ctx, lc.executablePath, args...)
 
-	prefs := launchPrefs(lc, cfg)
-	env, err := launchEnv(lc, cfg, envVars, prefs, config.HostOS())
+	env, prefs, err := launchEnv(lc, cfg, envVars, config.HostOS())
 	if err != nil {
 		return nil, err
 	}
@@ -268,7 +267,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 }
 
 // launchPrefs returns the prefs this launch sets. Browser.enable sends them after
-// startup, and launchEnv hands them to camoufox.cfg for startup as well (#559).
+// startup; launchEnv hands them to camoufox.cfg for startup as well (#559).
 func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	// Default hardening prefs. Caller-supplied prefs override these via
 	// the lc.firefoxUserPrefs map (last-write-wins below).
@@ -357,15 +356,17 @@ func setRequestedLocale(prefs map[string]any, language, script, region string) {
 // launchEnv builds the browser's environment: the caller's env (or the parent's),
 // CAMOU_CONFIG_N, the launch prefs as CAMOU_PREFS_N, the per-OS fontconfig on
 // Linux and the optional Xvfb display. cfg must be the final config, so the
-// fontconfig follows the generated identity.
-func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, prefs map[string]any, hostOS string) ([]string, error) {
+// fontconfig follows the generated identity. It returns the prefs too, for
+// Browser.enable to send the same map.
+func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS string) ([]string, map[string]any, error) {
+	prefs := launchPrefs(lc, cfg)
 	prefsEnv, err := config.PrefsEnvVars(prefs, hostOS)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	fontconfig, err := fontconfigEnv(hostOS, lc.executablePath, cfg.NavigatorUserAgent)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	env := append([]string(nil), lc.env...)
 	if len(env) == 0 {
@@ -386,7 +387,7 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, prefs map
 			"MOZ_ENABLE_WAYLAND=0",
 		)
 	}
-	return env, nil
+	return env, prefs, nil
 }
 
 // applyBrowserProxy issues Browser.setBrowserProxy so the running
