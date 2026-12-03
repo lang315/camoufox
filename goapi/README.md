@@ -255,6 +255,7 @@ camoufox.Launch
   └─ generate fingerprint (pkg/fingerprint)
   └─ resolve proxy geo if requested (pkg/proxy)
   └─ serialize Config → CAMOU_CONFIG_N env vars
+  └─ launch prefs → CAMOU_PREFS_N env vars, applied by camoufox.cfg at startup
   └─ exec(camoufox_bin --juggler-pipe ...) with ExtraFiles for FDs 3,4
   └─ pkg/juggler.Connection(stdoutPipe, stdinPipe)
        └─ Browser.enable → ready

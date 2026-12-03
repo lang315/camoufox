@@ -321,7 +321,7 @@ func TestLaunchEnvConfinesFontsToTheIdentityOS(t *testing.T) {
 		"linux":   "L,LM,LW,LMW",
 	} {
 		cfg := generatedConfig(t, targetOS)
-		env, err := launchEnv(&launchConfig{executablePath: exe}, cfg, []string{"CAMOU_CONFIG_1={}"}, "linux")
+		env, _, err := launchEnv(&launchConfig{executablePath: exe}, cfg, []string{"CAMOU_CONFIG_1={}"}, "linux")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -338,7 +338,7 @@ func TestLaunchEnvConfinesFontsToTheIdentityOS(t *testing.T) {
 func TestLaunchEnvCallerFontconfigWins(t *testing.T) {
 	exe, _ := fakeBundle(t)
 	lc := &launchConfig{executablePath: exe, env: []string{"FONTCONFIG_FILE=/caller/fonts.conf"}}
-	env, err := launchEnv(lc, generatedConfig(t, "macos"), nil, "linux")
+	env, _, err := launchEnv(lc, generatedConfig(t, "macos"), nil, "linux")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,7 +350,7 @@ func TestLaunchEnvCallerFontconfigWins(t *testing.T) {
 func TestLaunchEnvKeepsTheRestOfTheEnv(t *testing.T) {
 	exe, _ := fakeBundle(t)
 	lc := &launchConfig{executablePath: exe, env: []string{"A=1"}, virtualDisplay: ":99"}
-	env, err := launchEnv(lc, generatedConfig(t, "windows"), []string{"CAMOU_CONFIG_1={}"}, "linux")
+	env, _, err := launchEnv(lc, generatedConfig(t, "windows"), []string{"CAMOU_CONFIG_1={}"}, "linux")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,7 +363,7 @@ func TestLaunchEnvKeepsTheRestOfTheEnv(t *testing.T) {
 
 func TestLaunchEnvOffLinuxHasNoFontconfig(t *testing.T) {
 	exe, _ := fakeBundle(t)
-	env, err := launchEnv(&launchConfig{executablePath: exe}, generatedConfig(t, "macos"), nil, "macos")
+	env, _, err := launchEnv(&launchConfig{executablePath: exe}, generatedConfig(t, "macos"), nil, "macos")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +377,7 @@ func TestLaunchEnvFailsOnBrokenBundle(t *testing.T) {
 	if err := os.Remove(filepath.Join(filepath.Dir(exe), "fontconfig", "macos", "fonts.conf")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := launchEnv(&launchConfig{executablePath: exe}, generatedConfig(t, "macos"), nil, "linux"); err == nil {
+	if _, _, err := launchEnv(&launchConfig{executablePath: exe}, generatedConfig(t, "macos"), nil, "linux"); err == nil {
 		t.Fatal("a bundle without fonts.conf must fail the launch")
 	}
 }

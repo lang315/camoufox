@@ -13,6 +13,25 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #559: goapi set its launch prefs only after the browser had started
+
+**Resolved by:** #559 (part of #549). **Found by:** reading for #551, which led to `startup-prefs.py`.
+
+**Symptom.** By reading, not measured: goapi sent every launch pref (`intl.locale.requested`, `browser.search.region`, the font and WebGPU prefs) only through Juggler's `Browser.enable`. That runs once the browser is up. `startup-prefs.py` records what this costs: on Windows `intl.locale.requested` lost the race against the parent's pre-created string bundles, and fr-FR validation messages stayed English in 3 of 4 launches. Mirror-once prefs were ignored outright. That includes the WebGPU blocklist pref that `webgpu-follows-the-claimed-device` in `ci/tribal-rules.yml` requires to go through `CAMOU_PREFS`.
+
+**Root cause.** The Python and TypeScript launchers also pass the prefs as `CAMOU_PREFS_1..N`, which `browser/settings/camoufox.cfg` applies at startup (`utils.get_pref_env_vars`). `launch` in `goapi/launch.go` built its prefs map only after `startBrowser`, and `launchEnv` never set `CAMOU_PREFS`.
+
+**Fix.** `launchEnv` builds the prefs (`launchPrefs`) and returns them with the environment, so `Browser.enable` sends the same map that `CAMOU_PREFS` carries. `config.PrefsEnvVars` writes ASCII-only JSON, split at the `CAMOU_CONFIG` chunk sizes (both now from `chunkEnv`), and nothing when there are no prefs. The loader quits the browser on a value it cannot set, and goapi discards the browser's stderr by default. So `PrefsEnvVars` refuses anything but a string, an integer or a boolean, and names the pref. Before, `Browser.enable` named such a pref in its own error.
+
+**Evidence.**
+- `TestLaunchEnvCarriesTheLaunchPrefs` reads the joined `CAMOU_PREFS` from the environment `launchEnv` builds and expects the prefs it returns, the caller's and the identity's locale among them.
+- `TestPrefsEnvVarsChunkASCIIJSON` splits a Windows payload into chunks of at most 2047 ASCII bytes that join back into the same prefs.
+- `TestPrefsEnvVarsRefuseWhatCamoufoxCfgCannotApply` failed before the type check: `0.5`, `nil` and a map went through.
+- With the fix, dropping the `CAMOU_PREFS` entries from the environment fails the first test (`CAMOU_PREFS is not JSON`). Writing raw UTF-8 fails the second (`CAMOU_PREFS_1 holds non-ASCII 'ë'`).
+- The goapi gate launches the real browser with the new environment, on Linux in `tests.yml` and on Windows in `e2e.yml`. That proves the loader accepts every pref goapi sets. It does not prove that a pref takes effect earlier than before: that is `startup-prefs.py`'s half, against the same loader.
+
+**What misled the investigation.** `launchEnv`'s comment said Firefox prefs are not environment variables and go through `Browser.enable`. That was true of goapi, but not of the launchers it ports.
+
 ## #454: goapi's first NewPage waited for seconds on Windows, and sometimes past its 30 s deadline
 
 **Resolved by:** #548, which refs #454; #454 stays open until a run of the gate shows the stall gone. **Found by:** the hosted Windows e2e goapi gate.
