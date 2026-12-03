@@ -155,8 +155,8 @@ def slots(seen, key, interval):
     Firefox skips a repeat stamped before the page finished handling the last one, and no other
     (BrowserChild::SkipRepeatedKeyEvent)."""
     reads = [(t, done) for type, k, repeat, t, _, done in seen if type == "keydown" and k == key and repeat]
-    up = next(t for type, k, _, t, *_ in seen if type == "keyup" and k == key)
-    if not reads:
+    up = next((t for type, k, _, t, *_ in seen if type == "keyup" and k == key), None)
+    if not reads or up is None:
         return [], []
     base = reads[0][0]
     done_at = {round((t - base) / interval): done for t, done in reads}
@@ -192,6 +192,8 @@ def main() -> int:
         e_down, e_repeats = held(seen, "e")
         e_first = e_repeats[0] - e_down if e_repeats else float("nan")
         skipped, unread = slots(seen, "a", interval)
+        if not any(type == "keyup" and k == "a" for type, k, *_ in seen):
+            failures.append(f"{os_name}: 'a' held {HOLD} ms was never released: no keyup reached the page")
         print(f"{os_name}: 'a' first repeat after "
               f"{repeats[0] - first if repeats else float('nan'):.1f} ms, {len(repeats)} repeats, "
               f"{len(skipped)} skipped while the page handled a late one; "
