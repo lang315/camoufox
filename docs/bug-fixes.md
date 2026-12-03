@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #545: a humanize setting of the wrong type passed the check before launch
+
+**Resolved by:** #545. **Found by:** the review of #541.
+
+**Symptom.** `humanize={'settings': {'typing': {'wpm': 'fast'}}}` raised `TypeError` after the browser had launched, and `NewBrowser` leaked that browser. In TypeScript the same input ran with `wpm` NaN and every timing was wrong, with no error. In Python, `{'settings': 0}`, `''` and `[]` launched with myuri's defaults and no error.
+
+**Root cause.** `humanize.normalize()` called myuri's `resolve_settings` / `resolveSettings`, which refuse unknown keys and nothing else: `resolve_settings({'typing': 5})` returns without error. The values are first used in `profile_from_seed(seed, ...)` (`_humanize_playwright.py`, `_Setup.__init__`) and `generateProfile` (`_humanize_playwright.ts`, `Setup`), which `attach()` runs after launch. Python also read `humanize.get('settings') or {}`, so any falsy value counted as "no settings"; TypeScript's `?? {}` did not.
+
+**Fix.** `normalize()` compares each given value's type with myuri's resolved defaults (`_check_types`, `checkTypes`) and raises `ValueError` naming the setting. Python reads the setting as `{}` only when it is `None`. Building the profile in `normalize()` was tried first: Python raises a bare `TypeError` that names no setting, and TypeScript returns NaN without throwing, so a type walk is the smaller correct check.
+
+**Evidence.** Four cases in `test_malformed_settings_are_refused` (`0`, `''`, `[]`, `typing.wpm = 'fast'`) and one in `launch.test.ts` failed before the fix (`4 failed, 15 passed`; `expected [Function] to throw an error`), and pass with it.
+
+**What misled the investigation.** Python's failure came late, from inside `profile_from_seed`, so it looked like a launch problem. TypeScript never failed, so only reading the NaN timings showed it.
+
 ## #541: a timeout in `ci._util.run` could not end a command on Windows
 
 **Resolved by:** #541, the 41ca0e4f upstream sync. **Found by:** a review of #541 before merge, not in a run.

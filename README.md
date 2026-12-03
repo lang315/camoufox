@@ -645,7 +645,7 @@ Camoufox(humanize={"settings": {"mouse": {"speed_factor": 2}, "typing": {"wpm": 
   default, is `raw()` everywhere.
 - `settings` are [myuri's settings](https://github.com/JWriter20/Myuri#settings): mouse, scroll and typing speed,
   overshoot, typing mistakes and pauses. Pass any subset; the rest keep myuri's
-  defaults, and an unknown key raises `ValueError` before launch. The `seed`
+  defaults, and an unknown key or a value of the wrong type raises `ValueError` before launch. The `seed`
   draws one person around them, each speed within ±`variation` (0.2) of the
   value set; `{"variation": 0}` plays them exactly.
 

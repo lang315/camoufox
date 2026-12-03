@@ -34,6 +34,7 @@ seed draws one person around them. Nothing about it reaches the browser's
 config.
 """
 
+from dataclasses import asdict
 from typing import Any, Dict, Mapping, NamedTuple, Optional, Tuple, Union
 
 from myuri import resolve_settings
@@ -114,6 +115,21 @@ class Humanize(NamedTuple):
     settings: Dict[str, Any]
 
 
+def _check_types(given: Mapping[str, Any], defaults: Mapping[str, Any], path: str) -> None:
+    """Refuse a setting whose type differs from myuri's default, as myuri checks only the keys."""
+    for key, value in given.items():
+        default = defaults[key]
+        at = f'{path}.{key}'
+        if isinstance(default, dict):
+            if not isinstance(value, Mapping):
+                raise ValueError(f'{at} must be a dict of myuri settings, got {value!r}')
+            _check_types(value, default, at)
+        elif isinstance(value, bool) or isinstance(default, str) != isinstance(value, str) or not isinstance(
+            value, (int, float, str)
+        ):
+            raise ValueError(f'{at} must be a {"string" if isinstance(default, str) else "number"}, got {value!r}')
+
+
 def normalize(humanize: HumanizeSetting) -> Humanize:
     """The engine per channel of a `humanize` setting, the seed (None when not
     given) and myuri's settings ({} when not given)."""
@@ -130,13 +146,16 @@ def normalize(humanize: HumanizeSetting) -> Humanize:
     seed = humanize.get('seed')
     if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**32):
         raise ValueError(f'humanize["seed"] must be an integer in [0, 2**32), got {seed!r}')
-    settings = humanize.get('settings') or {}
+    settings = humanize.get('settings')
+    if settings is None:
+        settings = {}
     if not isinstance(settings, Mapping):
         raise ValueError(f'humanize["settings"] must be a dict of myuri settings, got {settings!r}')
     try:
         resolve_settings(dict(settings))
     except KeyError as e:
         raise ValueError(f'humanize["settings"]: {e.args[0]}') from None
+    _check_types(settings, asdict(resolve_settings({})), 'humanize["settings"]')
     engines = {channel: _as_engine(channel, humanize.get(channel, myuri())) for channel in CHANNELS}
     return Humanize(engines, seed, dict(settings))
 
