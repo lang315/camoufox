@@ -74,6 +74,10 @@ class Ws:
                     return text.decode()
 
 
+class BidiError(Exception):
+    pass
+
+
 class Bidi:
     def __init__(self, port: int) -> None:
         self.ws, self.n = Ws(port, "/session"), 0
@@ -86,8 +90,24 @@ class Bidi:
             msg = json.loads(self.ws.recv())
             if msg.get("id") == self.n:
                 if msg.get("type") == "error":
-                    raise SystemExit(f"{method}: {msg}")
+                    raise BidiError(method, msg)
                 return msg["result"]
+
+    def create_window(self):
+        """Seconds a window took, and how often the startup tab's context was discarded under the call.
+
+        The first call can land while the startup tab is swapping its browsing context ("no such frame"),
+        so it is sent again at once and the clock keeps running: the time is the caller's wait."""
+        t0, retries = time.perf_counter(), 0
+        while True:
+            try:
+                self.call("browsingContext.create", {"type": "window"})
+                return time.perf_counter() - t0, retries
+            except BidiError as e:
+                if e.args[1].get("error") != "no such frame" or time.perf_counter() - t0 > 60:
+                    raise SystemExit(f"{e.args[0]}: {e.args[1]}")
+                retries += 1
+                time.sleep(0.05)
 
 
 def free_port() -> int:
@@ -123,12 +143,13 @@ def one_launch(binary: Path, cache: str, log: Path):
     try:
         bidi = Bidi(port)
         first_at = time.perf_counter() - started
-        times = []
+        tops = len(bidi.call("browsingContext.getTree", {})["contexts"])
+        times, retries = [], 0
         for _ in range(3):
-            t0 = time.perf_counter()
-            bidi.call("browsingContext.create", {"type": "window"})
-            times.append(time.perf_counter() - t0)
-        return first_at, times
+            took, again = bidi.create_window()
+            times.append(took)
+            retries += again
+        return first_at, times, tops, retries
     finally:
         stock.stop_browser(proc, profile)
 
@@ -140,7 +161,7 @@ def warm_up(binary: Path, cache: Path, log: Path) -> None:
     try:
         bidi = Bidi(port)
         for _ in range(2):
-            bidi.call("browsingContext.create", {"type": "window"})
+            bidi.create_window()
         time.sleep(10)
         try:
             bidi.call("browser.close", {})
@@ -169,7 +190,9 @@ def report(name: str, runs: list) -> None:
         print(f"  {name} {label}: n={len(v)} median {statistics.median(v):.3f} s p95 {p95(v):.3f} max {max(v):.3f}"
               f" over500ms {sum(x > 0.5 for x in v)}")
     v = [r[0] for r in runs]
-    print(f"  {name} spawn to first create: median {statistics.median(v):.3f} s max {max(v):.3f}")
+    print(f"  {name} spawn to first create: median {statistics.median(v):.3f} s p95 {p95(v):.3f} max {max(v):.3f}")
+    print(f"  {name} launches whose create was sent again: {sum(bool(r[3]) for r in runs)} of {len(runs)}")
+    print(f"  {name} top-level contexts at session start: {sorted(set(r[2] for r in runs))}")
 
 
 def main() -> int:
@@ -192,9 +215,10 @@ def main() -> int:
     runs = {"A": [], "B": []}
     for i in range(args.runs):
         for arm in ("AB" if i % 2 == 0 else "BA"):
-            first, times = one_launch(binary, str(cache) if arm == "A" else "", work / f"{arm}-{i}.log")
-            runs[arm].append((first, times))
-            print(f"run {i} arm {arm}: first {times[0]:.3f} second {times[1]:.3f} third {times[2]:.3f} s", flush=True)
+            first, times, tops, retries = one_launch(binary, str(cache) if arm == "A" else "", work / f"{arm}-{i}.log")
+            runs[arm].append((first, times, tops, retries))
+            print(f"run {i} arm {arm}: top-level contexts at session start {tops}, create retries {retries}, spawn to first create {first:.3f}, "
+                  f"first {times[0]:.3f} second {times[1]:.3f} third {times[2]:.3f} s", flush=True)
     after = state(cache)
     print(f"after arms: {after}")
     mentions = sum("startupcache" in p.read_text(errors="replace").lower() for p in work.glob("A-*.log"))
