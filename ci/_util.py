@@ -115,6 +115,10 @@ class Result:
 def _end_group(proc: subprocess.Popen) -> None:
     # Even when the leader has exited: a child still holding its output open
     # would keep the reader waiting.
+    if os.name == "nt":
+        # Windows has no process groups; taskkill /T ends the command's tree.
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+        return
     try:
         os.killpg(proc.pid, signal.SIGKILL)
     except ProcessLookupError:

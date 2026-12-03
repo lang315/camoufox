@@ -51,14 +51,29 @@ def test_a_build_past_its_timeout_is_ended_with_its_children(tmp_path, monkeypat
 def _gone(pid, wait=5.0):
     """Whether `pid` has exited (a zombie awaiting its reaper counts) within `wait` seconds."""
     import time
-    from pathlib import Path
+
+    import psutil
 
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline:
         try:
-            if Path(f"/proc/{pid}/stat").read_text().split()[2] == "Z":
+            if psutil.Process(pid).status() == psutil.STATUS_ZOMBIE:
                 return True
-        except FileNotFoundError:
+        except psutil.NoSuchProcess:
             return True
         time.sleep(0.1)
     return False
+
+
+def test_a_timeout_on_windows_ends_the_command_with_its_children(monkeypatch):
+    """Windows has no process groups and no os.killpg: taskkill /T ends the tree."""
+    from ci import _util
+
+    calls = []
+    monkeypatch.setattr(_util.os, "name", "nt")
+    monkeypatch.delattr(_util.os, "killpg", raising=False)
+    monkeypatch.setattr(_util.subprocess, "run", lambda cmd, **kw: calls.append(cmd))
+
+    _util._end_group(type("Proc", (), {"pid": 4242})())
+
+    assert calls == [["taskkill", "/T", "/F", "/PID", "4242"]]
