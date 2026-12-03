@@ -10,11 +10,27 @@ from pathlib import Path
 
 STEP = "dump(`[454] %s ${Date.now()}\\n`);"
 
+# Threads of the parent that used 50 ms of CPU, or 100 million cycles, between newPage's start and
+# the new window's DOMContentLoaded, from ChromeUtils.requestProcInfo() (ThreadInfoDictionary:
+# tid, name, cpuTime in ns, cpuCycleCount; Firefox 159 ChromeUtils.webidl). Windows times tick at 16 ms.
+CPU_SAMPLE = (
+    "const s454 = this._snap454, t454 = Date.now();"
+    " Promise.all([s454.p, ChromeUtils.requestProcInfo()]).then(([a, b]) => {"
+    " const prev = new Map(a.threads.map(t => [t.tid, t]));"
+    " const rows = b.threads.map(t => ({name: t.name, tid: t.tid,"
+    " ms: (t.cpuTime - (prev.get(t.tid)?.cpuTime ?? 0)) / 1e6,"
+    " cycles: t.cpuCycleCount - (prev.get(t.tid)?.cpuCycleCount ?? 0)}))"
+    ".filter(r => r.ms >= 50 || r.cycles >= 1e8).sort((x, y) => y.ms - x.ms).slice(0, 6);"
+    " dump(`[454] cpu wall ${t454 - s454.t} ms, process ${(b.cpuTime - a.cpuTime) / 1e6} ms,"
+    " cycles ${b.cpuCycleCount - a.cpuCycleCount}, threads ${JSON.stringify(rows)} ${Date.now()}\\n`); })"
+    ".catch(e => dump(`[454] procinfo error ${e} ${Date.now()}\\n`));"
+)
+
 EDITS = [
     (
         "  async newPage({browserContextId}) {\n    const result = globalNewPageChain.then(() => this._newPageInternal({browserContextId}));",
         "  async newPage({browserContextId}) {\n    " + STEP % "newPage entry" + "\n"
-        "    const result = globalNewPageChain.then(() => { " + STEP % "chain resolved" + " return this._newPageInternal({browserContextId}); });\n"
+        "    const result = globalNewPageChain.then(() => { " + STEP % "chain resolved" + " this._snap454 = {t: Date.now(), p: ChromeUtils.requestProcInfo()}; return this._newPageInternal({browserContextId}); });\n"
         "    const timer454 = Cc[\"@mozilla.org/timer;1\"].createInstance(Ci.nsITimer);\n"
         "    let last454 = Date.now();\n"
         "    timer454.initWithCallback(() => { const now = Date.now(); if (now - last454 > 500) dump(`[454] parent tick gap ${now - last454} ms ending ${now}\\n`); last454 = now; }, 100, Ci.nsITimer.TYPE_REPEATING_SLACK);\n"
@@ -30,7 +46,7 @@ EDITS = [
         "    " + STEP % "openWindow returned" + "\n"
         "    window.addEventListener('load', () => { " + STEP % "window load" + " }, {once: true});\n"
         "    window.addEventListener('MozBeforeInitialXULLayout', () => { " + STEP % "MozBeforeInitialXULLayout" + " }, {once: true});\n"
-        "    window.addEventListener('DOMContentLoaded', () => { " + STEP % "window DOMContentLoaded" + " }, {once: true});\n"
+        "    window.addEventListener('DOMContentLoaded', () => { " + STEP % "window DOMContentLoaded" + " " + CPU_SAMPLE + " }, {once: true});\n"
         "    await waitForWindowReady(window);\n"
         "    " + STEP % "window ready" + "\n",
     ),
