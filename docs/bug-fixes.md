@@ -13,6 +13,29 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #551: goapi's geoip set no locale
+
+**Resolved by:** #551 (part of #549). **Found by:** comparing `applyGeo` with the Python launcher's geoip path.
+
+**Symptom.** By reading, not measured: a goapi browser behind a German proxy with `WithGeoIP(true)` kept the identity's locale (en-US by default) while its timezone, position and WebRTC IP said Germany. A page can read that mix.
+
+**Root cause.** `applyGeo` in `goapi/launch.go` set the timezone, geolocation and WebRTC IP, and no locale, although `proxy.GeoInfo` carries `CountryISO`. The Python launcher draws one for the country with `locales.SELECTOR.from_region`: a language weighted by its share of the territory's population in `territoryInfo.xml`, normalized against the `language-tags` registry.
+
+**Fix.** `python/scripts/goapi-territory-locales.py` writes, for each territory, the locales `from_region` can draw there and their probabilities, computed with `SELECTOR` and `normalize_locale` themselves. goapi embeds the output (`goapi/pkg/fingerprint/data/territory-locales.json`), and `fingerprint.TerritoryLocale` draws from it the way `numpy.random.choice` does. `applyGeo` writes the drawn language, script and region as one unit, and only when the caller set no locale field: Python's per-key `setdefault` can pair a caller's region with a drawn language (#557). A country with no data fails the launch with its name, as `from_region` does: Kosovo (#562), whose languages do not normalize, and codes with no languages.
+
+Tried and dropped: a byte copy of `territoryInfo.xml` with a Go port of `from_region`. Whether a drawn locale is valid depends on the `language-tags` registry, which is a pip package, not a file in this repo. Kosovo fails only through it. A port would need that registry too, or a second table derived from it.
+
+**Evidence.**
+- `TestTerritoryLocaleDrawsEachEntryOverItsShare` draws at the midpoint of each entry's share in five territories and gets that entry.
+- `TestTerritoryLocaleRefusesWhatFromRegionCannotDraw`: XK, ZZ, an empty code and a lowercase one fail, naming the code.
+- `TestGeoIPDrawsTheLocaleFromTheCountry`, `TestGeoIPKeepsTheCallersLocale` and `TestGeoIPRefusesACountryWithNoLocale` cover `applyGeo`.
+- None of them built before the fix.
+- With the fix, drawing the first entry regardless of `r` fails the first test (`FR r=0.7147…: got fr-Latn-FR, want en-Latn-FR`). Drawing whenever `locale:language` alone is unset fails the second (the region-only caller hits `no locale data for country "XK"`).
+- `ci/tests/test_goapi_territory_locales.py` regenerates the table and fails when the committed copy differs, naming the command to refresh it.
+- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Germany. It expects the drawn locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
+
+**What misled the investigation.** The first plan copied `territoryInfo.xml` byte for byte, as goapi copies its other data. Kosovo showed that the XML alone does not decide which locales Python can draw.
+
 ## #559: goapi set its launch prefs only after the browser had started
 
 **Resolved by:** #559 (part of #549). **Found by:** reading for #551, which led to `startup-prefs.py`.

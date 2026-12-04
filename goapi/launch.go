@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -105,7 +106,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve proxy geo: %w", err)
 		}
-		applyGeo(cfg, info)
+		if err := applyGeo(cfg, info, lc.rand); err != nil {
+			return nil, err
+		}
 	}
 
 	// Fingerprint injection (skipped if caller passed a complete
@@ -445,8 +448,21 @@ func splitBypass(s string) []string {
 }
 
 // applyGeo writes proxy-resolved geolocation onto cfg without
-// overriding caller-provided values.
-func applyGeo(cfg *config.Config, info *proxy.GeoInfo) {
+// overriding caller-provided values. The locale is drawn from the country as
+// pythonlib's geoip does, and written whole: a caller who set any locale field
+// keeps theirs, so a drawn language never pairs with the caller's region.
+func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand) error {
+	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" {
+		r := rand.Float64()
+		if rng != nil {
+			r = rng.Float64()
+		}
+		language, script, region, err := fingerprint.TerritoryLocale(info.CountryISO, r)
+		if err != nil {
+			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
+		}
+		cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
+	}
 	if info.Timezone != "" && cfg.Timezone == "" {
 		cfg.Timezone = info.Timezone
 	}
@@ -468,6 +484,7 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo) {
 			cfg.WebRTCIPv4 = info.IP
 		}
 	}
+	return nil
 }
 
 func (b *Browser) enable(ctx context.Context, userPrefs map[string]any) error {
