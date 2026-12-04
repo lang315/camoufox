@@ -51,8 +51,14 @@ var (
 		BaselineMultiTouchPoints uint32              `json:"baselineMultiTouchPoints"`
 		MacNoveltyVoices         []string            `json:"macNoveltyVoices"`
 		MacEloquenceVoices       []string            `json:"macEloquenceVoices"`
+		WindowsBehaviourPrefs    map[string]any      `json:"windowsBehaviourPrefs"`
 	}](rawLauncherConstants)
 )
+
+// WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
+// stock Windows Firefox answers where another host's build answers its own way.
+// Callers must not change the map.
+func WindowsBehaviourPrefs() map[string]any { return launcher.WindowsBehaviourPrefs }
 
 func mustParse[T any](raw []byte) T {
 	var v T
