@@ -166,6 +166,8 @@ Cause by removal, run 47262820310, same build, 30 launches per arm, alternating.
 
 The browser is now built with `--disable-startupcache` (`no-startup-cache` in `ci/tribal-rules.yml`, asserted by `test_tribal_rules.py`). `StartupCache::GetSingleton` then returns null in the parent, as it already does in content processes. The cost: a persistent profile rebuilds at each launch what the cache held. Not measured: startup time against stock. The stall was measured on Windows only; the option applies to every target.
 
+Red to green, Windows. Red, without the option, one typing per browser: 29 of 30 browsers stalled in run 47262820310's arm above, and 150 of 150 in run 47234819473. Green, with it (build run 47270095750, head `57bfe198`), run 47290659365: 30 fresh browsers typed the string four times each, all 30 held exactly that, none had a key call over 400 ms (longest 113.1 ms), and none had a `startupCache.<n>.little` file in its profile. `scriptCache.bin` was written during the typing in all 30. The patch guards passed on that build (run 47290669611). Its full e2e run (47290664476) had one goapi failure, `TestConfigPrefsReachThePageAndTheServer`, which the same tests also hit on the old build 47143616601 (run 47298198390), so this change does not cause it.
+
 What misled: this entry left open whether `-silent` removed the write or moved it. Its gate measured first windows, which had become fast, so the moved stall showed only when a typing test failed.
 
 ## #550: goapi never set `intl.locale.requested`
