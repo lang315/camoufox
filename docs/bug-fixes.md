@@ -19,9 +19,9 @@ later change should read first.
 
 **Symptom.** By reading, not measured through goapi: a goapi launch with a Windows identity on a Linux or macOS host had:
 - the host libm's `Math.sin/cos/tan/pow`, about 1% of inputs off in the last bit;
-- GTK's keyboard bindings and AltGr;
-- Linux's middle-click paste and other behaviour defaults;
-- the host theme's 12 px scrollbars.
+- the host's behaviour defaults, such as Linux's middle-click paste;
+- on a Linux host, also GTK's keyboard bindings and AltGr, and the GTK theme's 12 px scrollbars;
+- on a macOS host, also the host's editor caret.
 
 Each is a measured tell in `docs/HOST-PARITY.md`.
 
@@ -43,7 +43,10 @@ Each is a measured tell in `docs/HOST-PARITY.md`.
   - a Windows host, and the other identities: nothing is set;
   - a caller's pref, scrollbar style or `input:windowsKeyboard=false`: kept;
   - each overlay value: maps to its style.
-- `TestWindowsIdentityComputesMathAsWindows` launches a Windows identity and runs the `windows-crt-math` guard's probe. It expects cold `Math.sin/cos/tan` bit for bit as the guard's stock-Windows reference has them. On a non-Windows host the guard's own control shows these differ without the pref. It runs in the goapi gate on every host. No test reaches `setWindowsKeyboard` through `Launch`: the keyboard's effect is read only through key events, which this PR does not drive.
+- Two mutations go red:
+  - setting each pref even when the caller set it fails the first test (`general.autoScroll = true, want caller`);
+  - removing the call from `launchPrefs` fails `TestLaunchPrefsCarryTheWindowsIdentity` (`use_ucrt_math = <nil> on a macos host, want true`).
+- `TestWindowsIdentityComputesMathAsWindows` launches a Windows identity and runs the `windows-crt-math` guard's probe. It expects cold `Math.sin/cos/tan` bit for bit as the guard's stock-Windows reference has them. That they differ without the pref is shown by the guard's control arm, through the Python launcher, not through goapi. The test runs in the goapi gate on every host. No test reaches `setWindowsKeyboard` through `Launch`: the keyboard's effect is read only through key events, which this PR does not drive.
 
 **What misled the investigation.** Nothing.
 

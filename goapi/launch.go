@@ -362,26 +362,17 @@ func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
 	for k, v := range fingerprint.WindowsBehaviourPrefs() {
 		setDefault(k, v)
 	}
-	style := 4
-	switch overlay := prefs["ui.useOverlayScrollbars"].(type) {
-	case bool:
-		if overlay {
-			style = 5
-		}
-	case int:
-		if overlay != 0 {
-			style = 5
-		}
-	case float64:
-		if overlay != 0 {
-			style = 5
-		}
+	style := 5
+	switch prefs["ui.useOverlayScrollbars"] {
+	case nil, false, 0, 0.0, "":
+		style = 4
 	}
 	setDefault("widget.non-native-theme.scrollbar.style", style)
 }
 
-// setWindowsKeyboard turns on windows-keyboard.patch's Windows shortcut tables
-// and AltGr for a Windows identity on another host, unless the caller set it.
+// setWindowsKeyboard turns on windows-keyboard.patch for a Windows identity on
+// another host, unless the caller set it: Windows' shortcut tables and AltGr on a
+// Linux host, Windows' editor caret on a macOS one (docs/HOST-PARITY.md).
 func setWindowsKeyboard(cfg *config.Config, osDir, hostOS string) {
 	if osDir == "windows" && hostOS != "windows" && cfg.InputWindowsKeyboard == nil {
 		cfg.InputWindowsKeyboard = config.Bool(true)

@@ -3,6 +3,7 @@ package fingerprint
 import (
 	_ "embed"
 	"encoding/json"
+	"maps"
 )
 
 // Copies of pythonlib's data files, kept byte-identical by data_drift_test.go,
@@ -57,8 +58,7 @@ var (
 
 // WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
 // stock Windows Firefox answers where another host's build answers its own way.
-// Callers must not change the map.
-func WindowsBehaviourPrefs() map[string]any { return launcher.WindowsBehaviourPrefs }
+func WindowsBehaviourPrefs() map[string]any { return maps.Clone(launcher.WindowsBehaviourPrefs) }
 
 func mustParse[T any](raw []byte) T {
 	var v T

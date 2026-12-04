@@ -58,8 +58,12 @@ func TestWindowsIdentityComputesMathAsWindows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	out, ok := res.(string)
+	if !ok {
+		t.Fatalf("the probe returned %T, not its JSON", res)
+	}
 	var cold map[string][]string
-	if err := json.Unmarshal([]byte(res.(string)), &cold); err != nil {
+	if err := json.Unmarshal([]byte(out), &cold); err != nil {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"sin", "cos", "tan"} {
