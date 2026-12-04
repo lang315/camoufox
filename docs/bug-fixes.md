@@ -13,6 +13,25 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #552: under goapi, a spoofed position still prompted, and DNT/GPC from the config reached neither getter nor header
+
+**Resolved by:** part of #552 (#549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+
+**Symptom.** By reading, not measured:
+- A goapi launch with a spoofed position (from `WithGeoIP`, or from `geolocation:latitude` and `:longitude` in the config) still answered `permissions.query({name: "geolocation"})` with "prompt", while the browser delivered the position. A page can test that pair (daijro/camoufox#769).
+- `navigator.doNotTrack` and `navigator.globalPrivacyControl` set in the config left the getters and the DNT and Sec-GPC headers at stock Firefox's values.
+
+**Root cause.** All of these read prefs. `utils.py` sets `permissions.default.geo` to 1 when both coordinates are set (keeping a caller's value). It sets `privacy.donottrackheader.enabled` and `privacy.globalprivacycontrol.enabled` from the config keys, over a caller's pref, and off when the keys are unset (daijro/camoufox#760). `launchPrefs` in `goapi/launch.go` set none of the three.
+
+**Fix.** `setGeoPermission` and `setPrivacySignals` write them the way `utils.py` does, beside `setSearchRegion`.
+
+**Evidence.**
+- `TestPrivacySignalPrefsFollowTheConfig` and `TestGeoPermissionFollowsASpoofedPosition` did not build before the fix (`undefined: setPrivacySignals`, `undefined: setGeoPermission`), and pass with it.
+- Letting a caller's DNT pref win fails the first test (`caller pref loses: got DNT true`).
+- `TestConfigPrefsReachThePageAndTheServer` launches the browser with a position, DNT 1 and GPC true. It expects "granted" from `permissions.query`, both getters set, and both headers at the server. Stock Firefox gives "prompt", "unspecified", false and no headers, so each check differs without the prefs. It runs in the goapi gate.
+
+**What misled the investigation.** Nothing.
+
 ## #551: goapi's geoip set no locale
 
 **Resolved by:** #551 (part of #549). **Found by:** comparing `applyGeo` with the Python launcher's geoip path.

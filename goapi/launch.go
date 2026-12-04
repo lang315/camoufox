@@ -319,10 +319,31 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 		addCanvasPlaceholder(prefs)
 	}
 	setSearchRegion(prefs, cfg.LocaleRegion)
+	setPrivacySignals(prefs, cfg)
+	setGeoPermission(prefs, cfg)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
 	return prefs
+}
+
+// setPrivacySignals sets the prefs navigator.doNotTrack, navigator.globalPrivacyControl
+// and the DNT and Sec-GPC headers all read, from the config keys, as utils.py does:
+// over a caller's pref, so the getters and the headers cannot disagree with the
+// config, and off, as in stock Firefox, when the keys are unset (daijro/camoufox#760).
+func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
+	prefs["privacy.donottrackheader.enabled"] = cfg.NavigatorDoNotTrack == "1"
+	prefs["privacy.globalprivacycontrol.enabled"] = cfg.NavigatorGlobalPrivacyControl != nil && *cfg.NavigatorGlobalPrivacyControl
+}
+
+// setGeoPermission allows geolocation by default when a position is spoofed, as
+// utils.py does: the browser already grants it, and without the pref
+// permissions.query({name: "geolocation"}) still says "prompt", an incoherence a
+// page can test (daijro/camoufox#769). A pref the caller set is kept.
+func setGeoPermission(prefs map[string]any, cfg *config.Config) {
+	if _, set := prefs["permissions.default.geo"]; !set && cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
+		prefs["permissions.default.geo"] = 1
+	}
 }
 
 // setSearchRegion writes the home region stock Firefox learns from a network
