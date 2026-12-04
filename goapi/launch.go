@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -322,6 +323,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	setSearchRegion(prefs, cfg.LocaleRegion)
 	setPrivacySignals(prefs, cfg)
 	setGeoPermission(prefs, cfg)
+	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
 	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.Fonts)
 	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
@@ -335,6 +337,15 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
 	prefs["privacy.donottrackheader.enabled"] = cfg.NavigatorDoNotTrack == "1"
 	prefs["privacy.globalprivacycontrol.enabled"] = cfg.NavigatorGlobalPrivacyControl != nil && *cfg.NavigatorGlobalPrivacyControl
+}
+
+// setDisplayScale renders at the claimed devicePixelRatio, as utils.py does (#933),
+// so (resolution) and the CSS geometry agree with it; without it the host's scale
+// reaches them. A string, as Python's f"{ratio:g}": camoufox.cfg takes no fraction.
+func setDisplayScale(prefs map[string]any, ratio *float64) {
+	if ratio != nil && *ratio != 0 {
+		setDefault(prefs, "layout.css.devPixelsPerPx", strconv.FormatFloat(*ratio, 'g', 6, 64))
+	}
 }
 
 // setGeoPermission allows geolocation when a position is spoofed, as utils.py
