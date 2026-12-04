@@ -9,9 +9,10 @@ import (
 )
 
 // A launch opens no window of its own (#454). Without -silent Firefox opens a startup window
-// that the first NewPage window then waits behind on Windows, for seconds, while the browser's
-// startup cache is written. The count needs no clock: NewPage returns after its own attach
-// event, and the read loop handles events in order, so a startup window's attach is counted by then.
+// that the first NewPage window then waits behind; on Windows that took seconds while a startup
+// cache was written (#561 removed the cache). The count needs no clock: NewPage returns after its
+// own attach event, and the read loop handles events in order, so a startup window's attach is
+// counted by then.
 func TestLaunchOpensNoWindowBeforeNewPage(t *testing.T) {
 	bin := browserBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)

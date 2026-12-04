@@ -95,6 +95,8 @@ popup := <-popups // still on about:blank; it navigates to the link afterwards
 
 `Launch` starts the browser with `-silent`, as Playwright does: no window opens until `NewPage`, so a context's `Pages` holds only the pages it opened afterwards. A startup window made the first `NewPage` wait seconds on Windows (#454).
 
+The browser is built without Firefox's startup cache (#561). With `WithUserDataDir`, a relaunch therefore rebuilds XUL prototypes and their scripts, the system-script bytecode the script preloader does not hold, and the self-hosted JavaScript bytecode; `scriptCache.bin`, `urlCache.bin` and `webext.sc.lz4` are still kept.
+
 A page leaves `Pages` when the browser closes it. `OnPage` fires once the page's main execution context exists, so the function may `Evaluate`.
 
 ## Main-world evaluation

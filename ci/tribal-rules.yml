@@ -1380,6 +1380,24 @@ rules:
       does not sign. contentaccessible-parity.py compares every
       content-reachable file's bytes with a stock release.
 
+  - id: no-startup-cache
+    title: The browser is built with --disable-startupcache (#454, #561)
+    check: automated
+    evidence:
+      - "#454, run 47064778585: the Windows goapi gate twice in one job; the first window took 0.043 s at the median with a warm, read-only startup cache file (0 of 65 over 500 ms) and 1.421 s without it (49 of 65)"
+      - "#561, run 47234819473 (browser build 47143616601, Windows): 150 fresh browsers typing 'hello world' with goapi's humanizer; each had exactly one key call over 400 ms (median 1.8 s, max 24.7 s), and one of those turned a held key into a repeat ('helloo world')"
+      - "#561, run 47262820310 (same build), 30 launches per arm, alternating: with a warm, read-only MOZ_STARTUP_CACHE 0 of 30 had a key call over 400 ms (longest 222 ms), without it 29 of 30 (median 1.7 s, max 4.9 s), and in all 29 the profile's startupCache.8.little reached its final size between 27 ms before and 6 ms after the blocked call returned"
+    rationale: >-
+      Firefox writes the startup cache of a fresh profile while the browser is
+      already in use, and on Windows its parent stalls for seconds meanwhile.
+      goapi's -silent (#548) took that stall off the first window but not out
+      of the session. Built without the cache, StartupCache::GetSingleton
+      returns null in the parent, as it already does in content processes; the
+      parent callers were read at FIREFOX_159_0_RELEASE and none dereferences
+      it unguarded. The cost is that a persistent profile rebuilds at each
+      launch what the cache held. The stall was measured on Windows only; the
+      option is set for every target.
+
   # -------------------------------------------------------------------------
   # Juggler
   # -------------------------------------------------------------------------
