@@ -13,6 +13,26 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #552: a devicePixelRatio set through goapi reached the getter but not the rendering scale
+
+**Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+
+**Symptom.** A goapi launch with `window.devicePixelRatio` in its config reported that ratio from `devicePixelRatio`, while the page rendered at the host's scale. `matchMedia('(resolution)')` and the CSS geometry followed the host, so a page could read two ratios. Measured headless on Linux: with a ratio of 2, `devicePixelRatio` was 2 and `(resolution: 2dppx)` did not match.
+
+**Root cause.** `utils.py` (around line 2201) sets `layout.css.devPixelsPerPx` from `window.devicePixelRatio`, keeping a caller's value (daijro/camoufox#933). `launchPrefs` did not.
+
+**Fix.** `setDisplayScale` sets the pref when the config has a non-zero ratio, keeping a caller's pref. The value is a string formatted as Python's `f"{ratio:g}"` (six significant digits), because camoufox.cfg applies no fractional number.
+
+Not ported: Python's headful fit. It divides the display clamps by the rendering scale (`_physical_scale`) and raises when a pinned window at that scale would not fit the monitor. Both need the host display's size, which goapi does not probe, so a headful goapi window at a large ratio can run past the monitor's edge with no error (#571).
+
+**Evidence.**
+- `TestDisplayScaleFollowsTheClaimedRatio` covers ratios 2.5, 1 and 1.0909…, no ratio, and a caller's pref.
+- `TestClaimedPixelRatioIsTheRenderingScale` launches headless with a ratio of 2 and reads `[devicePixelRatio, matchMedia('(resolution: 2dppx)').matches]`. Headless on Linux renders at 1 (the red run below), so there the media query is the half the pref decides. On a host whose headless scale is already 2, the test would pass without the fix.
+  - Red, with the tests alone, in the goapi gate (Tests run 47287952531): `[devicePixelRatio, (resolution: 2dppx)] = [2 false], want [2 true]`, and the unit test's `layout.css.devPixelsPerPx <nil>, want "2.5"`.
+  - Green with the fix: the PR's next Tests run.
+
+**What misled the investigation.** #552's plan said to map the presets' `screen.devicePixelRatio` into `window.devicePixelRatio`. Python never does that. At launch, a preset's ratio only decides, in a headless launch, whether `resample_screen_for_dpr1` swaps the screen for one recorded at a ratio of 1, and it draws that screen from the v150 bundle. goapi embeds the pre-v150 bundle, which has no such screen, so the resample would change nothing there (#570). Python's other use of it, `device_scale_factor` for a `NewContext` drawn from a preset (`fingerprints.py`, `generate_context_fingerprint`), has no goapi counterpart: goapi's `NewContext` takes no identity.
+
 ## #552: goapi left the scrollbars and the wheel to the host
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
