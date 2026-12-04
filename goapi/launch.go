@@ -319,10 +319,27 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 		addCanvasPlaceholder(prefs)
 	}
 	setSearchRegion(prefs, cfg.LocaleRegion)
+	setPrivacySignals(prefs, cfg)
+	setGeoPermission(prefs, cfg)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
 	return prefs
+}
+
+// setPrivacySignals sets the prefs the DNT and GPC getters and headers read from
+// the config keys, over a caller's pref, as utils.py does (daijro/camoufox#760).
+func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
+	prefs["privacy.donottrackheader.enabled"] = cfg.NavigatorDoNotTrack == "1"
+	prefs["privacy.globalprivacycontrol.enabled"] = cfg.NavigatorGlobalPrivacyControl != nil && *cfg.NavigatorGlobalPrivacyControl
+}
+
+// setGeoPermission allows geolocation when a position is spoofed, as utils.py
+// does, so permissions.query agrees with the delivered position (daijro/camoufox#769).
+func setGeoPermission(prefs map[string]any, cfg *config.Config) {
+	if _, set := prefs["permissions.default.geo"]; !set && cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
+		prefs["permissions.default.geo"] = 1
+	}
 }
 
 // setSearchRegion writes the home region stock Firefox learns from a network
