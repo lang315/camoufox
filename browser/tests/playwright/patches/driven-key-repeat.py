@@ -67,14 +67,17 @@ PAGE = """<!doctype html><html><body><input id="field"><script>
   const seen = [];
   for (const type of ['keydown', 'keyup'])
     addEventListener(type, (e) => {
-      seen.push([type, e.key, e.repeat, e.timeStamp]);
-      document.body.dataset.seen = JSON.stringify(seen);
+      // Its stamp, when the page got it, and when the page was done with it.
+      const read = [type, e.key, e.repeat, e.timeStamp, performance.now()];
+      seen.push(read);
       if (type === 'keydown' && !e.repeat && 'de'.includes(e.key))
         for (const end = performance.now() + 700; performance.now() < end;);
       if (type === 'keydown' && !e.repeat && e.key === 'f')
         setTimeout(() => { for (const end = performance.now() + 1500; performance.now() < end;); });
       if (type === 'keydown' && e.key === 'g')
         for (const end = performance.now() + BUSY; performance.now() < end;);
+      read.push(performance.now());
+      document.body.dataset.seen = JSON.stringify(seen);
     }, true);
 </script></body></html>""".replace("BUSY;", f"{BUSY};")
 # Delay and interval in ms, and whether a modifier repeats.
@@ -141,8 +144,38 @@ def probe(binary, os_name):
 
 
 def held(seen, key):
-    downs = [t for type, k, _, t in seen if type == "keydown" and k == key]
+    downs = [t for type, k, _, t, *_ in seen if type == "keydown" and k == key]
     return downs[0], downs[1:]
+
+
+def slots(seen, key, interval):
+    """The OS's repeat slots of a hold of `key`, from its first repeat to an interval before its
+    keyup: (those skipped, those unread though the page was done with the last repeat it read).
+
+    Firefox skips a repeat stamped before the page finished handling the last one, and no other
+    (BrowserChild::SkipRepeatedKeyEvent)."""
+    reads = [(t, done) for type, k, repeat, t, _, done in seen if type == "keydown" and k == key and repeat]
+    up = next((t for type, k, _, t, *_ in seen if type == "keyup" and k == key), None)
+    if not reads or up is None:
+        return [], []
+    base = reads[0][0]
+    done_at = {round((t - base) / interval): done for t, done in reads}
+    skipped, unread, done = [], [], None
+    for j in range(int((up - interval - base) / interval) + 1):
+        if j in done_at:
+            done = done_at[j]
+        elif base + j * interval < done + SLOT_SLACK:
+            skipped.append(j)
+        else:
+            unread.append(j)
+    return skipped, unread
+
+
+def timeline(seen, key):
+    """Each keydown and keyup of `key`: ms after the keydown it is stamped, and how late the page got it."""
+    first = held(seen, key)[0]
+    return [f"{type[3:]}{'r' if repeat else ''}@{t - first:.0f}+{got - t:.0f}"
+            for type, k, repeat, t, got, _ in seen if k == key]
 
 
 def main() -> int:
@@ -154,22 +187,26 @@ def main() -> int:
         seen, value, spans = runs[os_name]
         # The repeats a hold of each span makes, the one at its very end included.
         most = {k: int((span - delay) / interval) + 1 for k, span in spans.items()}
-        flagged = [k for type, k, repeat, _ in seen if type == "keydown" and repeat]
+        flagged = [k for type, k, repeat, *_ in seen if type == "keydown" and repeat]
         first, repeats = held(seen, "a")
         e_down, e_repeats = held(seen, "e")
         e_first = e_repeats[0] - e_down if e_repeats else float("nan")
-        expected = int((HOLD - delay) / interval)
+        skipped, unread = slots(seen, "a", interval)
+        if not any(type == "keyup" and k == "a" for type, k, *_ in seen):
+            failures.append(f"{os_name}: 'a' held {HOLD} ms was never released: no keyup reached the page")
         print(f"{os_name}: 'a' first repeat after "
-              f"{repeats[0] - first if repeats else float('nan'):.1f} ms, {len(repeats)} repeats; "
+              f"{repeats[0] - first if repeats else float('nan'):.1f} ms, {len(repeats)} repeats, "
+              f"{len(skipped)} skipped while the page handled a late one; "
               f"'d' {1 + len(held(seen, 'd')[1])} keydowns; 'e' on a busy page first repeat after {e_first:.1f} ms")
-        if not expected - 3 <= len(repeats) <= most["a"]:
-            failures.append(f"{os_name}: 'a' held {HOLD} ms repeated {len(repeats)} times, the OS {expected} "
-                            f"to {most['a']} over {spans['a']:.0f} ms")
+        if len(repeats) < 2 or unread or len(repeats) > most["a"]:
+            failures.append(f"{os_name}: 'a' held {HOLD} ms repeated {len(repeats)} times, at most {most['a']} "
+                            f"over {spans['a']:.0f} ms; slots unread while the page was free: {unread}; "
+                            f"stamped@ms+late: {timeline(seen, 'a')}")
         else:
             # The Windows tick puts each stamp on a 15.625 ms step.
             if abs(repeats[0] - first - delay) > 17:
                 failures.append(f"{os_name}: first repeat after {repeats[0] - first:.0f} ms, the OS's {delay}")
-            gaps = statistics.median(b - a for a, b in zip(repeats, repeats[1:]))
+            gaps = statistics.median((b - a) / max(1, round((b - a) / interval)) for a, b in zip(repeats, repeats[1:]))
             if abs(gaps - interval) > 2:
                 failures.append(f"{os_name}: repeats every {gaps:.1f} ms, the OS every {interval:.1f}")
         shift = len(held(seen, "Shift")[1])
