@@ -13,6 +13,43 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #552: a goapi Windows identity on another host computed, typed and scrolled as its host
+
+**Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+
+**Symptom.** By reading, not measured through goapi: a goapi launch with a Windows identity on a Linux or macOS host had:
+- the host libm's `Math.sin/cos/tan/pow`, about 1% of inputs off in the last bit;
+- the host's behaviour defaults, such as Linux's middle-click paste;
+- on a Linux host, also GTK's keyboard bindings and AltGr, and the GTK theme's 12 px scrollbars;
+- on a macOS host, also the host's editor caret.
+
+Each is a measured tell in `docs/HOST-PARITY.md`.
+
+**Root cause.** The browser fixes each of these only when told to:
+- `javascript.options.use_ucrt_math` for the Math;
+- `input:windowsKeyboard` for the keyboard;
+- `windowsBehaviourPrefs` in `launcher-constants.json` for the defaults;
+- `widget.non-native-theme.scrollbar.style` for the scrollbars.
+
+`utils.py` sets all four for a Windows identity on another host, keeping a caller's value. goapi set none of them.
+
+**Fix.**
+- `setWindowsKeyboard` sets the config key before `CAMOU_CONFIG` is built.
+- `setWindowsIdentity` sets the prefs in `launchPrefs`. It reads the behaviour prefs from goapi's drift-tested copy of `launcher-constants.json` (`fingerprint.WindowsBehaviourPrefs`). The scrollbar style follows `ui.useOverlayScrollbars`, as in Python. goapi does not set that pref yet (#552's next PR), so an identity gets style 4 unless the caller sets it.
+
+**Evidence.**
+- `TestWindowsIdentityOnAnotherHost` and `TestWindowsScrollbarFollowsOverlay` cover the two setters. Before the fix they only failed to build. They cover:
+  - Windows on Linux and on macOS: every pref and the keyboard are set;
+  - a Windows host, and the other identities: nothing is set;
+  - a caller's pref, scrollbar style or `input:windowsKeyboard=false`: kept;
+  - each overlay value: maps to its style.
+- Two mutations go red:
+  - setting each pref even when the caller set it fails the first test (`general.autoScroll = true, want caller`);
+  - removing the call from `launchPrefs` fails `TestLaunchPrefsCarryTheWindowsIdentity` (`use_ucrt_math = <nil> on a macos host, want true`).
+- `TestWindowsIdentityComputesMathAsWindows` launches a Windows identity and runs the `windows-crt-math` guard's probe. It expects cold `Math.sin/cos/tan` bit for bit as the guard's stock-Windows reference has them. That they differ without the pref is shown by the guard's control arm, through the Python launcher, not through goapi. The test runs in the goapi gate on every host. No test reaches `setWindowsKeyboard` through `Launch`: the keyboard's effect is read only through key events, which this PR does not drive.
+
+**What misled the investigation.** Nothing.
+
 ## #552: under goapi, a spoofed position still prompted, and DNT/GPC from the config reached neither getter nor header
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
