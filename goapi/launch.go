@@ -339,9 +339,10 @@ func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
 	prefs["privacy.globalprivacycontrol.enabled"] = cfg.NavigatorGlobalPrivacyControl != nil && *cfg.NavigatorGlobalPrivacyControl
 }
 
-// setDisplayScale renders at the claimed devicePixelRatio, as utils.py does (#933),
-// so (resolution) and the CSS geometry agree with it; without it the host's scale
-// reaches them. A string, as Python's f"{ratio:g}": camoufox.cfg takes no fraction.
+// setDisplayScale renders at the claimed devicePixelRatio, as utils.py does
+// (daijro/camoufox#933), so (resolution) and the CSS geometry agree with it; without
+// it the host's scale reaches them. A string, as Python's f"{ratio:g}": camoufox.cfg
+// takes no fraction.
 func setDisplayScale(prefs map[string]any, ratio *float64) {
 	if ratio != nil && *ratio != 0 {
 		setDefault(prefs, "layout.css.devPixelsPerPx", strconv.FormatFloat(*ratio, 'g', 6, 64))

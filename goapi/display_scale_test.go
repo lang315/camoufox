@@ -6,22 +6,22 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// #552: utils.py renders at the claimed devicePixelRatio (#933), so (resolution)
-// and the CSS geometry agree with it, keeping a caller's pref. The value is a
-// string, as Python's f"{ratio:g}": camoufox.cfg applies no fractional number.
+// #552: utils.py renders at the claimed devicePixelRatio (daijro/camoufox#933), so
+// (resolution) and the CSS geometry agree with it, keeping a caller's pref. The
+// value is a string, as Python's f"{ratio:g}": camoufox.cfg applies no fractional
+// number.
 func TestDisplayScaleFollowsTheClaimedRatio(t *testing.T) {
-	ratio := func(v float64) *float64 { return &v }
 	for _, c := range []struct {
 		name   string
 		ratio  *float64
 		caller any
 		want   any
 	}{
-		{"2.5", ratio(2.5), nil, "2.5"},
-		{"1", ratio(1), nil, "1"},
-		{"a zoomed ratio", ratio(1.0909090909090908), nil, "1.09091"},
+		{"2.5", config.Float64(2.5), nil, "2.5"},
+		{"1", config.Float64(1), nil, "1"},
+		{"a zoomed ratio", config.Float64(1.0909090909090908), nil, "1.09091"},
 		{"no ratio", nil, nil, nil},
-		{"a caller's pref", ratio(2.5), "1.0", "1.0"},
+		{"a caller's pref", config.Float64(2.5), "1.0", "1.0"},
 	} {
 		lc := &launchConfig{firefoxUserPrefs: map[string]any{}}
 		if c.caller != nil {

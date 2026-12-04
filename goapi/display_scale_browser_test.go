@@ -17,11 +17,10 @@ func TestClaimedPixelRatioIsTheRenderingScale(t *testing.T) {
 	exe := browserBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	ratio := 2.0
 	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(exe),
 		camoufox.WithHeadless(true),
-		camoufox.WithConfig(&config.Config{WindowDevicePixelRatio: &ratio}),
+		camoufox.WithConfig(&config.Config{WindowDevicePixelRatio: config.Float64(2)}),
 	)
 	if err != nil {
 		t.Fatalf("launch: %v", err)
