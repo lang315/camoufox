@@ -15,8 +15,9 @@ import (
 // #552, end to end: a Windows identity's scrollbars follow its font draw, as on a
 // real machine. A Windows 11 list (a marker font) gets overlay scrollbars, no
 // layout gutter, as stock Firefox on Windows 11 measures; a Windows 10 list gets
-// Windows' classic 17 px ones. The two launches differ only in that font, so the
-// Windows 10 one is the control that the page measures a gutter at all.
+// Windows' classic 17 px ones. The two launches differ only in that font. Without
+// the pref the host decides both alike: overlay on a macOS host (measured), classic
+// on a Linux one (utils.py's note), so one of the two arms fails on each.
 func TestWindowsScrollbarsFollowTheFontDraw(t *testing.T) {
 	exe := browserBinary(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

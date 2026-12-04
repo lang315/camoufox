@@ -57,8 +57,6 @@ var (
 	}](rawLauncherConstants)
 )
 
-// WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
-// stock Windows Firefox answers where another host's build answers its own way.
 // PresentsWindows11 reports whether a Windows font list presents Windows 11: it
 // holds one of launcher-constants.json's windows11MarkerFonts, or is empty, as
 // utils.py decides it.
@@ -68,6 +66,8 @@ func PresentsWindows11(fonts []string) bool {
 	})
 }
 
+// WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
+// stock Windows Firefox answers where another host's build answers its own way.
 func WindowsBehaviourPrefs() map[string]any { return maps.Clone(launcher.WindowsBehaviourPrefs) }
 
 func mustParse[T any](raw []byte) T {
