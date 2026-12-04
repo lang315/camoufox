@@ -322,6 +322,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	setSearchRegion(prefs, cfg.LocaleRegion)
 	setPrivacySignals(prefs, cfg)
 	setGeoPermission(prefs, cfg)
+	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.Fonts)
 	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
@@ -339,8 +340,8 @@ func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
 // setGeoPermission allows geolocation when a position is spoofed, as utils.py
 // does, so permissions.query agrees with the delivered position (daijro/camoufox#769).
 func setGeoPermission(prefs map[string]any, cfg *config.Config) {
-	if _, set := prefs["permissions.default.geo"]; !set && cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
-		prefs["permissions.default.geo"] = 1
+	if cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
+		setDefault(prefs, "permissions.default.geo", 1)
 	}
 }
 
@@ -353,21 +354,36 @@ func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
 	if osDir != "windows" || hostOS == "windows" {
 		return
 	}
-	setDefault := func(k string, v any) {
-		if _, set := prefs[k]; !set {
-			prefs[k] = v
-		}
-	}
-	setDefault("javascript.options.use_ucrt_math", true)
+	setDefault(prefs, "javascript.options.use_ucrt_math", true)
 	for k, v := range fingerprint.WindowsBehaviourPrefs() {
-		setDefault(k, v)
+		setDefault(prefs, k, v)
 	}
 	style := 5
 	switch prefs["ui.useOverlayScrollbars"] {
 	case nil, false, 0, 0.0, "":
 		style = 4
 	}
-	setDefault("widget.non-native-theme.scrollbar.style", style)
+	setDefault(prefs, "widget.non-native-theme.scrollbar.style", style)
+}
+
+// setLookAndFeel pins the scrollbars and the wheel to the claimed OS, as utils.py
+// does, so headless, headed and stock agree: overlay scrollbars but for a Windows
+// 10 font draw (Windows 11 fonts with classic scrollbars is a pair no machine
+// produces), and the wheel's doubled lines but on macOS (docs/input-dispatch.md).
+func setLookAndFeel(prefs map[string]any, osDir string, fonts []string) {
+	overlay := 1
+	if osDir == "windows" && !fingerprint.PresentsWindows11(fonts) {
+		overlay = 0
+	}
+	setDefault(prefs, "ui.useOverlayScrollbars", overlay)
+	setDefault(prefs, "mousewheel.system_scroll_override.enabled", osDir != "macos")
+}
+
+// setDefault sets a launch pref the caller did not set.
+func setDefault(prefs map[string]any, k string, v any) {
+	if _, set := prefs[k]; !set {
+		prefs[k] = v
+	}
 }
 
 // setWindowsKeyboard turns on windows-keyboard.patch for a Windows identity on

@@ -13,6 +13,37 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #552: goapi left the scrollbars and the wheel to the host
+
+**Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+
+**Symptom.** By reading, not measured through goapi before the fix:
+- A goapi browser drew whatever scrollbars its host and headless mode chose, not its identity's:
+  - On a Linux host, headless reports classic ones (`utils.py`'s note), so a Windows 11, macOS or Linux identity showed a gutter where stock shows none.
+  - On a macOS host, headless draws overlay ones, so a Windows 10 identity showed none where stock Windows 10 shows 17 px. This was measured; see Evidence.
+- The wheel doubled its lines on a macOS identity running on another host, where stock macOS Firefox never does.
+
+Since #566, every goapi Windows identity on another host also got Windows 10's scrollbar style (4), because the style follows an overlay pref nothing set. It showed as classic scrollbars where the host drew classic ones.
+
+**Root cause.** `utils.py` sets two prefs on every launch, keeping a caller's value:
+- `ui.useOverlayScrollbars`: 1, or 0 for a Windows font draw without a `windows11MarkerFonts` family;
+- `mousewheel.system_scroll_override.enabled`: true except on macOS.
+
+`launchPrefs` set neither.
+
+**Fix.** `setLookAndFeel` sets both before `setWindowsIdentity` reads the overlay pref. `fingerprint.PresentsWindows11` reads the markers from the drift-tested `launcher-constants.json`, with Python's rule: a marker in the list, or an empty list. `setDefault` is now the one set-if-unset helper of the setters #552 added.
+
+**Evidence.**
+- `TestLookAndFeelFollowsTheClaimedOS` covers a Windows 11 draw, a Windows 10 draw, an empty list, macOS, Linux and a caller's values. Before the fix it only failed to build.
+- `TestLaunchPrefsPairTheScrollbarsWithTheFontDraw` checks the pairing through `launchPrefs`: style 5 for a Windows 11 list, 4 for a Windows 10 one, none on a Windows host. Swapping the two setters' order fails it (`fonts [Arial Segoe UI Variable]: scrollbar style 4, want 5`).
+- `TestWindowsScrollbarsFollowTheFontDraw` launches two Windows identities whose font lists differ only in `Segoe UI Variable`. It expects a 0 px gutter for the Windows 11 list and 17 px for the Windows 10 one.
+  - Without the pref, the host decides both arms alike, so one arm fails on each host.
+  - Measured on a macOS host, with an installed 158.0.1-beta.34 build, during review: with the `setLookAndFeel` call removed, the Windows 10 arm failed (`scrollbar gutter 0 px, want 17`) and the Windows 11 arm passed. With the call, both passed.
+  - On a Linux host the Windows 11 arm is the one that fails without the fix: read from `utils.py`'s note, not measured.
+  - The test runs in the goapi gate.
+
+**What misled the investigation.** Nothing.
+
 ## #552: a goapi Windows identity on another host computed, typed and scrolled as its host
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
@@ -35,7 +66,7 @@ Each is a measured tell in `docs/HOST-PARITY.md`.
 
 **Fix.**
 - `setWindowsKeyboard` sets the config key before `CAMOU_CONFIG` is built.
-- `setWindowsIdentity` sets the prefs in `launchPrefs`. It reads the behaviour prefs from goapi's drift-tested copy of `launcher-constants.json` (`fingerprint.WindowsBehaviourPrefs`). The scrollbar style follows `ui.useOverlayScrollbars`, as in Python. goapi does not set that pref yet (#552's next PR), so an identity gets style 4 unless the caller sets it.
+- `setWindowsIdentity` sets the prefs in `launchPrefs`. It reads the behaviour prefs from goapi's drift-tested copy of `launcher-constants.json` (`fingerprint.WindowsBehaviourPrefs`). The scrollbar style follows `ui.useOverlayScrollbars`, as in Python. goapi did not set that pref until #552's next PR (the look-and-feel entry above), so until then an identity got style 4 unless the caller set it.
 
 **Evidence.**
 - `TestWindowsIdentityOnAnotherHost` and `TestWindowsScrollbarFollowsOverlay` cover the two setters. Before the fix they only failed to build. They cover:

@@ -4,6 +4,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"maps"
+	"slices"
 )
 
 // Copies of pythonlib's data files, kept byte-identical by data_drift_test.go,
@@ -55,6 +56,15 @@ var (
 		WindowsBehaviourPrefs    map[string]any      `json:"windowsBehaviourPrefs"`
 	}](rawLauncherConstants)
 )
+
+// PresentsWindows11 reports whether a Windows font list presents Windows 11: it
+// holds one of launcher-constants.json's windows11MarkerFonts, or is empty, as
+// utils.py decides it.
+func PresentsWindows11(fonts []string) bool {
+	return len(fonts) == 0 || slices.ContainsFunc(fonts, func(f string) bool {
+		return slices.Contains(launcher.Windows11MarkerFonts, f)
+	})
+}
 
 // WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
 // stock Windows Firefox answers where another host's build answers its own way.
