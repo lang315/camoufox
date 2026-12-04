@@ -268,8 +268,15 @@ class StatisticalLocaleSelector:
         Returns as a Locale object.
         """
         languages, probabilities = self._load_territory_data(region)
-        language = np.random.choice(languages, p=probabilities).replace('_', '-')
-        return normalize_locale(f"{language}-{region}")
+        return self.territory_locale(np.random.choice(languages, p=probabilities), region)
+
+    @staticmethod
+    def territory_locale(language: str, region: str) -> Locale:
+        """
+        The locale from_region gives for one of a territory's languages.
+        python/scripts/goapi-territory-locales.py tabulates it for goapi.
+        """
+        return normalize_locale(f"{language.replace('_', '-')}-{region}")
 
     def from_language(self, language: str) -> Locale:
         """
