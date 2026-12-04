@@ -145,6 +145,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 	}
 
+	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
 	envVars, err := cfg.EnvVars(config.HostOS())
 	if err != nil {
 		return nil, err
@@ -321,6 +322,8 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	setSearchRegion(prefs, cfg.LocaleRegion)
 	setPrivacySignals(prefs, cfg)
 	setGeoPermission(prefs, cfg)
+	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.Fonts)
+	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
@@ -337,8 +340,58 @@ func setPrivacySignals(prefs map[string]any, cfg *config.Config) {
 // setGeoPermission allows geolocation when a position is spoofed, as utils.py
 // does, so permissions.query agrees with the delivered position (daijro/camoufox#769).
 func setGeoPermission(prefs map[string]any, cfg *config.Config) {
-	if _, set := prefs["permissions.default.geo"]; !set && cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
-		prefs["permissions.default.geo"] = 1
+	if cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil {
+		setDefault(prefs, "permissions.default.geo", 1)
+	}
+}
+
+// setWindowsIdentity gives a Windows identity on another host what stock Windows
+// Firefox answers where the host's build answers its own way, as utils.py does:
+// the CRT's Math (windows-crt-math.patch), Windows' behaviour prefs, and Windows'
+// own scrollbars, 4 for Windows 10 and 5 with Windows 11's overlay ones
+// (docs/HOST-PARITY.md). A pref the caller set is kept.
+func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
+	if osDir != "windows" || hostOS == "windows" {
+		return
+	}
+	setDefault(prefs, "javascript.options.use_ucrt_math", true)
+	for k, v := range fingerprint.WindowsBehaviourPrefs() {
+		setDefault(prefs, k, v)
+	}
+	style := 5
+	switch prefs["ui.useOverlayScrollbars"] {
+	case nil, false, 0, 0.0, "":
+		style = 4
+	}
+	setDefault(prefs, "widget.non-native-theme.scrollbar.style", style)
+}
+
+// setLookAndFeel pins the scrollbars and the wheel to the claimed OS, as utils.py
+// does, so headless, headed and stock agree: overlay scrollbars but for a Windows
+// 10 font draw (Windows 11 fonts with classic scrollbars is a pair no machine
+// produces), and the wheel's doubled lines but on macOS (docs/input-dispatch.md).
+func setLookAndFeel(prefs map[string]any, osDir string, fonts []string) {
+	overlay := 1
+	if osDir == "windows" && !fingerprint.PresentsWindows11(fonts) {
+		overlay = 0
+	}
+	setDefault(prefs, "ui.useOverlayScrollbars", overlay)
+	setDefault(prefs, "mousewheel.system_scroll_override.enabled", osDir != "macos")
+}
+
+// setDefault sets a launch pref the caller did not set.
+func setDefault(prefs map[string]any, k string, v any) {
+	if _, set := prefs[k]; !set {
+		prefs[k] = v
+	}
+}
+
+// setWindowsKeyboard turns on windows-keyboard.patch for a Windows identity on
+// another host, unless the caller set it: Windows' shortcut tables and AltGr on a
+// Linux host, Windows' editor caret on a macOS one (docs/HOST-PARITY.md).
+func setWindowsKeyboard(cfg *config.Config, osDir, hostOS string) {
+	if osDir == "windows" && hostOS != "windows" && cfg.InputWindowsKeyboard == nil {
+		cfg.InputWindowsKeyboard = config.Bool(true)
 	}
 }
 
