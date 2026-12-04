@@ -15,7 +15,7 @@ later change should read first.
 
 ## #552: under goapi, a spoofed position still prompted, and DNT/GPC from the config reached neither getter nor header
 
-**Resolved by:** part of #552 (#549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+**Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
 
 **Symptom.** By reading, not measured:
 - A goapi launch with a spoofed position (from `WithGeoIP`, or from `geolocation:latitude` and `:longitude` in the config) still answered `permissions.query({name: "geolocation"})` with "prompt", while the browser delivered the position. A page can test that pair (daijro/camoufox#769).
@@ -26,9 +26,9 @@ later change should read first.
 **Fix.** `setGeoPermission` and `setPrivacySignals` write them the way `utils.py` does, beside `setSearchRegion`.
 
 **Evidence.**
-- `TestPrivacySignalPrefsFollowTheConfig` and `TestGeoPermissionFollowsASpoofedPosition` did not build before the fix (`undefined: setPrivacySignals`, `undefined: setGeoPermission`), and pass with it.
-- Letting a caller's DNT pref win fails the first test (`caller pref loses: got DNT true`).
-- `TestConfigPrefsReachThePageAndTheServer` launches the browser with a position, DNT 1 and GPC true. It expects "granted" from `permissions.query`, both getters set, and both headers at the server. Stock Firefox gives "prompt", "unspecified", false and no headers, so each check differs without the prefs. It runs in the goapi gate.
+- `TestPrivacySignalPrefsFollowTheConfig` and `TestGeoPermissionFollowsASpoofedPosition` cover each setter's precedence. Before the fix they only failed to build. The behavioural red is a mutation: letting a caller's DNT pref win fails the first test (`caller pref loses: got DNT true`).
+- `TestLaunchPrefsCarryTheConfigPrefs` covers the wiring. With the two calls removed from `launchPrefs` it fails (`geo <nil>, DNT false, GPC <nil>; want 1, true, true`).
+- `TestConfigPrefsReachThePageAndTheServer` launches the browser with a position, DNT 1 and GPC true. It expects "granted" from `permissions.query`, both getters set, and both headers at the server. The GPC getter answers from the config key itself (`navigator-spoofing.patch`), so only `Sec-GPC` proves that pref. The test runs in the goapi gate. It was not run against a browser without the fix: the answers without the prefs ("prompt", "unspecified", no headers) come from reading Firefox's defaults, not from a run.
 
 **What misled the investigation.** Nothing.
 

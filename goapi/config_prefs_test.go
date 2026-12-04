@@ -6,10 +6,8 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// #552: the DNT and Sec-GPC headers, navigator.doNotTrack and
-// navigator.globalPrivacyControl all read one pref each, so utils.py sets those
-// prefs from the config keys, over a caller's pref, and stock Firefox's off when
-// the keys are unset.
+// #552: the DNT and GPC getters and headers each read one pref, which utils.py
+// sets from the config key, over a caller's pref; with the key unset it is off.
 func TestPrivacySignalPrefsFollowTheConfig(t *testing.T) {
 	for _, c := range []struct {
 		name    string
@@ -60,5 +58,17 @@ func TestGeoPermissionFollowsASpoofedPosition(t *testing.T) {
 		if prefs["permissions.default.geo"] != c.want {
 			t.Errorf("%s: permissions.default.geo = %v, want %v", c.name, prefs["permissions.default.geo"], c.want)
 		}
+	}
+}
+
+// #552: launchPrefs calls both setters, after the caller's prefs are copied.
+func TestLaunchPrefsCarryTheConfigPrefs(t *testing.T) {
+	cfg := generatedConfig(t, "windows")
+	cfg.GeolocationLatitude, cfg.GeolocationLongitude = config.Float64(52.5), config.Float64(13.4)
+	cfg.NavigatorDoNotTrack, cfg.NavigatorGlobalPrivacyControl = "1", config.Bool(true)
+	lc := &launchConfig{firefoxUserPrefs: map[string]any{"privacy.donottrackheader.enabled": false}}
+	prefs := launchPrefs(lc, cfg)
+	if prefs["permissions.default.geo"] != 1 || prefs["privacy.donottrackheader.enabled"] != true || prefs["privacy.globalprivacycontrol.enabled"] != true {
+		t.Errorf("geo %v, DNT %v, GPC %v; want 1, true, true", prefs["permissions.default.geo"], prefs["privacy.donottrackheader.enabled"], prefs["privacy.globalprivacycontrol.enabled"])
 	}
 }

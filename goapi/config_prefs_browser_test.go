@@ -15,8 +15,9 @@ import (
 
 // #552, end to end: a spoofed position makes permissions.query say "granted",
 // and doNotTrack / globalPrivacyControl set in the config reach the getters and
-// the DNT and Sec-GPC headers. Stock Firefox answers "prompt", "unspecified",
-// false and sends neither header, so each check differs without the prefs.
+// the DNT and Sec-GPC headers. Without the prefs the browser answers "prompt",
+// "unspecified" and sends neither header. The GPC getter answers from the config
+// key itself (navigator-spoofing.patch), so only Sec-GPC proves its pref.
 func TestConfigPrefsReachThePageAndTheServer(t *testing.T) {
 	exe := browserBinary(t)
 	var (
@@ -61,14 +62,7 @@ func TestConfigPrefsReachThePageAndTheServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Evaluate does not await a promise: the query's answer goes to the title.
-	if _, err := p.Evaluate(ctx, `navigator.permissions.query({name: "geolocation"}).then(s => { document.title = s.state; }), 0`); err != nil {
-		t.Fatal(err)
-	}
-	state := ""
-	for deadline := time.Now().Add(10 * time.Second); state == "" && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		state = evalString(t, ctx, p, "document.title")
-	}
+	state := evalString(t, ctx, p, `navigator.permissions.query({name: "geolocation"}).then(s => s.state)`)
 	if state != "granted" {
 		t.Errorf(`permissions.query({name: "geolocation"}) = %q, want "granted"`, state)
 	}
