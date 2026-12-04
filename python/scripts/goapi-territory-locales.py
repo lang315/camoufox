@@ -19,7 +19,7 @@ import json
 import sys
 
 from camoufox.exceptions import InvalidLocale
-from camoufox.locales import SELECTOR, normalize_locale
+from camoufox.locales import SELECTOR
 
 
 def territory_locales() -> dict:
@@ -34,7 +34,7 @@ def territory_locales() -> dict:
             if not probability > 0:  # never drawn; NaN when every weight is zero
                 continue
             try:
-                locale = normalize_locale(f"{language.replace('_', '-')}-{territory}")
+                locale = SELECTOR.territory_locale(str(language), territory)
             except InvalidLocale:
                 failing.append(str(language))
                 continue

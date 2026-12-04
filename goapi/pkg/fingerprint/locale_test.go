@@ -44,7 +44,8 @@ func TestTerritoryLocaleEnds(t *testing.T) {
 }
 
 // Python's from_region fails for these, so goapi must too: XK's languages do not
-// normalize, ZZ lists none, and an empty country is no territory.
+// normalize, ZZ lists none, and an empty country is no territory. The table is
+// keyed in upper case, as from_region is; its caller upper-cases the code.
 func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
 	for _, country := range []string{"XK", "ZZ", "", "fr"} {
 		if _, _, _, err := TerritoryLocale(country, 0.5); err == nil || !strings.Contains(err.Error(), `"`+country+`"`) {

@@ -451,13 +451,16 @@ func splitBypass(s string) []string {
 // overriding caller-provided values. The locale is drawn from the country as
 // pythonlib's geoip does, and written whole: a caller who set any locale field
 // keeps theirs, so a drawn language never pairs with the caller's region.
+// navigator.language and the Accept-Language header count: the browser answers
+// from them before the locale:* keys.
 func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand) error {
-	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" {
+	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" &&
+		cfg.NavigatorLanguage == "" && cfg.HeadersAcceptLanguage == "" {
 		r := rand.Float64()
 		if rng != nil {
 			r = rng.Float64()
 		}
-		language, script, region, err := fingerprint.TerritoryLocale(info.CountryISO, r)
+		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), r)
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}

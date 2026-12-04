@@ -6,7 +6,6 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -48,13 +47,16 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if region != "DE" {
+		t.Fatalf("the draw for DE gave region %q", region)
+	}
 	want := language + "-" + region
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	b, err := camoufox.Launch(ctx,
 		camoufox.WithExecutablePath(exe),
-		camoufox.WithHeadless(os.Getenv("CAMOUFOX_HEADLESS") == "1"),
+		camoufox.WithHeadless(true),
 		camoufox.WithProxy(proxy.Proxy{Server: srv.URL}),
 		camoufox.WithGeoIP(true),
 		camoufox.WithRand(rand.New(rand.NewPCG(seed1, seed2))), // the locale is the first draw
@@ -75,9 +77,6 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if region != "DE" {
-		t.Fatalf("the draw for DE gave region %q", region)
-	}
 	if got := evalString(t, ctx, p, "navigator.language"); got != want {
 		t.Errorf("navigator.language = %q, want %q", got, want)
 	}

@@ -38,12 +38,18 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 		"region":   {LocaleRegion: "AT"},
 		"script":   {LocaleScript: "Latn"},
 		"all":      {LocaleAll: "fr-FR, fr"},
+		// The browser answers navigator.language and Accept-Language from these first.
+		"navigator.language":      {NavigatorLanguage: "fr-FR"},
+		"headers.Accept-Language": {HeadersAcceptLanguage: "fr-FR,fr;q=0.5"},
 	} {
 		want := *cfg
 		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, nil); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if cfg.LocaleLanguage != want.LocaleLanguage || cfg.LocaleScript != want.LocaleScript || cfg.LocaleRegion != want.LocaleRegion || cfg.LocaleAll != want.LocaleAll {
+		locale := func(c *config.Config) [6]string {
+			return [6]string{c.LocaleLanguage, c.LocaleScript, c.LocaleRegion, c.LocaleAll, c.NavigatorLanguage, c.HeadersAcceptLanguage}
+		}
+		if locale(cfg) != locale(&want) {
 			t.Errorf("%s: the caller's locale changed: %+v", name, cfg)
 		}
 	}
@@ -57,5 +63,13 @@ func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
 			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
 		}
+	}
+}
+
+// ip-api sends upper case; Python upper-cases the code before from_region all the same.
+func TestGeoIPReadsTheCountryInAnyCase(t *testing.T) {
+	cfg := &config.Config{}
+	if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "de"}, nil); err != nil || cfg.LocaleRegion != "DE" {
+		t.Errorf("de: got region %q, %v", cfg.LocaleRegion, err)
 	}
 }
