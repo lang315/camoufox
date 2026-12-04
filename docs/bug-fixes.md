@@ -13,6 +13,31 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #552: goapi left the scrollbars and the wheel to the host
+
+**Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
+
+**Symptom.** By reading, not measured through goapi before the fix:
+- A goapi browser drew whatever scrollbars its host and headless mode chose. Headless Firefox reports classic ones, so a Windows 11 identity showed a gutter where stock Windows 11 shows none, and a macOS or Linux identity showed one too.
+- The wheel doubled its lines on a macOS identity running on another host, where stock macOS Firefox never does.
+
+Since #566, every goapi Windows identity on another host also drew Windows 10's classic scrollbars, because the scrollbar style follows an overlay pref nothing set.
+
+**Root cause.** `utils.py` sets two prefs on every launch, keeping a caller's value:
+- `ui.useOverlayScrollbars`: 1, or 0 for a Windows font draw without a `windows11MarkerFonts` family;
+- `mousewheel.system_scroll_override.enabled`: true except on macOS.
+
+`launchPrefs` set neither.
+
+**Fix.** `setLookAndFeel` sets both before `setWindowsIdentity` reads the overlay pref. `fingerprint.PresentsWindows11` reads the markers from the drift-tested `launcher-constants.json`, with Python's rule: a marker in the list, or an empty list. `setDefault` is now the one set-if-unset helper of the setters #552 added.
+
+**Evidence.**
+- `TestLookAndFeelFollowsTheClaimedOS` covers a Windows 11 draw, a Windows 10 draw, an empty list, macOS, Linux and a caller's values. Before the fix it only failed to build.
+- `TestLaunchPrefsPairTheScrollbarsWithTheFontDraw` checks the pairing through `launchPrefs`: style 5 for a Windows 11 list, 4 for a Windows 10 one, none on a Windows host. Swapping the two setters' order fails it (`fonts [Arial Segoe UI Variable]: scrollbar style 4, want 5`).
+- `TestWindowsScrollbarsFollowTheFontDraw` launches two Windows identities whose font lists differ only in `Segoe UI Variable`. It expects a 0 px gutter for the Windows 11 list and 17 px for the Windows 10 one. The Windows 10 launch is the control that the page measures a gutter at all. Without the fix the Windows 11 launch would draw classic scrollbars too: read from `utils.py`'s note that headless reports the classic kind, not measured. It runs in the goapi gate.
+
+**What misled the investigation.** Nothing.
+
 ## #552: a goapi Windows identity on another host computed, typed and scrolled as its host
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
