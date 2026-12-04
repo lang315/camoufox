@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -130,4 +131,64 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(buf[i:])
+}
+
+// #559: browser/settings/camoufox.cfg joins CAMOU_PREFS_1..N and applies them at
+// startup. On Windows its getenv() reads through the ANSI code page, so the JSON
+// must be ASCII, as utils.get_pref_env_vars writes it.
+func TestPrefsEnvVarsChunkASCIIJSON(t *testing.T) {
+	prefs := map[string]any{"intl.locale.requested": "fr-FR", "a.string": "Zoë 😀", "an.int": 50, "a.bool": false}
+	for i := range 300 {
+		prefs[fmt.Sprintf("pad.%03d", i)] = "padding"
+	}
+	vars, err := PrefsEnvVars(prefs, "windows")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(vars) < 2 {
+		t.Fatalf("want several chunks on Windows, got %d", len(vars))
+	}
+	var raw strings.Builder
+	for i, v := range vars {
+		name, value, _ := strings.Cut(v, "=")
+		if name != fmt.Sprintf("CAMOU_PREFS_%d", i+1) {
+			t.Fatalf("chunk %d named %s", i, name)
+		}
+		if len(value) > chunkSizeWindows {
+			t.Fatalf("%s is %d bytes", name, len(value))
+		}
+		for _, r := range value {
+			if r > 127 {
+				t.Fatalf("%s holds non-ASCII %q", name, r)
+			}
+		}
+		raw.WriteString(value)
+	}
+	var got map[string]any
+	if err := json.Unmarshal([]byte(raw.String()), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got["a.string"] != "Zoë 😀" || got["an.int"] != float64(50) || got["a.bool"] != false || len(got) != len(prefs) {
+		t.Fatalf("round trip lost prefs: %v", got["a.string"])
+	}
+}
+
+func TestPrefsEnvVarsSetNothingWithoutPrefs(t *testing.T) {
+	if vars, err := PrefsEnvVars(nil, "linux"); err != nil || vars != nil {
+		t.Fatalf("got %v, %v", vars, err)
+	}
+}
+
+// camoufox.cfg quits the browser on a pref it cannot apply, and goapi discards the
+// browser's stderr, so a bad value must fail here with the pref's name instead.
+func TestPrefsEnvVarsRefuseWhatCamoufoxCfgCannotApply(t *testing.T) {
+	for _, bad := range []any{0.5, nil, map[string]any{"a": 1}, []int{1}} {
+		_, err := PrefsEnvVars(map[string]any{"ok.pref": 1, "bad.pref": bad}, "linux")
+		if err == nil || !strings.Contains(err.Error(), `"bad.pref"`) {
+			t.Errorf("%v: got %v, want an error naming bad.pref", bad, err)
+		}
+	}
+	if _, err := PrefsEnvVars(map[string]any{"i": int64(-1), "f": 2.0, "s": "x", "b": true}, "linux"); err != nil {
+		t.Errorf("valid prefs refused: %v", err)
+	}
 }

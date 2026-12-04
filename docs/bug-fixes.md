@@ -13,6 +13,48 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #551: goapi's geoip set no locale
+
+**Resolved by:** #551 (part of #549). **Found by:** comparing `applyGeo` with the Python launcher's geoip path.
+
+**Symptom.** By reading, not measured: a goapi browser behind a German proxy with `WithGeoIP(true)` kept the identity's locale (en-US by default) while its timezone, position and WebRTC IP said Germany. A page can read that mix.
+
+**Root cause.** `applyGeo` in `goapi/launch.go` set the timezone, geolocation and WebRTC IP, and no locale, although `proxy.GeoInfo` carries `CountryISO`. The Python launcher draws one for the country with `locales.SELECTOR.from_region`: a language weighted by its share of the territory's population in `territoryInfo.xml`, normalized against the `language-tags` registry.
+
+**Fix.** `python/scripts/goapi-territory-locales.py` writes, for each territory, the locales `from_region` can draw there and their probabilities, computed with `SELECTOR` and `normalize_locale` themselves. goapi embeds the output (`goapi/pkg/fingerprint/data/territory-locales.json`), and `fingerprint.TerritoryLocale` draws from it the way `numpy.random.choice` does. `applyGeo` writes the drawn language, script and region as one unit, and only when the caller set no locale field: no `locale:*` key, no `navigator.language` and no `Accept-Language` header, which the browser answers from first. Python's per-key `setdefault` can pair a caller's region with a drawn language (#557). It upper-cases the country, as `get_geolocation` does. The generator and `from_region` share `SELECTOR.territory_locale`, so the table cannot build a locale differently from the draw. A country with no data fails the launch with its name, as `from_region` does: Kosovo (#562), whose languages do not normalize, and codes with no languages.
+
+Tried and dropped: a byte copy of `territoryInfo.xml` with a Go port of `from_region`. Whether a drawn locale is valid depends on the `language-tags` registry, which is a pip package, not a file in this repo. Kosovo fails only through it. A port would need that registry too, or a second table derived from it.
+
+**Evidence.**
+- `TestTerritoryLocaleDrawsEachEntryOverItsShare` draws at the midpoint of each entry's share in five territories and gets that entry.
+- `TestTerritoryLocaleRefusesWhatFromRegionCannotDraw`: XK, ZZ, an empty code and a lowercase one fail, naming the code.
+- `TestGeoIPDrawsTheLocaleFromTheCountry`, `TestGeoIPKeepsTheCallersLocale`, `TestGeoIPRefusesACountryWithNoLocale` and `TestGeoIPReadsTheCountryInAnyCase` cover `applyGeo`. The `navigator.language` case and the lower-case country were added after review and failed first (`no locale data for country "XK"`, `no locale data for country "de"`).
+- None of them built before the fix.
+- With the fix, drawing the first entry regardless of `r` fails the first test (`FR r=0.7147…: got fr-Latn-FR, want en-Latn-FR`). Drawing whenever `locale:language` alone is unset fails the second (the region-only caller hits `no locale data for country "XK"`).
+- `ci/tests/test_goapi_territory_locales.py` regenerates the table and fails when the committed copy differs, naming the command to refresh it.
+- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Germany. It expects the drawn locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
+
+**What misled the investigation.** The first plan copied `territoryInfo.xml` byte for byte, as goapi copies its other data. Kosovo showed that the XML alone does not decide which locales Python can draw.
+
+## #559: goapi set its launch prefs only after the browser had started
+
+**Resolved by:** #559 (part of #549). **Found by:** reading for #551, which led to `startup-prefs.py`.
+
+**Symptom.** By reading, not measured: goapi sent every launch pref (`intl.locale.requested`, `browser.search.region`, the font and WebGPU prefs) only through Juggler's `Browser.enable`. That runs once the browser is up. `startup-prefs.py` records what this costs: on Windows `intl.locale.requested` lost the race against the parent's pre-created string bundles, and fr-FR validation messages stayed English in 3 of 4 launches. Mirror-once prefs were ignored outright. That includes the WebGPU blocklist pref that `webgpu-follows-the-claimed-device` in `ci/tribal-rules.yml` requires to go through `CAMOU_PREFS`.
+
+**Root cause.** The Python and TypeScript launchers also pass the prefs as `CAMOU_PREFS_1..N`, which `browser/settings/camoufox.cfg` applies at startup (`utils.get_pref_env_vars`). `launch` in `goapi/launch.go` built its prefs map only after `startBrowser`, and `launchEnv` never set `CAMOU_PREFS`.
+
+**Fix.** `launchEnv` builds the prefs (`launchPrefs`) and returns them with the environment, so `Browser.enable` sends the same map that `CAMOU_PREFS` carries. `config.PrefsEnvVars` writes ASCII-only JSON, split at the `CAMOU_CONFIG` chunk sizes (both now from `chunkEnv`), and nothing when there are no prefs. The loader quits the browser on a value it cannot set, and goapi discards the browser's stderr by default. So `PrefsEnvVars` refuses anything but a string, an integer or a boolean, and names the pref. Before, `Browser.enable` named such a pref in its own error.
+
+**Evidence.**
+- `TestLaunchEnvCarriesTheLaunchPrefs` reads the joined `CAMOU_PREFS` from the environment `launchEnv` builds and expects the prefs it returns, the caller's and the identity's locale among them.
+- `TestPrefsEnvVarsChunkASCIIJSON` splits a Windows payload into chunks of at most 2047 ASCII bytes that join back into the same prefs.
+- `TestPrefsEnvVarsRefuseWhatCamoufoxCfgCannotApply` failed before the type check: `0.5`, `nil` and a map went through.
+- With the fix, dropping the `CAMOU_PREFS` entries from the environment fails the first test (`CAMOU_PREFS is not JSON`). Writing raw UTF-8 fails the second (`CAMOU_PREFS_1 holds non-ASCII 'ë'`).
+- The goapi gate launches the real browser with the new environment, on Linux in `tests.yml` and on Windows in `e2e.yml`. That proves the loader accepts every pref goapi sets. It does not prove that a pref takes effect earlier than before: that is `startup-prefs.py`'s half, against the same loader.
+
+**What misled the investigation.** `launchEnv`'s comment said Firefox prefs are not environment variables and go through `Browser.enable`. That was true of goapi, but not of the launchers it ports.
+
 ## #454: goapi's first NewPage waited for seconds on Windows, and sometimes past its 30 s deadline
 
 **Resolved by:** #548, which refs #454; #454 stays open until a run of the gate shows the stall gone. **Found by:** the hosted Windows e2e goapi gate.

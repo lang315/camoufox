@@ -84,9 +84,12 @@ func WithProxy(p proxy.Proxy) Option {
 	}
 }
 
-// WithGeoIP, when enabled, queries ip-api.com through the proxy to
-// resolve timezone, locale, and WebRTC IP, populating matching fields
-// on the Config before launch.
+// WithGeoIP, when enabled, queries ip-api.com through the proxy and fills
+// the Config's timezone, geolocation and WebRTC IP from the exit IP, and its
+// locale with one drawn for the exit IP's country as pythonlib's geoip draws
+// it. Fields the caller set are kept; a locale field the caller set keeps the
+// whole locale. Launch fails for a country with no locale data (Kosovo, an
+// unassigned code) unless the caller sets the locale.
 func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIPEnabled = enable } }
 
 // WithGeoIPTimeout caps the geo-resolution HTTP call (default 8s).
@@ -129,7 +132,9 @@ func WithEnv(env ...string) Option {
 }
 
 // WithFirefoxUserPref sets a Firefox about:config preference. Multiple
-// calls accumulate.
+// calls accumulate. The value must be a string, an integer or a boolean:
+// browser/settings/camoufox.cfg applies the prefs at startup and can set no
+// other kind, so Launch refuses any other value.
 func WithFirefoxUserPref(name string, value any) Option {
 	return func(c *launchConfig) {
 		if c.firefoxUserPrefs == nil {
