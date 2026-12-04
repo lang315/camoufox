@@ -1119,6 +1119,12 @@ def test_patches_never_edit_additions():
     assert not edited, "\n".join(edited) + explain("patches-never-edit-additions")
 
 
+def test_the_browser_is_built_without_the_startup_cache():
+    """Rule: no-startup-cache."""
+    mozconfig = (BROWSER / "assets" / "base.mozconfig").read_text(encoding="utf-8").splitlines()
+    assert "ac_add_options --disable-startupcache" in mozconfig, explain("no-startup-cache")
+
+
 def test_one_build_entry_point():
     """Rule: one-build-entry-point."""
     builds = {

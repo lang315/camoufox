@@ -12,6 +12,8 @@ ac_add_options --disable-debug-symbols
 ac_add_options --disable-default-browser-agent
 ac_add_options --disable-tests
 ac_add_options --disable-updater
+# Writing a fresh profile's startup cache stalls the browser for seconds on Windows (#454, #561).
+ac_add_options --disable-startupcache
 # ac_add_options --enable-hardening
 # ac_add_options --enable-jxl
 # ac_add_options --enable-optimize
