@@ -20,6 +20,7 @@ type launchConfig struct {
 	env             []string
 	firefoxUserPrefs map[string]any
 	virtualDisplay  string
+	display         *Display
 	userDataDir     string
 
 	os             string
@@ -49,6 +50,24 @@ type Option func(*launchConfig)
 func WithExecutablePath(path string) Option {
 	return func(c *launchConfig) { c.executablePath = path }
 }
+
+// Display is the monitor a headful window opens on, in the pixels the host's
+// display settings report: points on macOS and Windows, device pixels on Linux,
+// as Python's display probe reads them. VisibleHeight is macOS's space between
+// the menu bar and the Dock, or 0.
+type Display struct {
+	Width, Height, VisibleHeight uint32
+}
+
+// WithDisplay bounds a headful window by the monitor it opens on, as the Python
+// launcher does with the display it measures; goapi does not measure it, so a
+// headful launch without it is unbounded. A drawn screen and window are shrunk
+// to fit, unless the caller set a screen.* or window.* key, and a window that
+// still needs more pixels than the monitor has (or, with VisibleHeight, more
+// height than it shows) fails the launch. On a Linux host the window's scale
+// (layout.css.devPixelsPerPx, else window.devicePixelRatio) multiplies its
+// size. Headless launches and WithVirtualDisplay ignore it.
+func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = &d } }
 
 // WithHeadless toggles --headless on the browser CLI.
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }
