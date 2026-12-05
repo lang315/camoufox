@@ -139,6 +139,15 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 	}
 
+	// The monitor bounds a headful window only; headless has none to overflow.
+	// The scale is the caller's: goapi draws no devicePixelRatio.
+	var display *fingerprint.Display
+	var fit float64
+	if lc.display != nil && !lc.headless && lc.virtualDisplay == "" {
+		fit = physicalScale(config.HostOS(), lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)
+		display = displayBound(*lc.display, fit)
+	}
+
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
 	if !lc.skipFingerprint {
@@ -157,10 +166,16 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
 			Headless:       lc.headless,
+			Display:        display,
 			HostOS:         config.HostOS(),
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
+		}
+	}
+	if display != nil {
+		if err := checkWindowFits(cfg, *lc.display, fit); err != nil {
+			return nil, err
 		}
 	}
 	if lc.debug {
@@ -548,6 +563,65 @@ func splitBypass(s string) []string {
 		}
 	}
 	return out
+}
+
+// physicalScale is utils.py _physical_scale: monitor pixels per CSS pixel of
+// the window. Linux reports the monitor at scale 1, so the window's own scale
+// counts there (the caller's layout.css.devPixelsPerPx, else the claimed
+// devicePixelRatio); Windows and macOS report it already scaled.
+func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 {
+	if hostOS != "linux" {
+		return 1
+	}
+	switch v := prefs["layout.css.devPixelsPerPx"].(type) {
+	case string:
+		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
+			return f
+		}
+	case float64:
+		if v > 0 {
+			return v
+		}
+	case int:
+		if v > 0 {
+			return float64(v)
+		}
+	}
+	if ratio != nil && *ratio > 0 {
+		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
+		f, _ := strconv.ParseFloat(strconv.FormatFloat(*ratio, 'g', 6, 64), 64)
+		return f
+	}
+	return 1
+}
+
+// displayBound is the monitor in CSS pixels at the window's scale, the bounds
+// utils.py passes to clamp_screen_to_display and clamp_window_dimensions.
+func displayBound(d Display, fit float64) *fingerprint.Display {
+	css := func(v uint32) uint32 { return uint32(float64(v) / fit) }
+	return &fingerprint.Display{MaxWidth: css(d.Width), MaxHeight: css(d.Height), MaxOuterHeight: css(d.VisibleHeight)}
+}
+
+// checkWindowFits is utils.py's refusal of a window that needs more pixels
+// than the monitor has, or on macOS more than the space between the menu bar
+// and the Dock (#514): the OS would shrink and move it, so the page would read
+// a window the identity does not claim. A drawn window has been fitted already.
+func checkWindowFits(cfg *config.Config, d Display, fit float64) error {
+	g := func(f float64) string { return strconv.FormatFloat(f, 'g', 6, 64) }
+	check := func(axis string, size *uint32, limit uint32, where string) error {
+		if size == nil || limit == 0 || float64(*size)*fit <= float64(limit) {
+			return nil
+		}
+		return fmt.Errorf("camoufox: window.outer%s %d at display scale %s needs %s pixels, but %s. "+
+			"Pass a smaller screen and window, or run headless.", axis, *size, g(fit), g(float64(*size)*fit), where)
+	}
+	if err := check("Width", cfg.WindowOuterWidth, d.Width, fmt.Sprintf("this monitor has %d", d.Width)); err != nil {
+		return err
+	}
+	if d.VisibleHeight > 0 && (d.Height == 0 || d.VisibleHeight < d.Height) {
+		return check("Height", cfg.WindowOuterHeight, d.VisibleHeight, fmt.Sprintf("this monitor shows %d between the menu bar and the Dock", d.VisibleHeight))
+	}
+	return check("Height", cfg.WindowOuterHeight, d.Height, fmt.Sprintf("this monitor has %d", d.Height))
 }
 
 // geoLookup finds the public IP and its location, through the proxy when one is

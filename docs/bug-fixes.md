@@ -13,6 +13,35 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #571: a headful goapi window was not bounded by the host's monitor
+
+**Resolved by:** #571 (part of #549). **Found by:** the spec review of #569.
+
+**Symptom.** By reading, then by the tests below. A headful goapi launch kept a preset screen and window larger than the monitor, so `CamoufoxWindow.sys.mjs` sized the real window past its edge, and nothing refused a pinned window that could not fit (daijro/camoufox#499, #514). A window the caller pinned was also shrunk to the preset's screen: 2000x1000 became 1360x692.
+
+**Root cause.** Python measures the host display (`get_screen_cons`, and `visible_height` on macOS), clamps to it (`clamp_screen_to_display`, `clamp_window_dimensions`, divided by `_physical_scale`), and raises `ValueError` for a window that needs more pixels than the monitor has. goapi had no display to bound by. `applyWindow` (follow_baseline_protection and the window fit) also ran when the caller had set a `screen.*` or `window.*` key, where Python skips that whole block (`_user_set_screen_window`).
+
+**Fix.** goapi takes the display from the caller and does not measure it (`goapi-takes-the-display-from-the-caller` in `ci/tribal-rules.yml`).
+- `WithDisplay(Display{Width, Height, VisibleHeight})` names the monitor in the pixels the host reports.
+- On a headful launch with no virtual display, a drawn screen is clamped to the monitor and the window follows it. The outer height is held to `VisibleHeight`. Each bound is divided by `physicalScale`, which is 1 off Linux.
+- `checkWindowFits` refuses a window that needs more pixels than the monitor has, or more height than it shows. It uses Python's message after goapi's `camoufox:` prefix.
+- With a caller's `screen.*` or `window.*` key, nothing is resized, as in Python. The available screen and `maxTouchPoints` stay the preset's, as Python's preset path leaves them. A missing outer size is still filled from the available screen. Without it, a caller who sets only `window.devicePixelRatio` would get the browser's own 1280x1040 window, checked by nothing.
+
+One divergence from Python. `physicalScale` takes the caller's `layout.css.devPixelsPerPx` first, for the clamp as well as for the refusal. Python's clamp calls `_physical_scale(config)` without the prefs, so on a Linux host with that pref and no ratio, Python clamps at scale 1 and then refuses a window it drew. The pref is the scale the page renders at (`utils.py`'s own comment on the zoomed-ratio repair). The ratio is read at six significant digits, as Python reads it back from its `f"{ratio:g}"` pref.
+
+**Evidence.**
+- `TestHeadfulScreenFitsTheDisplay`: 30 seeded headful draws on a 1366x768 display all fit. The control is the same seeds with no display named, and headless; those draws exceed it.
+- `TestHeadfulWindowFitsTheVisibleHeight`: macOS draws stay within a 790 px visible frame. The same draws without a visible height exceed it.
+- `TestPinnedWindowThatDoesNotFitFailsTheLaunch`:
+  - a pinned window that is too wide, and one taller than the visible frame, fail the launch and keep their size;
+  - a caller who sets only the ratio gets the preset's window, refused by an 800 px monitor;
+  - the same window launches headless.
+- `TestPhysicalScale` and `TestDisplayAtScaleTwo` cover the bounds and the refusal at a scale of 2.
+  - Red with the tests alone, locally: `draw 0: screen 1707x960, window 1707x912 on a 1366x768 display`, `draw 0: window height 974, more than the 790 visible`, `too wide: Launch error = camoufox: start: fork/exec ...: exec format error, want "window.outerWidth 2000 at display scale 1 needs 2000 pixels, but this monitor has 1920"`, and `too wide: the pinned 2000x1000 window became 1360x692`.
+  - Green with the fix: the PR's Tests run.
+
+**What misled the investigation.** The first version of the pinned-window test checked only that the width was non-zero, so it could not see `applyWindow` shrink the window. Comparing the exact pinned size exposed it. A later review found that skipping `applyWindow` left a ratio-only caller with no window size at all.
+
 ## #600: goapi geoip without a proxy kept IPv6 that geolocates elsewhere
 
 **Resolved by:** #600 (part of #549). **Found by:** porting the no-proxy geoip path for #564.
