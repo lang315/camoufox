@@ -219,6 +219,21 @@ type launchPlan struct {
 // planLaunch computes the launch without starting the browser, writing its leak
 // warnings to warn. It resolves lc.executablePath in place.
 func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.Writer) (*launchPlan, error) {
+	// Firefox locates libxul from the path it is started with: a ".." component
+	// or a symlink to the binary makes the macOS app exit with
+	// "Couldn't load XPCOM." (#362).
+	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
+	if err == nil {
+		exe, err = filepath.Abs(exe)
+	}
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
+	}
+	lc.executablePath = exe
+
 	cfg := lc.cfg
 	if cfg == nil {
 		cfg = &config.Config{}
@@ -241,6 +256,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 	if !lc.skipFingerprint {
 		if lc.os == "" {
 			lc.os = defaultOS
+		}
+		if lc.firefoxVersion == "" {
+			if lc.firefoxVersion, err = buildFirefoxVersion(lc.executablePath); err != nil {
+				return nil, err
+			}
+		} else {
+			emitLeakWarnings(warn, []string{firefoxVersionWarning})
 		}
 		fpOpts := fingerprint.Options{
 			OS:             lc.os,
@@ -280,21 +302,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 		args = append(args, "-silent")
 	}
 	args = append(args, lc.args...)
-
-	// Firefox locates libxul from the path it is started with: a ".." component
-	// or a symlink to the binary makes the macOS app exit with
-	// "Couldn't load XPCOM." (#362).
-	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
-	if err == nil {
-		exe, err = filepath.Abs(exe)
-	}
-	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
-	}
-	lc.executablePath = exe
 
 	env, prefs, err := launchEnv(lc, cfg, envVars, host.os)
 	if err != nil {

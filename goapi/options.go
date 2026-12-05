@@ -58,8 +58,9 @@ func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b
 func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
 
 // WithFirefoxVersion patches Firefox/<n>.0 and rv:<n>.0 in the
-// preset's UA. Useful when the bundled Camoufox version differs from
-// the preset's.
+// preset's UA. Without it the version is the launched build's own, read
+// from its application.ini; an identity claiming a version other than the
+// one the browser runs is detectable.
 func WithFirefoxVersion(v string) Option { return func(c *launchConfig) { c.firefoxVersion = v } }
 
 // WithRand supplies a deterministic PRNG. Skip for default

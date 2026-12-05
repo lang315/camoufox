@@ -6,6 +6,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -17,8 +18,15 @@ import (
 // give the plan of that host whatever machine runs the test, and the geo lookup
 // is the one passed in.
 func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
-	exe := filepath.Join(t.TempDir(), "camoufox-bin")
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "camoufox")
+	if runtime.GOOS == "windows" {
+		exe += ".exe" // LookPath finds only a file with an executable extension there
+	}
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "application.ini"), []byte("[App]\nVersion=159.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	var looked []string

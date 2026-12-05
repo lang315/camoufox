@@ -1,23 +1,14 @@
 package camoufox_test
 
 import (
-	"context"
 	"testing"
 
 	camoufox "github.com/lang315/camoufox/goapi"
-	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// The fingerprint is generated before the browser starts, so a launch of a missing
-// binary still leaves the drawn identity in the config.
 func drawnPlatform(t *testing.T, opts ...camoufox.Option) string {
 	t.Helper()
-	cfg := &config.Config{}
-	opts = append(opts, camoufox.WithConfig(cfg), camoufox.WithExecutablePath("/nonexistent/camoufox"))
-	if _, err := camoufox.Launch(context.Background(), opts...); err == nil {
-		t.Fatal("launch of a missing binary succeeded")
-	}
-	return cfg.NavigatorPlatform
+	return drawnConfig(t, fakeBuild(t, "159.0"), opts...).NavigatorPlatform
 }
 
 func TestDefaultOSPinsTheIdentity(t *testing.T) {
