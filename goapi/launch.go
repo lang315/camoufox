@@ -96,100 +96,21 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	_ = runtime.GOOS // pipe wiring is build-tag dispatched
 
-	// Firefox locates libxul from the path it is started with: a ".." component
-	// or a symlink to the binary makes the macOS app exit with
-	// "Couldn't load XPCOM." (#362).
-	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
-	if err == nil {
-		exe, err = filepath.Abs(exe)
-	}
-	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
-	}
-	lc.executablePath = exe
-
-	cfg := lc.cfg
-	if cfg == nil {
-		cfg = &config.Config{}
-	}
-
-	// Geo resolution before fingerprint so we can use the resolved
-	// timezone/locale even when the fingerprint preset has its own.
-	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
-		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
-		if err != nil {
-			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
-		}
-		if err := applyGeo(cfg, info, lc.rand); err != nil {
-			return nil, err
-		}
-		// Without a proxy, a site that has an IPv6 address sees this host's, not
-		// the IPv4 address the identity was drawn from.
-		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
-			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, os.Stderr)
-			if err != nil {
-				return nil, err
-			}
-			if !keep {
-				cfg.NetworkIPv4Only = config.Bool(true)
-			}
-		}
-	}
-
-	// Fingerprint injection (skipped if caller passed a complete
-	// config or asked to skip).
-	if !lc.skipFingerprint {
-		if lc.os == "" {
-			lc.os = defaultOS
-		}
-		if lc.firefoxVersion == "" {
-			if lc.firefoxVersion, err = buildFirefoxVersion(lc.executablePath); err != nil {
-				return nil, err
-			}
-		} else {
-			emitLeakWarnings(os.Stderr, []string{firefoxVersionWarning})
-		}
-		fpOpts := fingerprint.Options{
-			OS:             lc.os,
-			FirefoxVersion: lc.firefoxVersion,
-			Rand:           lc.rand,
-			Headless:       lc.headless,
-			HostOS:         config.HostOS(),
-		}
-		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
-			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
-		}
-	}
-	if lc.debug {
-		cfg.Debug = config.Bool(true)
-	}
-	if len(lc.addons) > 0 {
-		cfg.Addons = append(cfg.Addons, lc.addons...)
-	}
-
-	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
-	// after geo resolution + fingerprint so cfg reflects the final config.
-	seedUncoveredCanvas(cfg, lc.canvasPlaceholder, lc.rand)
-	emitLeakWarnings(os.Stderr, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder)))
-
-	if hum != nil {
-		if err := hum.useOS(uaOSDir(cfg.NavigatorUserAgent, config.HostOS())); err != nil {
-			return nil, err
-		}
-	}
-
-	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
-	envVars, err := cfg.EnvVars(config.HostOS())
+	hostOS := config.HostOS()
+	plan, err := planLaunch(ctx, lc, hostOS, os.Stderr)
 	if err != nil {
 		return nil, err
 	}
 
-	// Build the firefox CLI. The Juggler bootstrap requires
-	// --juggler-pipe; --no-remote is recommended so a stale profile
-	// lock cannot redirect commands to an existing instance.
+	if hum != nil {
+		if err := hum.useOS(uaOSDir(plan.cfg.NavigatorUserAgent, hostOS)); err != nil {
+			return nil, err
+		}
+	}
+
+	// The Juggler bootstrap requires --juggler-pipe; --no-remote is
+	// recommended so a stale profile lock cannot redirect commands to an
+	// existing instance.
 	// Without an explicit -profile, Firefox falls back to a persistent default
 	// profile keyed per install path, so prefs and browsing state leak between
 	// launches that callers expect to be independent (#50).
@@ -209,24 +130,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 	}()
 
-	args := []string{"--juggler-pipe", "--no-remote", "-profile", profileDir}
-	if lc.headless {
-		args = append(args, "--headless")
-	}
-	// No startup window, as Playwright's non-persistent launch: with one, the first NewPage window
-	// waited seconds behind it on Windows (#454).
-	if !slices.ContainsFunc(lc.args, func(a string) bool { return strings.TrimLeft(a, "-") == "silent" }) {
-		args = append(args, "-silent")
-	}
-	args = append(args, lc.args...)
-
+	args := append([]string{"--juggler-pipe", "--no-remote", "-profile", profileDir}, plan.args...)
 	cmd := exec.CommandContext(ctx, lc.executablePath, args...)
-
-	env, prefs, err := launchEnv(lc, cfg, envVars, config.HostOS())
-	if err != nil {
-		return nil, err
-	}
-	cmd.Env = env
+	cmd.Env = plan.env
 
 	parentRead, parentWrite, closePipes, err := setupPipes(cmd)
 	if err != nil {
@@ -278,7 +184,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	b.subscribeAttach()
 
-	if err := b.enable(ctx, prefs); err != nil {
+	if err := b.enable(ctx, plan.prefs); err != nil {
 		_ = b.Close()
 		return nil, err
 	}
@@ -292,9 +198,133 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	return b, nil
 }
 
+// launchPlan is what a launch hands the browser: the identity, the command-line
+// arguments after the profile, the environment and the prefs.
+type launchPlan struct {
+	cfg   *config.Config
+	args  []string
+	env   []string
+	prefs map[string]any
+}
+
+// planLaunch computes the launch for a host of hostOS (config.HostOS's
+// vocabulary) without starting the browser, writing its leak warnings to warn.
+// It fills lc in place: the resolved executablePath, and the os and
+// firefoxVersion it defaults. The geo lookups go through geoLookup and
+// hostIPv6Location.
+//
+// Still read from this machine, whatever hostOS says: the executable and its
+// application.ini; the environment (os.Environ without WithEnv,
+// CAMOUFOX_NO_GENERIC_PREFS, WINDIR and its Fonts\SegUIVar.ttf); and, when
+// hostOS is linux, the bundle's fontconfig and fonts directories, with the
+// generated conf written to the user cache dir.
+func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Writer) (*launchPlan, error) {
+	// Firefox locates libxul from the path it is started with: a ".." component
+	// or a symlink to the binary makes the macOS app exit with
+	// "Couldn't load XPCOM." (#362).
+	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
+	if err == nil {
+		exe, err = filepath.Abs(exe)
+	}
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
+	}
+	lc.executablePath = exe
+
+	cfg := lc.cfg
+	if cfg == nil {
+		cfg = &config.Config{}
+	}
+
+	// Geo resolution before fingerprint so we can use the resolved
+	// timezone/locale even when the fingerprint preset has its own.
+	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
+		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
+		if err != nil {
+			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
+		}
+		if err := applyGeo(cfg, info, lc.rand); err != nil {
+			return nil, err
+		}
+		// Without a proxy, a site that has an IPv6 address sees this host's, not
+		// the IPv4 address the identity was drawn from.
+		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
+			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, warn)
+			if err != nil {
+				return nil, err
+			}
+			if !keep {
+				cfg.NetworkIPv4Only = config.Bool(true)
+			}
+		}
+	}
+
+	// Fingerprint injection (skipped if caller passed a complete
+	// config or asked to skip).
+	if !lc.skipFingerprint {
+		if lc.os == "" {
+			lc.os = defaultOS
+		}
+		if lc.firefoxVersion == "" {
+			if lc.firefoxVersion, err = buildFirefoxVersion(lc.executablePath); err != nil {
+				return nil, err
+			}
+		} else {
+			emitLeakWarnings(warn, []string{firefoxVersionWarning})
+		}
+		fpOpts := fingerprint.Options{
+			OS:             lc.os,
+			FirefoxVersion: lc.firefoxVersion,
+			Rand:           lc.rand,
+			Headless:       lc.headless,
+			HostOS:         hostOS,
+		}
+		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
+			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
+		}
+	}
+	if lc.debug {
+		cfg.Debug = config.Bool(true)
+	}
+	if len(lc.addons) > 0 {
+		cfg.Addons = append(cfg.Addons, lc.addons...)
+	}
+
+	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
+	// after geo resolution + fingerprint so cfg reflects the final config.
+	seedUncoveredCanvas(cfg, lc.canvasPlaceholder, lc.rand)
+	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder)))
+
+	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
+	envVars, err := cfg.EnvVars(hostOS)
+	if err != nil {
+		return nil, err
+	}
+
+	var args []string
+	if lc.headless {
+		args = append(args, "--headless")
+	}
+	// No startup window, as Playwright's non-persistent launch: with one, the first NewPage window
+	// waited seconds behind it on Windows (#454).
+	if !slices.ContainsFunc(lc.args, func(a string) bool { return strings.TrimLeft(a, "-") == "silent" }) {
+		args = append(args, "-silent")
+	}
+	args = append(args, lc.args...)
+
+	env, prefs, err := launchEnv(lc, cfg, envVars, hostOS)
+	if err != nil {
+		return nil, err
+	}
+	return &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}, nil
+}
+
 // launchPrefs returns the prefs this launch sets. Browser.enable sends them after
 // startup; launchEnv hands them to camoufox.cfg for startup as well (#559).
-func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
+func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string]any {
 	// Default hardening prefs. Caller-supplied prefs override these via
 	// the lc.firefoxUserPrefs map (last-write-wins below).
 	prefs := map[string]any{}
@@ -328,11 +358,11 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	// #162: see genericFamilies. CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook, so
 	// the browser-side fix can be measured without these prefs hiding it.
 	if os.Getenv("CAMOUFOX_NO_GENERIC_PREFS") != "1" {
-		for k, v := range genericFontPrefs(uaOSDir(cfg.NavigatorUserAgent, config.HostOS())) {
+		for k, v := range genericFontPrefs(uaOSDir(cfg.NavigatorUserAgent, hostOS)) {
 			prefs[k] = v
 		}
 	}
-	if syncFontFallback(uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS()) {
+	if syncFontFallback(uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS) {
 		prefs["gfx.font_rendering.fallback.async"] = false
 	}
 	for k, v := range lc.firefoxUserPrefs {
@@ -345,11 +375,11 @@ func launchPrefs(lc *launchConfig, cfg *config.Config) map[string]any {
 	setPrivacySignals(prefs, cfg)
 	setGeoPermission(prefs, cfg)
 	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
-	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.Fonts)
-	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), config.HostOS())
+	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
+	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
-	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, config.HostOS()), cfg.WebGLVendor)
+	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.WebGLVendor)
 	return prefs
 }
 
@@ -465,7 +495,7 @@ func setRequestedLocale(prefs map[string]any, language, script, region string) {
 // fontconfig follows the generated identity. It returns the prefs too, for
 // Browser.enable to send the same map.
 func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS string) ([]string, map[string]any, error) {
-	prefs := launchPrefs(lc, cfg)
+	prefs := launchPrefs(lc, cfg, hostOS)
 	prefsEnv, err := config.PrefsEnvVars(prefs, hostOS)
 	if err != nil {
 		return nil, nil, err

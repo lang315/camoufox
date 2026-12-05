@@ -27,7 +27,7 @@ func TestDisplayScaleFollowsTheClaimedRatio(t *testing.T) {
 		if c.caller != nil {
 			lc.firefoxUserPrefs["layout.css.devPixelsPerPx"] = c.caller
 		}
-		prefs := launchPrefs(lc, &config.Config{WindowDevicePixelRatio: c.ratio})
+		prefs := launchPrefs(lc, &config.Config{WindowDevicePixelRatio: c.ratio}, config.HostOS())
 		if got := prefs["layout.css.devPixelsPerPx"]; got != c.want {
 			t.Errorf("%s: layout.css.devPixelsPerPx %#v, want %#v", c.name, got, c.want)
 		}
