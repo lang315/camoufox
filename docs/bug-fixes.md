@@ -13,6 +13,41 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #600: goapi geoip without a proxy kept IPv6 that geolocates elsewhere
+
+**Resolved by:** #600 (part of #549). **Found by:** porting the no-proxy geoip path for #564.
+
+**Symptom.** By reading, then by the test below: since #564, goapi's `WithGeoIP(true)` with no proxy draws the identity from the host's public IPv4 address. A site that has an IPv6 address still saw the host's IPv6 address, which can geolocate elsewhere, for example behind a VPN that tunnels only IPv4.
+
+**Root cause.** Python follows the lookup with `_keeps_ipv6` (`utils.py`). On a no-proxy IPv4 identity it sets `network:ipv4Only` unless the host's public IPv6 address (`ip.py` `public_ipv6`) geolocates to the same timezone and `locale:region`, and it warns `ipv6_elsewhere` when that address is elsewhere. goapi had no counterpart, although `config.NetworkIPv4Only` exists.
+
+**Fix.** `keepsIPv6` ports it.
+- `proxy.PublicIPv6` asks `https://api6.ipify.org` and then `https://v6.ident.me`, as `public_ipv6` does. It runs once per process with a 5 s timeout, as Python's `lru_cache` and `DIRECT_IP_TIMEOUT` make it.
+- `proxy.ResolveIP` geolocates the answer through ip-api.com.
+- The two addresses agree when timezone and country match. Python compares `locale:region`, which `SELECTOR.from_region` builds from the IP's country code; every entry of `territory-locales.json` has its region equal to its country.
+- A no-proxy IPv4 identity runs IPv4-only otherwise, as in Python. When the host's IPv6 address is elsewhere, or ip-api.com cannot place it (`proxy.ErrUnknownLocation`, Python's `UnknownIPLocation`), goapi also prints Python's `ipv6_elsewhere` warning.
+- A lookup that fails over the network fails the launch, as the IPv4 lookup does. Python's location lookup is a local database and cannot fail that way.
+- The location lookup is the package variable `hostIPv6Location`. In goapi's tests it panics unless a test replaces it, so no test reaches the public hosts.
+
+Python's `locale:region` lookup raises `UnknownTerritory` for a country without locale data. goapi compares the country codes regardless, but its IPv4 lookup has already failed the launch for such a country (#551).
+
+**Evidence.**
+- `TestKeepsIPv6` covers six cases:
+  - no IPv6;
+  - the same place (country codes compared without case);
+  - another timezone in the same country;
+  - the same timezone in another country;
+  - an address ip-api.com cannot place;
+  - each case's warning, read from a buffer.
+- `TestGeoIPWithoutAProxyDropsIPv6ThatGeolocatesElsewhere` checks `network:ipv4Only` through `Launch` for no IPv6, IPv6 in the same place, and IPv6 elsewhere.
+- `TestGeoIPFailedIPv6LookupFailsTheLaunch` checks that a failed lookup fails the launch.
+- `TestGeoIPIPv6CheckOnlyWithoutAProxyAndForIPv4` is the control. Behind a proxy, for an identity drawn from an IPv6 address, and when the lookup returns no IP, no IPv6 lookup is made.
+  - Red with the tests alone, locally, among them: `no IPv6: 0 IPv6 lookups, want 1`, `no IPv6: network:ipv4Only false, want true`, and the failed lookup's `Launch error = camoufox: start: ... want the IPv6 lookup's`.
+  - Green with the fix: the PR's Tests run.
+- `proxy.PublicIPv6` and `proxy.ResolveIP` reach fixed public endpoints, so no test calls them.
+
+**What misled the investigation.** Nothing. The behaviour was left out of #564 on purpose, to keep that PR to one condition.
+
 ## #564: goapi geoip without a proxy did nothing
 
 **Resolved by:** #564 (part of #549). **Found by:** the spec review of #551's PR.

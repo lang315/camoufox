@@ -21,6 +21,7 @@ func TestGeoIPWithoutAProxyUsesTheHostsConnection(t *testing.T) {
 		}
 		return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "Europe/Berlin", CountryISO: "DE", Latitude: 52.52, Longitude: 13.405, Status: "success"}, nil
 	}))
+	t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
 	exe := fakeBuild(t, "159.0")
 
 	c := drawnConfig(t, exe, camoufox.WithOS("windows"), camoufox.WithGeoIP(true))
