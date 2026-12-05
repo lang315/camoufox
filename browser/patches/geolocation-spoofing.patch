@@ -1,5 +1,5 @@
 diff --git a/dom/geolocation/Geolocation.cpp b/dom/geolocation/Geolocation.cpp
-index 328b7f4406..eed4f20749 100644
+index 8854025cc9..f219572b5e 100644
 --- a/dom/geolocation/Geolocation.cpp
 +++ b/dom/geolocation/Geolocation.cpp
 @@ -37,6 +37,7 @@
@@ -10,12 +10,21 @@ index 328b7f4406..eed4f20749 100644
  
  class nsIPrincipal;
  
-@@ -1147,6 +1148,12 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+@@ -1179,9 +1180,21 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+   }
+ }
+ 
++// A position from the launch config answers every request, so the OS
++// location permission does not apply and nobody is asked for it.
++static bool CamouHasConfigPosition() {
++  return MaskConfig::GetDouble("geolocation:latitude").has_value() &&
++         MaskConfig::GetDouble("geolocation:longitude").has_value();
++}
++
  /* static */ bool Geolocation::RegisterRequestWithPrompt(
      nsGeolocationRequest* request) {
    nsIEventTarget* target = GetMainThreadSerialEventTarget();
-+  if (MaskConfig::GetDouble("geolocation:latitude") &&
-+      MaskConfig::GetDouble("geolocation:longitude")) {
++  if (CamouHasConfigPosition()) {
 +    request->RequestDelayedTask(target,
 +                                nsGeolocationRequest::DelayedTaskType::Allow);
 +    return true;
@@ -23,6 +32,16 @@ index 328b7f4406..eed4f20749 100644
    ContentPermissionRequestBase::PromptResult pr = request->CheckPromptPrefs();
    if (pr == ContentPermissionRequestBase::PromptResult::Granted) {
      request->RequestDelayedTask(target,
+@@ -1201,6 +1214,9 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+ 
+ /* static */ geolocation::SystemGeolocationPermissionBehavior
+ Geolocation::GetLocationOSPermission() {
++  if (CamouHasConfigPosition()) {
++    return geolocation::SystemGeolocationPermissionBehavior::NoPrompt;
++  }
+   auto permission = geolocation::GetGeolocationPermissionBehavior();
+ 
+   if (!StaticPrefs::geo_prompt_open_system_prefs() &&
 diff --git a/dom/geolocation/GeolocationPosition.cpp b/dom/geolocation/GeolocationPosition.cpp
 index 5e24bfceed..b07c76fd6e 100644
 --- a/dom/geolocation/GeolocationPosition.cpp
@@ -81,7 +100,7 @@ index 170552ab61..b5f1efa0a8 100644
 +# Camoufox: include path for MaskConfig.hpp
 +LOCAL_INCLUDES += ["/camoucfg"]
 diff --git a/dom/system/NetworkGeolocationProvider.sys.mjs b/dom/system/NetworkGeolocationProvider.sys.mjs
-index 2dc54dc968..5bf84686ce 100644
+index 619f58b151..fd83d5a202 100644
 --- a/dom/system/NetworkGeolocationProvider.sys.mjs
 +++ b/dom/system/NetworkGeolocationProvider.sys.mjs
 @@ -483,28 +483,63 @@ NetworkGeolocationProvider.prototype = {
