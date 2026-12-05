@@ -95,21 +95,21 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	_ = runtime.GOOS // pipe wiring is build-tag dispatched
 
-	host := hostFacts{os: config.HostOS(), resolveGeo: geoLookup}
-	plan, err := planLaunch(ctx, lc, host, os.Stderr)
+	hostOS := config.HostOS()
+	plan, err := planLaunch(ctx, lc, hostOS, os.Stderr)
 	if err != nil {
 		return nil, err
 	}
 
 	if hum != nil {
-		if err := hum.useOS(uaOSDir(plan.cfg.NavigatorUserAgent, host.os)); err != nil {
+		if err := hum.useOS(uaOSDir(plan.cfg.NavigatorUserAgent, hostOS)); err != nil {
 			return nil, err
 		}
 	}
 
-	// The Juggler bootstrap requires
-	// --juggler-pipe; --no-remote is recommended so a stale profile
-	// lock cannot redirect commands to an existing instance.
+	// The Juggler bootstrap requires --juggler-pipe; --no-remote is
+	// recommended so a stale profile lock cannot redirect commands to an
+	// existing instance.
 	// Without an explicit -profile, Firefox falls back to a persistent default
 	// profile keyed per install path, so prefs and browsing state leak between
 	// launches that callers expect to be independent (#50).
@@ -132,7 +132,6 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	args := append([]string{"--juggler-pipe", "--no-remote", "-profile", profileDir}, plan.args...)
 	cmd := exec.CommandContext(ctx, lc.executablePath, args...)
 	cmd.Env = plan.env
-	prefs := plan.prefs
 
 	parentRead, parentWrite, closePipes, err := setupPipes(cmd)
 	if err != nil {
@@ -184,7 +183,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	b.subscribeAttach()
 
-	if err := b.enable(ctx, prefs); err != nil {
+	if err := b.enable(ctx, plan.prefs); err != nil {
 		_ = b.Close()
 		return nil, err
 	}
@@ -198,15 +197,6 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	return b, nil
 }
 
-// hostFacts is the host OS and the geo lookup a launch plan uses. Launch passes
-// this host's; a test passes pinned ones. The process environment (os.Environ
-// without WithEnv, CAMOUFOX_NO_GENERIC_PREFS, WINDIR) and, on a Linux host, the
-// fontconfig cache are still read directly.
-type hostFacts struct {
-	os         string // config.HostOS's vocabulary
-	resolveGeo func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error)
-}
-
 // launchPlan is what a launch hands the browser: the identity, the command-line
 // arguments after the profile, the environment and the prefs.
 type launchPlan struct {
@@ -216,9 +206,17 @@ type launchPlan struct {
 	prefs map[string]any
 }
 
-// planLaunch computes the launch without starting the browser, writing its leak
-// warnings to warn. It resolves lc.executablePath in place.
-func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.Writer) (*launchPlan, error) {
+// planLaunch computes the launch for a host of hostOS (config.HostOS's
+// vocabulary) without starting the browser, writing its leak warnings to warn.
+// It fills lc in place: the resolved executablePath, and the os and
+// firefoxVersion it defaults. The geo lookup goes through geoLookup.
+//
+// Still read from this machine, whatever hostOS says: the executable and its
+// application.ini; the environment (os.Environ without WithEnv,
+// CAMOUFOX_NO_GENERIC_PREFS, WINDIR and its Fonts\SegUIVar.ttf); and, when
+// hostOS is linux, the bundle's fontconfig and fonts directories, with the
+// generated conf written to the user cache dir.
+func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Writer) (*launchPlan, error) {
 	// Firefox locates libxul from the path it is started with: a ".." component
 	// or a symlink to the binary makes the macOS app exit with
 	// "Couldn't load XPCOM." (#362).
@@ -242,7 +240,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
 	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
-		info, err := host.resolveGeo(ctx, lc.proxy, lc.geoIPTimeout)
+		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
@@ -269,7 +267,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
 			Headless:       lc.headless,
-			HostOS:         host.os,
+			HostOS:         hostOS,
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
@@ -287,8 +285,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 	seedUncoveredCanvas(cfg, lc.canvasPlaceholder, lc.rand)
 	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder)))
 
-	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, host.os), host.os)
-	envVars, err := cfg.EnvVars(host.os)
+	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
+	envVars, err := cfg.EnvVars(hostOS)
 	if err != nil {
 		return nil, err
 	}
@@ -304,7 +302,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 	}
 	args = append(args, lc.args...)
 
-	env, prefs, err := launchEnv(lc, cfg, envVars, host.os)
+	env, prefs, err := launchEnv(lc, cfg, envVars, hostOS)
 	if err != nil {
 		return nil, err
 	}

@@ -14,9 +14,8 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
-// #579: a launch plan reads the host only through hostFacts, so pinned facts
-// give the plan of that host whatever machine runs the test, and the geo lookup
-// is the one passed in.
+// #579: a launch plan takes the host OS as an argument, so a pinned one gives
+// that host's plan whatever machine runs the test.
 func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "camoufox")
@@ -30,10 +29,10 @@ func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	var looked []string
-	geo := func(_ context.Context, p *proxy.Proxy, _ time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration) (*proxy.GeoInfo, error) {
 		looked = append(looked, p.Server)
 		return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Chicago", CountryISO: "US", Latitude: 41.9, Longitude: -87.6}, nil
-	}
+	}))
 	plan := func(hostOS string) *launchPlan {
 		lc := &launchConfig{geoIPTimeout: time.Second}
 		for _, o := range []Option{
@@ -43,7 +42,7 @@ func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 		} {
 			o(lc)
 		}
-		p, err := planLaunch(context.Background(), lc, hostFacts{os: hostOS, resolveGeo: geo}, io.Discard)
+		p, err := planLaunch(context.Background(), lc, hostOS, io.Discard)
 		if err != nil {
 			t.Fatalf("host %s: %v", hostOS, err)
 		}
@@ -64,7 +63,7 @@ func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 		t.Error("Windows identity on a pinned Windows host got the CRT math pref")
 	}
 	if !slices.Equal(looked, []string{"http://proxy.test:8080", "http://proxy.test:8080"}) {
-		t.Errorf("geo lookups %v, want one per plan through the injected resolver", looked)
+		t.Errorf("geo lookups %v, want one per plan through the replaced lookup", looked)
 	}
 	if onMac.cfg.Timezone != "America/Chicago" {
 		t.Errorf("timezone %q, want the injected lookup's", onMac.cfg.Timezone)
