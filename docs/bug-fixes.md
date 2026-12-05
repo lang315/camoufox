@@ -13,6 +13,26 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #570: goapi drew presets from the pre-v150 bundle
+
+**Resolved by:** #570 (part of #549). **Found by:** porting the devicePixelRatio pref for #552 (#569).
+
+**Symptom.** By reading, then by the tests below: for this fork's Firefox 159, goapi drew every identity from `fingerprint-presets.json` (113 presets), while the Python launcher draws from `fingerprint-presets-v150.json` (285: 58 macOS, 168 Windows, 59 Linux). None of the original bundle's presets is in the v150 one as recorded, and 13 of its macOS, 48 Windows and 10 Linux presets match no v150 preset even by GPU, screen size and core count. A headless goapi launch also kept a screen recorded on a scaled display, such as a macOS preset's 1512x982 at a ratio of 2, which headless Firefox reports at a ratio of 1: a size no device ships at 1x.
+
+**Root cause.** `goapi/pkg/fingerprint/data.go` embedded only the original bundle; #185 picked it to stop goapi drawing presets pythonlib had removed, and nothing compared it with `_select_presets_file` (`PRESETS_V150_MIN_FF = 149`). `resample_screen_for_dpr1` had no goapi counterpart, and needs the v150 bundle, the only one with screens recorded at a ratio of 1.
+
+**Fix.** goapi embeds both bundles and picks one by the launched build's version, as `_select_presets_file` does; the version comes from the build since #574. A headless launch whose caller set no `screen.*` or `window.*` key (utils.py's `_user_set_screen_window`, named fields and `Extra` alike) swaps a preset screen recorded at a ratio more than 0.02 from 1 for one the same bundle and OS record at 1, before the available screen and the window are derived from it. The swap draws from its own stream, split off whether or not it is used, so a seeded identity draws the same fonts and voices headless and headful, as Python's separately seeded `Random` does. A drift test keeps the v150 copy byte-identical to pythonlib's, and the preset coherence test covers both bundles.
+
+Not ported: `_webgl_samplable`, which drops a preset whose GPU fpgen never recorded. goapi has no fpgen; all 21 OS and GPU pairs the v150 bundle names (17 renderers) are recorded (`python/tests/test_shipped_data.py` asserts it for both bundles), so it drops none today (#553 measured this). Python's portrait and tiny-screen repair (`screen_is_implausible`) has no counterpart either; neither bundle has such a screen.
+
+**Evidence.**
+- `TestPresetsComeFromTheBundleForTheBuildsVersion` launches fake builds at Firefox 159, 149 and 148 and checks every draw against the bundle pythonlib picks. `TestHeadlessDrawsAScreenRecordedAtRatioOne` checks that headless draws on all three OSes have a screen recorded at 1, with the available screen following it. `TestRatioOneSwapLeavesHeadfulAndCallerScreens` checks that headful draws keep their preset's screen, at least one of them scaled, and that a caller's screen size, window width, available width or `Extra` screen key keeps the drawn screen over 20 seeded headless draws each.
+  - Red with the tests alone, locally: `Firefox 159.0, windows draw 0: Win32|ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar|1707x1067|24 is not a preset of fingerprint-presets-v150.json`, `windows headless draw 1: screen 1696x954 was not recorded at a devicePixelRatio of 1`, and `headful draw 0: MacIntel|Apple M1, or similar|1512x982|14 is not a v150 macOS preset with its own screen`.
+  - The caller controls go red when the fix checks only the screen size, as its first version did: `window only, headless draw 0: screen 1024x768 was swapped`.
+  - Green with the fix: the PR's Tests run.
+
+**What misled the investigation.** #552's plan read the presets' `devicePixelRatio` as a value to claim; Python only uses it to decide the headless swap (#569's entry). The issue's "15 / 60 / 37 screens recorded at 1" counts presets at exactly 1; within Python's 0.02 tolerance Windows has 61 (one is at 1.01695). The swap draws among those presets, so a size several of them share is drawn more often; they hold 12, 20 and 10 distinct sizes.
+
 ## #574: goapi claimed the preset's recorded Firefox version
 
 **Resolved by:** #574 (part of #549). **Found by:** reading goapi's preset path for #570, which needs the browser's version to choose the preset bundle.
