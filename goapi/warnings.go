@@ -39,6 +39,12 @@ func leakWarnings(cfg *config.Config, hasProxy, geoIPEnabled, canvasCovered bool
 	return w
 }
 
+// firefoxVersionWarning is Python's ff_version LeakWarning, for a version the
+// caller pinned with WithFirefoxVersion instead of the build's own.
+const firefoxVersionWarning = "spoofing the Firefox version will likely lead to detection: the " +
+	"browser's engine still answers as its own version. Leave WithFirefoxVersion unset to claim " +
+	"the launched build's version, or launch an older Camoufox build instead."
+
 // emitLeakWarnings writes each warning to w. Warnings are always surfaced —
 // a leak warning suppressed by default is useless.
 func emitLeakWarnings(w io.Writer, warnings []string) {

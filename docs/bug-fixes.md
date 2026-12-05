@@ -13,6 +13,25 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #574: goapi claimed the preset's recorded Firefox version
+
+**Resolved by:** #574 (part of #549). **Found by:** reading goapi's preset path for #570, which needs the browser's version to choose the preset bundle.
+
+**Symptom.** A goapi launch without `WithFirefoxVersion` claimed the Firefox version its preset was recorded on: `Firefox/148.0` for 72 of the 113 embedded presets, and as low as `Firefox/119.0`. The browser was 159. The config value reaches both `navigator.userAgent` (`navigator-spoofing.patch`) and the HTTP `User-Agent` header (`network-patches.patch`), so a page saw an older Firefox than the engine it could feature-test.
+
+**Root cause.** `fingerprint.Generate` patches the version into the preset's user agent only when `Options.FirefoxVersion` is set, and `launch` filled that only from `WithFirefoxVersion`. Python reads the version of the build it launches (`utils.py` `resolve_verstr`, from `application.ini` beside the executable or in a macOS bundle's `Contents/Resources`), and so does the TypeScript launcher.
+
+**Fix.** `buildFirefoxVersion` reads `Version=` from the launched build's `application.ini` with the same lookup, and the launch fails when the file is missing or names no version, as Python raises. `WithFirefoxVersion` still overrides it, and prints Python's `ff_version` leak warning. The executable path is now resolved before the identity is drawn, since the version comes from it.
+
+**Evidence.**
+- `TestIdentityClaimsTheBuildsFirefoxVersion` launches fake builds (an empty executable beside an `application.ini`, and a macOS app bundle) and checks the drawn user agent. `TestBuildWithoutAVersionFailsTheLaunch` covers a build with no `application.ini` and one without a `Version` line. `TestFirefoxVersionOptionOverridesTheBuild` is the control.
+  - Red with the tests alone, locally: `userAgent "... rv:139.0) Gecko/20100101 Firefox/139.0", want Firefox/159.0 and rv:159.0`, and `Launch error = camoufox: start: fork/exec ...: exec format error, want one naming application.ini`.
+- `TestUserAgentClaimsTheBrowsersFirefoxVersion` launches the real browser with default options and compares `navigator.userAgent` against `Browser.getInfo`'s version (`"Firefox/" + AppConstants.MOZ_APP_VERSION_DISPLAY`, which the config cannot reach).
+  - Red, with the tests alone, in the goapi gate (Tests run 47495559181): `navigator.userAgent "... rv:148.0) Gecko/20100101 Firefox/148.0", want Firefox/159.0 (getInfo version "Firefox/159.0-beta.35")`.
+  - Green with the fix: the PR's next Tests run.
+
+**What misled the investigation.** Nothing in goapi's own tests launched with default options and read the version: the one test that drew a user agent passed `FirefoxVersion: "134"`. #570 described only the preset bundle, but its fix depends on this one, because the v150 bundle's user agents say `Firefox/150` and would still be wrong on 159.
+
 ## #552: a devicePixelRatio set through goapi reached the getter but not the rendering scale
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
