@@ -95,6 +95,21 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	_ = runtime.GOOS // pipe wiring is build-tag dispatched
 
+	// Firefox locates libxul from the path it is started with: a ".." component
+	// or a symlink to the binary makes the macOS app exit with
+	// "Couldn't load XPCOM." (#362).
+	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
+	if err == nil {
+		exe, err = filepath.Abs(exe)
+	}
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
+	}
+	lc.executablePath = exe
+
 	cfg := lc.cfg
 	if cfg == nil {
 		cfg = &config.Config{}
@@ -117,6 +132,13 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	if !lc.skipFingerprint {
 		if lc.os == "" {
 			lc.os = defaultOS
+		}
+		if lc.firefoxVersion == "" {
+			if lc.firefoxVersion, err = buildFirefoxVersion(lc.executablePath); err != nil {
+				return nil, err
+			}
+		} else {
+			emitLeakWarnings(os.Stderr, []string{firefoxVersionWarning})
 		}
 		fpOpts := fingerprint.Options{
 			OS:             lc.os,
@@ -185,20 +207,6 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	args = append(args, lc.args...)
 
-	// Firefox locates libxul from the path it is started with: a ".." component
-	// or a symlink to the binary makes the macOS app exit with
-	// "Couldn't load XPCOM." (#362).
-	exe, err := exec.LookPath(lc.executablePath) // a bare name searches PATH, as exec does
-	if err == nil {
-		exe, err = filepath.Abs(exe)
-	}
-	if err == nil {
-		exe, err = filepath.EvalSymlinks(exe)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
-	}
-	lc.executablePath = exe
 	cmd := exec.CommandContext(ctx, lc.executablePath, args...)
 
 	env, prefs, err := launchEnv(lc, cfg, envVars, config.HostOS())
