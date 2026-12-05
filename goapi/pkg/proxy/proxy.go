@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -80,7 +81,11 @@ type GeoInfo struct {
 	Message    string  `json:"message,omitempty"`
 }
 
-const ipAPIURL = "http://ip-api.com/json/?fields=status,message,country,countryCode,regionName,city,lat,lon,timezone,isp,query"
+// ErrUnknownLocation is ip-api.com answering that it cannot place the address
+// (a reserved range, an invalid query).
+var ErrUnknownLocation = errors.New("proxy: ip-api error")
+
+const ipAPIFields = "?fields=status,message,country,countryCode,regionName,city,lat,lon,timezone,isp,query"
 
 // Resolve queries ip-api.com through the proxy and returns the public
 // IP plus geolocation/timezone. Pass a nil Proxy to use the direct
@@ -96,7 +101,17 @@ func Resolve(ctx context.Context, p *Proxy, timeout time.Duration) (*GeoInfo, er
 		}
 		client = c
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, ipAPIURL, nil)
+	return lookup(ctx, client, "http://ip-api.com/json/"+ipAPIFields)
+}
+
+// ResolveIP looks up where ip is, through ip-api.com over the host's own
+// connection.
+func ResolveIP(ctx context.Context, ip string, timeout time.Duration) (*GeoInfo, error) {
+	return lookup(ctx, &http.Client{Timeout: timeout}, "http://ip-api.com/json/"+ip+ipAPIFields)
+}
+
+func lookup(ctx context.Context, client *http.Client, endpoint string) (*GeoInfo, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -113,9 +128,35 @@ func Resolve(ctx context.Context, p *Proxy, timeout time.Duration) (*GeoInfo, er
 		return nil, fmt.Errorf("proxy: decode: %w", err)
 	}
 	if info.Status != "success" {
-		return nil, fmt.Errorf("proxy: ip-api error: %s", info.Message)
+		return nil, fmt.Errorf("%w: %s", ErrUnknownLocation, info.Message)
 	}
 	return &info, nil
+}
+
+// PublicIPv6 is this host's public IPv6 address, or "" when it has none it can
+// reach the internet from, as python/src/camoufox/ip.py public_ipv6 finds it:
+// both hosts have AAAA records only, so an answer proves the route.
+func PublicIPv6(ctx context.Context, timeout time.Duration) string {
+	client := &http.Client{Timeout: timeout}
+	for _, endpoint := range []string{"https://api6.ipify.org", "https://v6.ident.me"} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+		if err != nil {
+			continue
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			continue
+		}
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 64))
+		resp.Body.Close()
+		if err != nil || resp.StatusCode != http.StatusOK {
+			continue
+		}
+		if ip := net.ParseIP(strings.TrimSpace(string(body))); ip != nil && ip.To4() == nil {
+			return ip.String()
+		}
+	}
+	return ""
 }
 
 // SplitHostPort returns the host and port from a proxy URL ready to be

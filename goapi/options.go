@@ -85,17 +85,21 @@ func WithProxy(p proxy.Proxy) Option {
 	}
 }
 
-// WithGeoIP, when enabled, queries ip-api.com through the proxy, or over the
-// host's own connection when none is set, and fills the Config's timezone,
-// geolocation and WebRTC IP from the IP it sees, and its
-// locale with one drawn for that IP's country as pythonlib's geoip draws
-// it. Fields the caller set are kept; a locale field the caller set keeps the
-// whole locale. The lookup is plain HTTP, and Launch fails when it fails, or
-// for a country with no locale data (Kosovo, an unassigned code) unless the
-// caller sets the locale.
+// WithGeoIP, when enabled, queries ip-api.com (plain HTTP) through the proxy,
+// or over the host's own connection when none is set, and fills the Config's
+// timezone, geolocation and WebRTC IP from the IP it sees, and its locale with
+// one drawn for that IP's country as pythonlib's geoip draws it. Fields the
+// caller set are kept; a locale field the caller set keeps the whole locale.
+// Launch fails when the lookup fails, or for a country with no locale data
+// (Kosovo, an unassigned code) unless the caller sets the locale.
+//
+// With no proxy and an IPv4 address, the browser runs IPv4-only unless the
+// host's public IPv6 address (asked once per process of api6.ipify.org, then
+// v6.ident.me) geolocates to the same timezone and country, with a leak warning
+// when it is elsewhere or cannot be placed.
 func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIPEnabled = enable } }
 
-// WithGeoIPTimeout caps the geo-resolution HTTP call (default 8s).
+// WithGeoIPTimeout caps each ip-api.com lookup (default 8s).
 func WithGeoIPTimeout(d time.Duration) Option {
 	return func(c *launchConfig) { c.geoIPTimeout = d }
 }

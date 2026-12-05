@@ -45,6 +45,12 @@ const firefoxVersionWarning = "spoofing the Firefox version will likely lead to 
 	"browser's engine still answers as its own version. Leave WithFirefoxVersion unset to claim " +
 	"the launched build's version, or launch an older Camoufox build instead."
 
+// ipv6ElsewhereWarning is Python's ipv6_elsewhere LeakWarning.
+const ipv6ElsewhereWarning = "this machine's IPv6 address geolocates somewhere other than the IPv4 address " +
+	"the identity was drawn from, so the browser behaves as on an IPv4-only network and sites that only " +
+	"have an IPv6 address will not load. A VPN that tunnels only IPv4 is the usual cause. Use a proxy, or " +
+	"route IPv6 through the VPN as well."
+
 // emitLeakWarnings writes each warning to w. Warnings are always surfaced —
 // a leak warning suppressed by default is useless.
 func emitLeakWarnings(w io.Writer, warnings []string) {
