@@ -47,7 +47,7 @@ func TestLaunchPrefsPairTheScrollbarsWithTheFontDraw(t *testing.T) {
 		}
 		cfg := generatedConfig(t, "windows")
 		cfg.Fonts = []string{"Arial", fonts}
-		prefs := launchPrefs(&launchConfig{}, cfg)
+		prefs := launchPrefs(&launchConfig{}, cfg, config.HostOS())
 		if prefs["widget.non-native-theme.scrollbar.style"] != style {
 			t.Errorf("fonts %v: scrollbar style %v, want %v", cfg.Fonts, prefs["widget.non-native-theme.scrollbar.style"], style)
 		}
