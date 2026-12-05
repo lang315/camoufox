@@ -58,7 +58,7 @@ later change should read first.
 - A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
 - A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
 - A service or shared worker without an ancestor window reads the OS permission as before.
-- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
+- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
 
 ## #571: a headful goapi window was not bounded by the host's monitor
 
