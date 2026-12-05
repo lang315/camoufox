@@ -13,6 +13,30 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #572: a config position reached no page on a host that denies location
+
+**Resolved by:** #572. **Found by:** the goapi gate on the hosted Windows e2e leg.
+
+**Symptom.** On a hosted Windows runner, a browser launched with `geolocation:latitude` and `geolocation:longitude` answered `permissions.query({name: "geolocation"})` with "prompt", where Linux answered "granted", and the page's `getCurrentPosition` never got the position.
+
+**Root cause.** `geolocation-spoofing.patch` allowed the request in `RegisterRequestWithPrompt`, and Firefox also reads the OS location permission around it. All of those reads go through `Geolocation::GetLocationOSPermission`, which answered from the platform. On Windows that is the location consent, which is `Deny` machine-wide on the runner, and Linux always answers `NoPrompt`. With any other answer (`FIREFOX_159_0_RELEASE`):
+- `PermissionStatus::State()` reports the OS state ("prompt") instead of the browser's "granted";
+- an allowed request goes to `ReallowWithSystemPermissionOrCancel`, which asks the user for the system's permission and delivers nothing until the OS grants it.
+
+**Fix.** `GetLocationOSPermission` answers `NoPrompt` when the config sets both coordinates, through the predicate (`CamouHasConfigPosition`) that already allowed the request. The query, the content-process and parent-process requests and the system-permission observer all read that function. Without a config position the browser behaves as stock.
+
+Rejected: launcher prefs. `dom.permissions.testing.enabled` makes the query read "granted" and delivers nothing. `geo.prompt.open_system_prefs=false` delivers, but it turns only `GeckoWillPromptUser` into `NoPrompt`, so a host that answers `SystemWillPromptUser` would stay broken. Either one would also have to be set by all three launchers.
+
+**Evidence.**
+- Red: e2e runs 47290664476 and 47298198390 (the query read "prompt").
+- Diagnostic run 47471952759, on main's Windows build with the runner's location consent `Deny`: with a config position the query read "prompt" and no position arrived. With `dom.permissions.testing.enabled` the query read "granted" and still no position arrived. With `geo.prompt.open_system_prefs=false` the query read "granted" and the position arrived after 39 ms.
+- `TestConfigPrefsReachThePageAndTheServer` now also loads a page whose own script calls `getCurrentPosition`, and expects "52.52,13.4". Linux always answers `NoPrompt`, so only a host that does not can fail on this bug.
+- Red, that test against the same unfixed build (run 47473760249): `permissions.query({name: "geolocation"}) = "prompt", want "granted"` and `the page wrote no answer to getCurrentPosition: camoufox: WaitFor: timed out after 20s`. Of the compiled inputs, that build and the fix differ only in `geolocation-spoofing.patch`.
+- Green: the PR's Windows e2e run on a build of its branch.
+- By reading, not measured: hosts that answer `SystemWillPromptUser`, and macOS with location denied.
+
+**What misled the investigation.** #552's entry for the geolocation pref says the browser delivered the position while the query read "prompt". That was by reading, and on a host that denies location nothing was delivered. In the diagnostic runs without a delivered position, the page's own 15 s timer did not fire either; why is not established.
+
 ## #552: a devicePixelRatio set through goapi reached the getter but not the rendering scale
 
 **Resolved by:** #552 (part of #549). **Found by:** #552's per-pref comparison of `utils.py` with goapi.
