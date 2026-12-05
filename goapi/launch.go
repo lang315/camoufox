@@ -542,6 +542,10 @@ func splitBypass(s string) []string {
 // set; tests replace it so they need no network.
 var geoLookup = proxy.Resolve
 
+// hostIPv6Location is where this host's public IPv6 address is, or nil when it
+// has none; tests replace it so they need no network.
+var hostIPv6Location func(ctx context.Context, timeout time.Duration) (*proxy.GeoInfo, error)
+
 // applyGeo writes IP-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country as
 // pythonlib's geoip does, and written whole: a caller who set any locale field
