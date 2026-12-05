@@ -1,7 +1,9 @@
 package fingerprint
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
 	"math/rand/v2"
 	"regexp"
 	"strings"
@@ -22,6 +24,10 @@ type Options struct {
 	// Rand controls all sampling. Pass nil for a fresh PRNG seeded
 	// from the global source.
 	Rand *rand.Rand
+	// Headless is a launch with --headless, which renders at a devicePixelRatio
+	// of 1: a preset screen recorded on a scaled display is swapped for one a
+	// real device reports at 1. Launch sets it from WithHeadless.
+	Headless bool
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
@@ -65,13 +71,27 @@ func Generate(cfg *config.Config, opts Options) error {
 	if rng == nil {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
 	}
-	preset, err := pickPreset(opts.OS, rng)
+	pf, err := loadPresets(opts.FirefoxVersion)
 	if err != nil {
 		return err
 	}
+	preset, err := pickPreset(pf, opts.OS, rng)
+	if err != nil {
+		return err
+	}
+	callerScreen, err := domainSet(cfg, "screen.", "window.")
+	if err != nil {
+		return err
+	}
+	// Its own stream, drawn whether or not it is used, so a seeded identity
+	// draws the same fonts and voices headless and headful.
+	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
 	applyPreset(cfg, preset, opts.FirefoxVersion)
 
 	targetOS := osFromPlatform(preset.Navigator.Platform)
+	if opts.Headless && !callerScreen {
+		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], preset.Screen.DevicePixelRatio, screenRng)
+	}
 	applyWindow(cfg, targetOS)
 	// Mirrors python/src/camoufox/utils.py:1675: the block is pinned explicitly, so
 	// an empty voice list (linux ships none) cannot fall through to the host's
@@ -181,11 +201,7 @@ func mediaCodecProfile(targetOS string) (map[string]string, map[string]config.Me
 	return canPlay, dec
 }
 
-func pickPreset(targetOS string, rng *rand.Rand) (*Preset, error) {
-	pf, err := loadPresets()
-	if err != nil {
-		return nil, err
-	}
+func pickPreset(pf *presetsFile, targetOS string, rng *rand.Rand) (*Preset, error) {
 	var bucket []Preset
 	if targetOS == "" {
 		for _, ps := range pf.Presets {
@@ -199,6 +215,49 @@ func pickPreset(targetOS string, rng *rand.Rand) (*Preset, error) {
 	}
 	p := bucket[rng.IntN(len(bucket))]
 	return &p, nil
+}
+
+// domainSet is utils.py is_domain_set: whether the caller set any key under one
+// of the prefixes, as a named field or through Extra.
+func domainSet(cfg *config.Config, prefixes ...string) (bool, error) {
+	raw, err := cfg.Marshal()
+	if err != nil {
+		return false, err
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &keys); err != nil {
+		return false, err
+	}
+	for k := range keys {
+		for _, p := range prefixes {
+			if strings.HasPrefix(k, p) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
+// resampleScreenForDPR1 is fingerprints.py resample_screen_for_dpr1: a preset's
+// screen is CSS pixels for the ratio it was recorded at, and headless reports 1,
+// so 960x540 recorded at 2 would read as a size no device ships at 1. The screen
+// is drawn instead from the bundle's own screens recorded at 1; the available
+// screen follows it in applyWindow.
+func resampleScreenForDPR1(cfg *config.Config, presets []Preset, sourceRatio float64, rng *rand.Rand) {
+	if sourceRatio == 0 || math.Abs(sourceRatio-1) < 0.02 {
+		return
+	}
+	var pool []PresetScreen
+	for _, p := range presets {
+		if r := p.Screen.DevicePixelRatio; p.Screen.Width > 0 && r != 0 && math.Abs(r-1) < 0.02 {
+			pool = append(pool, p.Screen)
+		}
+	}
+	if len(pool) == 0 {
+		return
+	}
+	s := pool[rng.IntN(len(pool))]
+	cfg.ScreenWidth, cfg.ScreenHeight = config.Uint32(uint32(s.Width)), config.Uint32(uint32(s.Height))
 }
 
 func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {

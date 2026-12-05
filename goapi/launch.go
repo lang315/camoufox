@@ -268,6 +268,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, host hostFacts, warn io.W
 			OS:             lc.os,
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
+			Headless:       lc.headless,
 			HostOS:         host.os,
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {

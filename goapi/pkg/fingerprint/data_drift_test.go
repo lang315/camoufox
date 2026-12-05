@@ -35,6 +35,19 @@ func TestEmbeddedPresetsMatchPythonlib(t *testing.T) {
 	}
 }
 
+// The v150 bundle is the pool for Firefox 149 and later (#570); pythonlib's copy
+// is the one its scripts maintain.
+func TestEmbeddedV150PresetsMatchPythonlib(t *testing.T) {
+	src := filepath.Join("..", "..", "..", "python", "src", "camoufox", "fingerprint-presets-v150.json")
+	want, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(rawPresetsV150, want) {
+		t.Fatalf("data/fingerprint-presets-v150.json differs from %s; refresh it: cp %s goapi/pkg/fingerprint/data/fingerprint-presets-v150.json", src, src)
+	}
+}
+
 // The font-draw tables and launcher constants are pythonlib's own files; a
 // drifted copy draws a machine pythonlib would not (#185).
 func TestEmbeddedLauncherDataMatchesPythonlib(t *testing.T) {

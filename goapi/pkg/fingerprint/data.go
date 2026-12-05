@@ -10,10 +10,21 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
+	"sync"
 )
 
 //go:embed data/fingerprint-presets.json
 var rawPresets []byte
+
+// The presets recorded on Firefox 150, which fingerprints.py draws from for
+// Firefox PRESETS_V150_MIN_FF and later (_select_presets_file).
+//
+//go:embed data/fingerprint-presets-v150.json
+var rawPresetsV150 []byte
+
+const presetsV150MinFirefox = 149
 
 //go:embed data/fonts.json
 var rawFonts []byte
@@ -38,12 +49,14 @@ type PresetNavigator struct {
 }
 
 type PresetScreen struct {
-	Width        int `json:"width,omitempty"`
-	Height       int `json:"height,omitempty"`
-	AvailWidth   int `json:"availWidth,omitempty"`
-	AvailHeight  int `json:"availHeight,omitempty"`
-	ColorDepth   int `json:"colorDepth,omitempty"`
-	PixelDepth   int `json:"pixelDepth,omitempty"`
+	Width       int `json:"width,omitempty"`
+	Height      int `json:"height,omitempty"`
+	AvailWidth  int `json:"availWidth,omitempty"`
+	AvailHeight int `json:"availHeight,omitempty"`
+	ColorDepth  int `json:"colorDepth,omitempty"`
+	PixelDepth  int `json:"pixelDepth,omitempty"`
+	// The ratio the screen size is CSS pixels for.
+	DevicePixelRatio float64 `json:"devicePixelRatio,omitempty"`
 }
 
 type PresetWebGL struct {
@@ -57,21 +70,29 @@ type presetsFile struct {
 	Presets     map[string][]Preset `json:"presets"`
 }
 
-var (
-	cachedPresets   *presetsFile
-	cachedFonts     map[string][]string
-)
+var cachedFonts map[string][]string
 
-func loadPresets() (*presetsFile, error) {
-	if cachedPresets != nil {
-		return cachedPresets, nil
+func parsePresets(raw []byte) func() (*presetsFile, error) {
+	return sync.OnceValues(func() (*presetsFile, error) {
+		var p presetsFile
+		if err := json.Unmarshal(raw, &p); err != nil {
+			return nil, fmt.Errorf("fingerprint: parse presets: %w", err)
+		}
+		return &p, nil
+	})
+}
+
+var originalPresets, v150Presets = parsePresets(rawPresets), parsePresets(rawPresetsV150)
+
+// loadPresets returns the bundle for Firefox ffVersion, as _select_presets_file
+// picks it: the v150 one from presetsV150MinFirefox, the original below and for
+// a version it cannot read.
+func loadPresets(ffVersion string) (*presetsFile, error) {
+	major, _, _ := strings.Cut(ffVersion, ".")
+	if n, _ := strconv.Atoi(strings.TrimSpace(major)); n >= presetsV150MinFirefox {
+		return v150Presets()
 	}
-	var p presetsFile
-	if err := json.Unmarshal(rawPresets, &p); err != nil {
-		return nil, fmt.Errorf("fingerprint: parse presets: %w", err)
-	}
-	cachedPresets = &p
-	return cachedPresets, nil
+	return originalPresets()
 }
 
 func loadFonts() (map[string][]string, error) {
