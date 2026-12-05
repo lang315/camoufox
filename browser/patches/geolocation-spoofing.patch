@@ -1,5 +1,5 @@
 diff --git a/dom/geolocation/Geolocation.cpp b/dom/geolocation/Geolocation.cpp
-index 8854025cc9..75224d5beb 100644
+index 8854025cc9..e1234c8c19 100644
 --- a/dom/geolocation/Geolocation.cpp
 +++ b/dom/geolocation/Geolocation.cpp
 @@ -30,6 +30,7 @@
@@ -35,7 +35,24 @@ index 8854025cc9..75224d5beb 100644
    NS_IMETHOD GetIgnoreAllowSitePermission(
        bool* aIgnoreAllowSitePermission) override {
      RefPtr<GeolocationService> gs =
-@@ -1179,9 +1191,23 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+@@ -1172,6 +1184,16 @@ bool Geolocation::WindowOwnerStillExists() {
+ }
+ 
+ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
++  // A position override set after Init() leaves this object registered with the
++  // earlier service, whose positions would go on reaching the request.
++  RefPtr<GeolocationService> service =
++      GeolocationService::GetGeolocationService(mBrowsingContext);
++  if (service && mService && mService != service) {
++    mService->RemoveLocator(this);
++    service->AddLocator(this);
++    mService = std::move(service);
++  }
++
+   if (aRequest->IsWatch()) {
+     mWatchingCallbacks.AppendElement(aRequest);
+   } else {
+@@ -1179,9 +1201,23 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
    }
  }
  
@@ -59,7 +76,7 @@ index 8854025cc9..75224d5beb 100644
    ContentPermissionRequestBase::PromptResult pr = request->CheckPromptPrefs();
    if (pr == ContentPermissionRequestBase::PromptResult::Granted) {
      request->RequestDelayedTask(target,
-@@ -1201,6 +1227,9 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+@@ -1201,6 +1237,9 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
  
  /* static */ geolocation::SystemGeolocationPermissionBehavior
  Geolocation::GetLocationOSPermission() {
