@@ -144,6 +144,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 			OS:             lc.os,
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
+			Headless:       lc.headless,
 			HostOS:         config.HostOS(),
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {

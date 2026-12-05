@@ -11,10 +11,18 @@ import (
 // is a physically impossible device and an instant anti-bot flag. This guards
 // the fingerprint dataset against edits that trade one leak for a contradiction.
 func TestPresetCoherence(t *testing.T) {
-	pf, err := loadPresets()
-	if err != nil {
-		t.Fatal(err)
+	for name, ff := range map[string]string{"original": "", "v150": "159"} {
+		t.Run(name, func(t *testing.T) {
+			pf, err := loadPresets(ff)
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkPresetCoherence(t, pf)
+		})
 	}
+}
+
+func checkPresetCoherence(t *testing.T, pf *presetsFile) {
 	wantPlatform := map[string]string{
 		"windows": "Win32",
 		"macos":   "MacIntel",
