@@ -126,6 +126,63 @@ index 170552ab61..b5f1efa0a8 100644
 +
 +# Camoufox: include path for MaskConfig.hpp
 +LOCAL_INCLUDES += ["/camoucfg"]
+diff --git a/dom/permission/PermissionStatusSink.cpp b/dom/permission/PermissionStatusSink.cpp
+index 2f148ce9d9..ab3b0481e2 100644
+--- a/dom/permission/PermissionStatusSink.cpp
++++ b/dom/permission/PermissionStatusSink.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "PermissionObserver.h"
+ #include "PermissionStatus.h"
++#include "mozilla/GeolocationService.h"
+ #include "mozilla/Permission.h"
+ #include "mozilla/PermissionDelegateHandler.h"
+ #include "mozilla/PermissionManager.h"
+@@ -370,6 +371,14 @@ static PermissionState ComputeGeolocationBehavior(
+   return PermissionState::Prompt;
+ }
+ 
++// A position override is delivered without the OS location permission
++// (nsGeolocationRequest::Allow), so that permission does not apply to its tab.
++static bool CamouHasPositionOverride(uint64_t aBrowserId) {
++  RefPtr<BrowsingContext> top =
++      BrowsingContext::GetCurrentTopByBrowserId(aBrowserId);
++  return top && top->GetGeolocationServiceOverride();
++}
++
+ RefPtr<PermissionStatusSink::SystemPermissionStatePromise>
+ PermissionStatusSink::ComputeSystemState() {
+   if (mPermissionName != PermissionName::Geolocation ||
+@@ -384,7 +393,14 @@ PermissionStatusSink::ComputeSystemState() {
+           __func__);
+ 
+   nsresult rv = NS_DispatchToMainThread(NS_NewRunnableFunction(
+-      "PermissionStatusSink::ComputeSystemState", [spsPromisePrivate]() {
++      "PermissionStatusSink::ComputeSystemState",
++      [self = RefPtr(this), spsPromisePrivate]() {
++        uint64_t browserId = 0;
++        if (self->GetBrowserIdOnMainThread(&browserId) &&
++            CamouHasPositionOverride(browserId)) {
++          spsPromisePrivate->Resolve(PermissionState::Granted, __func__);
++          return;
++        }
+         if (auto* contentChild = ContentChild::GetSingleton()) {
+           contentChild->SendGetSystemGeolocationPermissionBehavior()->Then(
+               GetCurrentSerialEventTarget(), __func__,
+@@ -415,6 +431,13 @@ void PermissionStatusSink::SystemPermissionChangedOnMainThread(
+     return;
+   }
+ 
++  uint64_t browserId = 0;
++  if (mPermissionName == PermissionName::Geolocation &&
++      GetBrowserIdOnMainThread(&browserId) &&
++      CamouHasPositionOverride(browserId)) {
++    return;
++  }
++
+   if (!mSerialEventTarget->IsOnCurrentThread()) {
+     MutexAutoLock lock(mMutex);
+     if (!mWorkerRef) {
 diff --git a/dom/system/NetworkGeolocationProvider.sys.mjs b/dom/system/NetworkGeolocationProvider.sys.mjs
 index 619f58b151..fd83d5a202 100644
 --- a/dom/system/NetworkGeolocationProvider.sys.mjs
