@@ -117,10 +117,10 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
-	if lc.geoIPEnabled && lc.proxy != nil {
-		info, err := proxy.Resolve(ctx, lc.proxy, lc.geoIPTimeout)
+	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
+		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
 		if err != nil {
-			return nil, fmt.Errorf("camoufox: resolve proxy geo: %w", err)
+			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
 		if err := applyGeo(cfg, info, lc.rand); err != nil {
 			return nil, err
@@ -538,7 +538,11 @@ func splitBypass(s string) []string {
 	return out
 }
 
-// applyGeo writes proxy-resolved geolocation onto cfg without
+// geoLookup finds the public IP and its location, through the proxy when one is
+// set; tests replace it so they need no network.
+var geoLookup = proxy.Resolve
+
+// applyGeo writes IP-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country as
 // pythonlib's geoip does, and written whole: a caller who set any locale field
 // keeps theirs, so a drawn language never pairs with the caller's region.

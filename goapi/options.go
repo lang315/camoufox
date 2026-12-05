@@ -85,12 +85,14 @@ func WithProxy(p proxy.Proxy) Option {
 	}
 }
 
-// WithGeoIP, when enabled, queries ip-api.com through the proxy and fills
-// the Config's timezone, geolocation and WebRTC IP from the exit IP, and its
-// locale with one drawn for the exit IP's country as pythonlib's geoip draws
+// WithGeoIP, when enabled, queries ip-api.com through the proxy, or over the
+// host's own connection when none is set, and fills the Config's timezone,
+// geolocation and WebRTC IP from the IP it sees, and its
+// locale with one drawn for that IP's country as pythonlib's geoip draws
 // it. Fields the caller set are kept; a locale field the caller set keeps the
-// whole locale. Launch fails for a country with no locale data (Kosovo, an
-// unassigned code) unless the caller sets the locale.
+// whole locale. The lookup is plain HTTP, and Launch fails when it fails, or
+// for a country with no locale data (Kosovo, an unassigned code) unless the
+// caller sets the locale.
 func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIPEnabled = enable } }
 
 // WithGeoIPTimeout caps the geo-resolution HTTP call (default 8s).

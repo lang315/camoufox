@@ -13,6 +13,25 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #564: goapi geoip without a proxy did nothing
+
+**Resolved by:** #564 (part of #549). **Found by:** the spec review of #551's PR.
+
+**Symptom.** By reading, then by the test below: `WithGeoIP(true)` without `WithProxy` left the host's timezone, no position, no WebRTC IP and no drawn locale. No warning was printed either, because `leakWarnings` warns only when a proxy is set. Python's `geoip=True` with no proxy takes all of them from the host's own public IP.
+
+**Root cause.** `launch` resolved geo only under `lc.geoIPEnabled && lc.proxy != nil`. `proxy.Resolve` already handled a nil proxy with a direct client, so nothing else was in the way.
+
+**Fix.** The gate is `lc.geoIPEnabled` alone. With no proxy, `proxy.Resolve` queries ip-api.com over the host's own connection, where `utils.py` calls `public_ip()` (a different service; goapi's proxy path already used ip-api.com). A lookup that fails now fails the launch, as Python raises `InvalidIP`. The lookup is a package variable, `geoLookup`, so the test replaces it and needs no network.
+
+Not ported: Python's `_keeps_ipv6`, which on this path sets `network:ipv4Only` unless the host's public IPv6 address geolocates where the IPv4 identity does (#600).
+
+**Evidence.**
+- `TestGeoIPWithoutAProxyUsesTheHostsConnection` launches a build that cannot start, with a replaced lookup. It checks that geoip with no proxy makes one lookup with no proxy and fills the timezone, WebRTC IPv4, locale region and latitude from it. With geoip off, the control makes no lookup.
+  - Red with the tests alone, locally: `geoip on, no proxy: 0 lookups, want 1`.
+  - Green with the fix: the PR's Tests run.
+
+**What misled the investigation.** Nothing; the gate was one condition. The only test that set `WithGeoIP(true)` also set a proxy (`geo_locale_browser_test.go`), so the no-proxy path had never run.
+
 ## #570: goapi drew presets from the pre-v150 bundle
 
 **Resolved by:** #570 (part of #549). **Found by:** porting the devicePixelRatio pref for #552 (#569).

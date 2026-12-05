@@ -254,8 +254,8 @@ reach a local server such as a devtools backend.
 ```
 camoufox.Launch
   └─ build Config from options (pkg/config)
+  └─ resolve geo if requested, through the proxy or directly (pkg/proxy)
   └─ generate fingerprint (pkg/fingerprint)
-  └─ resolve proxy geo if requested (pkg/proxy)
   └─ serialize Config → CAMOU_CONFIG_N env vars
   └─ launch prefs → CAMOU_PREFS_N env vars, applied by camoufox.cfg at startup
   └─ exec(camoufox_bin --juggler-pipe ...) with ExtraFiles for FDs 3,4
