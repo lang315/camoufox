@@ -118,7 +118,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
 	if lc.geoIPEnabled && lc.proxy != nil {
-		info, err := proxy.Resolve(ctx, lc.proxy, lc.geoIPTimeout)
+		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve proxy geo: %w", err)
 		}
@@ -537,6 +537,10 @@ func splitBypass(s string) []string {
 	}
 	return out
 }
+
+// geoLookup finds the public IP and its location, through the proxy when one is
+// set; tests replace it so they need no network.
+var geoLookup = proxy.Resolve
 
 // applyGeo writes proxy-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country as

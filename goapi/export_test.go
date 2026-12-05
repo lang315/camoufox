@@ -1,8 +1,12 @@
 package camoufox
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"time"
+
+	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
 func init() {
@@ -19,6 +23,13 @@ func SetDefaultOS(name string) func() {
 	old := defaultOS
 	defaultOS = name
 	return func() { defaultOS = old }
+}
+
+// SetGeoLookup replaces the public-IP lookup WithGeoIP makes and returns the undo.
+func SetGeoLookup(fn func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error)) func() {
+	old := geoLookup
+	geoLookup = fn
+	return func() { geoLookup = old }
 }
 
 // PageTargetCount is the number of page targets the browser has attached to b.
