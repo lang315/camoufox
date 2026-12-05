@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -209,7 +210,8 @@ type launchPlan struct {
 // planLaunch computes the launch for a host of hostOS (config.HostOS's
 // vocabulary) without starting the browser, writing its leak warnings to warn.
 // It fills lc in place: the resolved executablePath, and the os and
-// firefoxVersion it defaults. The geo lookup goes through geoLookup.
+// firefoxVersion it defaults. The geo lookups go through geoLookup and
+// hostIPv6Location.
 //
 // Still read from this machine, whatever hostOS says: the executable and its
 // application.ini; the environment (os.Environ without WithEnv,
@@ -246,6 +248,17 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		if err := applyGeo(cfg, info, lc.rand); err != nil {
 			return nil, err
+		}
+		// Without a proxy, a site that has an IPv6 address sees this host's, not
+		// the IPv4 address the identity was drawn from.
+		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
+			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, warn)
+			if err != nil {
+				return nil, err
+			}
+			if !keep {
+				cfg.NetworkIPv4Only = config.Bool(true)
+			}
 		}
 	}
 
@@ -570,6 +583,40 @@ func splitBypass(s string) []string {
 // geoLookup finds the public IP and its location, through the proxy when one is
 // set; tests replace it so they need no network.
 var geoLookup = proxy.Resolve
+
+// hostIPv6 is this host's public IPv6 address, found once per process, as
+// ip.py's cached public_ipv6 does, with its 5 s timeout: an address does not
+// change between launches, and each launch would otherwise wait on two hosts.
+var hostIPv6 = sync.OnceValue(func() string { return proxy.PublicIPv6(context.Background(), 5*time.Second) })
+
+// hostIPv6Location is where this host's public IPv6 address is, or nil when it
+// has none; tests replace it so they need no network.
+var hostIPv6Location = func(ctx context.Context, timeout time.Duration) (*proxy.GeoInfo, error) {
+	ip := hostIPv6()
+	if ip == "" {
+		return nil, nil
+	}
+	return proxy.ResolveIP(ctx, ip, timeout)
+}
+
+// keepsIPv6 is utils.py _keeps_ipv6: whether this host has a public IPv6
+// address that geolocates where the IPv4 identity does (same timezone and
+// country). It warns on w when the host has one elsewhere, or one the lookup
+// cannot place (Python's UnknownIPLocation); a failed lookup is an error.
+func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, timeout time.Duration, w io.Writer) (bool, error) {
+	v6, err := hostIPv6Location(ctx, timeout)
+	switch {
+	case errors.Is(err, proxy.ErrUnknownLocation):
+	case err != nil:
+		return false, fmt.Errorf("camoufox: locate this host's IPv6 address: %w", err)
+	case v6 == nil:
+		return false, nil
+	case v6.Timezone == v4.Timezone && strings.EqualFold(v6.CountryISO, v4.CountryISO):
+		return true, nil
+	}
+	emitLeakWarnings(w, []string{ipv6ElsewhereWarning})
+	return false, nil
+}
 
 // applyGeo writes IP-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country as
