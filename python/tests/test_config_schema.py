@@ -94,12 +94,12 @@ def test_properties_json_is_wellformed():
         assert "property" in entry and "type" in entry, f"malformed entry: {entry}"
 
 
-def test_the_typescript_fixture_bundle_ships_this_schema():
-    """The TypeScript goldens launch against a copy of properties.json. A copy
+def test_the_golden_fixture_bundle_ships_this_schema():
+    """The launch goldens launch against a copy of properties.json. A copy
     that lacks a key the launcher sends makes launch_options() print "Skipping
     unknown patch <key>" and the TS port, which prints nothing, fail every
     golden (canvas:seed, after the FF156 sync)."""
-    fixture = REPO / "typescript" / "tests" / "fixtures" / "launch" / "bundle" / "properties.json"
+    fixture = REPO / "ci" / "golden" / "launch" / "bundle" / "properties.json"
     assert fixture.read_bytes() == PROPERTIES.read_bytes()
 
 

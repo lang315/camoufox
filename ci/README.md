@@ -9,6 +9,7 @@ specific browser version, so there is one meaning of "the tests pass". Every job
 ```
 resolve ── static ─────────────── lint, tribal rules, skiplist, self-tests  (seconds)
              ├─ typescript ────── type check, lint, vitest, golden parity
+             ├─ conformance ───── goapi's launch plans against the same goldens
              └─ pythonlib ─────── the package's own tests                   (a minute)
                   └─ build or fetch ─┬─ patch guards × 3 + skiplist audit
                                      ├─ build-tester ─────── 8 fingerprint profiles
@@ -41,6 +42,7 @@ in full.
 | `static` | `ci.run_native --subset rules`, `pytest ci/tests`, `browser/scripts/check-input-dispatch.py` | Settled decisions still hold, the skiplist is valid, input goes through one chokepoint, the pipeline reports honestly |
 | `pythonlib` | `ci.run_pythonlib` | `python/`'s own tests |
 | `typescript` | `ci.run_typescript` | Type check, lint, vitest, byte-for-byte parity with `python/` |
+| `conformance` | `ci.run_conformance` | goapi's launch plan for every scenario of the launch goldens (`ci/golden/launch_golden.py`), against Python's, key by key: config, prefs, environment, arguments, the warning count and whether it fails. Every difference must be listed in `ci/conformance-diffs.yml` with the issue that closes it; an unlisted difference fails, and so does an entry that no longer differs. Linux only, as the goldens are |
 | `install` | `ci.run_install` | The packed packages install into clean environments, fetch a real browser, and launch it and the browser under test through the installed package: the User-Agent claims the launched Firefox, the page and the request agree on it, the bundled fonts render, and a click and typed text reach the page as trusted events |
 | `build` / `fetch-browser` | `ci.run_prepare`, `ci.run_build` | The browser under test: built and packaged from this branch by the command a release's build runs, or the published release built from the same sources |
 | `preflight` | `ci.run_prepare`, `ci.run_build --preflight` | Each target only a release builds (linux arm64, windows x86_64 and i686, macos x86_64 and arm64) configures, passes the export tiers, and compiles every source file a patch or an addition touches ([below](#what-a-release-builds)) |
@@ -330,6 +332,7 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_build --target windows --arch x86_64 --preflight` | | Preflight one target |
 | `python3 -m ci.run_pythonlib` | | `python/`'s tests |
 | `python3 -m ci.run_typescript` | | `typescript/`'s tests |
+| `python -m ci.run_conformance` | | goapi against the launch goldens (Linux; the interpreter that has pythonlib installed) |
 | `python3 -m ci.run_typescript --browser <bin>` | yes | The npm launcher end to end |
 | `python3 -m ci.run_goapi --binary <bin>` | yes | `goapi/`'s tests, browser-driven ones included |
 | `python3 -m ci.run_observer --binary <bin>` | yes | The observer's `test_*.py`; needs `pip install -r browser/tests/build-tester/requirements.txt` |

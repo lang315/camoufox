@@ -89,21 +89,22 @@ def main(argv: Optional[List[str]] = None) -> int:
     # Every test input must be something a checkout gets. A git-ignored file
     # under src/, tests/ or scripts/ exists on the machine that made it and
     # nowhere else, so the suite passes there and fails in CI -- which is how
-    # tests/fixtures/launch/ once went missing from a branch (an unanchored
+    # the launch fixtures once went missing from a branch (an unanchored
     # `launch` rule in the root .gitignore).
     ignored = run(
         ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory",
-         "--", "typescript/src", "typescript/tests", "typescript/scripts"],
+         "--", "typescript/src", "typescript/tests", "typescript/scripts", "ci/golden"],
         cwd=REPO_ROOT,
     )
     # The goldens tests/golden-setup.ts records are ignored on purpose, by
-    # typescript/tests/fixtures/.gitignore; anything another rule hides is stray.
+    # these .gitignore files; anything another rule hides is stray.
+    recorded = ("typescript/tests/fixtures/.gitignore:", "ci/golden/.gitignore:")
     candidates = [p for p in ignored.stdout.split() if "__pycache__" not in p]
     rules = run(["git", "check-ignore", "--verbose", "--no-index", *candidates], cwd=REPO_ROOT) \
         if candidates else None
     generated = {
         line.split("\t", 1)[1] for line in (rules.stdout.splitlines() if rules else [])
-        if line.startswith("typescript/tests/fixtures/.gitignore:")
+        if line.startswith(recorded)
     }
     stray = [p for p in candidates if p not in generated]
     for path in stray:

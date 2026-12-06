@@ -1,0 +1,279 @@
+package camoufox
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/proxy"
+)
+
+// TestEmitConformancePlans writes goapi's launch plan for every scenario of the
+// launch goldens ci/golden/launch_golden.py records, for ci/run_conformance.py
+// to compare against Python's. It runs only under that runner, which fails when
+// a scenario has no plan, so a skip here never reads as a pass.
+func TestEmitConformancePlans(t *testing.T) {
+	goldens, out := os.Getenv("CAMOUFOX_CONFORMANCE_GOLDENS"), os.Getenv("CAMOUFOX_CONFORMANCE_OUT")
+	if goldens == "" || out == "" {
+		t.Skip("run by ci/run_conformance.py")
+	}
+	var host struct {
+		Host struct {
+			PublicIP string `json:"public_ip"`
+		} `json:"host"`
+		GeoTable  map[string]goldenGeo `json:"geo_table"`
+		Scenarios []string             `json:"scenarios"`
+	}
+	readJSON(t, filepath.Join(goldens, "host.json"), &host)
+
+	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
+		g, ok := host.GeoTable[host.Host.PublicIP]
+		if !ok {
+			return nil, proxy.ErrUnknownLocation
+		}
+		return &proxy.GeoInfo{IP: host.Host.PublicIP, Timezone: g.Timezone, CountryISO: g.CountryCode,
+			Latitude: g.Latitude, Longitude: g.Longitude}, nil
+	}))
+	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
+
+	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.
+	cache := os.Getenv("XDG_CACHE_HOME")
+	if cache == "" {
+		t.Fatal("XDG_CACHE_HOME is unset")
+	}
+	ph := placeholders{
+		{filepath.Join(goldens, "bundle-old"), "<BUNDLE_OLD>"},
+		{filepath.Join(goldens, "bundle"), "<BUNDLE>"},
+		{filepath.Join(goldens, "addons", "example-addon"), "<ADDON>"},
+		{filepath.Join(cache, "camoufox"), "<CACHE>"},
+		{t.TempDir(), "<HOME>"},
+	}
+	for _, name := range host.Scenarios {
+		var sc struct {
+			Kwargs  map[string]any `json:"kwargs"`
+			Special map[string]any `json:"special"`
+		}
+		readJSON(t, filepath.Join(goldens, "scenario-"+name+".json"), &sc)
+		raw, err := json.MarshalIndent(planScenario(sc.Kwargs, sc.Special, ph), "", " ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(out, name+".json"), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+type goldenGeo struct {
+	CountryCode string  `json:"country_code"`
+	Timezone    string  `json:"timezone"`
+	Latitude    float64 `json:"latitude"`
+	Longitude   float64 `json:"longitude"`
+}
+
+type placeholders [][2]string
+
+func (p placeholders) fill(s string) string {
+	for _, r := range p {
+		s = strings.ReplaceAll(s, r[1], r[0])
+	}
+	return s
+}
+
+// fontsConfName matches the runtime fonts.conf name, which hashes content that
+// embeds the checkout path; launch_golden.py masks it the same way.
+var fontsConfName = regexp.MustCompile(`fonts-[0-9a-f]{12}\.conf`)
+
+func (p placeholders) mask(s string) string {
+	for _, r := range p {
+		s = strings.ReplaceAll(s, r[0], r[1])
+	}
+	return fontsConfName.ReplaceAllString(s, "fonts-<HASH>.conf")
+}
+
+type conformancePlan struct {
+	// Unmapped names each input goapi cannot express; the plan is then not
+	// for the scenario's input, so nothing else is recorded.
+	Unmapped []string          `json:"unmapped,omitempty"`
+	Error    string            `json:"error,omitempty"`
+	Config   map[string]any    `json:"config,omitempty"`
+	Prefs    map[string]any    `json:"prefs,omitempty"`
+	Args     []string          `json:"args,omitempty"`
+	Env      map[string]string `json:"env,omitempty"`
+	// Fontconfig is the runtime fonts.conf FONTCONFIG_FILE names, as launch_golden.py records it.
+	Fontconfig map[string]string `json:"fontconfig,omitempty"`
+	Warnings   int               `json:"warnings"`
+}
+
+func planScenario(kwargs, special map[string]any, ph placeholders) conformancePlan {
+	var out conformancePlan
+	for k := range special {
+		out.Unmapped = append(out.Unmapped, "special:"+k)
+	}
+	opts, unmapped, refused := scenarioOptions(kwargs, ph)
+	out.Unmapped = append(out.Unmapped, unmapped...)
+	if len(out.Unmapped) > 0 {
+		sort.Strings(out.Unmapped)
+		return out
+	}
+	if len(refused) > 0 {
+		// A Go caller cannot make this call: goapi's types refuse it at compile time.
+		out.Error = "goapi's types refuse " + strings.Join(refused, ", ")
+		return out
+	}
+	// A fixed draw, so a drawn value cannot match Python's by chance in one run and not the next.
+	lc := newLaunchConfig(append(opts, WithRand(rand.New(rand.NewPCG(20261001, 579))))...)
+	var warn bytes.Buffer
+	plan, err := planLaunch(context.Background(), lc, "linux", &warn)
+	out.Warnings = strings.Count(warn.String(), "camoufox: LEAK WARNING: ")
+	if err != nil {
+		out.Error = ph.mask(err.Error())
+		return out
+	}
+	raw, err := plan.cfg.Marshal()
+	if err == nil {
+		err = json.Unmarshal([]byte(ph.mask(string(raw))), &out.Config)
+	}
+	if err != nil {
+		out.Error = "marshal config: " + err.Error()
+		return out
+	}
+	out.Prefs = plan.prefs
+	out.Args = plan.args
+	out.Env = map[string]string{}
+	// The chunks carry the config and prefs compared above, as launch_golden.py leaves them out of env.
+	for _, kv := range plan.env {
+		k, v, _ := strings.Cut(kv, "=")
+		if !strings.HasPrefix(k, "CAMOU_CONFIG_") && !strings.HasPrefix(k, "CAMOU_PREFS_") {
+			out.Env[k] = ph.mask(v)
+		}
+		if k == "FONTCONFIG_FILE" {
+			conf, err := os.ReadFile(v)
+			if err != nil {
+				out.Error = "read fontconfig: " + err.Error()
+				return out
+			}
+			out.Fontconfig = map[string]string{"path": ph.mask(v), "content": ph.mask(string(conf))}
+		}
+	}
+	return out
+}
+
+// scenarioOptions maps a launch_options() call onto goapi options, returning
+// the inputs it has no option for and those whose value its types cannot hold.
+func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string, []string) {
+	var opts, last []Option
+	var unmapped, refused []string
+	for k, v := range kwargs {
+		ok := true
+		switch k {
+		case "executable_path":
+			s, isString := v.(string)
+			ok = isString
+			opts = append(opts, WithExecutablePath(ph.fill(s)))
+		case "env":
+			for name, val := range v.(map[string]any) {
+				opts = append(opts, WithEnv(name+"="+ph.fill(fmt.Sprint(val))))
+			}
+		case "os":
+			s, isString := v.(string)
+			ok = isString
+			opts = append(opts, WithOS(s))
+		case "fingerprint":
+			opts = append(opts, WithFingerprint(fingerprint.Fingerprint(v.(map[string]any))))
+		case "fingerprint_preset":
+			if v == true {
+				break // a drawn preset, goapi's default
+			}
+			var p fingerprint.Preset
+			ok = remarshal(v, &p) == nil
+			opts = append(opts, WithPreset(p))
+		case "i_know_what_im_doing":
+			if v.(bool) {
+				opts = append(opts, WithIKnowWhatImDoing())
+			}
+		case "headless":
+			b, isBool := v.(bool)
+			ok = isBool
+			opts = append(opts, WithHeadless(b))
+		case "virtual_display":
+			opts = append(opts, WithVirtualDisplay(v.(string)))
+		case "proxy":
+			var p struct{ Server, Username, Password, Bypass string }
+			ok = remarshal(v, &p) == nil
+			opts = append(opts, WithProxy(proxy.Proxy(p)))
+		case "geoip":
+			b, isBool := v.(bool)
+			ok = isBool
+			opts = append(opts, WithGeoIP(b))
+		case "config":
+			cfg := &config.Config{}
+			if remarshal(v, cfg) != nil {
+				refused = append(refused, k)
+			}
+			opts = append(opts, WithConfig(cfg))
+		case "humanize":
+			// Humanizing runs in the driver in both launchers, so it changes no launch plan.
+			if _, isBool := v.(bool); !isBool {
+				refused = append(refused, k)
+			}
+		case "firefox_user_prefs":
+			for name, val := range v.(map[string]any) {
+				opts = append(opts, WithFirefoxUserPref(name, val))
+			}
+		case "args":
+			for _, a := range v.([]any) {
+				opts = append(opts, WithArgs(a.(string)))
+			}
+		case "addons":
+			for _, a := range v.([]any) {
+				opts = append(opts, WithAddons(ph.fill(a.(string))))
+			}
+		case "canvas_noise":
+			opts = append(opts, WithCanvasPlaceholder(v.(bool)))
+		case "main_world_eval":
+			// After WithConfig, which replaces the config it writes to.
+			last = append(last, WithMainWorldEval(v.(bool)))
+		case "ff_version":
+			opts = append(opts, WithFirefoxVersion(fmt.Sprint(v)))
+		case "user_data_dir":
+			opts = append(opts, WithUserDataDir(ph.fill(v.(string))))
+		default:
+			ok = false
+		}
+		if !ok {
+			unmapped = append(unmapped, "kwarg:"+k)
+		}
+	}
+	return append(opts, last...), unmapped, refused
+}
+
+func remarshal(from, to any) error {
+	raw, err := json.Marshal(from)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(raw, to)
+}
+
+func readJSON(t *testing.T, path string, v any) {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(raw, v); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+}

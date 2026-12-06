@@ -1153,7 +1153,7 @@ def test_required_suites_are_names_a_runner_actually_writes():
         "build", "build_tester", "patch_guards", "pythonlib", "sundial",
         "patch_guards_spoofing", "patch_guards_automation", "patch_guards_parity",
         "native", "native_rules", "native_browser", "native_growth",
-        "playwright", "skiplist_audit", "typescript", "typescript_browser", "goapi_browser", "observer", "e2e", "install",
+        "playwright", "skiplist_audit", "typescript", "conformance", "typescript_browser", "goapi_browser", "observer", "e2e", "install",
     }
     unknown = required - producible
     assert not unknown, (

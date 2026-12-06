@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Record Python launch_options() outputs as goldens for the TypeScript port.
 
-    .venv/bin/python typescript/scripts/golden/launch_golden.py
+    .venv/bin/python ci/golden/launch_golden.py
 
-Writes typescript/tests/fixtures/launch/*.json, one file per scenario, and
-typescript/tests/fixtures/launch/inputs.json (the fixed fingerprints / presets
-the scenarios are built from). tests/launch-golden.test.ts replays every
+Writes ci/golden/launch/*.json, one file per scenario, and
+ci/golden/launch/inputs.json (the fixed fingerprints / presets
+the scenarios are built from). typescript/tests/launch-golden.test.ts replays every
 scenario through the TypeScript launchOptions() and requires the same result.
 
 Every source of nondeterminism is pinned, and every host probe is replaced, so
@@ -23,7 +23,7 @@ the goldens are a function of the code alone:
   * module-level random: launch_options() draws the canvas seed per launch;
     the module generator is re-seeded to MODULE_SEED before each scenario (the
     TS test seeds python-random's module generator the same way).
-  * paths: the browser bundle is tests/fixtures/launch/bundle*, the cache the
+  * paths: the browser bundle is ci/golden/launch/bundle*, the cache the
     scratch dir; both are written back as <BUNDLE>/<CACHE>/... placeholders.
 
 Recorded on Linux: OS_NAME affects the chunk size and the fontconfig, and the
@@ -44,8 +44,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-TS_ROOT = HERE.parent.parent
-FIXTURES = TS_ROOT / 'tests' / 'fixtures' / 'launch'
+FIXTURES = HERE / 'launch'
 MODULE_SEED = 20261001
 
 # Must precede every camoufox import: INSTALL_DIR is computed at import time.
@@ -184,7 +183,7 @@ def make_fingerprint(os_name):
 def load_inputs():
     path = FIXTURES / 'inputs.json'
     if path.exists() and '--regen-inputs' not in sys.argv:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding='utf-8'))
     presets = orjson.loads((Path(fingerprints.__file__).parent / 'fingerprint-presets-v150.json').read_bytes())['presets']
     from camoufox.webgl import firefox_gpus
 
@@ -212,7 +211,7 @@ def load_inputs():
         'webgl_pairs': {k: [list(x) for x in v[:2]] for k, v in pairs.items()},
     }
     inputs = js_equivalent(inputs)
-    path.write_text(json.dumps(inputs, indent=1, ensure_ascii=False) + '\n')
+    path.write_text(json.dumps(inputs, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
     return inputs
 
 
@@ -534,7 +533,7 @@ def describe(result):
     prefs_blob = ''.join(env[k] for _, k in pref_chunks)
     fontconfig = None
     if 'FONTCONFIG_FILE' in env:
-        fontconfig = {'path': mask(env['FONTCONFIG_FILE']), 'content': mask(Path(env['FONTCONFIG_FILE']).read_text())}
+        fontconfig = {'path': mask(env['FONTCONFIG_FILE']), 'content': mask(Path(env['FONTCONFIG_FILE']).read_text(encoding='utf-8'))}
     other_env = {k: v for k, v in env.items() if not k.startswith(('CAMOU_CONFIG_', 'CAMOU_PREFS_'))}
     rest = {k: v for k, v in result.items() if k not in ('env',)}
     config = orjson.loads(config_blob)
@@ -563,12 +562,12 @@ def main():
         if only and name not in only:
             continue
         rec = run(name, spec)
-        (FIXTURES / f'scenario-{name}.json').write_text(json.dumps(rec, indent=1, ensure_ascii=False) + '\n')
+        (FIXTURES / f'scenario-{name}.json').write_text(json.dumps(rec, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
         summary['scenarios'].append(name)
         status = rec.get('error', {}).get('type', 'ok')
         print(f'{name:32s} {status:24s} warnings={len(rec["warnings"])}', file=sys.stderr)
     if not only:
-        (FIXTURES / 'host.json').write_text(json.dumps(summary, indent=1) + '\n')
+        (FIXTURES / 'host.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

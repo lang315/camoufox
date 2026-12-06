@@ -68,13 +68,19 @@ func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	return b, err
 }
 
-func launch(ctx context.Context, opts ...Option) (*Browser, error) {
+// newLaunchConfig is the launch opts describe, over the defaults.
+func newLaunchConfig(opts ...Option) *launchConfig {
 	lc := &launchConfig{
 		geoIPTimeout: 8 * time.Second,
 	}
 	for _, opt := range opts {
 		opt(lc)
 	}
+	return lc
+}
+
+func launch(ctx context.Context, opts ...Option) (*Browser, error) {
+	lc := newLaunchConfig(opts...)
 	if lc.executablePath == "" {
 		return nil, errors.New("camoufox: WithExecutablePath is required")
 	}

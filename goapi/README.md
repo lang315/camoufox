@@ -57,6 +57,11 @@ and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first an
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
 
+**Parity with the Python launcher.** The `conformance` CI gate (`ci/run_conformance.py`) gives goapi
+the input of every scenario `ci/golden/launch_golden.py` records from Python's `launch_options()`
+(`TestEmitConformancePlans` writes the plan `Launch` would start), and compares the two key by key.
+What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diffs.yml` with its issue.
+
 ## Features
 
 - **Phase 1** — dialog, navigation (Goto/NavigateGuarded), console/pageerror/crash events, keyboard, mouse (move/click/wheel), permissions, hover, scroll-into-view, bounding-box, element screenshot, wait state machine

@@ -51,7 +51,7 @@ const PROBE = fs.readFileSync(
 );
 const INPUTS = JSON.parse(
 	fs.readFileSync(
-		path.join(HERE, "fixtures", "launch", "inputs.json"),
+		path.join(HERE, "..", "..", "ci", "golden", "launch", "inputs.json"),
 		"utf-8",
 	),
 );

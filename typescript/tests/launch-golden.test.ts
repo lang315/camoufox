@@ -1,8 +1,8 @@
 /**
  * launchOptions() must reproduce Python's launch_options() exactly.
  *
- * The goldens in tests/fixtures/launch are recorded by
- * scripts/golden/launch_golden.py (run it with the repo's .venv python). Each
+ * The goldens in ci/golden/launch are recorded by
+ * ci/golden/launch_golden.py (run it with the repo's .venv python). Each
  * scenario is replayed here with the same pinned host probes, and everything
  * launch_options() returns is compared: the CAMOU_CONFIG blob byte for byte
  * (and its chunking), CAMOU_PREFS, firefoxUserPrefs, args, env, the generated
@@ -21,7 +21,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isolateCacheAt } from "./cache-home.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURES = path.join(HERE, "fixtures", "launch");
+const FIXTURES = path.join(HERE, "..", "..", "ci", "golden", "launch");
 const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-golden-ts-"));
 const CACHE = await isolateCacheAt(SCRATCH);
 // After the reset: src/utils.ts must see the same PyFloat class, or instanceof fails.

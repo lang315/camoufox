@@ -1,6 +1,6 @@
 /**
  * Replays the Python identity layer's recorded outputs
- * (scripts/golden/identity_golden.py -> tests/fixtures/identity) through the
+ * (ci/golden/identity_golden.py -> ci/golden/identity) through the
  * TypeScript port and requires the identical result: same seed and salt, same
  * fonts, voices, media devices, GPU, geometry and coherence verdicts.
  */
@@ -32,7 +32,10 @@ import { prerequisite } from "./prereq.js";
 
 const FIXTURES = path.join(
 	path.dirname(fileURLToPath(import.meta.url)),
-	"fixtures",
+	"..",
+	"..",
+	"ci",
+	"golden",
 	"identity",
 );
 
