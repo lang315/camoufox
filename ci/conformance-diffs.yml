@@ -25,7 +25,7 @@
 # #584: the leak warnings
 - key: warnings
   issue: 584
-  scenarios: [addons_custom, config_accept_encoding, config_dnt_gpc, config_media_devices, config_navigator, config_screen, config_touch, config_unknown_key, executable_old_build, fpgen_linux, geoip_true_no_proxy, geoip_true_proxy, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
+  scenarios: [config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_locale_keys, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, executable_old_build, proxy_localhost]
 
 # #586: geoip
 - key: "config:geolocation:accuracy"
@@ -35,10 +35,10 @@
 # #587: identities from the fpgen model
 - key: "config:webGl:renderer"
   issue: 587
-  scenarios: [addons_custom, config_accept_encoding, config_dnt_gpc, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_touch, config_unknown_key, ff_version, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
+  scenarios: [addons_custom, canvas_noise_true_host_os, config_accept_encoding, config_dnt_gpc, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_touch, config_unknown_key, ff_version, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
 - key: "config:webGl:vendor"
   issue: 587
-  scenarios: [addons_custom, config_accept_encoding, config_dnt_gpc, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_non_ascii, config_removed_audio_seed, config_touch, config_unknown_key, ff_version, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
+  scenarios: [addons_custom, canvas_noise_true_host_os, config_accept_encoding, config_dnt_gpc, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_non_ascii, config_removed_audio_seed, config_touch, config_unknown_key, ff_version, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
 - key: "special:generate"
   issue: 587
   scenarios: [config_ua_ikwid, config_ua_only, cpu_arm_no_os, generate_default, generate_headful_display, generate_headless_display, generate_screen, generate_window]
@@ -46,7 +46,7 @@
 # #589: default addons
 - key: "config:addons"
   issue: 589
-  scenarios: [addons_custom, config_accept_encoding, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
+  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_accept_encoding, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
 - key: "kwarg:exclude_addons"
   issue: 589
   scenarios: [addons_exclude_default, addons_only_custom]
@@ -112,7 +112,7 @@
 # #609: the fpgen Accept-Encoding header
 - key: "config:headers.Accept-Encoding"
   issue: 609
-  scenarios: [addons_custom, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
+  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
 
 # #610: the CPU identity
 - key: "config:cpu:arch"
