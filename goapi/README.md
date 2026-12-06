@@ -47,6 +47,16 @@ and TypeScript launchers do for an identity that is not the host's own OS and GP
 `WithCanvasPlaceholder(false)` keeps stock canvas behaviour with the fork's seeded noise. WebGPU is
 enabled where Firefox ships it for the claimed device, with no adapter.
 
+The identity is a drawn preset by default. `WithPreset(p)` names the device instead, as Python's
+`fingerprint_preset` dict. `WithFingerprint(fp)` builds it from an fpgen fingerprint, as Python's
+`fingerprint`: `fingerprint.Fingerprint` decodes from the JSON fpgen generates, `fpgen.yml` maps it
+onto the config, its OS is its user agent's whatever `WithOS` says, and it wins over `WithPreset`. Its
+GPU pair is a real one of that OS taken from a preset, because goapi does not have the fpgen model the
+Python launcher draws the GPU from (#587). A fingerprint that is not desktop Firefox fails the launch
+and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first and silences the leak
+warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
+`python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
+
 ## Features
 
 - **Phase 1** — dialog, navigation (Goto/NavigateGuarded), console/pageerror/crash events, keyboard, mouse (move/click/wheel), permissions, hover, scroll-into-view, bounding-box, element screenshot, wait state machine

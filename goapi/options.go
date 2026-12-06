@@ -25,6 +25,9 @@ type launchConfig struct {
 
 	os             string
 	firefoxVersion string
+	preset         *fingerprint.Preset
+	fingerprint    fingerprint.Fingerprint
+	iKnow          bool
 	rand           *rand.Rand
 
 	customFingerprint bool // disables auto preset injection
@@ -81,6 +84,24 @@ func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
 // from its application.ini; an identity claiming a version other than the
 // one the browser runs is detectable.
 func WithFirefoxVersion(v string) Option { return func(c *launchConfig) { c.firefoxVersion = v } }
+
+// WithPreset uses p as the identity's device instead of a drawn preset, as
+// Python's fingerprint_preset with a dict.
+func WithPreset(p fingerprint.Preset) Option { return func(c *launchConfig) { c.preset = &p } }
+
+// WithFingerprint builds the identity from an fpgen fingerprint, as Python's
+// fingerprint: its OS is its user agent's, and it wins over WithPreset and
+// WithOS. One that is not desktop Firefox fails the launch, and any other
+// prints a leak warning, unless WithIKnowWhatImDoing is passed.
+func WithFingerprint(fp fingerprint.Fingerprint) Option {
+	return func(c *launchConfig) { c.fingerprint = fp }
+}
+
+// WithIKnowWhatImDoing is Python's i_know_what_im_doing: it accepts a
+// fingerprint that is not desktop Firefox and silences the leak warnings
+// Python lets it silence (WithFirefoxVersion, the canvas placeholder, IPv6
+// that geolocates elsewhere). The proxy-without-geoip warning stays.
+func WithIKnowWhatImDoing() Option { return func(c *launchConfig) { c.iKnow = true } }
 
 // WithRand supplies a deterministic PRNG. Skip for default
 // crypto-seeded behavior.
