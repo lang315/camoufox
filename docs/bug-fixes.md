@@ -13,6 +13,82 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #576, #577, #578: geolocation delivered over a deny, read "prompt" for a context's own position, and let the launch position into a watch
+
+**Resolved by:** #576, #577, #578. **Found by:** the "Not covered" list of #573, by reading.
+
+**Symptom.** With a launch position (`geolocation:latitude` and `geolocation:longitude`) or a context's own (Playwright's `geolocation`):
+
+- #578: a page whose `permissions.query` read "denied" still received the launch position, both for a context grant that omitted `geolocation` and for `permissions.default.geo=2`.
+- #576: on a host whose OS denies location, a context with its own position and a grant read "prompt", while the position was delivered.
+- #577: filed as the launch position beating a context's own. In the ordinary order the context wins. It did not when the page held `navigator.geolocation` before the position was set: a watch answered the context's position once and the launch position after it.
+
+**Root cause.**
+
+- #578: `Geolocation::RegisterRequestWithPrompt` (`geolocation-spoofing.patch`) posted `DelayedTaskType::Allow` for a launch position before anything read the permission.
+- #576: `PermissionStatusSink::ComputeSystemState` asks the parent for the OS location permission, and the parent's answer knows nothing about an override. The override is `BrowsingContext::mGeolocationServiceOverride`, a plain member that Juggler sets in the content process. Delivery already skipped the OS permission for an override (#404).
+- #577: `Geolocation::Init` registers the object with the service that exists then, the shared one, and setting an override moves no locator. `Allow()` serves the context's cached position, and the watch then starts a provider in the parent, whose updates reach the shared service's locators (by reading).
+
+**Fix.** All in `geolocation-spoofing.patch`; Juggler is unchanged.
+
+- #578: with a launch position, a request is refused when `GetPermissionForPermissionsAPI("geo")` answers deny, which is what `permissions.query` reads. Only an explicit deny refuses, so a launch with only `CAMOU_CONFIG`, where the permission is unset, keeps its position. Removing the early allow was rejected: that launch would then prompt, and nothing answers a prompt under automation. Settled in `only-a-deny-refuses-a-launch-position` (`ci/tribal-rules.yml`).
+  - Consequence: Playwright writes a deny for every permission a grant leaves out, so a context granted only `["notifications"]` no longer gets a launch position.
+- #576: `ComputeSystemState` answers granted for a tab whose top browsing context has a position override, and `SystemPermissionChangedOnMainThread` ignores an OS change for that tab.
+- #577: `Geolocation::NotifyAllowedRequest` moves the `Geolocation` object to the service current at that moment before it appends the request.
+
+**Evidence.** The tests are in `goapi/geolocation_browser_test.go`.
+
+- Red, the tests alone at 0371f071:
+  - Linux, Tests run 47536764065: 284 passed, 2 failed. `TestPositionSetAfterLoadWinsInWatch`: `answered ["35.68,139.69,77" "52.52,13.4,11" "52.52,13.4,11" "52.52,13.4,11" "52.52,13.4,11"], want only "35.68,139.69,77"`. `TestDenyRefusesLaunchPosition`, for both forms of deny: `position = "52.52,13.4,11", want "error 1"`.
+  - Windows, e2e run 47539802628 on browser build 47484131923 (`fix/572-geo-os-permission` at f1c2a075; no browser input differs from 0371f071): 283 passed, 3 failed. The same two, and `TestContextPositionGrantedWhereOSDenies`: its control, a granted context without a position, reads "prompt", so the runner denies location, and the context with its own position reads `permissions.query = "prompt", want "granted"`.
+- Green with the fix at 7ae964eb:
+  - Linux, Tests run 47540790696, which built the patched browser: 290 passed, 0 failed.
+  - Windows, e2e run 47563560448 on browser build 47553741930, with the tests at 20ac89af (a merge of main that changes no browser input): 295 passed, 0 failed. The control still reads "prompt" in that run, and the context with its own position passes.
+  - The green runs collect more tests than the red ones because of the merges from main: four for #600 in both, and five for #571 on Windows.
+- `TestContextPositionWinsOverLaunchPosition` passed before and after. It is the measurement that narrowed #577, and its control, not a reproduction.
+- `TestContextPositionGrantedWhereOSDenies` also passes on Linux without the fix: Linux has no OS location permission.
+
+**What misled the investigation.**
+
+- #577 was filed from reading the patched `nsGeoPositionCoords` getters, which return the launch keys whenever they are set. A context's position does not pass through them: Juggler hands `setGeolocationServiceOverride` a plain JavaScript object, and the page's coordinates call that object's getters (by reading, and the control test).
+- #578's early allow sits above `CheckPromptPrefs()`, but moving it below would have refused nothing: that function reads only the testing prefs (by reading).
+
+**Not covered**, all by reading:
+
+- A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
+- A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
+- A service or shared worker without an ancestor window reads the OS permission as before.
+- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
+
+## #571: a headful goapi window was not bounded by the host's monitor
+
+**Resolved by:** #571 (part of #549). **Found by:** the spec review of #569.
+
+**Symptom.** By reading, then by the tests below. A headful goapi launch kept a preset screen and window larger than the monitor, so `CamoufoxWindow.sys.mjs` sized the real window past its edge, and nothing refused a pinned window that could not fit (daijro/camoufox#499, #514). A window the caller pinned was also shrunk to the preset's screen: 2000x1000 became 1360x692.
+
+**Root cause.** Python measures the host display (`get_screen_cons`, and `visible_height` on macOS), clamps to it (`clamp_screen_to_display`, `clamp_window_dimensions`, divided by `_physical_scale`), and raises `ValueError` for a window that needs more pixels than the monitor has. goapi had no display to bound by. `applyWindow` (follow_baseline_protection and the window fit) also ran when the caller had set a `screen.*` or `window.*` key, where Python skips that whole block (`_user_set_screen_window`).
+
+**Fix.** goapi takes the display from the caller and does not measure it (`goapi-takes-the-display-from-the-caller` in `ci/tribal-rules.yml`).
+- `WithDisplay(Display{Width, Height, VisibleHeight})` names the monitor in the pixels the host reports.
+- On a headful launch with no virtual display, a drawn screen is clamped to the monitor and the window follows it. The outer height is held to `VisibleHeight`. Each bound is divided by `physicalScale`, which is 1 off Linux.
+- `checkWindowFits` refuses a window that needs more pixels than the monitor has, or more height than it shows. It uses Python's message after goapi's `camoufox:` prefix.
+- With a caller's `screen.*` or `window.*` key, nothing is resized, as in Python. The available screen and `maxTouchPoints` stay the preset's, as Python's preset path leaves them. A missing outer size is still filled from the available screen. Without it, a caller who sets only `window.devicePixelRatio` would get the browser's own 1280x1040 window, checked by nothing.
+
+One divergence from Python. `physicalScale` takes the caller's `layout.css.devPixelsPerPx` first, for the clamp as well as for the refusal. Python's clamp calls `_physical_scale(config)` without the prefs, so on a Linux host with that pref and no ratio, Python clamps at scale 1 and then refuses a window it drew. The pref is the scale the page renders at (`utils.py`'s own comment on the zoomed-ratio repair). The ratio is read at six significant digits, as Python reads it back from its `f"{ratio:g}"` pref.
+
+**Evidence.**
+- `TestHeadfulScreenFitsTheDisplay`: 30 seeded headful draws on a 1366x768 display all fit. The control is the same seeds with no display named, and headless; those draws exceed it.
+- `TestHeadfulWindowFitsTheVisibleHeight`: macOS draws stay within a 790 px visible frame. The same draws without a visible height exceed it.
+- `TestPinnedWindowThatDoesNotFitFailsTheLaunch`:
+  - a pinned window that is too wide, and one taller than the visible frame, fail the launch and keep their size;
+  - a caller who sets only the ratio gets the preset's window, refused by an 800 px monitor;
+  - the same window launches headless.
+- `TestPhysicalScale` and `TestDisplayAtScaleTwo` cover the bounds and the refusal at a scale of 2.
+  - Red with the tests alone, locally: `draw 0: screen 1707x960, window 1707x912 on a 1366x768 display`, `draw 0: window height 974, more than the 790 visible`, `too wide: Launch error = camoufox: start: fork/exec ...: exec format error, want "window.outerWidth 2000 at display scale 1 needs 2000 pixels, but this monitor has 1920"`, and `too wide: the pinned 2000x1000 window became 1360x692`.
+  - Green with the fix: the PR's Tests run.
+
+**What misled the investigation.** The first version of the pinned-window test checked only that the width was non-zero, so it could not see `applyWindow` shrink the window. Comparing the exact pinned size exposed it. A later review found that skipping `applyWindow` left a ratio-only caller with no window size at all.
+
 ## #600: goapi geoip without a proxy kept IPv6 that geolocates elsewhere
 
 **Resolved by:** #600 (part of #549). **Found by:** porting the no-proxy geoip path for #564.

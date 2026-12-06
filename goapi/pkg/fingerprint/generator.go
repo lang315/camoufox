@@ -28,6 +28,9 @@ type Options struct {
 	// of 1: a preset screen recorded on a scaled display is swapped for one a
 	// real device reports at 1. Launch sets it from WithHeadless.
 	Headless bool
+	// Display bounds a headful window by the host's monitor, in CSS pixels at
+	// the scale the window renders at; nil leaves it unbounded.
+	Display *Display
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
@@ -92,7 +95,27 @@ func Generate(cfg *config.Config, opts Options) error {
 	if opts.Headless && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], preset.Screen.DevicePixelRatio, screenRng)
 	}
-	applyWindow(cfg, targetOS)
+	// A screen or window the caller set is theirs, as utils.py leaves it when
+	// _user_set_screen_window: nothing below resizes it, and the available screen
+	// and touch points stay the preset's. A missing outer size is still filled
+	// from the available screen, so a window the browser would otherwise open at
+	// its own 1280x1040 can be checked against the display.
+	if callerScreen {
+		if cfg.WindowOuterWidth == nil && cfg.ScreenAvailWidth != nil {
+			cfg.WindowOuterWidth = config.Uint32(*cfg.ScreenAvailWidth)
+		}
+		if cfg.WindowOuterHeight == nil && cfg.ScreenAvailHeight != nil {
+			cfg.WindowOuterHeight = config.Uint32(*cfg.ScreenAvailHeight)
+		}
+	} else {
+		if d := opts.Display; d != nil {
+			clampScreenToDisplay(cfg, d)
+		}
+		applyWindow(cfg, targetOS)
+		if d := opts.Display; d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
+			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
+		}
+	}
 	// Mirrors python/src/camoufox/utils.py:1675: the block is pinned explicitly, so
 	// an empty voice list (linux ships none) cannot fall through to the host's
 	// native voices (#166).
@@ -215,6 +238,26 @@ func pickPreset(pf *presetsFile, targetOS string, rng *rand.Rand) (*Preset, erro
 	}
 	p := bucket[rng.IntN(len(bucket))]
 	return &p, nil
+}
+
+// Display is the monitor a headful window opens on, as the bounds
+// clamp_screen_to_display and clamp_window_dimensions take: CSS pixels at the
+// window's scale, and the outer height macOS's menu bar and Dock leave (0: none).
+type Display struct {
+	MaxWidth, MaxHeight, MaxOuterHeight uint32
+}
+
+// clampScreenToDisplay is fingerprints.py clamp_screen_to_display: a screen
+// larger than the monitor would size the real window past its edge
+// (daijro/camoufox#499). The available screen and the window follow it in
+// applyWindow.
+func clampScreenToDisplay(cfg *config.Config, d *Display) {
+	if cfg.ScreenWidth != nil && d.MaxWidth > 0 && *cfg.ScreenWidth > d.MaxWidth {
+		cfg.ScreenWidth = config.Uint32(d.MaxWidth)
+	}
+	if cfg.ScreenHeight != nil && d.MaxHeight > 0 && *cfg.ScreenHeight > d.MaxHeight {
+		cfg.ScreenHeight = config.Uint32(d.MaxHeight)
+	}
 }
 
 // domainSet is utils.py is_domain_set: whether the caller set any key under one

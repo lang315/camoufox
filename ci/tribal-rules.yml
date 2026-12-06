@@ -1543,3 +1543,41 @@ rules:
       the CRT's, whose NaN is positive, so % follows the CRT under use_ucrt_math
       (#453); the other rows with run-time operands match stock on #381's page. WebAssembly, float32 and
       native Gecko NaNs were not measured.
+
+  # -------------------------------------------------------------------------
+  # goapi
+  # -------------------------------------------------------------------------
+
+  - id: goapi-takes-the-display-from-the-caller
+    title: goapi bounds a headful window by the display the caller names, and does not measure it (#571)
+    check: manual   # goapi/options.go WithDisplay
+    evidence:
+      - "#571: the Python launcher measures the display with screeninfo (Win32, AppKit through pyobjc, xrandr) and AppKit's visibleFrame; goapi is pure Go and installs without either"
+      - "#571, triage: a per-OS probe from Go needs Win32 syscalls, an osascript (JXA) call on macOS and xrandr on Linux at every headful launch; decided against for a caller-given bound, WithDisplay, as Python's own screen= constraint is"
+    rationale: >-
+      A probe would be three platform implementations, each with external tools or
+      syscalls at launch and its own failure modes, for a bound that matters only to
+      headful launches, which goapi users rarely run. WithDisplay takes the monitor
+      in the pixels the host's display settings report and applies Python's clamps
+      and refusal to it. A headful launch without WithDisplay stays unbounded, and
+      the option's doc says so.
+
+  # -------------------------------------------------------------------------
+  # Geolocation
+  # -------------------------------------------------------------------------
+
+  - id: only-a-deny-refuses-a-launch-position
+    title: A launch position is delivered without a prompt unless geolocation is denied (#578)
+    check: manual   # goapi TestDenyRefusesLaunchPosition
+    evidence:
+      - "issue #578: a launch position was delivered although the permission was denied"
+      - "Tests run 47536764065 (head 0371f071): with a launch position, a context granted only notifications, and a launch with permissions.default.geo=2, both read \"denied\" from permissions.query and still received the position"
+    rationale: >-
+      Only an explicit deny refuses it: permissions.default.geo=2, a stored deny,
+      or a context grant that omits geolocation. Playwright writes a deny for
+      every permission a grant leaves out, so a context granted only
+      notifications gets no position, which is what permissions.query already
+      told the page. An unset permission still delivers, because a launch with
+      only CAMOU_CONFIG sets no geolocation pref and nothing answers a prompt
+      under automation. Prompting there, and delivering over a deny, were both
+      rejected.
