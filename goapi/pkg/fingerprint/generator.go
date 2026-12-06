@@ -90,6 +90,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
 	applyPreset(cfg, preset, opts.FirefoxVersion)
+	setAppVersion(cfg)
 
 	targetOS := osFromPlatform(preset.Navigator.Platform)
 	if opts.Headless && !callerScreen {
