@@ -71,7 +71,7 @@ func TestWindowsScrollbarFollowsOverlay(t *testing.T) {
 
 // launchPrefs calls setWindowsIdentity, which acts only off a Windows host.
 func TestLaunchPrefsCarryTheWindowsIdentity(t *testing.T) {
-	prefs := launchPrefs(&launchConfig{}, generatedConfig(t, "windows"))
+	prefs := launchPrefs(&launchConfig{}, generatedConfig(t, "windows"), config.HostOS())
 	want := any(true)
 	if config.HostOS() == "windows" {
 		want = nil

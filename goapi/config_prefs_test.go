@@ -67,7 +67,7 @@ func TestLaunchPrefsCarryTheConfigPrefs(t *testing.T) {
 	cfg.GeolocationLatitude, cfg.GeolocationLongitude = config.Float64(52.5), config.Float64(13.4)
 	cfg.NavigatorDoNotTrack, cfg.NavigatorGlobalPrivacyControl = "1", config.Bool(true)
 	lc := &launchConfig{firefoxUserPrefs: map[string]any{"privacy.donottrackheader.enabled": false}}
-	prefs := launchPrefs(lc, cfg)
+	prefs := launchPrefs(lc, cfg, config.HostOS())
 	if prefs["permissions.default.geo"] != 1 || prefs["privacy.donottrackheader.enabled"] != true || prefs["privacy.globalprivacycontrol.enabled"] != true {
 		t.Errorf("geo %v, DNT %v, GPC %v; want 1, true, true", prefs["permissions.default.geo"], prefs["privacy.donottrackheader.enabled"], prefs["privacy.globalprivacycontrol.enabled"])
 	}
