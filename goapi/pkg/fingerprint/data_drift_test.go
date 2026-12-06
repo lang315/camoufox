@@ -56,6 +56,7 @@ func TestEmbeddedLauncherDataMatchesPythonlib(t *testing.T) {
 		"font-groups.json":        rawFontGroups,
 		"essential-fonts.json":    rawEssentialFonts,
 		"launcher-constants.json": rawLauncherConstants,
+		"media-devices.json":      rawMediaDevices,
 		"voice-manifests.json":    rawVoiceManifests,
 		"voice-uris.json":         rawVoiceURIs,
 	} {

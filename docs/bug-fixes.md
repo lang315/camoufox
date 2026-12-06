@@ -13,6 +13,24 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #580: a goapi identity listed no media devices
+
+**Resolved by:** #580. **Found by:** reading `set_media_devices_defaults` in `python/src/camoufox/fingerprints.py` against goapi (part of #596); the launch conformance gate (#579) listed all ten `config:mediaDevices:*` keys as differing in every compared scenario.
+
+**Symptom.** `navigator.mediaDevices.enumerateDevices()` on a goapi identity lists nothing, because no `mediaDevices:` key reaches the browser. A desktop with no microphone, camera or speaker is a headless tell.
+
+**Root cause.** `goapi/pkg/config/config.go` declares the `mediaDevices:` keys, but `Generate` never set them. Python draws them for every identity whose caller set no `mediaDevices:` key.
+
+**Fix.** `media-devices.json` is embedded under the existing drift test. `drawMediaDevices` ports `draw_media_devices`, with the same draw order and the same `hw-N` groups. It draws from `Random(identity_seed)`, the seed the fonts and voices use, so the devices match Python's for the same identity. The OS comes from `navigator.platform`, as in Python. A caller's `mediaDevices:` key skips the draw. The config's named list fields drop an empty list, which Python writes as `[]`, so an empty list goes through `Extra`.
+
+**Evidence.**
+- `TestAnIdentityHasMediaDevices` failed on the base commit (`the identity has no media devices: enabled <nil>, speakers <nil>`) and passes with the fix.
+- `TestMediaDevicesMatchPython` checks five draws, Windows, macOS and Linux, against the config pythonlib prints. One of them has no camera and so empty lists.
+- CONFORMANCE_EVIDENCE
+
+**What misled.** Nothing: the config keys existed, so the gap only showed against Python.
+
+
 ## #597: a pinned goapi identity drew other fonts and voices on every launch
 
 **Resolved by:** #597. **Found by:** reading `identity_seed` in `python/src/camoufox/fingerprints.py` against goapi (part of #596); the launch conformance gate (#579) listed `config:fonts` as differing in 36 of 39 compared scenarios.
