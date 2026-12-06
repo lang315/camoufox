@@ -26,7 +26,7 @@ later change should read first.
 **Evidence.**
 - `TestAnIdentityHasMediaDevices` failed on the base commit (`the identity has no media devices: enabled <nil>, speakers <nil>`) and passes with the fix.
 - `TestMediaDevicesMatchPython` checks five draws, Windows, macOS and Linux, against the config pythonlib prints. One of them has no camera and so empty lists.
-- CONFORMANCE_EVIDENCE
+- The Linux conformance replay (Tests run 47638103822) matches all ten `config:mediaDevices:*` keys in 37 of the 39 compared scenarios, where they differed in all 38 that draw devices before. The other two differ in a seed input, as the fonts do: `headful_display_clamp`'s screen (#611) and `config_float_int`'s `screen.width: 1920.0` (#614).
 
 **What misled.** Nothing: the config keys existed, so the gap only showed against Python.
 

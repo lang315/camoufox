@@ -67,7 +67,7 @@
   issue: 590
   scenarios: [generate_screen]
 
-# #597: draws stable per identity seed
+# #597, #580: the draws seeded by the identity
 - key: "config:fonts"
   issue: 611
   scenarios: [headful_display_clamp]
@@ -77,6 +77,36 @@
 - key: "config:locale:language"
   issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy]
+- key: "config:mediaDevices:microphoneGroups"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:microphoneLabels"
+  issue: 611
+  scenarios: [headful_display_clamp]
+- key: "config:mediaDevices:microphoneLabels"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:speakerGroups"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:speakerLabels"
+  issue: 611
+  scenarios: [headful_display_clamp]
+- key: "config:mediaDevices:speakerLabels"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcamGroups"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcamLabels"
+  issue: 611
+  scenarios: [headful_display_clamp]
+- key: "config:mediaDevices:webcamLabels"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcams"
+  issue: 614
+  scenarios: [config_float_int]
 - key: "config:voices"
   issue: 611
   scenarios: [headful_display_clamp]
