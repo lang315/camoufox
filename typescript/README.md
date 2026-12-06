@@ -447,8 +447,8 @@ in `python/src/camoufox/`. `DATA_FILES` in `src/paths.ts` lists them, and the
 build copies them into the package.
 
 **Parity.** Before the suite runs, `tests/golden-setup.ts` runs the scripts in
-`scripts/golden/`, which record the Python package's output over fixed inputs
-into `tests/fixtures/` (git-ignored). The TypeScript tests must reproduce it
+`ci/golden/`, which record the Python package's output over fixed inputs
+into `ci/golden/launch/` and `ci/golden/identity/` (git-ignored). The TypeScript tests must reproduce it
 exactly, `launch_options()` byte for byte including the `CAMOU_CONFIG` blob. A
 Python change that is not mirrored here fails `pnpm test`. Use Python 3.14:
 `pySum()` follows its `sum()`, and that test skips on 3.12 and 3.13.

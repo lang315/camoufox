@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Record the Python identity layer's outputs as goldens for the TypeScript port.
 
-    .venv/bin/python typescript/scripts/golden/identity_golden.py
+    .venv/bin/python ci/golden/identity_golden.py
 
-Writes typescript/tests/fixtures/identity/*.json (and one .json.gz holding full
-fpgen fingerprints). tests/identity-golden.test.ts replays every case through
+Writes ci/golden/identity/*.json (and one .json.gz holding full
+fpgen fingerprints). typescript/tests/identity-golden.test.ts replays every case through
 the TypeScript functions and requires the identical result.
 
 Everything recorded is a pure function of its recorded inputs: seeded draws
@@ -35,8 +35,8 @@ import numpy as np
 import orjson
 
 HERE = Path(__file__).resolve().parent
-TS_ROOT = HERE.parent.parent
-FIXTURES = TS_ROOT / 'tests' / 'fixtures' / 'identity'
+REPO = HERE.parent.parent
+FIXTURES = HERE / 'identity'
 sys.path.insert(0, str(HERE))
 
 
@@ -76,7 +76,7 @@ def write(name, data, compress=True):
         path.write_bytes(gzip.compress(text.encode('utf-8'), compresslevel=9, mtime=0))
     else:
         path.write_text(text, encoding='utf-8')
-    print(f'{path.relative_to(TS_ROOT)}: {path.stat().st_size // 1024} KiB')
+    print(f'{path.relative_to(REPO)}: {path.stat().st_size // 1024} KiB')
 
 
 def hashed_lists(config):
@@ -207,7 +207,7 @@ def record_fpgen_salts():
     FIXTURES.mkdir(parents=True, exist_ok=True)
     path = FIXTURES / 'fpgen-salts.json.gz'
     path.write_bytes(gzip.compress(json.dumps(cases, ensure_ascii=False).encode('utf-8'), mtime=0))
-    print(f'{path.relative_to(TS_ROOT)}: {path.stat().st_size // 1024} KiB')
+    print(f'{path.relative_to(REPO)}: {path.stat().st_size // 1024} KiB')
 
 
 # ---------------------------------------------------------------------------
@@ -276,7 +276,7 @@ def record_voices():
             uris.append([os_key, name, lang, fp._voice_uri(os_key, name, lang)])
     normalized = []
     for fname in ('fingerprint-presets.json', 'fingerprint-presets-v150.json'):
-        presets = json.loads((Path(fp.__file__).parent / fname).read_text())['presets']
+        presets = json.loads((Path(fp.__file__).parent / fname).read_text(encoding='utf-8'))['presets']
         for os_name, entries in presets.items():
             for i, preset in enumerate(entries):
                 if preset.get('speechVoices'):
@@ -351,7 +351,7 @@ def record_webgl():
     for_gpu = []
     targets = {(os_key, v, r) for os_key in OS_KEYS for v, r in gpus[os_key]}
     for fname in ('fingerprint-presets.json', 'fingerprint-presets-v150.json'):
-        presets = json.loads((Path(fp.__file__).parent / fname).read_text())['presets']
+        presets = json.loads((Path(fp.__file__).parent / fname).read_text(encoding='utf-8'))['presets']
         for os_name, entries in presets.items():
             os_key = {'windows': 'win', 'macos': 'mac', 'linux': 'lin'}[os_name]
             for preset in entries:
@@ -632,7 +632,7 @@ def record_presets():
     cases = []
     full = []
     for fname, ffv in (('fingerprint-presets.json', None), ('fingerprint-presets-v150.json', '152')):
-        presets = json.loads((base / fname).read_text())['presets']
+        presets = json.loads((base / fname).read_text(encoding='utf-8'))['presets']
         for os_name, entries in presets.items():
             for i, preset in enumerate(entries):
                 for salt in (0, 12345678901234567890):
@@ -672,7 +672,7 @@ def record_presets():
     app_versions = []
     uas = set(UAS)
     for fname in ('fingerprint-presets.json', 'fingerprint-presets-v150.json'):
-        for entries in json.loads((base / fname).read_text())['presets'].values():
+        for entries in json.loads((base / fname).read_text(encoding='utf-8'))['presets'].values():
             for preset in entries:
                 ua = (preset.get('navigator') or {}).get('userAgent')
                 if ua:

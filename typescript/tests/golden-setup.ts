@@ -3,7 +3,7 @@
  * reads them.
  *
  * The goldens are pythonlib's own output over fixed inputs
- * (scripts/golden/*.py -> tests/fixtures/{launch,identity}). They are
+ * (ci/golden/*.py -> ci/golden/{launch,identity}). They are
  * regenerated on every run rather than committed, so the TS tests always
  * compare against the pythonlib in this checkout: a pythonlib change that
  * typescript/ does not mirror fails here.
@@ -44,7 +44,7 @@ export default function setup(): void {
 	for (const [script, ...args] of GENERATORS) {
 		const proc = spawnSync(
 			PYTHON,
-			[path.join(REPO, "typescript", "scripts", "golden", script), ...args],
+			[path.join(REPO, "ci", "golden", script), ...args],
 			{ cwd: REPO, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
 		);
 		if (proc.status !== 0) {

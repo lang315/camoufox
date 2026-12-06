@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { isolateCacheAt } from "./cache-home.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const FIXTURES = path.join(HERE, "fixtures", "launch");
+export const FIXTURES = path.join(HERE, "..", "..", "ci", "golden", "launch");
 export const BUNDLE = path.join(FIXTURES, "bundle");
 export const BUNDLE_EXE = path.join(BUNDLE, "camoufox-bin");
 

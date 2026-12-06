@@ -23,7 +23,10 @@ import {
 
 const BUNDLE_EXE = path.join(
 	path.dirname(fileURLToPath(import.meta.url)),
-	"fixtures",
+	"..",
+	"..",
+	"ci",
+	"golden",
 	"launch",
 	"bundle",
 	"camoufox-bin",
