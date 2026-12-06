@@ -1561,3 +1561,23 @@ rules:
       in the pixels the host's display settings report and applies Python's clamps
       and refusal to it. A headful launch without WithDisplay stays unbounded, and
       the option's doc says so.
+
+  # -------------------------------------------------------------------------
+  # Geolocation
+  # -------------------------------------------------------------------------
+
+  - id: only-a-deny-refuses-a-launch-position
+    title: A launch position is delivered without a prompt unless geolocation is denied (#578)
+    check: manual   # goapi TestDenyRefusesLaunchPosition
+    evidence:
+      - "issue #578: a launch position was delivered although the permission was denied"
+      - "Tests run 47536764065 (head 0371f071): with a launch position, a context granted only notifications, and a launch with permissions.default.geo=2, both read \"denied\" from permissions.query and still received the position"
+    rationale: >-
+      Only an explicit deny refuses it: permissions.default.geo=2, a stored deny,
+      or a context grant that omits geolocation. Playwright writes a deny for
+      every permission a grant leaves out, so a context granted only
+      notifications gets no position, which is what permissions.query already
+      told the page. An unset permission still delivers, because a launch with
+      only CAMOU_CONFIG sets no geolocation pref and nothing answers a prompt
+      under automation. Prompting there, and delivering over a deny, were both
+      rejected.

@@ -13,6 +13,53 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #576, #577, #578: geolocation delivered over a deny, read "prompt" for a context's own position, and let the launch position into a watch
+
+**Resolved by:** #576, #577, #578. **Found by:** the "Not covered" list of #573, by reading.
+
+**Symptom.** With a launch position (`geolocation:latitude` and `geolocation:longitude`) or a context's own (Playwright's `geolocation`):
+
+- #578: a page whose `permissions.query` read "denied" still received the launch position, both for a context grant that omitted `geolocation` and for `permissions.default.geo=2`.
+- #576: on a host whose OS denies location, a context with its own position and a grant read "prompt", while the position was delivered.
+- #577: filed as the launch position beating a context's own. In the ordinary order the context wins. It did not when the page held `navigator.geolocation` before the position was set: a watch answered the context's position once and the launch position after it.
+
+**Root cause.**
+
+- #578: `Geolocation::RegisterRequestWithPrompt` (`geolocation-spoofing.patch`) posted `DelayedTaskType::Allow` for a launch position before anything read the permission.
+- #576: `PermissionStatusSink::ComputeSystemState` asks the parent for the OS location permission, and the parent's answer knows nothing about an override. The override is `BrowsingContext::mGeolocationServiceOverride`, a plain member that Juggler sets in the content process. Delivery already skipped the OS permission for an override (#404).
+- #577: `Geolocation::Init` registers the object with the service that exists then, the shared one, and setting an override moves no locator. `Allow()` serves the context's cached position, and the watch then starts a provider in the parent, whose updates reach the shared service's locators (by reading).
+
+**Fix.** All in `geolocation-spoofing.patch`; Juggler is unchanged.
+
+- #578: with a launch position, a request is refused when `GetPermissionForPermissionsAPI("geo")` answers deny, which is what `permissions.query` reads. Only an explicit deny refuses, so a launch with only `CAMOU_CONFIG`, where the permission is unset, keeps its position. Removing the early allow was rejected: that launch would then prompt, and nothing answers a prompt under automation. Settled in `only-a-deny-refuses-a-launch-position` (`ci/tribal-rules.yml`).
+  - Consequence: Playwright writes a deny for every permission a grant leaves out, so a context granted only `["notifications"]` no longer gets a launch position.
+- #576: `ComputeSystemState` answers granted for a tab whose top browsing context has a position override, and `SystemPermissionChangedOnMainThread` ignores an OS change for that tab.
+- #577: `Geolocation::NotifyAllowedRequest` moves the `Geolocation` object to the service current at that moment before it appends the request.
+
+**Evidence.** The tests are in `goapi/geolocation_browser_test.go`.
+
+- Red, the tests alone at 0371f071:
+  - Linux, Tests run 47536764065: 284 passed, 2 failed. `TestPositionSetAfterLoadWinsInWatch`: `answered ["35.68,139.69,77" "52.52,13.4,11" "52.52,13.4,11" "52.52,13.4,11" "52.52,13.4,11"], want only "35.68,139.69,77"`. `TestDenyRefusesLaunchPosition`, for both forms of deny: `position = "52.52,13.4,11", want "error 1"`.
+  - Windows, e2e run 47539802628 on browser build 47484131923 (`fix/572-geo-os-permission` at f1c2a075; no browser input differs from 0371f071): 283 passed, 3 failed. The same two, and `TestContextPositionGrantedWhereOSDenies`: its control, a granted context without a position, reads "prompt", so the runner denies location, and the context with its own position reads `permissions.query = "prompt", want "granted"`.
+- Green with the fix at 7ae964eb:
+  - Linux, Tests run 47540790696, which built the patched browser: 290 passed, 0 failed.
+  - Windows, e2e run 47563560448 on browser build 47553741930, with the tests at 20ac89af (a merge of main that changes no browser input): 295 passed, 0 failed. The control still reads "prompt" in that run, and the context with its own position passes.
+  - The green runs collect more tests than the red ones because of the merges from main: four for #600 in both, and five for #571 on Windows.
+- `TestContextPositionWinsOverLaunchPosition` passed before and after. It is the measurement that narrowed #577, and its control, not a reproduction.
+- `TestContextPositionGrantedWhereOSDenies` also passes on Linux without the fix: Linux has no OS location permission.
+
+**What misled the investigation.**
+
+- #577 was filed from reading the patched `nsGeoPositionCoords` getters, which return the launch keys whenever they are set. A context's position does not pass through them: Juggler hands `setGeolocationServiceOverride` a plain JavaScript object, and the page's coordinates call that object's getters (by reading, and the control test).
+- #578's early allow sits above `CheckPromptPrefs()`, but moving it below would have refused nothing: that function reads only the testing prefs (by reading).
+
+**Not covered**, all by reading:
+
+- A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
+- A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
+- A service or shared worker without an ancestor window reads the OS permission as before.
+- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
+
 ## #571: a headful goapi window was not bounded by the host's monitor
 
 **Resolved by:** #571 (part of #549). **Found by:** the spec review of #569.

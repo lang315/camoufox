@@ -206,7 +206,7 @@ Global-only patches (no setter) read `CAMOU_CONFIG` at startup:
 
 | Patch | Config keys | Effect |
 |---|---|---|
-| `geolocation-spoofing.patch` | `geolocation:latitude`, `geolocation:longitude`, `geolocation:accuracy` | Returns these coordinates and grants the permission. With a latitude and a longitude set, the OS location permission does not apply, so a host that denies location answers like one that allows it. Per context, use Playwright's `geolocation` option. |
+| `geolocation-spoofing.patch` | `geolocation:latitude`, `geolocation:longitude`, `geolocation:accuracy` | Returns these coordinates without a prompt, unless geolocation is denied: `permissions.default.geo=2`, a stored deny, or a context grant that omits `geolocation`, so a context granted only `["notifications"]` gets no position. With a latitude and a longitude set, the OS location permission does not apply, so a host that denies location answers like one that allows it. Per context, use Playwright's `geolocation` option. Its position wins over these keys, and the OS location permission does not apply to that position either. |
 | `locale-spoofing.patch` | `locale:*`, `navigator.language` | `navigator.language`, `Accept-Language`, `Intl`, the OS locale. |
 | `force-default-pointer.patch` | `navigator.maxTouchPoints` | CSS `pointer` reports a fine pointer on desktop. |
 

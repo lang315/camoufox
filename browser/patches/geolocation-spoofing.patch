@@ -1,8 +1,16 @@
 diff --git a/dom/geolocation/Geolocation.cpp b/dom/geolocation/Geolocation.cpp
-index 8854025cc9..f219572b5e 100644
+index 8854025cc9..e1234c8c19 100644
 --- a/dom/geolocation/Geolocation.cpp
 +++ b/dom/geolocation/Geolocation.cpp
-@@ -37,6 +37,7 @@
+@@ -30,6 +30,7 @@
+ #include "nsGlobalWindowInner.h"
+ #include "nsINamed.h"
+ #include "nsIObserverService.h"
++#include "nsIPermissionManager.h"
+ #include "nsIPromptService.h"
+ #include "nsIScriptError.h"
+ #include "nsPIDOMWindow.h"
+@@ -37,6 +38,7 @@
  #include "nsServiceManagerUtils.h"
  #include "nsThreadUtils.h"
  #include "nsXULAppAPI.h"
@@ -10,12 +18,46 @@ index 8854025cc9..f219572b5e 100644
  
  class nsIPrincipal;
  
-@@ -1179,9 +1180,21 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+@@ -101,6 +103,16 @@ class nsGeolocationRequest final : public ContentPermissionRequestBase,
+     mBehavior = aBehavior;
+   }
+ 
++  // The permission as permissions.query reads it. CheckPromptPrefs() reads
++  // only the testing prefs.
++  bool IsDenied() {
++    uint32_t action = nsIPermissionManager::UNKNOWN_ACTION;
++    return mPermissionHandler &&
++           NS_SUCCEEDED(mPermissionHandler->GetPermissionForPermissionsAPI(
++               "geo"_ns, &action)) &&
++           action == nsIPermissionManager::DENY_ACTION;
++  }
++
+   NS_IMETHOD GetIgnoreAllowSitePermission(
+       bool* aIgnoreAllowSitePermission) override {
+     RefPtr<GeolocationService> gs =
+@@ -1172,6 +1184,16 @@ bool Geolocation::WindowOwnerStillExists() {
+ }
+ 
+ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
++  // A position override set after Init() leaves this object registered with the
++  // earlier service, whose positions would go on reaching the request.
++  RefPtr<GeolocationService> service =
++      GeolocationService::GetGeolocationService(mBrowsingContext);
++  if (service && mService && mService != service) {
++    mService->RemoveLocator(this);
++    service->AddLocator(this);
++    mService = std::move(service);
++  }
++
+   if (aRequest->IsWatch()) {
+     mWatchingCallbacks.AppendElement(aRequest);
+   } else {
+@@ -1179,9 +1201,23 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
    }
  }
  
-+// A position from the launch config answers every request, so the OS
-+// location permission does not apply and nobody is asked for it.
++// A position from the launch config answers every request that is not denied, so
++// the OS location permission does not apply and nobody is asked for it.
 +static bool CamouHasConfigPosition() {
 +  return MaskConfig::GetDouble("geolocation:latitude").has_value() &&
 +         MaskConfig::GetDouble("geolocation:longitude").has_value();
@@ -25,14 +67,16 @@ index 8854025cc9..f219572b5e 100644
      nsGeolocationRequest* request) {
    nsIEventTarget* target = GetMainThreadSerialEventTarget();
 +  if (CamouHasConfigPosition()) {
-+    request->RequestDelayedTask(target,
-+                                nsGeolocationRequest::DelayedTaskType::Allow);
++    request->RequestDelayedTask(
++        target, request->IsDenied()
++                    ? nsGeolocationRequest::DelayedTaskType::Deny
++                    : nsGeolocationRequest::DelayedTaskType::Allow);
 +    return true;
 +  }
    ContentPermissionRequestBase::PromptResult pr = request->CheckPromptPrefs();
    if (pr == ContentPermissionRequestBase::PromptResult::Granted) {
      request->RequestDelayedTask(target,
-@@ -1201,6 +1214,9 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
+@@ -1201,6 +1237,9 @@ void Geolocation::NotifyAllowedRequest(nsGeolocationRequest* aRequest) {
  
  /* static */ geolocation::SystemGeolocationPermissionBehavior
  Geolocation::GetLocationOSPermission() {
@@ -99,6 +143,63 @@ index 170552ab61..b5f1efa0a8 100644
 +
 +# Camoufox: include path for MaskConfig.hpp
 +LOCAL_INCLUDES += ["/camoucfg"]
+diff --git a/dom/permission/PermissionStatusSink.cpp b/dom/permission/PermissionStatusSink.cpp
+index 2f148ce9d9..ab3b0481e2 100644
+--- a/dom/permission/PermissionStatusSink.cpp
++++ b/dom/permission/PermissionStatusSink.cpp
+@@ -6,6 +6,7 @@
+ 
+ #include "PermissionObserver.h"
+ #include "PermissionStatus.h"
++#include "mozilla/GeolocationService.h"
+ #include "mozilla/Permission.h"
+ #include "mozilla/PermissionDelegateHandler.h"
+ #include "mozilla/PermissionManager.h"
+@@ -370,6 +371,14 @@ static PermissionState ComputeGeolocationBehavior(
+   return PermissionState::Prompt;
+ }
+ 
++// A position override is delivered without the OS location permission
++// (nsGeolocationRequest::Allow), so that permission does not apply to its tab.
++static bool CamouHasPositionOverride(uint64_t aBrowserId) {
++  RefPtr<BrowsingContext> top =
++      BrowsingContext::GetCurrentTopByBrowserId(aBrowserId);
++  return top && top->GetGeolocationServiceOverride();
++}
++
+ RefPtr<PermissionStatusSink::SystemPermissionStatePromise>
+ PermissionStatusSink::ComputeSystemState() {
+   if (mPermissionName != PermissionName::Geolocation ||
+@@ -384,7 +393,14 @@ PermissionStatusSink::ComputeSystemState() {
+           __func__);
+ 
+   nsresult rv = NS_DispatchToMainThread(NS_NewRunnableFunction(
+-      "PermissionStatusSink::ComputeSystemState", [spsPromisePrivate]() {
++      "PermissionStatusSink::ComputeSystemState",
++      [self = RefPtr(this), spsPromisePrivate]() {
++        uint64_t browserId = 0;
++        if (self->GetBrowserIdOnMainThread(&browserId) &&
++            CamouHasPositionOverride(browserId)) {
++          spsPromisePrivate->Resolve(PermissionState::Granted, __func__);
++          return;
++        }
+         if (auto* contentChild = ContentChild::GetSingleton()) {
+           contentChild->SendGetSystemGeolocationPermissionBehavior()->Then(
+               GetCurrentSerialEventTarget(), __func__,
+@@ -415,6 +431,13 @@ void PermissionStatusSink::SystemPermissionChangedOnMainThread(
+     return;
+   }
+ 
++  uint64_t browserId = 0;
++  if (mPermissionName == PermissionName::Geolocation &&
++      GetBrowserIdOnMainThread(&browserId) &&
++      CamouHasPositionOverride(browserId)) {
++    return;
++  }
++
+   if (!mSerialEventTarget->IsOnCurrentThread()) {
+     MutexAutoLock lock(mMutex);
+     if (!mWorkerRef) {
 diff --git a/dom/system/NetworkGeolocationProvider.sys.mjs b/dom/system/NetworkGeolocationProvider.sys.mjs
 index 619f58b151..fd83d5a202 100644
 --- a/dom/system/NetworkGeolocationProvider.sys.mjs
