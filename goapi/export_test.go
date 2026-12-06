@@ -45,6 +45,13 @@ func SetHostIPv6Location(fn func(context.Context, time.Duration) (*proxy.GeoInfo
 	return func() { hostIPv6Location = old }
 }
 
+// SetHostCPUCount replaces the host's core count and returns the undo.
+func SetHostCPUCount(fn func() int) func() {
+	old := hostCPUCount
+	hostCPUCount = fn
+	return func() { hostCPUCount = old }
+}
+
 // PageTargetCount is the number of page targets the browser has attached to b.
 func PageTargetCount(b *Browser) int {
 	b.mu.Lock()

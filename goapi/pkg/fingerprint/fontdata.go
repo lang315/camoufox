@@ -54,6 +54,7 @@ var (
 		MacNoveltyVoices         []string            `json:"macNoveltyVoices"`
 		MacEloquenceVoices       []string            `json:"macEloquenceVoices"`
 		WindowsBehaviourPrefs    map[string]any      `json:"windowsBehaviourPrefs"`
+		PlausibleCoreCounts      []uint32            `json:"plausibleCoreCounts"`
 	}](rawLauncherConstants)
 )
 

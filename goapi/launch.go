@@ -308,6 +308,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Headless:       lc.headless,
 			Display:        display,
 			HostOS:         hostOS,
+			HostCPUs:       hostCPUCount(),
 			Preset:         lc.preset,
 			Fingerprint:    lc.fingerprint,
 		}
@@ -676,6 +677,11 @@ func checkWindowFits(cfg *config.Config, d Display, fit float64) error {
 // geoLookup finds the public IP and its location, through the proxy when one is
 // set; tests replace it so they need no network.
 var geoLookup = proxy.Resolve
+
+// hostCPUCount is the cores this process may run on (runtime.NumCPU honours
+// the affinity mask, as host_cpu_count does); a variable so the conformance
+// replay can pin the host it records.
+var hostCPUCount = runtime.NumCPU
 
 // hostIPv6 is this host's public IPv6 address, found once per process, as
 // ip.py's cached public_ipv6 does, with its 5 s timeout: an address does not
