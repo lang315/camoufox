@@ -32,7 +32,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 **Evidence.**
 - `pinned_identity_test.go`: on the base commit `TestAPinnedIdentityKeepsItsFontsAndVoices` failed (`windows: launch 1 of the same preset drew other fonts or voices`); with the fix it passes.
 - `pyrandom_test.go` and `identity_test.go` check the port against values CPython 3.12 and pythonlib print.
-- The conformance replay no longer differs on `config:fonts` or `config:voices` wherever goapi's seed inputs match Python's.
+- The Linux conformance replay matches Python's fonts in 37 of the 39 compared scenarios and its voices in 38, where 36 font lists differed before. The rest differ in a seed input: `headful_display_clamp`'s screen (#611) and `config_float_int`'s `screen.width: 1920.0`, which Python hashes as `"1920.0"` and `config.Config` holds as an integer (#614).
 
 **What misled.** goapi's font draw already followed Python's steps and data, so the lists looked plausible and only differed draw by draw; nothing short of comparing against Python's exact draw shows it.
 

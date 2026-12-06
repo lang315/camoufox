@@ -101,22 +101,25 @@
 
 # #597: draws stable per identity seed
 - key: "config:fonts"
-  issue: 597
-  scenarios: [addons_custom, config_accept_encoding, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, preset_macos, preset_windows, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
+  issue: 611
+  scenarios: [headful_display_clamp]
+- key: "config:fonts"
+  issue: 614
+  scenarios: [config_float_int]
 - key: "config:locale:language"
-  issue: 597
+  issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy]
 - key: "config:voices"
-  issue: 597
-  scenarios: [executable_old_build, ff_version, fpgen_no_os, fpgen_windows]
+  issue: 611
+  scenarios: [headful_display_clamp]
 - key: "config:voices:speechd"
-  issue: 597
+  issue: 614
   scenarios: [config_float_int]
 - key: "pref:intl.locale.requested"
-  issue: 597
+  issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy]
 - key: "special:random_preset"
-  issue: 597
+  issue: 628
   scenarios: [preset_random]
 
 # #609: the fpgen Accept-Encoding header
