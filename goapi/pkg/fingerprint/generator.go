@@ -105,6 +105,10 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerMedia, err := domainSet(cfg, "mediaDevices:")
+	if err != nil {
+		return err
+	}
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
@@ -188,6 +192,11 @@ func Generate(cfg *config.Config, opts Options) error {
 			return err
 		}
 		cfg.Voices = voices
+	}
+	// An empty enumerateDevices() is a headless tell, so the identity gets a
+	// machine's devices unless the caller described its own.
+	if !callerMedia {
+		setMediaDevices(cfg, seed)
 	}
 
 	// Rendering-consistency default (matches donutbrowser): suppress

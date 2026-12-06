@@ -33,7 +33,7 @@ The package implements the launch path and Juggler RPC core:
 - `pkg/fingerprint` — minimal Firefox fingerprint sampler (presets + font/voice subset)
 - `camoufox` — top-level public API: `Launch`, `Browser`, `BrowserContext`, `Page`
 
-An identity's fonts and voices are drawn from its seed, as the Python launcher draws them, with
+An identity's fonts, voices and media devices are drawn from its seed, as the Python launcher draws them, with
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
 nothing pins is salted from the launch's random source, so `WithRand` reproduces it.
