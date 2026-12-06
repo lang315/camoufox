@@ -498,6 +498,45 @@ jobs:
           if-no-files-found: warn
 
   # ---------------------------------------------------------------------------
+  conformance:
+    name: conformance
+    # Tier 1, beside typescript. goapi's launch plan for every scenario of the
+    # launch goldens, against Python's; each difference must be listed in
+    # ci/conformance-diffs.yml with its issue (ci/run_conformance.py).
+    needs: [resolve, static]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          # The interpreter the typescript job records the same goldens with.
+          python-version: "3.14"
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r ci/requirements.txt -e python
+      - uses: ./.github/actions/fpgen-model
+        with:
+          python: .venv/bin/python
+      - uses: actions/setup-go@v5
+        with:
+          # 1.23 like every other workflow here (see the e2e job).
+          go-version: "1.23"
+          cache: false
+      - name: Run
+        run: .venv/bin/python -m ci.run_conformance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-conformance
+          path: .ci-work/results/
+          include-hidden-files: true
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
   install:
     name: Install from the packages
     # Tier 3a. Every other suite runs from the source tree; this one installs
@@ -1467,7 +1506,7 @@ jobs:
   # ---------------------------------------------------------------------------
   summary:
     name: Summary
-    needs: [resolve, static, pythonlib, typescript, install, build, preflight, fetch-browser, playwright,
+    needs: [resolve, static, pythonlib, typescript, conformance, install, build, preflight, fetch-browser, playwright,
             patch-guards, build-tester, native, typescript-browser, goapi, observer, growth, e2e, carry-browser, sundial]
     if: always() && needs.resolve.result == 'success'
     runs-on: ubuntu-24.04
@@ -1519,7 +1558,7 @@ jobs:
           # summarize report "produced no result file" and fail the gate on
           # every pull request that did not touch the browser. Which is most of
           # them, and exactly the cheap path this pipeline advertises.
-          required="pythonlib typescript install typescript_browser goapi_browser observer native_rules patch_guards_spoofing patch_guards_automation patch_guards_parity skiplist_audit build_tester playwright native_browser native_growth e2e"
+          required="pythonlib typescript conformance install typescript_browser goapi_browser observer native_rules patch_guards_spoofing patch_guards_automation patch_guards_parity skiplist_audit build_tester playwright native_browser native_growth e2e"
           if [ "${{ needs.resolve.outputs.browser_changed }}" = "true" ]; then
             required="$required build"
           fi
@@ -1589,7 +1628,7 @@ jobs:
     # that is not `success`, including `skipped`, fails the gate: a suite that
     # did not run has not passed, and silently skipping one is the cheapest way
     # to a green tick.
-    needs: [resolve, static, pythonlib, typescript, install, build, preflight, fetch-browser, playwright,
+    needs: [resolve, static, pythonlib, typescript, conformance, install, build, preflight, fetch-browser, playwright,
             patch-guards, build-tester, native, typescript-browser, goapi, observer, growth, e2e, carry-browser, sundial, summary]
     if: always()
     runs-on: ubuntu-24.04
@@ -1623,7 +1662,7 @@ jobs:
               "carry-browser": not carried,
           }
           if carried:
-              may_skip.update(dict.fromkeys(("static", "pythonlib", "typescript", "install", "playwright",
+              may_skip.update(dict.fromkeys(("static", "pythonlib", "typescript", "conformance", "install", "playwright",
                                              "patch-guards", "build-tester", "native", "typescript-browser",
                                              "goapi", "observer", "growth", "e2e"), True))
 
