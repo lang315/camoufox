@@ -28,7 +28,7 @@ func TestFontDrawIsOneMachineOfPythonlibsModel(t *testing.T) {
 		inFull := setOf(all[key])
 		rng := rand.New(rand.NewPCG(11, 12))
 		for i := range 300 {
-			fonts, err := RandomFontSubset(osName, false, rng)
+			fonts, err := RandomFontSubset(osName, false, rng.Uint64())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,7 +75,7 @@ func TestNativeFontDrawIsTheEssentialSet(t *testing.T) {
 	t.Cleanup(func() { hostHasWindows11Fonts = saved })
 	hostHasWindows11Fonts = func() bool { return true }
 	for _, osName := range []string{"windows", "macos"} {
-		fonts, err := RandomFontSubset(osName, true, rand.New(rand.NewPCG(1, 1)))
+		fonts, err := RandomFontSubset(osName, true, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,7 +92,7 @@ func TestNativeWindowsDrawOnAWindows10Host(t *testing.T) {
 	saved := hostHasWindows11Fonts
 	t.Cleanup(func() { hostHasWindows11Fonts = saved })
 	hostHasWindows11Fonts = func() bool { return false }
-	fonts, err := RandomFontSubset("windows", true, rand.New(rand.NewPCG(1, 1)))
+	fonts, err := RandomFontSubset("windows", true, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestLinuxDrawClaimsCalibriAndCambriaOnlyWithTheirTargets(t *testing.T) {
 	rng := rand.New(rand.NewPCG(11, 12))
 	claimed := map[string]int{}
 	for i := range 1500 {
-		fonts, err := RandomFontSubset("linux", false, rng)
+		fonts, err := RandomFontSubset("linux", false, rng.Uint64())
 		if err != nil {
 			t.Fatal(err)
 		}

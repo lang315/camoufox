@@ -47,6 +47,10 @@ type Options struct {
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
 	// agent's, whatever OS says.
 	Fingerprint Fingerprint
+	// FreshSalt is the salt of an identity nothing pins (identity_salt() with no
+	// argument); nil draws it from Rand. A pinned identity's salt comes from
+	// Fingerprint, Preset or the caller's config, as IdentitySalt.
+	FreshSalt *uint64
 }
 
 var ffVersionRE = regexp.MustCompile(`Firefox/\d+\.0`)
@@ -86,6 +90,10 @@ func Generate(cfg *config.Config, opts Options) error {
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
 	}
 	pf, err := loadPresets(opts.FirefoxVersion)
+	if err != nil {
+		return err
+	}
+	salt, pinned, err := pinnedSalt(cfg, opts)
 	if err != nil {
 		return err
 	}
@@ -138,10 +146,19 @@ func Generate(cfg *config.Config, opts Options) error {
 	if cfg.VoicesBlockIfNotDefined == nil {
 		cfg.VoicesBlockIfNotDefined = config.Bool(true)
 	}
-	var releaseID string
+	if !pinned {
+		// From Rand, so a launch with WithRand draws the same identity each time.
+		salt = rng.Uint64()
+		if opts.FreshSalt != nil {
+			salt = *opts.FreshSalt
+		}
+	}
+	// One seed for every per-identity draw, from the final UA, platform, screen
+	// and cores, as launch_options draws them.
+	seed := uint64(IdentitySeed(cfg, salt))
 	if len(cfg.Fonts) == 0 {
 		native := targetOS == opts.HostOS && targetOS != "linux"
-		fonts, err := randomFontSubset(targetOS, native, rng, &releaseID)
+		fonts, err := RandomFontSubset(targetOS, native, seed)
 		if err != nil {
 			return err
 		}
@@ -150,7 +167,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if osKey(targetOS) == "lin" && cfg.VoicesSpeechd == nil && len(cfg.Voices) == 0 {
 		// A Linux identity's ~14000 voices go to the browser as their grid, from
 		// the release its fonts came from.
-		grid, err := SpeechdGridFor(releaseID, rng)
+		grid, err := SpeechdGrid(seed)
 		if err != nil {
 			return err
 		}
@@ -166,7 +183,7 @@ func Generate(cfg *config.Config, opts Options) error {
 				locale += "-" + cfg.LocaleRegion
 			}
 		}
-		voices, err := RandomVoices(targetOS, locale, rng)
+		voices, err := RandomVoices(targetOS, locale, seed)
 		if err != nil {
 			return err
 		}
@@ -288,6 +305,29 @@ func hostCoreCount(n int) uint32 {
 		}
 	}
 	return out
+}
+
+// pinnedSalt is launch_options' choice of salt: from the fingerprint, else the
+// preset, else the caller's config when it names a user agent. pinned is false
+// for an identity nothing pins, whose salt is drawn fresh.
+func pinnedSalt(cfg *config.Config, opts Options) (salt uint64, pinned bool, err error) {
+	var from any
+	switch {
+	case opts.Fingerprint != nil:
+		from = map[string]any(opts.Fingerprint)
+	case opts.Preset != nil:
+		from = opts.Preset
+	case cfg.NavigatorUserAgent != "":
+		raw, err := cfg.Marshal()
+		if err != nil {
+			return 0, false, err
+		}
+		from = json.RawMessage(raw)
+	default:
+		return 0, false, nil
+	}
+	salt, err = IdentitySalt(from)
+	return salt, true, err
 }
 
 // domainSet is utils.py is_domain_set: whether the caller set any key under one

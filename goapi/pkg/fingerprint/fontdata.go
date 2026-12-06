@@ -27,17 +27,20 @@ type fontBase struct {
 	Fonts  []string `json:"fonts"`
 }
 
+// drawSize is one count an a-la-carte unit contributes, with its weight.
+type drawSize struct {
+	N int     `json:"n"`
+	W float64 `json:"w"`
+}
+
 // fontUnit is one addition (an Office install, a language pack), drawn at its
 // own measured probability. An "alacarte" unit contributes Sizes of its members.
 type fontUnit struct {
-	Kind           string   `json:"kind"`
-	Prob           float64  `json:"prob"`
-	Fonts          []string `json:"fonts"`
-	RequiresLocale string   `json:"requiresLocale"`
-	Sizes          []struct {
-		N int     `json:"n"`
-		W float64 `json:"w"`
-	} `json:"sizes"`
+	Kind           string     `json:"kind"`
+	Prob           float64    `json:"prob"`
+	Fonts          []string   `json:"fonts"`
+	RequiresLocale string     `json:"requiresLocale"`
+	Sizes          []drawSize `json:"sizes"`
 }
 
 // The embedded files are part of the build; one that does not parse is a

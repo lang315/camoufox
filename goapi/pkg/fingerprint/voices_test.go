@@ -62,7 +62,7 @@ func TestVoicesFollowTheManifest(t *testing.T) {
 	} {
 		base := voiceManifests[osKey(c.os)].Base
 		for i := range 100 {
-			voices, err := RandomVoices(c.os, c.locale, rng)
+			voices, err := RandomVoices(c.os, c.locale, rng.Uint64())
 			if err != nil {
 				t.Fatal(err)
 			}
