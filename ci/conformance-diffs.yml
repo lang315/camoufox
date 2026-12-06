@@ -22,17 +22,6 @@
   issue: 553
   scenarios: [config_webgl_unknown_pair, preset_windows_unknown_gpu]
 
-# #581: the host-GPU canvas branch
-- key: "config:canvas:seed"
-  issue: 581
-  scenarios: [addons_custom, config_accept_encoding, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_non_ascii, config_removed_audio_seed, config_unknown_key, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
-- key: "pref:privacy.baselineFingerprintingProtection.overrides"
-  issue: 581
-  scenarios: [addons_custom, config_accept_encoding, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_non_ascii, config_removed_audio_seed, config_unknown_key, fpgen_linux, fpgen_linux_ikwid, geoip_true_no_proxy, geoip_true_proxy, headless_true, humanize_false, humanize_true, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display]
-- key: "special:host_gpu"
-  issue: 581
-  scenarios: [canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, host_os_claims_host_gpu, host_os_pinned_gpu]
-
 # #584: the leak warnings
 - key: warnings
   issue: 584

@@ -5,24 +5,30 @@ import (
 	"strings"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
 // The rendering plan, as python/src/camoufox/utils.py plan_rendering and
-// host_rendering.py decide it (#196). A page reads canvas and WebGL pixels the
-// host renders, whatever the identity claims, so only an identity claiming the
-// host's own OS and GPU agrees with them. goapi identities always name a
-// preset's GPU, which plan_rendering covers: canvas readback becomes
+// host_rendering.py decide it (#196, #581). A page reads canvas and WebGL pixels
+// the host renders, whatever the identity claims. An identity on the host's OS
+// with no GPU named claims the GPU the host's browser reports, when fpgen
+// recorded it, and its canvas keeps the fork's seeded noise. Any other identity
+// contradicts the pixels, so its canvas readback becomes
 // privacy.resistFingerprinting's random placeholder and no noise seed is sent.
-// WithCanvasPlaceholder(false) keeps the host canvas with the fork's seeded
-// noise instead (pythonlib's canvas_noise=False).
+// WithCanvasPlaceholder(false) keeps the fork's seeded noise for any identity
+// (pythonlib's canvas_noise=False), and true covers every one.
 
 const (
 	baselineOverridesPref = "privacy.baselineFingerprintingProtection.overrides"
 	webgpuBlocklistPref   = "gfx.blacklist.webgpu"
 	// nsIGfxInfo statuses (widget/GfxInfoFeatureStatusDefs.inc). A blocked device
 	// resolves requestAdapter() to null.
+	featureStatusOK      = 1
 	featureBlockedDevice = 4
 )
+
+// gpu is a (vendor, renderer) pair, as WEBGL_debug_renderer_info reports it.
+type gpu [2]string
 
 // The canvas targets privacy.resistFingerprinting turns on, and only those.
 var canvasPlaceholderTargets = []string{
@@ -31,23 +37,53 @@ var canvasPlaceholderTargets = []string{
 	"+CanvasExtractionFromThirdPartiesIsBlocked",
 }
 
-// coversCanvas reports whether the launch turns on the canvas placeholder.
+// coversCanvas reports whether a launch the rendering plan does not decide (one
+// WithNoFingerprint presents as the host) turns on the canvas placeholder.
 func coversCanvas(placeholder *bool) bool {
 	return placeholder == nil || *placeholder
 }
 
-// seedUncoveredCanvas draws the fork's canvas noise seed (canvas-spoofing.patch)
-// for a launch that leaves the canvas uncovered; under the placeholder the seed
-// is inert, so none is sent.
-func seedUncoveredCanvas(cfg *config.Config, placeholder *bool, rng *rand.Rand) {
-	if coversCanvas(placeholder) || cfg.CanvasSeed != nil {
+// planRendering is plan_rendering: whether the canvas is covered, and the host
+// GPU the identity claims. probe launches the browser, so it runs only for an
+// identity on the host's OS with no GPU named and WebGL on. With WebGL off, or
+// none on the host, nothing is claimed and the canvas, rendered as the host's
+// OS, stays uncovered.
+func planRendering(targetOS, hostOS string, placeholder *bool, named, webglDisabled bool, probe func() (*gpu, error)) (bool, *gpu, error) {
+	if placeholder != nil && *placeholder {
+		return true, nil, nil
+	}
+	if targetOS == hostOS && !named {
+		if webglDisabled {
+			return false, nil, nil
+		}
+		host, err := probe()
+		if err != nil || host == nil {
+			return false, nil, err
+		}
+		if fingerprint.RecordedGPU(targetOS, host[0], host[1]) {
+			return false, host, nil
+		}
+	}
+	return placeholder == nil, nil, nil
+}
+
+// seedUncoveredCanvas draws the fork's canvas noise seed (canvas-spoofing.patch),
+// in [1, 2^32-1] as Python's randint, for a launch that leaves the canvas
+// uncovered; under the placeholder the seed is inert, so none is sent.
+func seedUncoveredCanvas(cfg *config.Config, covered bool, rng *rand.Rand) {
+	if covered || cfg.CanvasSeed != nil {
 		return
 	}
-	n := rand.Uint32N(0xFFFFFFFE)
-	if rng != nil {
-		n = rng.Uint32N(0xFFFFFFFE)
+	cfg.CanvasSeed = config.Uint32(canvasSeed(rng))
+}
+
+// canvasSeed is a package var so the conformance replay can draw it as Python's
+// module generator does.
+var canvasSeed = func(rng *rand.Rand) uint32 {
+	if rng == nil {
+		return 1 + rand.Uint32N(0xFFFFFFFF)
 	}
-	cfg.CanvasSeed = config.Uint32(1 + n)
+	return 1 + rng.Uint32N(0xFFFFFFFF)
 }
 
 // addCanvasPlaceholder is add_canvas_placeholder: turn the targets on, keeping
@@ -75,18 +111,18 @@ func setWebGL(prefs map[string]any, webglVendor string) {
 	}
 }
 
-// setWebGPU is set_webgpu with no host GPU: Firefox enables WebGPU on Windows
-// and on Apple Silicon Macs only, and the host's adapter belongs to the host's
-// GPU, which a preset's GPU is not known to be, so requestAdapter() resolves
-// to null, as Windows Firefox does on a blocked device. Prefs the caller set
-// are kept.
-func setWebGPU(prefs map[string]any, targetOS, webglVendor string) {
-	if _, set := prefs["dom.webgpu.enabled"]; !set {
-		prefs["dom.webgpu.enabled"] = targetOS == "windows" || (targetOS == "macos" && webglVendor == "Apple")
-	}
+// setWebGPU is set_webgpu: Firefox enables WebGPU on Windows and on Apple
+// Silicon Macs only, and requestAdapter() hands the page the host's adapter, so
+// it resolves only when the identity claims the host's own hardware GPU, and to
+// null otherwise, as Windows Firefox does on a blocked device. Prefs the caller
+// set are kept.
+func setWebGPU(prefs map[string]any, targetOS string, claimed gpu, host *gpu) {
+	setDefault(prefs, "dom.webgpu.enabled", targetOS == "windows" || (targetOS == "macos" && claimed[0] == "Apple"))
 	if on, _ := prefs["dom.webgpu.enabled"].(bool); on {
-		if _, set := prefs[webgpuBlocklistPref]; !set {
-			prefs[webgpuBlocklistPref] = featureBlockedDevice
+		status := featureBlockedDevice
+		if host != nil && !fingerprint.SoftwareRenderer(host[1]) && claimed == *host {
+			status = featureStatusOK
 		}
+		setDefault(prefs, webgpuBlocklistPref, status)
 	}
 }

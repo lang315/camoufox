@@ -282,6 +282,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		display = displayBound(*lc.display, fit)
 	}
 
+	// A GPU the caller named, as plan_rendering's named_gpu. The pair a drawn
+	// preset or a fingerprint brings is goapi's stand-in for the GPU Python draws
+	// from fpgen (#587), so it names none.
+	namedGPU := lc.preset != nil || (cfg.WebGLVendor != "" && cfg.WebGLRenderer != "")
+
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
 	if !lc.skipFingerprint {
@@ -331,8 +336,23 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
 	// after geo resolution + fingerprint so cfg reflects the final config.
-	seedUncoveredCanvas(cfg, lc.canvasPlaceholder, lc.rand)
-	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder) && !lc.iKnow))
+	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
+	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
+	if !lc.skipFingerprint {
+		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
+		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
+			uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
+			func() (*gpu, error) { return hostGPU(ctx, lc) },
+		)
+		if err != nil {
+			return nil, err
+		}
+		if h := lc.claimedHostGPU; h != nil {
+			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
+		}
+	}
+	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
+	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, lc.canvasCovered && !lc.iKnow))
 
 	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
@@ -404,7 +424,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	for k, v := range lc.firefoxUserPrefs {
 		prefs[k] = v
 	}
-	if coversCanvas(lc.canvasPlaceholder) {
+	if lc.canvasCovered {
 		addCanvasPlaceholder(prefs)
 	}
 	setSearchRegion(prefs, cfg.LocaleRegion)
@@ -415,7 +435,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	setWebGL(prefs, cfg.WebGLVendor)
-	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.WebGLVendor)
+	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
 	return prefs
 }
 

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
@@ -30,12 +31,14 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	var host struct {
 		Host struct {
-			PublicIP  string `json:"public_ip"`
-			CPUCount  int    `json:"cpu_count"`
-			FreshSalt uint64 `json:"fresh_salt"`
+			PublicIP  string   `json:"public_ip"`
+			CPUCount  int      `json:"cpu_count"`
+			FreshSalt uint64   `json:"fresh_salt"`
+			HostGPU   []string `json:"host_gpu"`
 		} `json:"host"`
-		GeoTable  map[string]goldenGeo `json:"geo_table"`
-		Scenarios []string             `json:"scenarios"`
+		GeoTable   map[string]goldenGeo `json:"geo_table"`
+		ModuleSeed uint64               `json:"module_seed"`
+		Scenarios  []string             `json:"scenarios"`
 	}
 	readJSON(t, filepath.Join(goldens, "host.json"), &host)
 
@@ -70,7 +73,27 @@ func TestEmitConformancePlans(t *testing.T) {
 			Special map[string]any `json:"special"`
 		}
 		readJSON(t, filepath.Join(goldens, "scenario-"+name+".json"), &sc)
-		raw, err := json.MarshalIndent(planScenario(sc.Kwargs, sc.Special, ph), "", " ")
+		// The host GPU probe answers as the golden's, and the canvas seed is the
+		// first draw of Python's module generator, which the golden re-seeds before
+		// each scenario.
+		probed := host.Host.HostGPU
+		if g, ok := sc.Special["host_gpu"]; ok {
+			delete(sc.Special, "host_gpu")
+			probed = nil
+			for _, s := range g.([]any) {
+				probed = append(probed, s.(string))
+			}
+		}
+		undoGPU := SetHostGPU("", "")
+		if len(probed) == 2 {
+			undoGPU = SetHostGPU(probed[0], probed[1])
+		}
+		module := pyrandom.New(host.ModuleSeed)
+		undoSeed := setCanvasSeed(func() uint32 { return uint32(module.Randint(1, 4294967295)) })
+		plan := planScenario(sc.Kwargs, sc.Special, ph)
+		undoSeed()
+		undoGPU()
+		raw, err := json.MarshalIndent(plan, "", " ")
 		if err != nil {
 			t.Fatal(err)
 		}
