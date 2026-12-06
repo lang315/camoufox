@@ -36,6 +36,10 @@ type Options struct {
 	// is native: the browser renders the real system fonts, so only that OS's
 	// essential fonts are claimed.
 	HostOS string
+	// HostCPUs is the host's logical CPU count; navigator.hardwareConcurrency is
+	// that count snapped down into the plausible ones, unless the caller set a
+	// navigator. key. 0 keeps the drawn count.
+	HostCPUs int
 	// Preset, if set, is the device used instead of a drawn one, as Python's
 	// fingerprint_preset dict.
 	Preset *Preset
@@ -89,9 +93,16 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerNavigator, err := domainSet(cfg, "navigator.")
+	if err != nil {
+		return err
+	}
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
+	}
+	if !callerNavigator && opts.HostCPUs > 0 {
+		cfg.NavigatorHardwareConcurrency = config.Uint32(hostCoreCount(opts.HostCPUs))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -263,6 +274,20 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	if cfg.ScreenHeight != nil && d.MaxHeight > 0 && *cfg.ScreenHeight > d.MaxHeight {
 		cfg.ScreenHeight = config.Uint32(d.MaxHeight)
 	}
+}
+
+// hostCoreCount is fix_hardware_concurrency without pinning: a page times
+// parallel workers and measures the usable cores, so the identity reports the
+// host's count, snapped down into the counts real machines ship with.
+func hostCoreCount(n int) uint32 {
+	counts := launcher.PlausibleCoreCounts
+	out := counts[0]
+	for _, c := range counts {
+		if int(c) <= n {
+			out = c
+		}
+	}
+	return out
 }
 
 // domainSet is utils.py is_domain_set: whether the caller set any key under one

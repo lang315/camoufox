@@ -67,6 +67,8 @@ var bundleOSes = []string{"windows", "macos", "linux"}
 // #570: the presets come from the bundle fingerprints.py _select_presets_file
 // picks for the launched build: the v150 one from Firefox 149, the original below.
 func TestPresetsComeFromTheBundleForTheBuildsVersion(t *testing.T) {
+	// 0 keeps the preset's core count, which drawnID reads to name the preset (#610 sets the host's).
+	t.Cleanup(camoufox.SetHostCPUCount(func() int { return 0 }))
 	for version, file := range map[string]string{
 		"159.0": "fingerprint-presets-v150.json",
 		"149.0": "fingerprint-presets-v150.json",
@@ -142,6 +144,8 @@ func launcherTaskbar(t *testing.T, osName string) uint32 {
 
 // The swap is headless-only, and a screen the caller set is theirs.
 func TestRatioOneSwapLeavesHeadfulAndCallerScreens(t *testing.T) {
+	// 0 keeps the preset's core count, which drawnID reads to name the preset (#610 sets the host's).
+	t.Cleanup(camoufox.SetHostCPUCount(func() int { return 0 }))
 	bundle := pythonlibPresets(t, "fingerprint-presets-v150.json")
 	exe := fakeBuild(t, "159.0")
 	want, pool := bundleIDs(bundle["macos"]), dpr1Screens(bundle["macos"])

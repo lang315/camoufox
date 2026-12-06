@@ -129,9 +129,6 @@
   issue: 610
 - key: "config:cpu:manufacturer"
   issue: 610
-- key: "config:navigator.hardwareConcurrency"
-  issue: 610
-  scenarios: [addons_custom, config_accept_encoding, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_non_ascii, config_removed_audio_seed, config_screen, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_localhost, proxy_manual_geolocation, proxy_without_geoip, virtual_display, voices_config]
 - key: "kwarg:cpu"
   issue: 610
   scenarios: [cpu_amd_mac, cpu_amd_windows, cpu_apple_mac, cpu_arm_no_os, cpu_gpu_contradicts, cpu_intel_mac, cpu_not_a_dict, cpu_unknown_key, cpu_x86_os_list]

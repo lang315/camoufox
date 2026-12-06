@@ -13,6 +13,21 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #610 (core count): goapi reported a drawn core count, not the host's
+
+**Resolved by:** #610 (the `navigator.hardwareConcurrency` part; `cpu:arch`, `cpu:manufacturer`, `general.cpu_identity`, `cpu=` and `pin_cpu_cores=` stay open there). **Found by:** the launch conformance gate (#579), which listed `config:navigator.hardwareConcurrency` as differing from Python in 36 of 39 compared scenarios.
+
+**Symptom.** A goapi identity reports the core count of the preset or fingerprint it drew (12 on one seed, 2 on another) while the browser runs on all of the host's cores, so a page that times parallel workers measures a count other than the one reported.
+
+**Root cause.** `applyPreset` in `goapi/pkg/fingerprint/generator.go` copies the preset's `hardwareConcurrency` and nothing replaces it. Python replaces it in `fix_hardware_concurrency` (`python/src/camoufox/fingerprints.py`) with the host's count snapped down into `plausibleCoreCounts`, unless the caller set a `navigator.` key.
+
+**Fix.** `Generate` takes the host's count (`Options.HostCPUs`, which `planLaunch` fills from `runtime.NumCPU`, which honours the affinity mask as `os.sched_getaffinity` does) and writes it snapped down, unless the caller set a `navigator.` key. Only Python's unpinned branch is ported: goapi cannot pin the browser to fewer cores, and with `pin_cpu_cores` unset Python takes the same branch. The conformance replay pins the host's count to the generator's recorded one through the package variable `hostCPUCount`.
+
+**Evidence.** `cores_test.go`: before the change `TestTheCoreCountIsTheHostsSnappedDown` failed (`host 1 cores, draw 0: hardwareConcurrency = 12, want 4`); after it, it passes for hosts of 1, 3, 16, 26 and 64 cores, and a caller's `navigator.` key keeps the drawn count. The conformance replay no longer differs on the key, and its entry is removed from `ci/conformance-diffs.yml`.
+
+**What misled.** Nothing fails: the drawn count is a real preset's, so the identity looks coherent until a page measures the cores.
+
+
 ## #605: goapi never set `navigator.appVersion`, so a cross-OS identity reported the host's
 
 **Resolved by:** #605. **Found by:** reading `python/src/camoufox/fingerprints.py` `_set_app_version` against goapi (part of #596).
