@@ -30,8 +30,9 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	var host struct {
 		Host struct {
-			PublicIP string `json:"public_ip"`
-			CPUCount int    `json:"cpu_count"`
+			PublicIP  string `json:"public_ip"`
+			CPUCount  int    `json:"cpu_count"`
+			FreshSalt uint64 `json:"fresh_salt"`
 		} `json:"host"`
 		GeoTable  map[string]goldenGeo `json:"geo_table"`
 		Scenarios []string             `json:"scenarios"`
@@ -47,6 +48,8 @@ func TestEmitConformancePlans(t *testing.T) {
 			Latitude: g.Latitude, Longitude: g.Longitude}, nil
 	}))
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
+	freshSalt = &host.Host.FreshSalt
+	t.Cleanup(func() { freshSalt = nil })
 	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
 
 	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.

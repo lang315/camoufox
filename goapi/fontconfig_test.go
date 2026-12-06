@@ -1,7 +1,6 @@
 package camoufox
 
 import (
-	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -394,7 +393,7 @@ func TestGenericFontPrefsNameOnlyFamiliesEveryIdentityClaims(t *testing.T) {
 		for seed := range uint64(200) {
 			// Even seeds draw a native identity (the host's own macOS or Windows).
 			native := seed%2 == 0
-			fonts, err := fingerprint.RandomFontSubset(osName, native, rand.New(rand.NewPCG(seed, 0)))
+			fonts, err := fingerprint.RandomFontSubset(osName, native, seed)
 			if err != nil {
 				t.Fatal(err)
 			}

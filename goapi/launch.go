@@ -309,6 +309,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Display:        display,
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
+			FreshSalt:      freshSalt,
 			Preset:         lc.preset,
 			Fingerprint:    lc.fingerprint,
 		}
@@ -682,6 +683,10 @@ var geoLookup = proxy.Resolve
 // the affinity mask, as host_cpu_count does); a variable so the conformance
 // replay can pin the host it records.
 var hostCPUCount = runtime.NumCPU
+
+// freshSalt, when set, is the salt of an identity nothing pins, in place of one
+// drawn from the launch's Rand; the conformance replay sets the generator's.
+var freshSalt *uint64
 
 // hostIPv6 is this host's public IPv6 address, found once per process, as
 // ip.py's cached public_ipv6 does, with its 5 s timeout: an address does not

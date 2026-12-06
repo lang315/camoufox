@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 )
 
 // RandomFontSubset mirrors _generate_random_font_subset
@@ -16,14 +18,11 @@ import (
 // native: the identity is the host's own macOS or Windows, where the browser
 // renders the real system fonts, so only the OS's essential fonts are claimed:
 // an addition the host does not have would render as a fallback a page can see.
-func RandomFontSubset(targetOS string, native bool, rng *rand.Rand) ([]string, error) {
-	var releaseID string
-	return randomFontSubset(targetOS, native, rng, &releaseID)
-}
-
-// randomFontSubset is RandomFontSubset that also reports the id of the OS
-// release it drew, which a Linux identity's voices must share.
-func randomFontSubset(targetOS string, native bool, rng *rand.Rand, releaseID *string) ([]string, error) {
+//
+// seed is the identity's (IdentitySeed): the draw is Python's random.Random(seed),
+// so an identity has the same fonts on every launch and in both launchers.
+func RandomFontSubset(targetOS string, native bool, seed uint64) ([]string, error) {
+	rng := pyrandom.New(seed)
 	fonts, err := loadFonts()
 	if err != nil {
 		return nil, err
@@ -60,7 +59,6 @@ func randomFontSubset(targetOS string, native bool, rng *rand.Rand, releaseID *s
 	var result []string
 	if release := pickRelease(key, rng); release != nil {
 		result = slices.Clone(release.Fonts)
-		*releaseID = release.ID
 	}
 	if len(result) == 0 {
 		for _, f := range full {
@@ -88,12 +86,12 @@ func randomFontSubset(targetOS string, native bool, rng *rand.Rand, releaseID *s
 // pickRelease draws the OS version a machine runs (_pick_release) by its
 // weight: the identity's first draw, so its fonts and its Linux voices come
 // from the same release. nil when the OS has no measured version.
-func pickRelease(key string, rng *rand.Rand) *fontBase {
+func pickRelease(key string, rng *pyrandom.Random) *fontBase {
 	bases := fontBases[key]
 	if len(bases) == 0 {
 		return nil
 	}
-	roll, cumulative := rngFloat(rng), 0.0
+	roll, cumulative := rng.Random(), 0.0
 	for i := range bases {
 		cumulative += bases[i].Weight
 		if roll < cumulative {
@@ -107,10 +105,10 @@ func pickRelease(key string, rng *rand.Rand) *fontBase {
 // unit is all or nothing; an "alacarte" unit, once present, contributes a
 // count of its members drawn from its measured sizes. A unit that requires a
 // locale is skipped, as pythonlib's launcher draws with none.
-func drawUnits(key string, rng *rand.Rand, exclude map[string]bool) []string {
+func drawUnits(key string, rng *pyrandom.Random, exclude map[string]bool) []string {
 	var out []string
 	for _, u := range fontUnits[key] {
-		if u.RequiresLocale != "" || rngFloat(rng) >= u.Prob {
+		if u.RequiresLocale != "" || rng.Random() >= u.Prob {
 			continue
 		}
 		members := slices.DeleteFunc(slices.Clone(u.Fonts), func(f string) bool { return exclude[f] })
@@ -118,23 +116,25 @@ func drawUnits(key string, rng *rand.Rand, exclude map[string]bool) []string {
 			continue
 		}
 		if u.Kind == "alacarte" {
-			count := len(members)
-			if len(u.Sizes) > 0 {
-				total := 0.0
-				for _, sz := range u.Sizes {
-					total += sz.W
-				}
-				roll, cumulative := rngFloat(rng)*total, 0.0
-				count = u.Sizes[len(u.Sizes)-1].N
-				for _, sz := range u.Sizes {
-					cumulative += sz.W
-					if roll < cumulative {
-						count = sz.N
-						break
-					}
+			// A unit without sizes still rolls, as Python's one-size default does.
+			sizes := u.Sizes
+			if len(sizes) == 0 {
+				sizes = []drawSize{{N: len(members), W: 1}}
+			}
+			total := 0.0
+			for _, sz := range sizes {
+				total += sz.W
+			}
+			roll, cumulative := rng.Random()*total, 0.0
+			count := sizes[len(sizes)-1].N
+			for _, sz := range sizes {
+				cumulative += sz.W
+				if roll < cumulative {
+					count = sz.N
+					break
 				}
 			}
-			members = sampleN(members, max(1, min(count, len(members))), rng)
+			members = pyrandom.Sample(rng, members, max(1, min(count, len(members))))
 		}
 		out = append(out, members...)
 	}
@@ -173,32 +173,6 @@ func appendMissing(xs []string, extras []string) []string {
 		}
 	}
 	return xs
-}
-
-// sampleN returns n random elements of xs without replacement.
-func sampleN(xs []string, n int, rng *rand.Rand) []string {
-	if n >= len(xs) {
-		out := make([]string, len(xs))
-		copy(out, xs)
-		return out
-	}
-	if n <= 0 {
-		return nil
-	}
-	idx := rng.Perm(len(xs))[:n]
-	out := make([]string, n)
-	for i, j := range idx {
-		out[i] = xs[j]
-	}
-	return out
-}
-
-// rngFloat returns a uniform float64 in [0, 1).
-func rngFloat(rng *rand.Rand) float64 {
-	if rng == nil {
-		return rand.Float64()
-	}
-	return rng.Float64()
 }
 
 // rngInt returns a uniform int in [0, n).

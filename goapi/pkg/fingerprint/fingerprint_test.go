@@ -46,7 +46,7 @@ func TestGenerateWindowsPreset(t *testing.T) {
 
 func TestFontSubsetMacOS(t *testing.T) {
 	rng := rand.New(rand.NewPCG(42, 0))
-	fonts, err := RandomFontSubset("macos", false, rng)
+	fonts, err := RandomFontSubset("macos", false, rng.Uint64())
 	if err != nil {
 		t.Fatal(err)
 	}

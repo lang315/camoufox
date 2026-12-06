@@ -5,10 +5,10 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"math/rand/v2"
 	"slices"
 	"strings"
 
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
@@ -28,16 +28,13 @@ type voicePack struct {
 }
 
 type voiceAddition struct {
-	Kind           string   `json:"kind"`
-	Prob           float64  `json:"prob"`
-	Deferred       bool     `json:"deferred"`
-	RequiresLocale string   `json:"requiresLocale"`
-	Voices         []string `json:"voices"`
-	Groups         []string `json:"groups"`
-	Sizes          []struct {
-		N int     `json:"n"`
-		W float64 `json:"w"`
-	} `json:"sizes"`
+	Kind           string     `json:"kind"`
+	Prob           float64    `json:"prob"`
+	Deferred       bool       `json:"deferred"`
+	RequiresLocale string     `json:"requiresLocale"`
+	Voices         []string   `json:"voices"`
+	Groups         []string   `json:"groups"`
+	Sizes          []drawSize `json:"sizes"`
 }
 
 // speechdRelease is one Ubuntu release's speech-dispatcher grid.
@@ -106,15 +103,18 @@ func objectKeys(raw json.RawMessage) []string {
 // pack, sometimes its legacy Desktop voices and extra packs; macOS: the
 // compact and Eloquence base plus rare downloads; Linux: speech-dispatcher's
 // espeak-ng list. No voice is the default: stock Firefox marks none.
-func RandomVoices(targetOS, locale string, rng *rand.Rand) ([]config.Voice, error) {
+//
+// seed is the identity's (IdentitySeed), as RandomFontSubset takes it: a Linux
+// identity's voices then come from the release its fonts came from.
+func RandomVoices(targetOS, locale string, seed uint64) ([]config.Voice, error) {
+	rng := pyrandom.New(seed)
 	key := osKey(targetOS)
 	m, ok := voiceManifests[key]
 	if !ok {
 		return nil, fmt.Errorf("fingerprint: no voice manifest for %q", key)
 	}
 	if key == "lin" {
-		// The release is drawn here only when the caller has no fonts' release.
-		grid, err := SpeechdGridFor("", rng)
+		grid, err := SpeechdGrid(seed)
 		if err != nil {
 			return nil, err
 		}
@@ -132,7 +132,7 @@ func RandomVoices(targetOS, locale string, rng *rand.Rand) ([]config.Voice, erro
 	}
 	takePack := func(p voicePack) {
 		add(p.OneCore)
-		if len(p.Desktop) > 0 && rngFloat(rng) < p.DesktopProb {
+		if len(p.Desktop) > 0 && rng.Random() < p.DesktopProb {
 			for _, e := range p.Desktop {
 				if !slices.Contains(legacy, e) {
 					legacy = append(legacy, e)
@@ -155,17 +155,19 @@ func RandomVoices(targetOS, locale string, rng *rand.Rand) ([]config.Voice, erro
 		if a.RequiresLocale != "" && !strings.HasPrefix(strings.ToLower(locale), strings.ToLower(a.RequiresLocale)) {
 			continue
 		}
-		if rngFloat(rng) >= a.Prob {
+		if rng.Random() >= a.Prob {
 			continue
 		}
 		switch a.Kind {
 		case "bundle":
 			add(a.Voices)
 		case "alacarte":
-			n := 1
-			if len(a.Sizes) > 0 {
-				n = a.Sizes[weightedIndex(rng, len(a.Sizes), func(i int) float64 { return a.Sizes[i].W })].N
+			// Without sizes Python still picks from its one-size default, which rolls.
+			sizes := a.Sizes
+			if len(sizes) == 0 {
+				sizes = []drawSize{{N: 1, W: 1}}
 			}
+			n := sizes[weightedIndex(rng, len(sizes), func(i int) float64 { return sizes[i].W })].N
 			for _, e := range weightedSample(rng, a.Voices, n, func(string) float64 { return 1 }) {
 				if seen[e] {
 					continue
@@ -230,26 +232,23 @@ func RandomVoices(targetOS, locale string, rng *rand.Rand) ([]config.Voice, erro
 	return voices, nil
 }
 
-// SpeechdGridFor is _speechd_grid: the speech-dispatcher grid of the Ubuntu
-// release the identity runs. releaseID names it (the release its fonts were
-// drawn from); with none, one is drawn from rng by weight.
-func SpeechdGridFor(releaseID string, rng *rand.Rand) (config.SpeechdGrid, error) {
+// SpeechdGrid is _speechd_grid: the speech-dispatcher grid of the Ubuntu
+// release the identity runs. The release is the identity's first draw from
+// seed, so it is the one RandomFontSubset drew the fonts from.
+func SpeechdGrid(seed uint64) (config.SpeechdGrid, error) {
 	m, ok := voiceManifests["lin"]
 	if !ok || len(m.Releases) == 0 {
 		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice releases")
 	}
-	if releaseID == "" {
-		if release := pickRelease("lin", rng); release != nil {
-			releaseID = release.ID
-		}
+	release := pickRelease("lin", pyrandom.New(seed))
+	if release == nil {
+		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux release to draw voices for")
 	}
-	if r, ok := m.Releases[releaseID]; ok {
-		return r.Speechd, nil
+	r, ok := m.Releases[release.ID]
+	if !ok {
+		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", release.ID)
 	}
-	if releaseID != "" {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", releaseID)
-	}
-	return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux release to draw voices for")
+	return r.Speechd, nil
 }
 
 // ExpandSpeechdGrid is _speechd_voices over _generate_random_voice_subset's
@@ -292,12 +291,12 @@ func displayPack(m voiceManifest, locale string) string {
 }
 
 // weightedIndex is _weighted_pick over n items.
-func weightedIndex(rng *rand.Rand, n int, w func(int) float64) int {
+func weightedIndex(rng *pyrandom.Random, n int, w func(int) float64) int {
 	total := 0.0
 	for i := range n {
 		total += w(i)
 	}
-	r := rngFloat(rng) * total
+	r := rng.Random() * total
 	for i := range n {
 		r -= w(i)
 		if r <= 0 {
@@ -308,7 +307,7 @@ func weightedIndex(rng *rand.Rand, n int, w func(int) float64) int {
 }
 
 // weightedSample is _weighted_sample: k items without replacement.
-func weightedSample(rng *rand.Rand, items []string, k int, w func(string) float64) []string {
+func weightedSample(rng *pyrandom.Random, items []string, k int, w func(string) float64) []string {
 	pool := slices.Clone(items)
 	var out []string
 	for len(pool) > 0 && len(out) < k {

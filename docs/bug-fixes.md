@@ -13,6 +13,32 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #597: a pinned goapi identity drew other fonts and voices on every launch
+
+**Resolved by:** #597. **Found by:** reading `identity_seed` in `python/src/camoufox/fingerprints.py` against goapi (part of #596); the launch conformance gate (#579) listed `config:fonts` as differing in 36 of 39 compared scenarios.
+
+**Symptom.** Launching the same preset or fingerprint twice gives two font lists and two voice lists. A page that keeps cookies across launches sees the device's fonts and voices change under an otherwise identical identity, which reads as a spoofed browser (daijro/camoufox#442).
+
+**Root cause.** `Generate` in `goapi/pkg/fingerprint/generator.go` drew fonts (`randomFontSubset`) and voices (`RandomVoices`, `SpeechdGridFor`) from the launch-wide `*rand.Rand`, which is fresh per launch. Python draws them from `Random(identity_seed(config, salt))`, a pure function of the presented identity and a salt taken from whatever pinned it.
+
+**Fix.**
+- `goapi/internal/pyrandom` ports CPython's `random.Random`: the Mersenne Twister seeded as `random.seed(int)` seeds it, plus `random`, `_randbelow` and `sample`.
+- `IdentitySalt` and `IdentitySeed` port `identity_salt` and `identity_seed`. The salt hashes the pinned value as orjson writes it, so a pinned identity gets the same salt as in Python.
+- The font and voice draws take the seed. Two places consumed no draw where Python consumes one: an a-la-carte unit without `sizes`, in both the font and the voice draw. They now consume it.
+- An identity nothing pins is salted from the launch's `Rand`, so `WithRand` still reproduces a launch.
+
+The alternative was a Go generator seeded from the identity. It is stable per identity, but it draws other lists than Python, so the gate could never check the draws and a caller moving between launchers would change devices.
+
+**Evidence.**
+- `pinned_identity_test.go`: on the base commit `TestAPinnedIdentityKeepsItsFontsAndVoices` failed (`windows: launch 1 of the same preset drew other fonts or voices`); with the fix it passes.
+- `pyrandom_test.go` and `identity_test.go` check the port against values CPython 3.12 and pythonlib print.
+- The Linux conformance replay matches Python's fonts in 37 of the 39 compared scenarios and its voices in 38, where 36 font lists differed before. The rest differ in a seed input: `headful_display_clamp`'s screen (#611) and `config_float_int`'s `screen.width: 1920.0`, which Python hashes as `"1920.0"` and `config.Config` holds as an integer (#614).
+
+**What misled.** goapi's font draw already followed Python's steps and data, so the lists looked plausible and only differed draw by draw; nothing short of comparing against Python's exact draw shows it.
+
+**Known limit.** JSON decoding makes every number a `float64`, so a Python float such as `2.0` in a pinned value salts as the int `2` unless the caller decodes with `UseNumber`.
+
+
 ## #610 (core count): goapi reported a drawn core count, not the host's
 
 **Resolved by:** #610 (the `navigator.hardwareConcurrency` part; `cpu:arch`, `cpu:manufacturer`, `general.cpu_identity`, `cpu=` and `pin_cpu_cores=` stay open there). **Found by:** the launch conformance gate (#579), which listed `config:navigator.hardwareConcurrency` as differing from Python in 36 of 39 compared scenarios.
