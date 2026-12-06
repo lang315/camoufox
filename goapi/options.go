@@ -35,6 +35,9 @@ type launchConfig struct {
 	cfg               *config.Config
 
 	canvasPlaceholder *bool // nil: the rendering plan's default (rendering.go)
+	// The rendering plan's answer, which planLaunch sets (rendering.go).
+	canvasCovered  bool
+	claimedHostGPU *gpu
 
 	proxy        *proxy.Proxy
 	geoIPEnabled bool
@@ -234,11 +237,12 @@ func WithCanvasNoise(density float64, strengthLSB uint32) Option {
 }
 
 // WithCanvasPlaceholder chooses whether canvas readback returns
-// privacy.resistFingerprinting's random placeholder (#196). The default is on:
-// every goapi identity names a preset's GPU, and the host's real pixels would
-// contradict it. false keeps stock canvas behaviour with the fork's seeded
-// noise, which only agrees with an identity on the host's own OS and GPU
-// (pythonlib's canvas_noise=False).
+// privacy.resistFingerprinting's random placeholder (#196). By default the
+// rendering plan decides (rendering.go): an identity on the host's OS with no
+// GPU named claims the host's GPU and is not covered, and any other identity,
+// whose canvas the host's real pixels would contradict, is. false reads the
+// host's canvas with the fork's seeded noise for any identity (pythonlib's
+// canvas_noise=False); true covers every identity.
 func WithCanvasPlaceholder(on bool) Option {
 	return func(c *launchConfig) { c.canvasPlaceholder = &on }
 }

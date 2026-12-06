@@ -45,12 +45,15 @@ identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/ca
 without `fonts.conf` fails the launch. `pkg/fingerprint/data/fonts.json` must match
 `python/src/camoufox/fonts.json`; a test enforces it.
 
-A page reads the canvas and WebGL pixels the host renders, whatever the identity claims. Every
-goapi identity names a preset's GPU, so by default `Launch` makes canvas readback return
-`privacy.resistFingerprinting`'s random placeholder and sends no canvas noise seed, as the Python
-and TypeScript launchers do for an identity that is not the host's own OS and GPU (#196).
-`WithCanvasPlaceholder(false)` keeps stock canvas behaviour with the fork's seeded noise. WebGPU is
-enabled where Firefox ships it for the claimed device, with no adapter.
+A page reads the canvas and WebGL pixels the host renders, whatever the identity claims, so
+`Launch` plans the rendering as the Python launcher does (#196, #581). An identity on the host's OS
+with no GPU named (no `WithPreset`, no WebGL vendor and renderer in `WithConfig`) claims the GPU the
+browser reports on this machine. `Launch` reads it once per process, by starting the browser
+without an identity. When fpgen has recorded that GPU, the canvas keeps the fork's seeded noise.
+Any other identity gets `privacy.resistFingerprinting`'s random canvas placeholder and no noise
+seed. `WithCanvasPlaceholder(false)` reads the host's canvas with the fork's seeded noise for any
+identity, and `true` covers every one. WebGPU is enabled where Firefox ships it for the claimed
+device, with the host's adapter only when the identity claims the host's hardware GPU.
 
 The identity is a drawn preset by default. `WithPreset(p)` names the device instead, as Python's
 `fingerprint_preset` dict. `WithFingerprint(fp)` builds it from an fpgen fingerprint, as Python's

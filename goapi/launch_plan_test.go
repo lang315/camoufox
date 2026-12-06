@@ -21,6 +21,7 @@ import (
 // that host's plan whatever machine runs the test.
 func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
 	var looked []string
 	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration) (*proxy.GeoInfo, error) {
 		looked = append(looked, p.Server)
