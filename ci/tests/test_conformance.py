@@ -18,7 +18,7 @@ def golden(config=None, prefs=None, env=None, args=None, warnings=0):
 def test_an_equal_plan_matches_every_key():
     g = golden(config={"screen.width": 1920}, prefs={"a": 1}, env={"HOME": "<HOME>"})
     plan = {"config": {"screen.width": 1920.0}, "prefs": {"a": 1}, "env": {"HOME": "<HOME>"}, "warnings": 0}
-    assert compare(g, plan) == (set(), 5)  # 3 keys, args and the warning count
+    assert compare(g, plan) == (set(), 6)  # 3 keys, args, the warning count and fontconfig
 
 
 def test_a_changed_missing_or_extra_key_differs():
@@ -26,12 +26,21 @@ def test_a_changed_missing_or_extra_key_differs():
     plan = {"config": {"screen.width": 1280, "extra": True}, "prefs": {"a": 1}, "warnings": 0}
     differ, same = compare(g, plan)
     assert differ == {"config:screen.width", "config:fonts", "config:extra"}
-    assert same == 3
+    assert same == 4
 
 
 def test_the_arguments_playwright_adds_are_not_a_difference():
     assert compare(golden(args=["--foo"]), {"args": ["--headless", "-silent", "--foo"], "warnings": 0})[0] == set()
     assert compare(golden(args=["--foo"]), {"args": ["-silent"], "warnings": 0})[0] == {"args"}
+
+
+def test_the_runtime_fontconfig_is_compared():
+    g = golden()
+    g["result"]["fontconfig"] = {"path": "<CACHE>/fontconfig/fonts-<HASH>.conf", "content": "<dir>a</dir>"}
+    plan = {"warnings": 0, "fontconfig": {"path": "<CACHE>/fontconfig/fonts-<HASH>.conf", "content": "<dir>b</dir>"}}
+    assert compare(g, plan)[0] == {"fontconfig"}
+    plan["fontconfig"]["content"] = "<dir>a</dir>"
+    assert compare(g, plan)[0] == set()
 
 
 def test_an_unexpressible_input_is_compared_no_further():

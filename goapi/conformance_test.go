@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -46,9 +47,10 @@ func TestEmitConformancePlans(t *testing.T) {
 	}))
 	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
 
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		t.Fatal(err)
+	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.
+	cache := os.Getenv("XDG_CACHE_HOME")
+	if cache == "" {
+		t.Fatal("XDG_CACHE_HOME is unset")
 	}
 	ph := placeholders{
 		{filepath.Join(goldens, "bundle-old"), "<BUNDLE_OLD>"},
@@ -89,11 +91,15 @@ func (p placeholders) fill(s string) string {
 	return s
 }
 
+// fontsConfName matches the runtime fonts.conf name, which hashes content that
+// embeds the checkout path; launch_golden.py masks it the same way.
+var fontsConfName = regexp.MustCompile(`fonts-[0-9a-f]{12}\.conf`)
+
 func (p placeholders) mask(s string) string {
 	for _, r := range p {
 		s = strings.ReplaceAll(s, r[0], r[1])
 	}
-	return s
+	return fontsConfName.ReplaceAllString(s, "fonts-<HASH>.conf")
 }
 
 type conformancePlan struct {
@@ -105,7 +111,9 @@ type conformancePlan struct {
 	Prefs    map[string]any    `json:"prefs,omitempty"`
 	Args     []string          `json:"args,omitempty"`
 	Env      map[string]string `json:"env,omitempty"`
-	Warnings int               `json:"warnings"`
+	// Fontconfig is the runtime fonts.conf FONTCONFIG_FILE names, as launch_golden.py records it.
+	Fontconfig map[string]string `json:"fontconfig,omitempty"`
+	Warnings   int               `json:"warnings"`
 }
 
 func planScenario(kwargs, special map[string]any, ph placeholders) conformancePlan {
@@ -149,6 +157,14 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 		k, v, _ := strings.Cut(kv, "=")
 		if !strings.HasPrefix(k, "CAMOU_CONFIG_") && !strings.HasPrefix(k, "CAMOU_PREFS_") {
 			out.Env[k] = ph.mask(v)
+		}
+		if k == "FONTCONFIG_FILE" {
+			conf, err := os.ReadFile(v)
+			if err != nil {
+				out.Error = "read fontconfig: " + err.Error()
+				return out
+			}
+			out.Fontconfig = map[string]string{"path": ph.mask(v), "content": ph.mask(string(conf))}
 		}
 	}
 	return out

@@ -66,6 +66,7 @@ def compare(golden: Dict[str, Any], plan: Dict[str, Any]) -> Tuple[Set[str], int
         # the browser itself, lists them with the caller's arguments.
         ("args", options.get("args") or [], [a for a in plan.get("args") or [] if a not in PLAYWRIGHT_ARGS]),
         ("warnings", len(golden["warnings"]), plan.get("warnings", 0)),
+        ("fontconfig", result.get("fontconfig"), plan.get("fontconfig")),
     ):
         if python == goapi:
             same += 1
