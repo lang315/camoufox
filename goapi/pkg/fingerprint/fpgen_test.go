@@ -167,6 +167,9 @@ func TestGenerateFromAFingerprint(t *testing.T) {
 	if !strings.Contains(cfg.NavigatorUserAgent, "Linux x86_64; rv:152.0") || cfg.NavigatorPlatform != "Linux x86_64" {
 		t.Errorf("UA %q platform %q, want the fingerprint's at 152", cfg.NavigatorUserAgent, cfg.NavigatorPlatform)
 	}
+	if cfg.NavigatorAppVersion != "5.0 (X11)" {
+		t.Errorf("appVersion %q, want the fingerprint user agent's 5.0 (X11)", cfg.NavigatorAppVersion)
+	}
 	if cfg.NavigatorMaxTouchPoints != nil {
 		t.Errorf("maxTouchPoints %d, want unset: the fingerprint's 0 is skipped and no preset fills it", *cfg.NavigatorMaxTouchPoints)
 	}

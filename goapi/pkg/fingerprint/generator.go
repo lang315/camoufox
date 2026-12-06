@@ -96,6 +96,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
+	setAppVersion(cfg)
 	if opts.Headless && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
 	}

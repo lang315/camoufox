@@ -13,6 +13,21 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #605: goapi never set `navigator.appVersion`, so a cross-OS identity reported the host's
+
+**Resolved by:** #605. **Found by:** reading `python/src/camoufox/fingerprints.py` `_set_app_version` against goapi (part of #596).
+
+**Symptom.** A goapi identity whose OS differs from the host's reads the host's `navigator.appVersion` beside its own userAgent and platform (the Python docstring records a Linux preset on macOS reporting `"5.0 (Macintosh)"` beside `"Linux x86_64"`). Measured in a browser only by the CI test `TestRuntimeAppVersionFollowsUserAgent`; it was not reproduced on a local browser.
+
+**Root cause.** `applyPreset` in `goapi/pkg/fingerprint/generator.go` sets the UA, platform and oscpu from the preset and nothing writes `Config.NavigatorAppVersion`, so the key is absent from `CAMOU_CONFIG` and Firefox falls through to the host's value.
+
+**Fix.** `goapi/pkg/fingerprint/app_version.go` ports `_app_version_from_user_agent` and derives the value from the final UA in `Generate`, unless the caller set one. Deriving from the UA rather than the platform keeps the `X11; Ubuntu` distro token.
+
+**Evidence.** `app_version_test.go` against a stub returning "": `TestAppVersionFromUserAgent` and `TestGenerateSetsAppVersionFromUserAgent` failed (`appVersion "", want ""` from the UA `Mozilla/5.0 (X11; Linux x86_64; rv:143.0) ...`); with the port, all three tests pass.
+
+**What misled.** Nothing in goapi fails when the key is missing: the launch succeeds and every other identity value is coherent, so only a page reading `appVersion` beside the UA sees it.
+
+
 ## #576, #577, #578: geolocation delivered over a deny, read "prompt" for a context's own position, and let the launch position into a watch
 
 **Resolved by:** #576, #577, #578. **Found by:** the "Not covered" list of #573, by reading.
