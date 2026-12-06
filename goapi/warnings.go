@@ -45,6 +45,11 @@ const firefoxVersionWarning = "spoofing the Firefox version will likely lead to 
 	"browser's engine still answers as its own version. Leave WithFirefoxVersion unset to claim " +
 	"the launched build's version, or launch an older Camoufox build instead."
 
+// customFingerprintWarning is Python's custom_fingerprint LeakWarning, for an
+// identity the caller built with WithFingerprint.
+const customFingerprintWarning = "passing your own fingerprint is not recommended: identities are " +
+	"generated within Camoufox from WithOS and the display."
+
 // ipv6ElsewhereWarning is Python's ipv6_elsewhere LeakWarning.
 const ipv6ElsewhereWarning = "this machine's IPv6 address geolocates somewhere other than the IPv4 address " +
 	"the identity was drawn from, so the browser behaves as on an IPv4-only network and sites that only " +

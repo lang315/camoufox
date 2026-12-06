@@ -239,6 +239,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		cfg = &config.Config{}
 	}
 
+	quiet := warn // the warnings i_know_what_im_doing silences in Python
+	if lc.iKnow {
+		quiet = io.Discard
+	}
+
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
 	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
@@ -252,7 +257,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// Without a proxy, a site that has an IPv6 address sees this host's, not
 		// the IPv4 address the identity was drawn from.
 		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
-			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, warn)
+			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, quiet)
 			if err != nil {
 				return nil, err
 			}
@@ -282,7 +287,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, err
 			}
 		} else {
-			emitLeakWarnings(warn, []string{firefoxVersionWarning})
+			emitLeakWarnings(quiet, []string{firefoxVersionWarning})
+		}
+		if lc.fingerprint != nil && !lc.iKnow {
+			if err := lc.fingerprint.CheckFirefox(); err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+			emitLeakWarnings(warn, []string{customFingerprintWarning})
 		}
 		fpOpts := fingerprint.Options{
 			OS:             lc.os,
@@ -291,6 +302,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Headless:       lc.headless,
 			Display:        display,
 			HostOS:         hostOS,
+			Preset:         lc.preset,
+			Fingerprint:    lc.fingerprint,
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
@@ -311,7 +324,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
 	// after geo resolution + fingerprint so cfg reflects the final config.
 	seedUncoveredCanvas(cfg, lc.canvasPlaceholder, lc.rand)
-	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder)))
+	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, coversCanvas(lc.canvasPlaceholder) && !lc.iKnow))
 
 	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)

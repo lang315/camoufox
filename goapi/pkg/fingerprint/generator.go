@@ -36,6 +36,13 @@ type Options struct {
 	// is native: the browser renders the real system fonts, so only that OS's
 	// essential fonts are claimed.
 	HostOS string
+	// Preset, if set, is the device used instead of a drawn one, as Python's
+	// fingerprint_preset dict.
+	Preset *Preset
+	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
+	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
+	// agent's, whatever OS says.
+	Fingerprint Fingerprint
 }
 
 var ffVersionRE = regexp.MustCompile(`Firefox/\d+\.0`)
@@ -78,23 +85,20 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
-	preset, err := pickPreset(pf, opts.OS, rng)
+	callerScreen, err := domainSet(cfg, "screen.", "window.")
 	if err != nil {
 		return err
 	}
-	callerScreen, err := domainSet(cfg, "screen.", "window.")
+	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
-	applyPreset(cfg, preset, opts.FirefoxVersion)
 	setAppVersion(cfg)
-
-	targetOS := osFromPlatform(preset.Navigator.Platform)
 	if opts.Headless && !callerScreen {
-		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], preset.Screen.DevicePixelRatio, screenRng)
+		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
 	}
 	// A screen or window the caller set is theirs, as utils.py leaves it when
 	// _user_set_screen_window: nothing below resizes it, and the available screen
