@@ -33,7 +33,7 @@ func TestManualConfigWarnsAsPythonlib(t *testing.T) {
 		}
 		var got []string
 		for _, w := range warns {
-			got = append(got, w.key)
+			got = append(got, string(w))
 		}
 		if strings.Join(got, ",") != strings.Join(v.Warns, ",") {
 			t.Errorf("config %v: warns %q, pythonlib %q", v.Config, got, v.Warns)
@@ -65,23 +65,26 @@ func configOf(t *testing.T, m map[string]any) *config.Config {
 }
 
 // TestWarningsNameGoapiOptions: every warning goapi raises reads with goapi's
-// option names, not the Python keyword arguments warnings.yml was written for.
+// option names, not the Python keyword arguments warnings.yml was written for,
+// and ends with how to silence it where WithIKnowWhatImDoing does.
 func TestWarningsNameGoapiOptions(t *testing.T) {
-	keys := []string{"navigator", "locale", "geolocation", "header-ua", "viewport", "custom_fingerprint",
+	keys := []leakWarning{"navigator", "locale", "geolocation", "header-ua", "viewport", "custom_fingerprint",
 		"proxy_without_geoip", "ipv6_elsewhere", "ff_version", "instant_animations", "max_touch_points",
 		"canvas_noise", "caller_value_incoherent"}
 	for _, key := range keys {
-		for _, hint := range []bool{false, true} {
-			text := leakWarning{key, hint}.text()
-			for _, python := range []string{"`os`", "`screen`", "`locale`", "geoip=", "`geoip`", "canvas_noise", "i_know_what_im_doing"} {
-				if strings.Contains(text, python) {
-					t.Errorf("%s: %q names Python's %s", key, text, python)
-				}
+		text := key.text()
+		for _, python := range []string{"`os`", "`screen`", "`locale`", "geoip=", "`geoip`", "canvas_noise", "i_know_what_im_doing"} {
+			if strings.Contains(text, python) {
+				t.Errorf("%s: %q names Python's %s", key, text, python)
 			}
+		}
+		hinted := strings.HasSuffix(text, "\nIf this is intentional, pass `WithIKnowWhatImDoing()`.")
+		if want := key != "proxy_without_geoip" && key != "caller_value_incoherent"; hinted != want {
+			t.Errorf("%s: ends with the WithIKnowWhatImDoing hint %v, want %v", key, hinted, want)
 		}
 	}
 	for key := range goapiTexts {
-		if _, ok := warningTexts[key]; !ok {
+		if _, ok := warningTexts[string(key)]; !ok {
 			t.Errorf("goapi's own text for %q, a key warnings.yml no longer has", key)
 		}
 	}

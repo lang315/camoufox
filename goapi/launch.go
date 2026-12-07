@@ -322,13 +322,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, err
 			}
 		} else {
-			emitLeakWarnings(quiet, leakWarning{key: "ff_version"})
+			emitLeakWarnings(quiet, leakWarning("ff_version"))
 		}
 		if lc.fingerprint != nil && !lc.iKnow {
 			if err := lc.fingerprint.CheckFirefox(); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
-			emitLeakWarnings(warn, leakWarning{"custom_fingerprint", true})
+			emitLeakWarnings(warn, leakWarning("custom_fingerprint"))
 		}
 		fpOpts := fingerprint.Options{
 			OS:             lc.os,
@@ -817,7 +817,7 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, timeout time.Duration, w 
 	case v6.Timezone == v4.Timezone && strings.EqualFold(v6.CountryISO, v4.CountryISO):
 		return true, nil
 	}
-	emitLeakWarnings(w, leakWarning{key: "ipv6_elsewhere"})
+	emitLeakWarnings(w, leakWarning("ipv6_elsewhere"))
 	return false, nil
 }
 

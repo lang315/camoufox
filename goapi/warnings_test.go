@@ -26,7 +26,7 @@ func TestProxyWarnsUnlessPositioned(t *testing.T) {
 		{"no proxy", &config.Config{}, nil, false},
 	} {
 		w := launchWarnings(c.cfg, c.proxy, false)
-		if got := len(w) == 1 && w[0].key == "proxy_without_geoip"; got != c.warns {
+		if got := len(w) == 1 && w[0] == "proxy_without_geoip"; got != c.warns {
 			t.Errorf("%s: warnings %v, want proxy_without_geoip %v", c.name, w, c.warns)
 		}
 	}
@@ -34,7 +34,7 @@ func TestProxyWarnsUnlessPositioned(t *testing.T) {
 
 func TestEmitLeakWarnings(t *testing.T) {
 	var buf bytes.Buffer
-	emitLeakWarnings(&buf, leakWarning{"header-ua", true})
+	emitLeakWarnings(&buf, leakWarning("header-ua"))
 	want := "camoufox: LeakWarning: Do not set the header.User-Agent manually. Camoufox will generate a " +
 		"User-Agent for you.\nIf this is intentional, pass `WithIKnowWhatImDoing()`.\n"
 	if got := buf.String(); got != want {

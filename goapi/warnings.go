@@ -3,6 +3,7 @@ package camoufox
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -33,18 +34,19 @@ func warnKeptIncoherent(w io.Writer, found []fingerprint.Violation) {
 	for _, v := range found {
 		if len(v.Kept) > 0 {
 			keys := strings.Join(v.Kept, ", ")
-			fmt.Fprint(w, leakPrefix, strings.NewReplacer("{keys}", keys, "{detail}", v.Detail).
-				Replace(leakWarning{key: "caller_value_incoherent"}.text()), "\n")
+			printLeak(w, strings.NewReplacer("{keys}", keys, "{detail}", v.Detail).
+				Replace(leakWarning("caller_value_incoherent").text()))
 		}
 	}
 }
 
-// leakWarning is a warnings.yml key. hint adds how to silence it, as Python's
-// LeakWarning.warn(key, False) does; LeakWarning.warn(key) does not.
-type leakWarning struct {
-	key  string
-	hint bool
-}
+// leakWarning is a warnings.yml key.
+type leakWarning string
+
+// unsilenced are the warnings WithIKnowWhatImDoing does not silence. Every
+// other one ends with how to silence it: launch_options passes its
+// i_know_what_im_doing, False by default, and LeakWarning.warn then adds the hint.
+var unsilenced = map[leakWarning]bool{"proxy_without_geoip": true, "caller_value_incoherent": true}
 
 // goapiNames turns the Python keyword arguments warnings.yml names into
 // goapi's options.
@@ -59,7 +61,7 @@ var goapiNames = strings.NewReplacer(
 // goapiTexts replace the warnings.yml texts whose advice names an option
 // goapi does not have: a locale parameter, a target IP for geoip, or screen
 // constraints.
-var goapiTexts = map[string]string{
+var goapiTexts = map[leakWarning]string{
 	"locale": "Setting the locale in the config by hand is not recommended. A locale that does not " +
 		"match your IP can lead to detection; `WithGeoIP(true)` draws one from your IP's country.",
 	"geolocation": "Please use `WithGeoIP(true)` instead of setting your geolocation or timezone manually. " +
@@ -72,11 +74,11 @@ var goapiTexts = map[string]string{
 
 // text is the warning as goapi prints it, after its "LeakWarning: " prefix.
 func (l leakWarning) text() string {
-	text, ok := goapiTexts[l.key]
+	text, ok := goapiTexts[l]
 	if !ok {
-		text = goapiNames.Replace(warningTexts[l.key])
+		text = goapiNames.Replace(warningTexts[string(l)])
 	}
-	if l.hint {
+	if !unsilenced[l] {
 		text += goapiNames.Replace("\nIf this is intentional, pass `i_know_what_im_doing=True`.")
 	}
 	return text
@@ -85,63 +87,52 @@ func (l leakWarning) text() string {
 // manualConfigWarnings is utils.py warn_manual_config: the values the caller
 // set in cfg that Camoufox draws itself.
 func manualConfigWarnings(cfg *config.Config) ([]leakWarning, error) {
-	keys, err := fingerprint.CallerKeys(cfg)
-	if err != nil {
-		return nil, err
-	}
-	set := func(names ...string) bool {
-		for _, name := range names {
-			if strings.HasSuffix(name, ".") || strings.HasSuffix(name, ":") {
-				for k := range keys {
-					if strings.HasPrefix(k, name) {
-						return true
-					}
-				}
-			} else if keys[name] {
-				return true
-			}
-		}
-		return false
-	}
 	var w []leakWarning
-	add := func(on bool, key string) {
-		if on {
-			w = append(w, leakWarning{key, true})
+	var err error
+	add := func(key leakWarning, names ...string) {
+		set, e := fingerprint.DomainSet(cfg, names...)
+		err = errors.Join(err, e)
+		if set {
+			w = append(w, key)
 		}
 	}
-	add(set("navigator.language", "headers.Accept-Language", "locale:"), "locale")
-	add(set("geolocation:", "timezone"), "geolocation")
-	add(set("headers.User-Agent"), "header-ua")
-	add(set("navigator."), "navigator")
-	add(set("navigator.maxTouchPoints"), "max_touch_points")
-	add(cfg.InstantAnimations != nil && *cfg.InstantAnimations || cfg.Extra["instantAnimations"] == true, "instant_animations")
-	add(set("screen.", "window.", "document.body."), "viewport")
-	return w, nil
+	add("locale", "navigator.language", "headers.Accept-Language", "locale:")
+	add("geolocation", "geolocation:", "timezone")
+	add("header-ua", "headers.User-Agent")
+	add("navigator", "navigator.")
+	add("max_touch_points", "navigator.maxTouchPoints")
+	if cfg.InstantAnimations != nil && *cfg.InstantAnimations || cfg.Extra["instantAnimations"] == true {
+		w = append(w, "instant_animations")
+	}
+	add("viewport", "screen.", "window.", "document.body.")
+	return w, err
 }
 
 // launchWarnings is the rest of what launch_options warns about once the
 // identity is drawn. A proxy with no spoofed position leaks the host's
 // timezone and locale against the proxy's region; Python skips a proxy on
-// localhost, and i_know_what_im_doing does not silence it.
+// localhost.
 func launchWarnings(cfg *config.Config, p *proxy.Proxy, canvasCovered bool) []leakWarning {
 	var w []leakWarning
 	located := cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil
 	if p != nil && !located && !strings.Contains(p.Server, "localhost") {
-		w = append(w, leakWarning{key: "proxy_without_geoip"})
+		w = append(w, "proxy_without_geoip")
 	}
 	if canvasCovered {
-		w = append(w, leakWarning{key: "canvas_noise"})
+		w = append(w, "canvas_noise")
 	}
 	return w
+}
+
+// emitLeakWarnings writes each warning to w. Warnings are always surfaced: a
+// leak warning suppressed by default is useless.
+func emitLeakWarnings(w io.Writer, warnings ...leakWarning) {
+	for _, l := range warnings {
+		printLeak(w, l.text())
+	}
 }
 
 // leakPrefix starts each warning, as Python's warnings name LeakWarning.
 const leakPrefix = "camoufox: LeakWarning: "
 
-// emitLeakWarnings writes each warning to w, as Python's LeakWarning reads.
-// Warnings are always surfaced: a leak warning suppressed by default is useless.
-func emitLeakWarnings(w io.Writer, warnings ...leakWarning) {
-	for _, l := range warnings {
-		fmt.Fprint(w, leakPrefix, l.text(), "\n")
-	}
-}
+func printLeak(w io.Writer, text string) { fmt.Fprint(w, leakPrefix, text, "\n") }
