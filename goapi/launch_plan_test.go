@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
@@ -120,4 +121,66 @@ func plannedBuild(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return exe
+}
+
+// #582: every identity passes coherence.py's rules, whatever built it: a
+// repair where the right value is determined, a GPU the identity cannot have
+// replaced by one it can, and a value the caller set kept and reported.
+func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
+	t.Cleanup(SetHostCPUCount(func() int { return 20 }))
+	mac := func(vendor, renderer string) fingerprint.Preset {
+		return fingerprint.Preset{
+			Navigator: fingerprint.PresetNavigator{
+				UserAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:135.0) Gecko/20100101 Firefox/135.0",
+				Platform:  "MacIntel", HardwareConcurrency: 8,
+			},
+			Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080, ColorDepth: 24},
+			WebGL:  fingerprint.PresetWebGL{UnmaskedVendor: vendor, UnmaskedRenderer: renderer},
+		}
+	}
+	plan := func(opts ...Option) (*launchPlan, string) {
+		t.Helper()
+		lc := &launchConfig{}
+		for _, o := range append([]Option{
+			WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"), WithRand(rand.New(rand.NewPCG(1, 2))),
+		}, opts...) {
+			o(lc)
+		}
+		var warn bytes.Buffer
+		p, err := planLaunch(context.Background(), lc, "windows", &warn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p, warn.String()
+	}
+
+	depth := func(p *launchPlan) any {
+		if d := p.cfg.ScreenColorDepth; d != nil {
+			return *d
+		}
+		return nil
+	}
+	p, _ := plan(WithPreset(mac("Apple", "Apple M1, or similar")))
+	if d := depth(p); d != uint32(30) {
+		t.Errorf("Apple Silicon identity: screen.colorDepth %v, want the 30 a Mac reports", d)
+	}
+
+	igp := "Intel(R) HD Graphics 400, or similar"
+	p, _ = plan(WithPreset(mac("Intel Inc.", igp)))
+	if r := p.cfg.WebGLRenderer; r == "" || r == igp {
+		t.Errorf("Intel Mac GPU beside the host's 20 cores: renderer %q, want another Mac GPU", r)
+	}
+	if found, err := fingerprint.ValidateCoherence(p.cfg, "macos"); err != nil || len(found) > 0 {
+		t.Errorf("Intel Mac preset on a 20-core host: %v %v, want a coherent identity", found, err)
+	}
+
+	p, warn := plan(WithOS("linux"), WithConfig(&config.Config{ScreenColorDepth: config.Uint32(32)}), WithIKnowWhatImDoing())
+	if d := depth(p); d != uint32(32) {
+		t.Errorf("caller's screen.colorDepth became %v, want the 32 passed", d)
+	}
+	if !strings.Contains(warn, "config sets screen.colorDepth") {
+		t.Errorf("caller's incoherent screen.colorDepth: warnings %q, want one naming it", warn)
+	}
 }

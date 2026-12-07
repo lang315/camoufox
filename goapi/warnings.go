@@ -1,11 +1,42 @@
 package camoufox
 
 import (
+	_ "embed"
+	"encoding/json"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
+
+// warningTexts are python/src/camoufox/warnings.yml's leak warnings, as JSON:
+// generated from it and checked by ci/tests/test_goapi_warnings_data.py.
+//
+//go:embed data/warnings.json
+var rawWarningTexts []byte
+
+var warningTexts = func() map[string]string {
+	var texts map[string]string
+	if err := json.Unmarshal(rawWarningTexts, &texts); err != nil {
+		panic(err) // part of the build, checked by its drift test
+	}
+	return texts
+}()
+
+// warnKeptIncoherent is utils.py warn_kept_incoherent: a warning for each
+// coherence violation the launch left in place because the caller set the
+// values involved. WithIKnowWhatImDoing does not silence it.
+func warnKeptIncoherent(w io.Writer, found []fingerprint.Violation) {
+	for _, v := range found {
+		if len(v.Kept) > 0 {
+			keys := strings.Join(v.Kept, ", ")
+			emitLeakWarnings(w, []string{strings.NewReplacer("{keys}", keys, "{detail}", v.Detail).
+				Replace(warningTexts["caller_value_incoherent"])})
+		}
+	}
+}
 
 // leakWarnings returns detection-risk warnings for the resolved launch
 // configuration. It mirrors the LeakWarning surface in python/src/camoufox

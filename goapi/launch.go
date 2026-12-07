@@ -274,18 +274,20 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 
 	// The monitor bounds a headful window only; headless has none to overflow.
-	// The scale is the caller's: goapi draws no devicePixelRatio.
-	var display *fingerprint.Display
-	var fit float64
+	// The scale is the one the window renders at for the identity's ratio.
+	var display func(ratio *float64) *fingerprint.Display
 	if lc.display != nil && !lc.headless && lc.virtualDisplay == "" {
-		fit = physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)
-		display = displayBound(*lc.display, fit)
+		display = func(ratio *float64) *fingerprint.Display {
+			return displayBound(*lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
+		}
 	}
 
-	// A GPU the caller named, as plan_rendering's named_gpu. The pair a drawn
-	// preset or a fingerprint brings is goapi's stand-in for the GPU Python draws
-	// from fpgen (#587), so it names none.
-	namedGPU := lc.preset != nil || (cfg.WebGLVendor != "" && cfg.WebGLRenderer != "")
+	// The keys the caller set, which coherence repairs leave as passed.
+	keep, err := fingerprint.CallerKeys(cfg)
+	if err != nil {
+		return nil, err
+	}
+	callerGPU := cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
 
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
@@ -312,6 +314,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Rand:           lc.rand,
 			Headless:       lc.headless,
 			Display:        display,
+			Scale:          devPixelsPerPx(lc.firefoxUserPrefs),
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
 			FreshSalt:      freshSalt,
@@ -323,7 +326,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	if display != nil {
-		if err := checkWindowFits(cfg, *lc.display, fit); err != nil {
+		if err := checkWindowFits(cfg, *lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
 			return nil, err
 		}
 	}
@@ -339,9 +342,22 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
+		targetOS := uaOSDir(cfg.NavigatorUserAgent, hostOS)
+		// A GPU the source brought that this identity cannot have is dropped
+		// before plan_rendering asks whether one is named, as
+		// drop_incoherent_source_values runs before it.
+		dropped, err := fingerprint.DropIncoherentSourceValues(cfg, targetOS, keep)
+		if err != nil {
+			return nil, err
+		}
+		warnKeptIncoherent(warn, dropped)
+		// A GPU the caller named, as plan_rendering's named_gpu. The pair a drawn
+		// preset or a fingerprint brings is goapi's stand-in for the GPU Python
+		// draws from fpgen (#587), so it names none.
+		namedGPU := callerGPU || (lc.preset != nil && cfg.WebGLVendor != "" && cfg.WebGLRenderer != "")
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
-			uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
+			targetOS, hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
 			func() (*gpu, error) { return hostGPU(ctx, lc) },
 		)
 		if err != nil {
@@ -349,6 +365,21 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
+		} else if cfg.WebGLRenderer == "" && !webglOff {
+			if err := fingerprint.DrawGPU(cfg, targetOS, lc.firefoxVersion, lc.rand); err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+		}
+		// Every identity passes the whole-identity checks, whatever built it.
+		incoherent, err := fingerprint.ApplyCoherence(cfg, targetOS, keep)
+		if err != nil {
+			return nil, err
+		}
+		warnKeptIncoherent(warn, incoherent)
+		if lc.debug {
+			for _, v := range incoherent {
+				fmt.Fprintf(warn, "camoufox: incoherent identity (%s): %s\n", v.Rule, v.Detail)
+			}
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
@@ -644,6 +675,20 @@ func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 
 	if hostOS != "linux" {
 		return 1
 	}
+	if s := devPixelsPerPx(prefs); s > 0 {
+		return s
+	}
+	if ratio != nil && *ratio > 0 {
+		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
+		f, _ := strconv.ParseFloat(strconv.FormatFloat(*ratio, 'g', 6, 64), 64)
+		return f
+	}
+	return 1
+}
+
+// devPixelsPerPx is the caller's layout.css.devPixelsPerPx, or 0 for the
+// system's scale (Firefox's -1).
+func devPixelsPerPx(prefs map[string]any) float64 {
 	switch v := prefs["layout.css.devPixelsPerPx"].(type) {
 	case string:
 		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
@@ -658,12 +703,7 @@ func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 
 			return float64(v)
 		}
 	}
-	if ratio != nil && *ratio > 0 {
-		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
-		f, _ := strconv.ParseFloat(strconv.FormatFloat(*ratio, 'g', 6, 64), 64)
-		return f
-	}
-	return 1
+	return 0
 }
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds

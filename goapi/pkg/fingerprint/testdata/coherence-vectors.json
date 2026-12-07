@@ -1,0 +1,1632 @@
+{
+ "rules": [
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 2
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 2; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 8
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 2
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 33
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 33; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 32
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 33
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 2
+   },
+   "keep": [
+    "navigator.hardwareConcurrency"
+   ],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 2; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 2; Apple Silicon starts at 8",
+     [
+      "navigator.hardwareConcurrency"
+     ]
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 2
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 2
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:vendor": "Google Inc. (Intel)",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:vendor": "Google Inc. (Intel)",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {}
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:vendor": "Google Inc. (NVIDIA)",
+    "webGl:renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar"
+   },
+   "keep": [
+    "webGl:renderer",
+    "webGl:vendor"
+   ],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:vendor": "Google Inc. (NVIDIA)",
+    "webGl:renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "'ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar' does not fit this mac identity",
+     [
+      "webGl:renderer",
+      "webGl:vendor"
+     ]
+    ]
+   ],
+   "dropped": {
+    "webGl:vendor": "Google Inc. (NVIDIA)",
+    "webGl:renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11), or similar"
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "llvmpipe, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'llvmpipe, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'llvmpipe, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "llvmpipe, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'llvmpipe, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {}
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:vendor": "Intel Inc.",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "navigator.hardwareConcurrency": 20
+   },
+   "keep": [],
+   "validate": [
+    [
+     "intel-mac-hardware",
+     "'Intel(R) HD Graphics 400, or similar' with hardwareConcurrency 20; no Intel Mac with that GPU reports it",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "intel-mac-hardware",
+     "'Intel(R) HD Graphics 400, or similar' with hardwareConcurrency 20; no Intel Mac with that GPU reports it",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:vendor": "Intel Inc.",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "navigator.hardwareConcurrency": 20
+   },
+   "drop": [
+    [
+     "intel-mac-hardware",
+     "dropped 'Intel(R) HD Graphics 400, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "navigator.hardwareConcurrency": 20
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:vendor": "Intel Inc.",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "navigator.hardwareConcurrency": 8
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "webGl:vendor": "Intel Inc.",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "navigator.hardwareConcurrency": 8
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:vendor": "Intel Inc.",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "navigator.hardwareConcurrency": 8
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "navigator.hardwareConcurrency": 22
+   },
+   "keep": [],
+   "validate": [
+    [
+     "intel-mac-hardware",
+     "'Radeon R9 200 Series, or similar' with hardwareConcurrency 22; no Intel Mac with that GPU reports it",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "intel-mac-hardware",
+     "'Radeon R9 200 Series, or similar' with hardwareConcurrency 22; no Intel Mac with that GPU reports it",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "navigator.hardwareConcurrency": 22
+   },
+   "drop": [
+    [
+     "intel-mac-hardware",
+     "dropped 'Radeon R9 200 Series, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "navigator.hardwareConcurrency": 22
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "navigator.hardwareConcurrency": 56
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "navigator.hardwareConcurrency": 56
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "navigator.hardwareConcurrency": 56
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "screen.width": 1512,
+    "screen.height": 982
+   },
+   "keep": [],
+   "validate": [
+    [
+     "intel-mac-hardware",
+     "'Intel(R) HD Graphics 400, or similar' behind a 1512x982 panel, which only Apple Silicon Macs have",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "intel-mac-hardware",
+     "'Intel(R) HD Graphics 400, or similar' behind a 1512x982 panel, which only Apple Silicon Macs have",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "screen.width": 1512,
+    "screen.height": 982
+   },
+   "drop": [
+    [
+     "intel-mac-hardware",
+     "dropped 'Intel(R) HD Graphics 400, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "screen.width": 1512,
+    "screen.height": 982
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.width": 1470,
+    "screen.height": 956
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.width": 1470,
+    "screen.height": 956
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.width": 1470,
+    "screen.height": 956
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 24
+   },
+   "keep": [],
+   "validate": [
+    [
+     "color-depth",
+     "Apple Silicon Mac with colorDepth 24; deep colour is the macOS default",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 30,
+    "screen.pixelDepth": 30
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 24
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "screen.colorDepth": 24
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "screen.colorDepth": 24
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar",
+    "screen.colorDepth": 24
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 30,
+    "window.devicePixelRatio": 1.5
+   },
+   "keep": [
+    "screen.colorDepth",
+    "window.devicePixelRatio"
+   ],
+   "validate": [
+    [
+     "color-depth",
+     "Apple Silicon Mac with colorDepth 24; deep colour is the macOS default",
+     []
+    ],
+    [
+     "pixel-depth",
+     "screen.pixelDepth 30 differs from colorDepth 24",
+     []
+    ],
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.5 is not a display mode mac offers",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "color-depth",
+     "Apple Silicon Mac with colorDepth 24; deep colour is the macOS default",
+     [
+      "screen.colorDepth"
+     ]
+    ],
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.5 is not a display mode mac offers",
+     [
+      "window.devicePixelRatio"
+     ]
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 24,
+    "window.devicePixelRatio": 1.5
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 30,
+    "window.devicePixelRatio": 1.5
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "navigator.maxTouchPoints": 5
+   },
+   "keep": [],
+   "validate": [
+    [
+     "touch-points",
+     "macOS identity with maxTouchPoints 5; no Mac has a touchscreen",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "navigator.maxTouchPoints": 0
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.maxTouchPoints": 5
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "window.devicePixelRatio": 1.5
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.5 is not a display mode mac offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.5
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "window.devicePixelRatio": 2
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 2
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 2
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "screen.colorDepth": 32
+   },
+   "keep": [],
+   "validate": [
+    [
+     "color-depth",
+     "screen.colorDepth 32; Firefox reports 24 or 30",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 24
+   },
+   "drop": [],
+   "dropped": {
+    "screen.colorDepth": 32
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 32
+   },
+   "keep": [],
+   "validate": [
+    [
+     "pixel-depth",
+     "screen.pixelDepth 32 differs from colorDepth 24",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 24
+   },
+   "drop": [],
+   "dropped": {
+    "screen.colorDepth": 24,
+    "screen.pixelDepth": 32
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "window.innerHeight": 800,
+    "window.outerHeight": 820
+   },
+   "keep": [
+    "window.innerHeight"
+   ],
+   "validate": [
+    [
+     "window-chrome",
+     "window.outerHeight 820 - innerHeight 800 = 20, less than the 86px of chrome the window actually has; the bottom 66px of the claimed viewport cannot receive input",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.innerHeight": 800,
+    "window.outerHeight": 886
+   },
+   "drop": [],
+   "dropped": {
+    "window.innerHeight": 800,
+    "window.outerHeight": 820
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "window.innerHeight": 1000,
+    "window.outerHeight": 1020,
+    "screen.height": 1050
+   },
+   "keep": [],
+   "validate": [
+    [
+     "window-chrome",
+     "window.outerHeight 1020 - innerHeight 1000 = 20, less than the 86px of chrome the window actually has; the bottom 66px of the claimed viewport cannot receive input",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.innerHeight": 934,
+    "window.outerHeight": 1020,
+    "screen.height": 1050
+   },
+   "drop": [],
+   "dropped": {
+    "window.innerHeight": 1000,
+    "window.outerHeight": 1020,
+    "screen.height": 1050
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "window.innerHeight": 1000,
+    "window.outerHeight": 1020,
+    "screen.availHeight": 1040,
+    "screen.height": 1080
+   },
+   "keep": [
+    "window.outerHeight"
+   ],
+   "validate": [
+    [
+     "window-chrome",
+     "window.outerHeight 1020 - innerHeight 1000 = 20, less than the 86px of chrome the window actually has; the bottom 66px of the claimed viewport cannot receive input",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.innerHeight": 934,
+    "window.outerHeight": 1020,
+    "screen.availHeight": 1040,
+    "screen.height": 1080
+   },
+   "drop": [],
+   "dropped": {
+    "window.innerHeight": 1000,
+    "window.outerHeight": 1020,
+    "screen.availHeight": 1040,
+    "screen.height": 1080
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 2000,
+    "screen.availHeight": 1100
+   },
+   "keep": [],
+   "validate": [
+    [
+     "avail-bounds",
+     "screen.availWidth 2000 exceeds screen.width 1920",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1080
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 2000,
+    "screen.availHeight": 1100
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux armv81"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "arch-agreement",
+     "user agent claims x86_64 while platform/oscpu say 'Linux armv81'/''",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "arch-agreement",
+     "user agent claims x86_64 while platform/oscpu say 'Linux armv81'/''",
+     []
+    ]
+   ],
+   "applied": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux armv81"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux armv81"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux x86_64",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 0,
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux x86_64",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 0,
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Linux x86_64",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 0,
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar",
+    "navigator.hardwareConcurrency": 14
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "'Radeon HD 3200 Graphics, or similar' with hardwareConcurrency 14, which only an Intel CPU reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 with hardwareConcurrency 14, which only an Intel CPU reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar",
+    "navigator.hardwareConcurrency": 14,
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "drop": [
+    [
+     "cpu-matches-hardware",
+     "dropped 'Radeon HD 3200 Graphics, or similar' for a lin identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "navigator.hardwareConcurrency": 14
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar",
+    "navigator.hardwareConcurrency": 14
+   },
+   "keep": [
+    "webGl:renderer"
+   ],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "'Radeon HD 3200 Graphics, or similar' with hardwareConcurrency 14, which only an Intel CPU reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 with hardwareConcurrency 14, which only an Intel CPU reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar",
+    "navigator.hardwareConcurrency": 14,
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "drop": [
+    [
+     "cpu-matches-hardware",
+     "'Radeon HD 3200 Graphics, or similar' does not fit this lin identity",
+     [
+      "webGl:renderer"
+     ]
+    ]
+   ],
+   "dropped": {
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar",
+    "navigator.hardwareConcurrency": 14
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Linux identity with 'Apple M1, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Linux identity with 'Apple M1, or similar'",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Apple M1, or similar' for a lin identity",
+     []
+    ]
+   ],
+   "dropped": {}
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "no linux machine has an x86 CPU made by 'apple'; linux x86 CPUs are made by intel, amd",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "mips"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "cpu arch must be one of ('x86', 'arm'), not 'mips'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "mips"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:manufacturer": "acme"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "no linux machine has a CPU made by 'acme'; on linux it is one of allwinner, amd, amlogic, ampere, apple, broadcom, intel, mediatek, nvidia, qualcomm, rockchip",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:manufacturer": "acme"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Radeon R9 200 Series, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU arm beside 'Radeon R9 200 Series, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Radeon R9 200 Series, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Radeon R9 200 Series, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 22
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 with hardwareConcurrency 22, which only an Intel CPU reports",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "navigator.hardwareConcurrency": 22
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 22
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "keep": [
+    "cpu:manufacturer"
+   ],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics 400, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics 400, or similar'",
+     [
+      "cpu:manufacturer"
+     ]
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm",
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU qualcomm arm beside 'Mali-G610, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm",
+    "webGl:renderer": "Mali-G610, or similar"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Apple M1, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Apple M1, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Apple M1, or similar' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {}
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "broadcom"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "no windows machine has a CPU made by 'broadcom'; on windows it is one of amd, intel, qualcomm",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "broadcom"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "navigator.maxTouchPoints": 256
+   },
+   "keep": [],
+   "validate": [
+    [
+     "touch-points",
+     "navigator.maxTouchPoints 256; a digitiser reports at most 10",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "navigator.maxTouchPoints": 0
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.maxTouchPoints": 256
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "navigator.maxTouchPoints": 10
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "navigator.maxTouchPoints": 10
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.maxTouchPoints": 10
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.8181818181818181
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.8181818181818181 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.75
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.8181818181818181
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.375
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.375 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.25
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.375
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.0909090909090908 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1,
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1032,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1920,
+    "window.outerHeight": 1040,
+    "window.innerWidth": 1920,
+    "window.innerHeight": 880,
+    "window.screenX": -8,
+    "window.screenY": -8
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "window.outerWidth": 1760
+   },
+   "keep": [
+    "screen.width"
+   ],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.0909090909090908 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "window.outerWidth": 1760
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "window.outerWidth": 1760
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990
+   },
+   "keep": [
+    "window.devicePixelRatio",
+    "screen.width"
+   ],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.0909090909090908 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.0909090909090908 is not a display mode win offers",
+     [
+      "window.devicePixelRatio"
+     ]
+    ]
+   ],
+   "applied": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.0909090909090908,
+    "screen.width": 1760,
+    "screen.height": 990
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "screen.width": 1440,
+    "screen.height": 2560
+   },
+   "keep": [],
+   "validate": [
+    [
+     "screen-shape",
+     "portrait screen 1440x2560; desktop panels are landscape",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "screen-shape",
+     "portrait screen 1440x2560; desktop panels are landscape",
+     []
+    ]
+   ],
+   "applied": {
+    "screen.width": 1440,
+    "screen.height": 2560
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1440,
+    "screen.height": 2560
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "screen.width": 736,
+    "screen.height": 414
+   },
+   "keep": [],
+   "validate": [
+    [
+     "screen-shape",
+     "screen 736x414 is smaller than any current desktop panel",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "screen-shape",
+     "screen 736x414 is smaller than any current desktop panel",
+     []
+    ]
+   ],
+   "applied": {
+    "screen.width": 736,
+    "screen.height": 414
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 736,
+    "screen.height": 414
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "navigator.platform": "Win32",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 5,
+    "screen.width": 1382,
+    "screen.height": 864,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "navigator.platform": "Win32",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 5,
+    "screen.width": 1382,
+    "screen.height": 864,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.platform": "Win32",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 5,
+    "screen.width": 1382,
+    "screen.height": 864,
+    "screen.colorDepth": 24,
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   }
+  }
+ ],
+ "screens": [
+  {
+   "config": {
+    "screen.width": 1440,
+    "screen.height": 2560,
+    "screen.availWidth": 1440,
+    "screen.availHeight": 2520
+   },
+   "repaired": {
+    "screen.width": 2560,
+    "screen.height": 1440,
+    "screen.availWidth": 2520,
+    "screen.availHeight": 1440
+   }
+  },
+  {
+   "config": {
+    "screen.width": 736,
+    "screen.height": 414,
+    "screen.availWidth": 736,
+    "screen.availHeight": 390
+   },
+   "repaired": {
+    "screen.width": 1366,
+    "screen.height": 768,
+    "screen.availWidth": 1366,
+    "screen.availHeight": 744
+   }
+  },
+  {
+   "config": {
+    "screen.width": 600,
+    "screen.height": 1000,
+    "screen.availWidth": 560,
+    "screen.availHeight": 960
+   },
+   "repaired": {
+    "screen.width": 1366,
+    "screen.height": 768,
+    "screen.availWidth": 1326,
+    "screen.availHeight": 728
+   }
+  },
+  {
+   "config": {
+    "screen.width": 1024,
+    "screen.height": 600
+   },
+   "repaired": {
+    "screen.width": 1024,
+    "screen.height": 600
+   }
+  },
+  {
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040
+   },
+   "repaired": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040
+   }
+  }
+ ],
+ "ratios": [
+  {
+   "os": "win",
+   "drawn": 1.0909090909090908,
+   "scale": null,
+   "zoomed": true,
+   "repaired": {
+    "window.devicePixelRatio": 1,
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1032,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1920,
+    "window.outerHeight": 1040,
+    "window.innerWidth": 1920,
+    "window.innerHeight": 880,
+    "window.screenX": -8,
+    "window.screenY": -8
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 1.0909090909090908,
+   "scale": 1.5,
+   "zoomed": true,
+   "repaired": {
+    "window.devicePixelRatio": 1.5,
+    "screen.width": 1280,
+    "screen.height": 720,
+    "screen.availWidth": 1280,
+    "screen.availHeight": 688,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1280,
+    "window.outerHeight": 693,
+    "window.innerWidth": 1280,
+    "window.innerHeight": 587,
+    "window.screenX": -5,
+    "window.screenY": -5
+   }
+  },
+  {
+   "os": "mac",
+   "drawn": 1.5,
+   "scale": null,
+   "zoomed": true,
+   "repaired": {
+    "window.devicePixelRatio": 1,
+    "screen.width": 2640,
+    "screen.height": 1485,
+    "screen.availWidth": 2640,
+    "screen.availHeight": 1419,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 2640,
+    "window.outerHeight": 1430,
+    "window.innerWidth": 2640,
+    "window.innerHeight": 1210,
+    "window.screenX": -10,
+    "window.screenY": -10
+   }
+  },
+  {
+   "os": "lin",
+   "drawn": 1.125,
+   "scale": null,
+   "zoomed": true,
+   "repaired": {
+    "window.devicePixelRatio": 1,
+    "screen.width": 1980,
+    "screen.height": 1114,
+    "screen.availWidth": 1980,
+    "screen.availHeight": 1064,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1980,
+    "window.outerHeight": 1072,
+    "window.innerWidth": 1980,
+    "window.innerHeight": 908,
+    "window.screenX": -8,
+    "window.screenY": -8
+   }
+  },
+  {
+   "os": "lin",
+   "drawn": 1.25,
+   "scale": null,
+   "zoomed": false,
+   "repaired": {
+    "window.devicePixelRatio": 1.25,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 2,
+   "scale": null,
+   "zoomed": false,
+   "repaired": {
+    "window.devicePixelRatio": 2,
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   }
+  }
+ ]
+}

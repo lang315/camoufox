@@ -28,9 +28,14 @@ type Options struct {
 	// of 1: a preset screen recorded on a scaled display is swapped for one a
 	// real device reports at 1. Launch sets it from WithHeadless.
 	Headless bool
-	// Display bounds a headful window by the host's monitor, in CSS pixels at
-	// the scale the window renders at; nil leaves it unbounded.
-	Display *Display
+	// Display bounds a headful window by the host's monitor: for the identity's
+	// devicePixelRatio (nil: none claimed), the monitor in CSS pixels at the
+	// scale the window renders at. Nil leaves the window unbounded.
+	Display func(ratio *float64) *Display
+	// Scale is the caller's layout.css.devPixelsPerPx, the scale the page
+	// renders at (0: the system's). A fingerprint's zoomed devicePixelRatio
+	// moves to it, so the page reports the ratio it renders at.
+	Scale float64
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
@@ -113,6 +118,11 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	if !callerScreen {
+		if err := repairSourceScreen(cfg, opts, targetOS); err != nil {
+			return err
+		}
+	}
 	if !callerNavigator && opts.HostCPUs > 0 {
 		cfg.NavigatorHardwareConcurrency = config.Uint32(hostCoreCount(opts.HostCPUs))
 	}
@@ -136,11 +146,15 @@ func Generate(cfg *config.Config, opts Options) error {
 			cfg.WindowOuterHeight = config.Uint32(*cfg.ScreenAvailHeight)
 		}
 	} else {
-		if d := opts.Display; d != nil {
+		var d *Display
+		if opts.Display != nil {
+			d = opts.Display(cfg.WindowDevicePixelRatio)
+		}
+		if d != nil {
 			clampScreenToDisplay(cfg, d)
 		}
 		applyWindow(cfg, targetOS)
-		if d := opts.Display; d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
+		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
 			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
 		}
 	}
@@ -242,6 +256,61 @@ func Generate(cfg *config.Config, opts Options) error {
 	if cfg.ScreenOrientationAngle == nil {
 		cfg.ScreenOrientationAngle = config.Uint32(0)
 	}
+	return nil
+}
+
+// repairSourceScreen is launch_options' repair of the screen a source brought,
+// before the identity is bounded: a fingerprint's zoomed devicePixelRatio moves
+// to a display mode, a screen no desktop reports (portrait, or a phone's) turns
+// landscape and is lifted to the modern floor, and a drawn fingerprint's
+// netbook-era screen is lifted too. A preset's otherwise is a real device's.
+func repairSourceScreen(cfg *config.Config, opts Options, targetOS string) error {
+	if opts.Fingerprint != nil {
+		if _, err := repairZoomedRatio(cfg, opts.Fingerprint, targetOS, opts.Scale); err != nil {
+			return err
+		}
+	}
+	if err := repairImplausibleScreen(cfg); err != nil {
+		return err
+	}
+	if opts.Fingerprint != nil {
+		return raiseFingerprintScreen(cfg)
+	}
+	return nil
+}
+
+// DrawGPU gives an identity that has no WebGL vendor and renderer, because the
+// one its source brought did not fit it, a GPU of its OS's bundled presets
+// that fits its cores, screen and CPU: goapi's stand-in for the GPU Python
+// draws from fpgen's records (#587).
+func DrawGPU(cfg *config.Config, targetOS, firefoxVersion string, rng *rand.Rand) error {
+	pf, err := loadPresets(firefoxVersion)
+	if err != nil {
+		return err
+	}
+	c, err := identityOf(cfg)
+	if err != nil {
+		return err
+	}
+	osName := osKey(targetOS)
+	arch, _ := c["cpu:arch"].(string)
+	maker, _ := c["cpu:manufacturer"].(string)
+	var fits []PresetWebGL
+	for _, p := range pf.Presets[presetKey(targetOS)] {
+		r := p.WebGL.UnmaskedRenderer
+		if r != "" && gpuFitsOS(r, osName) && gpuFitsCPU(r, osName, arch, maker) &&
+			gpuFitsMachine(r, osName, c["navigator.hardwareConcurrency"], c["screen.width"], c["screen.height"]) {
+			fits = append(fits, p.WebGL)
+		}
+	}
+	if len(fits) == 0 {
+		return fmt.Errorf("fingerprint: no bundled %s GPU fits this identity's cores and screen", targetOS)
+	}
+	if rng == nil {
+		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
+	}
+	g := fits[rng.IntN(len(fits))]
+	cfg.WebGLVendor, cfg.WebGLRenderer = g.UnmaskedVendor, g.UnmaskedRenderer
 	return nil
 }
 
