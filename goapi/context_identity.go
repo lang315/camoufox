@@ -232,7 +232,7 @@ func (c *BrowserContext) applyIdentity(ctx context.Context, plan *contextPlan) e
 	if plan.viewport != ([2]uint32{}) {
 		scale := plan.deviceScaleFactor
 		if scale == 0 {
-			scale = 1
+			scale = 1 // Playwright's deviceScaleFactor when the options name none
 		}
 		viewport := map[string]any{
 			"viewportSize":      map[string]uint32{"width": plan.viewport[0], "height": plan.viewport[1]},
@@ -292,6 +292,7 @@ func warnFontsExcludedByLaunch(w io.Writer, launch, context []string) {
 	for _, f := range context {
 		if !have[f] {
 			missing = append(missing, f)
+			have[f] = true // once, as Python's set difference
 		}
 	}
 	if len(missing) == 0 {
@@ -345,11 +346,7 @@ func contextIdentity(host *contextHost, os string, preset *fingerprint.Preset) (
 	if host == nil {
 		return os, nil, nil
 	}
-	presetOS := host.os
-	if preset != nil {
-		presetOS = fingerprint.OSFromPlatform(preset.Navigator.Platform)
-	}
-	if (os != "" && os != host.os) || presetOS != host.os ||
+	if (os != "" && os != host.os) || (preset != nil && fingerprint.OSFromPlatform(preset.Navigator.Platform) != host.os) ||
 		(host.gpu != nil && preset != nil && (gpu{preset.WebGL.UnmaskedVendor, preset.WebGL.UnmaskedRenderer}) != *host.gpu) {
 		claim := ""
 		if host.gpu != nil {

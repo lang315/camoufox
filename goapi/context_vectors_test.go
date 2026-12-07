@@ -51,13 +51,6 @@ func loadContextVectors(t *testing.T) contextVectors {
 	return v
 }
 
-func orZero(n *uint32) uint32 {
-	if n == nil {
-		return 0
-	}
-	return *n
-}
-
 // initValuesOf reads a _build_init_script values dict.
 func initValuesOf(t *testing.T, m map[string]json.RawMessage) initValues {
 	t.Helper()
@@ -81,7 +74,7 @@ func initValuesOf(t *testing.T, m map[string]json.RawMessage) initValues {
 	read("screenWidth", &width)
 	read("screenHeight", &height)
 	read("screenColorDepth", &depth)
-	v.ScreenWidth, v.ScreenHeight, v.ScreenColorDepth = orZero(width), orZero(height), orZero(depth)
+	v.ScreenWidth, v.ScreenHeight, v.ScreenColorDepth = orZeroU(width), orZeroU(height), orZeroU(depth)
 	read("timezone", &v.Timezone)
 	read("webrtcIP", &v.WebRTCIP)
 	read("fontList", &v.Fonts)
@@ -164,8 +157,8 @@ func TestContextViewMatchesPythonlib(t *testing.T) {
 		if w := c.LaunchWindow; w != nil {
 			lw = &launchWindow{
 				outer:  w.Outer,
-				inner:  [2]uint32{orZero(w.Inner[0]), orZero(w.Inner[1])},
-				screen: [2]uint32{orZero(w.Screen[0]), orZero(w.Screen[1])},
+				inner:  [2]uint32{orZeroU(w.Inner[0]), orZeroU(w.Inner[1])},
+				screen: [2]uint32{orZeroU(w.Screen[0]), orZeroU(w.Screen[1])},
 			}
 		}
 		viewport, screen := contextView([2]uint32{uint32(c.Screen.Width), uint32(c.Screen.Height)}, lw)
@@ -173,7 +166,7 @@ func TestContextViewMatchesPythonlib(t *testing.T) {
 		if c.Viewport != nil {
 			wantViewport = [2]uint32{c.Viewport.Width, c.Viewport.Height}
 		}
-		wantScreen := [2]uint32{orZero(c.ClaimsScreen[0]), orZero(c.ClaimsScreen[1])}
+		wantScreen := [2]uint32{orZeroU(c.ClaimsScreen[0]), orZeroU(c.ClaimsScreen[1])}
 		if viewport != wantViewport || screen != wantScreen {
 			t.Errorf("case %d: viewport %v screen %v, want %v %v", i, viewport, screen, wantViewport, wantScreen)
 		}
