@@ -132,7 +132,7 @@ mac, _ := b.NewContext(ctx,
 ```
 
 - `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead.
-- `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. `NewContext` fails when the lookup fails. `WithContextWebRTCIP` and `WithContextGeolocation` set the last two yourself.
+- `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.
 - The launch's font list is a whitelist for the whole process: a context's fonts that the launch dropped cannot render, and `NewContext` prints a warning naming them.
 
