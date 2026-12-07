@@ -27,11 +27,11 @@ type coherenceVectors struct {
 		Repaired map[string]any  `json:"repaired"`
 	} `json:"screens"`
 	Ratios []struct {
-		OS       string         `json:"os"`
-		Drawn    float64        `json:"drawn"`
-		Scale    *float64       `json:"scale"`
-		Zoomed   bool           `json:"zoomed"`
-		Repaired map[string]any `json:"repaired"`
+		OS       string          `json:"os"`
+		Drawn    float64         `json:"drawn"`
+		Scale    *float64        `json:"scale"`
+		Config   json.RawMessage `json:"config"`
+		Repaired map[string]any  `json:"repaired"`
 	} `json:"ratios"`
 }
 
@@ -120,7 +120,7 @@ func TestCoherenceRulesMatchPythonlib(t *testing.T) {
 func TestScreenRepairsMatchPythonlib(t *testing.T) {
 	for i, c := range loadCoherenceVectors(t).Screens {
 		cfg := vectorConfig(t, c.Config)
-		if err := repairImplausibleScreen(cfg); err != nil {
+		if err := repairSourceScreen(cfg, Options{}, "windows"); err != nil {
 			t.Fatal(err)
 		}
 		if got := configMap(t, cfg); !reflect.DeepEqual(got, c.Repaired) {
@@ -131,25 +131,13 @@ func TestScreenRepairsMatchPythonlib(t *testing.T) {
 
 func TestZoomedRatioRepairMatchesPythonlib(t *testing.T) {
 	for i, c := range loadCoherenceVectors(t).Ratios {
-		cfg := vectorConfig(t, json.RawMessage(`{"screen.width": 1760, "screen.height": 990,
-			"screen.availWidth": 1760, "screen.availHeight": 946, "screen.availLeft": 0, "screen.availTop": 0,
-			"window.outerWidth": 1760, "window.outerHeight": 953, "window.innerWidth": 1760,
-			"window.innerHeight": 807, "window.screenX": -7, "window.screenY": -7}`))
-		scale := 0.0
+		cfg := vectorConfig(t, c.Config)
+		opts := Options{Fingerprint: Fingerprint{"window": map[string]any{"devicePixelRatio": c.Drawn}}}
 		if c.Scale != nil {
-			scale = *c.Scale
+			opts.DevPixelsPerPx = *c.Scale
 		}
-		fp := Fingerprint{"window": map[string]any{"devicePixelRatio": c.Drawn}}
-		zoomed, err := repairZoomedRatio(cfg, fp, c.OS, scale)
-		if err != nil {
+		if err := repairSourceScreen(cfg, opts, c.OS); err != nil {
 			t.Fatal(err)
-		}
-		if zoomed != c.Zoomed {
-			t.Errorf("case %d: zoomed %v, want %v", i, zoomed, c.Zoomed)
-		}
-		if !zoomed {
-			// Python's vector keeps the drawn ratio in config; the launch sets none.
-			cfg.WindowDevicePixelRatio = config.Float64(c.Drawn)
 		}
 		if got := configMap(t, cfg); !reflect.DeepEqual(got, c.Repaired) {
 			t.Errorf("case %d %s %v:\n got %v\nwant %v", i, c.OS, c.Drawn, got, c.Repaired)

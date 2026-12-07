@@ -32,10 +32,10 @@ type Options struct {
 	// devicePixelRatio (nil: none claimed), the monitor in CSS pixels at the
 	// scale the window renders at. Nil leaves the window unbounded.
 	Display func(ratio *float64) *Display
-	// Scale is the caller's layout.css.devPixelsPerPx, the scale the page
-	// renders at (0: the system's). A fingerprint's zoomed devicePixelRatio
-	// moves to it, so the page reports the ratio it renders at.
-	Scale float64
+	// DevPixelsPerPx is the caller's layout.css.devPixelsPerPx, the scale the
+	// page renders at (0: the system's). A fingerprint's zoomed
+	// devicePixelRatio moves to it, so the page reports the ratio it renders at.
+	DevPixelsPerPx float64
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
@@ -259,30 +259,10 @@ func Generate(cfg *config.Config, opts Options) error {
 	return nil
 }
 
-// repairSourceScreen is launch_options' repair of the screen a source brought,
-// before the identity is bounded: a fingerprint's zoomed devicePixelRatio moves
-// to a display mode, a screen no desktop reports (portrait, or a phone's) turns
-// landscape and is lifted to the modern floor, and a drawn fingerprint's
-// netbook-era screen is lifted too. A preset's otherwise is a real device's.
-func repairSourceScreen(cfg *config.Config, opts Options, targetOS string) error {
-	if opts.Fingerprint != nil {
-		if _, err := repairZoomedRatio(cfg, opts.Fingerprint, targetOS, opts.Scale); err != nil {
-			return err
-		}
-	}
-	if err := repairImplausibleScreen(cfg); err != nil {
-		return err
-	}
-	if opts.Fingerprint != nil {
-		return raiseFingerprintScreen(cfg)
-	}
-	return nil
-}
-
-// DrawGPU gives an identity that has no WebGL vendor and renderer, because the
-// one its source brought did not fit it, a GPU of its OS's bundled presets
-// that fits its cores, screen and CPU: goapi's stand-in for the GPU Python
-// draws from fpgen's records (#587).
+// DrawGPU gives an identity with no WebGL renderer, such as one whose source's
+// GPU did not fit it, a GPU of its OS's bundled presets that fits its cores,
+// screen and CPU: goapi's stand-in for the GPU Python draws from fpgen's
+// records (#587). A vendor already set is kept, as merge_into keeps it.
 func DrawGPU(cfg *config.Config, targetOS, firefoxVersion string, rng *rand.Rand) error {
 	pf, err := loadPresets(firefoxVersion)
 	if err != nil {
@@ -310,7 +290,10 @@ func DrawGPU(cfg *config.Config, targetOS, firefoxVersion string, rng *rand.Rand
 		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
 	}
 	g := fits[rng.IntN(len(fits))]
-	cfg.WebGLVendor, cfg.WebGLRenderer = g.UnmaskedVendor, g.UnmaskedRenderer
+	if cfg.WebGLVendor == "" {
+		cfg.WebGLVendor = g.UnmaskedVendor
+	}
+	cfg.WebGLRenderer = g.UnmaskedRenderer
 	return nil
 }
 

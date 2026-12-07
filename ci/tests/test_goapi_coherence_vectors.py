@@ -74,6 +74,20 @@ CASES = [
     ("lin", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "navigator.hardwareConcurrency": 22}, []),
     ("lin", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "webGl:renderer": IGP_MAC}, ["cpu:manufacturer"]),
     ("lin", {"cpu:arch": "arm", "cpu:manufacturer": "qualcomm", "webGl:renderer": "Mali-G610, or similar"}, []),
+    # One row per GPU table entry: each GPU's CPU, claimed beside an x86 one.
+    *[("lin", {"cpu:arch": "x86", "webGl:renderer": r}, []) for r in (
+        "Apple GPU, or similar", "Adreno (TM) 740, or similar", "V3D 4.2, or similar", "VideoCore VI, or similar",
+        "Mali-G610, or similar", "Immortalis-G715, or similar", "Tegra X1, or similar",
+    )],
+    *[("win", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "webGl:renderer": r}, []) for r in (
+        "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+        "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
+        IGP_MAC, "Intel(R) HD Graphics, or similar",
+    )],
+    ("win", {"cpu:arch": "x86", "cpu:manufacturer": "intel",
+             "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"}, []),
+    ("mac", {"cpu:arch": "arm", "webGl:renderer": AMD_MAC}, []),
+    ("mac", {"webGl:renderer": APPLE, "screen.colorDepth": 30, "screen.pixelDepth": 30}, []),
     ("win", {"webGl:renderer": APPLE}, []),
     ("win", {"cpu:arch": "arm", "cpu:manufacturer": "broadcom"}, []),
     ("win", {"navigator.maxTouchPoints": 256}, []),
@@ -100,7 +114,8 @@ SCREENS = [
     {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920, "screen.availHeight": 1040},
 ]
 
-# (target_os, drawn devicePixelRatio, the caller's layout.css.devPixelsPerPx or None)
+# A fingerprint's drawn devicePixelRatio, repaired as launch_options repairs it:
+# (target_os, drawn ratio, the caller's layout.css.devPixelsPerPx or None)
 RATIOS = [
     ("win", 1.0909090909090908, None),
     ("win", 1.0909090909090908, 1.5),
@@ -138,11 +153,16 @@ def coherence_vectors() -> str:
         screens.append({"config": config, "repaired": repaired})
     ratios = []
     for target_os, drawn, scale in RATIOS:
-        config = {**ZOOMED, "window.devicePixelRatio": drawn}
-        zoomed = coherence.is_zoomed_ratio(drawn, target_os)
-        if zoomed:
-            coherence.repair_device_pixel_ratio(config, target_os, scale)
-        ratios.append({"os": target_os, "drawn": drawn, "scale": scale, "zoomed": zoomed, "repaired": config})
+        config = {k: v for k, v in ZOOMED.items() if k != "window.devicePixelRatio"}
+        repaired = dict(config)
+        if coherence.is_zoomed_ratio(drawn, target_os):
+            repaired["window.devicePixelRatio"] = drawn
+            coherence.repair_device_pixel_ratio(repaired, target_os, scale)
+        # A fingerprint's screen then gets the floor, as launch_options gives a drawn identity.
+        if coherence.screen_is_implausible(repaired):
+            coherence.repair_screen_orientation(repaired)
+        raise_screen_to_modern_floor(repaired)
+        ratios.append({"os": target_os, "drawn": drawn, "scale": scale, "config": config, "repaired": repaired})
     return json.dumps({"rules": rules, "screens": screens, "ratios": ratios}, indent=1) + "\n"
 
 

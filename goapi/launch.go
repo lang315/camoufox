@@ -314,7 +314,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Rand:           lc.rand,
 			Headless:       lc.headless,
 			Display:        display,
-			Scale:          devPixelsPerPx(lc.firefoxUserPrefs),
+			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
 			FreshSalt:      freshSalt,

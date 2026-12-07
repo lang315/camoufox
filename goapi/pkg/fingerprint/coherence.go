@@ -33,21 +33,11 @@ type Violation struct {
 
 type identity map[string]any
 
-var coherenceData = mustParse[struct {
-	AppleSiliconCores      []float64                      `json:"appleSiliconCores"`
-	AppleSiliconPanels     map[string][][2]float64        `json:"appleSiliconPanels"`
-	IntelMacIgpCores       []float64                      `json:"intelMacIgpCores"`
-	IntelMacDgpuExtraCores []float64                      `json:"intelMacDgpuExtraCores"`
-	PlausibleDpr           map[string][]float64           `json:"plausibleDpr"`
-	CPUManufacturers       map[string]map[string][]string `json:"cpuManufacturers"`
-	IntelOnlyCoreCounts    []float64                      `json:"intelOnlyCoreCounts"`
-}](rawLauncherConstants)
-
 var (
-	appleSiliconCores  = sortedCopy(coherenceData.AppleSiliconCores)
-	intelMacIgpCores   = coherenceData.IntelMacIgpCores
-	intelMacDgpuCores  = append(slices.Clone(intelMacIgpCores), coherenceData.IntelMacDgpuExtraCores...)
-	appleSiliconPanels = panels(coherenceData.AppleSiliconPanels)
+	appleSiliconCores  = sortedCopy(launcher.AppleSiliconCores)
+	intelMacIgpCores   = launcher.IntelMacIgpCores
+	intelMacDgpuCores  = append(slices.Clone(intelMacIgpCores), launcher.IntelMacDgpuExtraCores...)
+	appleSiliconPanels = panels(launcher.AppleSiliconPanels)
 )
 
 // Constants coherence.py states in code rather than in launcher-constants.json.
@@ -147,45 +137,34 @@ func CallerKeys(cfg *config.Config) (map[string]bool, error) {
 	return keys, nil
 }
 
-// repairImplausibleScreen is launch_options' repair of a screen no desktop
-// reports: turned landscape, then lifted to the modern floor.
-func repairImplausibleScreen(cfg *config.Config) error {
+// repairSourceScreen is launch_options' repair of the screen a source brought,
+// before the identity is bounded: a fingerprint's devicePixelRatio that no
+// display mode of the OS offers is a browser zoom folded into the ratio, which
+// shrank every CSS size, so it moves to opts.DevPixelsPerPx or else the nearest
+// display mode with the geometry rescaled; a screen no desktop reports
+// (portrait, or a phone's) turns landscape and is lifted to the modern floor,
+// as a drawn fingerprint's netbook-era screen is. A preset's screen is
+// otherwise a real device's. The caller's own screen is never passed here.
+func repairSourceScreen(cfg *config.Config, opts Options, targetOS string) error {
+	osName := osKey(targetOS)
 	_, err := edit(cfg, func(c identity) []Violation {
+		if opts.Fingerprint != nil {
+			window, _ := opts.Fingerprint["window"].(map[string]any)
+			drawn := window["devicePixelRatio"]
+			if _, set := c["window.devicePixelRatio"]; !set && isZoomedRatio(drawn, osName) {
+				c["window.devicePixelRatio"], _ = number(drawn)
+				repairDevicePixelRatio(c, osName, opts.DevPixelsPerPx)
+			}
+		}
 		if checkScreenShape(c, "") != "" {
 			repairScreenOrientation(c)
+			raiseScreenToModernFloor(c)
+		} else if opts.Fingerprint != nil {
 			raiseScreenToModernFloor(c)
 		}
 		return nil
 	})
 	return err
-}
-
-// raiseFingerprintScreen is the modern floor launch_options applies to a drawn
-// identity's screen.
-func raiseFingerprintScreen(cfg *config.Config) error {
-	_, err := edit(cfg, func(c identity) []Violation { raiseScreenToModernFloor(c); return nil })
-	return err
-}
-
-// repairZoomedRatio is launch_options' repair of a fingerprint's
-// devicePixelRatio that no display mode of the OS offers: a browser zoom folded
-// into the ratio, which shrank every CSS size. The ratio moves to scale, the
-// caller's layout.css.devPixelsPerPx (0: none), or else the nearest display
-// mode, and the geometry is rescaled with it. It reports whether it did.
-func repairZoomedRatio(cfg *config.Config, fp Fingerprint, targetOS string, scale float64) (bool, error) {
-	window, _ := fp["window"].(map[string]any)
-	drawn := window["devicePixelRatio"]
-	zoomed := false
-	_, err := edit(cfg, func(c identity) []Violation {
-		if _, set := c["window.devicePixelRatio"]; set || !isZoomedRatio(drawn, osKey(targetOS)) {
-			return nil
-		}
-		zoomed = true
-		c["window.devicePixelRatio"], _ = number(drawn)
-		repairDevicePixelRatio(c, osKey(targetOS), scale)
-		return nil
-	})
-	return zoomed, err
 }
 
 // identityOf is the config as the browser receives it.
@@ -495,7 +474,7 @@ func checkDevicePixelRatio(c identity, targetOS string) string {
 	if dpr == nil {
 		return ""
 	}
-	allowed := coherenceData.PlausibleDpr[targetOS]
+	allowed := launcher.PlausibleDpr[targetOS]
 	if n, _ := number(dpr); len(allowed) > 0 && !slices.Contains(allowed, n) {
 		return fmt.Sprintf("window.devicePixelRatio %s is not a display mode %s offers", pyStr(dpr), targetOS)
 	}
@@ -503,7 +482,7 @@ func checkDevicePixelRatio(c identity, targetOS string) string {
 }
 
 func isZoomedRatio(dpr any, targetOS string) bool {
-	allowed := coherenceData.PlausibleDpr[targetOS]
+	allowed := launcher.PlausibleDpr[targetOS]
 	n, ok := number(dpr)
 	return len(allowed) > 0 && ok && n > 0 && !slices.Contains(allowed, n)
 }
@@ -512,7 +491,7 @@ func isZoomedRatio(dpr any, targetOS string) bool {
 // mode, rescaling the CSS geometry so the screen stays the display behind it.
 func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 	dpr, ok := number(c["window.devicePixelRatio"])
-	allowed := coherenceData.PlausibleDpr[targetOS]
+	allowed := launcher.PlausibleDpr[targetOS]
 	if !ok || len(allowed) == 0 {
 		return
 	}
@@ -530,10 +509,10 @@ func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 	c["window.devicePixelRatio"] = step
 	// The scraped ratio has a browser zoom folded in, which shrank every CSS
 	// size by it; the display behind it keeps its device pixels.
-	scale := dpr / step
+	zoom := dpr / step
 	for _, k := range cssGeometryKeys {
 		if v, ok := number(c[k]); ok {
-			c[k] = math.RoundToEven(v * scale)
+			c[k] = math.RoundToEven(v * zoom)
 		}
 	}
 }
@@ -629,7 +608,7 @@ func cpuOS(targetOS string) string {
 }
 
 func cpuManufacturers(targetOS, arch string) []string {
-	return coherenceData.CPUManufacturers[cpuOS(targetOS)][arch]
+	return launcher.CPUManufacturers[cpuOS(targetOS)][arch]
 }
 
 // cpuRefusal is the ValueError coherence.resolve_cpu raises for a CPU no real
@@ -639,7 +618,7 @@ func cpuRefusal(arch, maker *string, targetOS string) string {
 		return fmt.Sprintf("cpu arch must be one of ('x86', 'arm'), not %s", pyRepr(*arch))
 	}
 	osName := cpuOS(targetOS)
-	table := coherenceData.CPUManufacturers[osName]
+	table := launcher.CPUManufacturers[osName]
 	switch {
 	case maker != nil:
 		var arches []string
@@ -727,7 +706,7 @@ func gpuCPUVendor(renderer, targetOS string) string {
 }
 
 func coresCPUVendor(cores any) string {
-	if n, ok := number(cores); ok && slices.Contains(coherenceData.IntelOnlyCoreCounts, n) {
+	if n, ok := number(cores); ok && slices.Contains(launcher.IntelOnlyCoreCounts, n) {
 		return "intel"
 	}
 	return ""

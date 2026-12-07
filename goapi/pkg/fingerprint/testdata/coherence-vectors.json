@@ -1069,6 +1069,407 @@
    }
   },
   {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Apple GPU, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Apple GPU, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Apple GPU, or similar",
+    "cpu:manufacturer": "apple"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Apple GPU, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Adreno (TM) 740, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Adreno (TM) 740, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Adreno (TM) 740, or similar",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Adreno (TM) 740, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "V3D 4.2, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'V3D 4.2, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "V3D 4.2, or similar",
+    "cpu:manufacturer": "broadcom"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "V3D 4.2, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "VideoCore VI, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'VideoCore VI, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "VideoCore VI, or similar",
+    "cpu:manufacturer": "broadcom"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "VideoCore VI, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Mali-G610, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Mali-G610, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Immortalis-G715, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Immortalis-G715, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Immortalis-G715, or similar",
+    "cpu:manufacturer": "mediatek"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Immortalis-G715, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Tegra X1, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Tegra X1, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Tegra X1, or similar",
+    "cpu:manufacturer": "nvidia"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Tegra X1, or similar"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics 400, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics 400, or similar' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics, or similar' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU intel x86 beside 'ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Radeon R9 200 Series, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU arm beside 'Radeon R9 200 Series, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Radeon R9 200 Series, or similar",
+    "cpu:manufacturer": "intel"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Radeon R9 200 Series, or similar"
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 30,
+    "screen.pixelDepth": 30
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 30,
+    "screen.pixelDepth": 30
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "screen.colorDepth": 30,
+    "screen.pixelDepth": 30
+   }
+  },
+  {
    "os": "win",
    "config": {
     "webGl:renderer": "Apple M1, or similar"
@@ -1506,9 +1907,21 @@
    "os": "win",
    "drawn": 1.0909090909090908,
    "scale": null,
-   "zoomed": true,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 1,
     "screen.width": 1920,
     "screen.height": 1080,
     "screen.availWidth": 1920,
@@ -1520,20 +1933,33 @@
     "window.innerWidth": 1920,
     "window.innerHeight": 880,
     "window.screenX": -8,
-    "window.screenY": -8
+    "window.screenY": -8,
+    "window.devicePixelRatio": 1
    }
   },
   {
    "os": "win",
    "drawn": 1.0909090909090908,
    "scale": 1.5,
-   "zoomed": true,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 1.5,
-    "screen.width": 1280,
-    "screen.height": 720,
-    "screen.availWidth": 1280,
-    "screen.availHeight": 688,
+    "screen.width": 1366,
+    "screen.height": 768,
+    "screen.availWidth": 1366,
+    "screen.availHeight": 736,
     "screen.availLeft": 0,
     "screen.availTop": 0,
     "window.outerWidth": 1280,
@@ -1541,16 +1967,29 @@
     "window.innerWidth": 1280,
     "window.innerHeight": 587,
     "window.screenX": -5,
-    "window.screenY": -5
+    "window.screenY": -5,
+    "window.devicePixelRatio": 1.5
    }
   },
   {
    "os": "mac",
    "drawn": 1.5,
    "scale": null,
-   "zoomed": true,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 1,
     "screen.width": 2640,
     "screen.height": 1485,
     "screen.availWidth": 2640,
@@ -1562,16 +2001,29 @@
     "window.innerWidth": 2640,
     "window.innerHeight": 1210,
     "window.screenX": -10,
-    "window.screenY": -10
+    "window.screenY": -10,
+    "window.devicePixelRatio": 1
    }
   },
   {
    "os": "lin",
    "drawn": 1.125,
    "scale": null,
-   "zoomed": true,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 1,
     "screen.width": 1980,
     "screen.height": 1114,
     "screen.availWidth": 1980,
@@ -1583,16 +2035,29 @@
     "window.innerWidth": 1980,
     "window.innerHeight": 908,
     "window.screenX": -8,
-    "window.screenY": -8
+    "window.screenY": -8,
+    "window.devicePixelRatio": 1
    }
   },
   {
    "os": "lin",
    "drawn": 1.25,
    "scale": null,
-   "zoomed": false,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 1.25,
     "screen.width": 1760,
     "screen.height": 990,
     "screen.availWidth": 1760,
@@ -1611,9 +2076,21 @@
    "os": "win",
    "drawn": 2,
    "scale": null,
-   "zoomed": false,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
    "repaired": {
-    "window.devicePixelRatio": 2,
     "screen.width": 1760,
     "screen.height": 990,
     "screen.availWidth": 1760,
