@@ -1123,6 +1123,46 @@ def test_results_artifacts_keep_their_json_at_the_top_level():
     )
 
 
+_ATTEMPT = "${{ github.run_attempt }}"
+
+
+def test_every_results_artifact_name_carries_the_attempt():
+    """download-artifact keeps one artifact per name, so a re-run job needs its own.
+
+    Without the attempt in the name, the summary cannot see a re-run's result
+    (see the next test), and a job added later would regress silently.
+    """
+    offenders = [name for name, _, _ in _upload_blocks() if name.startswith("results-") and _ATTEMPT not in name]
+    assert not offenders, f"put `{_ATTEMPT}` in these artifact names: {offenders}"
+
+
+def test_a_passing_rerun_reaches_the_summary_through_the_artifact_download(tmp_path, monkeypatch):
+    """The summary downloads one artifact per name, and the lowest-numbered job can be the newest.
+
+    `actions/download-artifact` lists the run's artifacts with `latest: true`,
+    which keeps the highest artifact id per name. In run 47627956986 the
+    re-run's `results-patch-guards-automation` got a lower id than the first
+    attempt's, so the summary downloaded attempt 1's failure and the gate stayed
+    red after the re-run passed. Two attempts reach the summary only under
+    different names.
+    """
+    template = next(name for name, _, _ in _upload_blocks() if name.startswith("results-patch-guards-"))
+    survivors = {}  # rendered name -> (artifact id, directory), as the action keeps them
+    for attempt, outcome, artifact_id in [(1, results.FAIL, 15980741032), (2, results.PASS, 15980379473)]:
+        monkeypatch.setenv("GITHUB_RUN_ATTEMPT", str(attempt))
+        directory = tmp_path / f"artifact-{artifact_id}"
+        results.GateResult(gate="patch_guards_automation").finish(outcome).save(directory)
+        name = re.sub(r"\$\{\{[^}]*\}\}", "x", template.replace(_ATTEMPT, str(attempt)))
+        if name not in survivors or artifact_id > survivors[name][0]:
+            survivors[name] = (artifact_id, directory)
+    merged = tmp_path / "results"
+    merged.mkdir()
+    for _, directory in survivors.values():
+        for file in directory.glob("*.json"):
+            (merged / file.name).write_text(file.read_text())
+    assert results.load_all(merged)["patch_guards_automation"]["status"] == results.PASS
+
+
 def test_every_ci_work_upload_includes_hidden_files():
     """`.ci-work` is a dotfile, and upload-artifact v4 drops those by default.
 

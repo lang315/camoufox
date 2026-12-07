@@ -56,7 +56,7 @@ in full.
 | `growth` | `ci.run_native --subset growth --shard i/7` | Memory growth, one test per runner |
 | `carry-browser` | | A carried push to `main`: the pull request run's browser, cached for `main` when it was built |
 | `sundial` | `ci.run_sundial` | The stealth grade ([below](#stealth-grade)) |
-| `summary` | `ci.summarize` | Folds every result into one table and a pull request comment |
+| `summary` | `ci.summarize` | Folds every result into one table and a pull request comment. Each result artifact's name ends with the attempt (`results-<job>-attempt<N>`), because the download keeps one artifact per name, so a re-run job's result reaches the summary and replaces the first attempt's |
 | `gate` | | The required check, **`All tests passed`** |
 
 ## Which browser, which suite
