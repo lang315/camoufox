@@ -13,6 +13,21 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #583: a second goapi AddInitScript dropped the context's first script
+
+**Resolved by:** #583. **Found by:** reading Juggler's `setInitScripts` while porting `NewContext`, whose identity reaches the browser as an init script.
+
+**Symptom.** After two `BrowserContext.AddInitScript` calls, new documents of the context ran only the second script. A context identity's script would have been dropped the moment its caller added one of their own.
+
+**Root cause.** `Browser.setInitScripts` replaces the context's list (`TargetRegistry.js`, `BrowserContext.setInitScripts` assigns `crossProcessCookie.initScripts`). Playwright keeps every script and sends the whole list each time; goapi sent `[]InitScript{{Script: script}}`, the newest alone. `Browser.setExtraHTTPHeaders` replaces in the same way, which matters once a context has a locale: Playwright merges `Accept-Language` into every header list it sends.
+
+**Fix.** The context keeps its scripts and sends them all; `SetExtraHTTPHeaders` adds the identity's `Accept-Language` over the caller's, as Playwright's `mergeHeaders` does.
+
+**Evidence.** `TestAddInitScriptKeepsTheScriptsBeforeIt` fails with the old body (`the second AddInitScript sent [map[script:second()]], want [map[script:first()] map[script:second()]]`) and passes with the fix; `TestExtraHTTPHeadersKeepTheContextLocale` covers the headers.
+
+**What misled.** The call is named for adding, and with one script, which is all goapi's own tests used, add and replace look the same.
+
+
 ## #582: a goapi config that contradicted its own identity reached the browser unchanged
 
 **Resolved by:** #582. **Found by:** reading `python/src/camoufox/coherence.py` against goapi (part of #596).
@@ -336,7 +351,7 @@ Not ported: Python's headful fit. It divides the display clamps by the rendering
   - Red, with the tests alone, in the goapi gate (Tests run 47287952531): `[devicePixelRatio, (resolution: 2dppx)] = [2 false], want [2 true]`, and the unit test's `layout.css.devPixelsPerPx <nil>, want "2.5"`.
   - Green with the fix: the PR's next Tests run.
 
-**What misled the investigation.** #552's plan said to map the presets' `screen.devicePixelRatio` into `window.devicePixelRatio`. Python never does that. At launch, a preset's ratio only decides, in a headless launch, whether `resample_screen_for_dpr1` swaps the screen for one recorded at a ratio of 1, and it draws that screen from the v150 bundle. goapi embeds the pre-v150 bundle, which has no such screen, so the resample would change nothing there (#570). Python's other use of it, `device_scale_factor` for a `NewContext` drawn from a preset (`fingerprints.py`, `generate_context_fingerprint`), has no goapi counterpart: goapi's `NewContext` takes no identity.
+**What misled the investigation.** #552's plan said to map the presets' `screen.devicePixelRatio` into `window.devicePixelRatio`. Python never does that. At launch, a preset's ratio only decides, in a headless launch, whether `resample_screen_for_dpr1` swaps the screen for one recorded at a ratio of 1, and it draws that screen from the v150 bundle. goapi embeds the pre-v150 bundle, which has no such screen, so the resample would change nothing there (#570). Python's other use of it, `device_scale_factor` for a `NewContext` drawn from a preset (`fingerprints.py`, `generate_context_fingerprint`), had no goapi counterpart then: goapi's `NewContext` took no identity until #583.
 
 ## #552: goapi left the scrollbars and the wheel to the host
 

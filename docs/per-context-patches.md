@@ -4,7 +4,8 @@
 let each Playwright context carry its own, so one Camoufox process can run many
 sessions that do not correlate. The launchers use them through `NewContext()`
 ([Python](../python/README.md#one-browser-many-identities),
-[TypeScript](../typescript/README.md#one-browser-many-identities)); this page is
+[TypeScript](../typescript/README.md#one-browser-many-identities),
+[goapi](../goapi/README.md#one-browser-many-identities)); this page is
 for people working on the patches or driving the browser without a launcher.
 
 A context's OS is its own only where the canvas allows it. On a launch that

@@ -53,6 +53,13 @@ type Browser struct {
 	pageAwaiters map[string]chan *Page
 
 	humanize *humanizeSetup // nil: every input channel is goapi's own dispatch
+
+	// What NewContext's identities need of the launch, as Python's NewBrowser
+	// records it on the browser.
+	contextHost   *contextHost // nil: a context may claim any OS and GPU
+	canvasCovered bool
+	window        launchWindow
+	launchFonts   []string
 }
 
 // defaultOS stands in for WithOS when the caller gives none. Only export_test.go sets it, so a
@@ -187,6 +194,10 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		pages:          make(map[string]*Page),
 		pageAwaiters:   make(map[string]chan *Page),
 		humanize:       hum,
+		contextHost:    plan.contextHost,
+		canvasCovered:  lc.canvasCovered,
+		window:         newLaunchWindow(plan.cfg),
+		launchFonts:    plan.cfg.Fonts,
 	}
 	b.subscribeAttach()
 
@@ -211,6 +222,11 @@ type launchPlan struct {
 	args  []string
 	env   []string
 	prefs map[string]any
+	// The machine every context claims, for a launch whose canvas renders as
+	// the host's (utils.host_identity): only one that left the canvas mode to
+	// the rendering plan, as a caller who chose it keeps their contexts as
+	// they ask.
+	contextHost *contextHost
 }
 
 // planLaunch computes the launch for a host of hostOS (config.HostOS's
@@ -409,7 +425,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err != nil {
 		return nil, err
 	}
-	return &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}, nil
+	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
+	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {
+		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
+	}
+	return plan, nil
 }
 
 // launchPrefs returns the prefs this launch sets. Browser.enable sends them after
@@ -621,13 +641,26 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS st
 // Go analogue of the `proxy={...}` argument that the Python launcher
 // hands to playwright.firefox.launch.
 func (b *Browser) applyBrowserProxy(ctx context.Context, p *proxy.Proxy) error {
+	params, err := proxyParams(p)
+	if err != nil {
+		return err
+	}
+	if err := b.root.Call(ctx, "Browser.setBrowserProxy", params, nil); err != nil {
+		return fmt.Errorf("camoufox: setBrowserProxy: %w", err)
+	}
+	return nil
+}
+
+// proxyParams are Juggler's Browser.setBrowserProxy and setContextProxy
+// parameters for p, credentials included.
+func proxyParams(p *proxy.Proxy) (map[string]any, error) {
 	u, err := p.URL()
 	if err != nil {
-		return fmt.Errorf("camoufox: parse proxy: %w", err)
+		return nil, fmt.Errorf("camoufox: parse proxy: %w", err)
 	}
 	host, port, err := proxy.SplitHostPort(u)
 	if err != nil {
-		return fmt.Errorf("camoufox: split proxy host:port: %w", err)
+		return nil, fmt.Errorf("camoufox: split proxy host:port: %w", err)
 	}
 	scheme := proxy.Scheme(u)
 	params := map[string]any{
@@ -650,10 +683,7 @@ func (b *Browser) applyBrowserProxy(ctx context.Context, p *proxy.Proxy) error {
 	if p.Password != "" {
 		params["password"] = p.Password
 	}
-	if err := b.root.Call(ctx, "Browser.setBrowserProxy", params, nil); err != nil {
-		return fmt.Errorf("camoufox: setBrowserProxy: %w", err)
-	}
-	return nil
+	return params, nil
 }
 
 func splitBypass(s string) []string {
