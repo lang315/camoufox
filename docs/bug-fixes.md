@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #584: goapi's proxy warning went quiet on a timezone and spoke on localhost
+
+**Resolved by:** #584. **Found by:** comparing the condition with `launch_options` while porting the leak warnings.
+
+**Symptom.** A goapi launch with a proxy and only `Config.Timezone` set printed no warning, while the host's locale still showed through the proxy. A launch through a proxy on `localhost` warned, where Python does not; the conformance gate listed `proxy_localhost` as a difference in the warning count.
+
+**Root cause.** `leakWarnings` stayed silent when a timezone or a locale was set. Python's `proxy_without_geoip` is an `elif` under "the config holds `geolocation:latitude` and `geolocation:longitude`", and skips a server containing `localhost`. Its `is_domain_set(config, 'geolocation')` has no trailing `:` or `.`, so it is a direct-key test that a real config never meets.
+
+**Fix.** `launchWarnings` warns for a proxy off `localhost` unless the config holds a latitude and a longitude, which geoip writes and a caller may set.
+
+**Evidence.** `TestProxyWarnsUnlessPositioned` covers the timezone-only and `localhost` cases; the old test asserted the opposite for the first ("Explicit timezone closes the leak even without geoip"). The conformance gate compares the warning count of `proxy_localhost`, `proxy_without_geoip`, `proxy_manual_geolocation` and `geoip_true_proxy` with no listed difference.
+
+**What misled.** `proxy_manual_geolocation` matched on count alone: goapi printed the proxy warning, Python the manual-geolocation one, one each.
+
 ## #583: a second goapi AddInitScript dropped the context's first script
 
 **Resolved by:** #583. **Found by:** reading Juggler's `setInitScripts` while porting `NewContext`, whose identity reaches the browser as an init script.

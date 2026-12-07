@@ -65,6 +65,15 @@ and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first an
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
 
+**Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
+as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
+draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
+`navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
+localhost with no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
+value coherence keeps as the caller set it. The texts name goapi's options. Python's warnings for
+options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `custom_fonts_only`,
+`is_mobile`) are not raised.
+
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,
 ported rule for rule in `pkg/fingerprint/coherence.go`, whatever built it. A value the rest of the
 identity rules out is repaired where the right value is determined: an Apple Silicon Mac reports a

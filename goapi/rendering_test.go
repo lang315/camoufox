@@ -129,7 +129,7 @@ func TestWebGLIsForcedOnForAnIdentityThatNamesAGPU(t *testing.T) {
 }
 
 func TestCoveredCanvasWarns(t *testing.T) {
-	if w := leakWarnings(&config.Config{}, false, false, true); len(w) != 1 || !strings.Contains(w[0], "WithCanvasPlaceholder(false)") {
-		t.Fatalf("covered canvas warnings = %q", w)
+	if w := launchWarnings(&config.Config{}, nil, true); len(w) != 1 || !strings.Contains(w[0].text(), "WithCanvasPlaceholder(false)") {
+		t.Fatalf("covered canvas warnings = %v", w)
 	}
 }

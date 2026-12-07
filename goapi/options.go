@@ -102,8 +102,9 @@ func WithFingerprint(fp fingerprint.Fingerprint) Option {
 
 // WithIKnowWhatImDoing is Python's i_know_what_im_doing: it accepts a
 // fingerprint that is not desktop Firefox and silences the leak warnings
-// Python lets it silence (WithFirefoxVersion, the canvas placeholder, IPv6
-// that geolocates elsewhere). The proxy-without-geoip warning stays.
+// Python lets it silence (config values Camoufox draws itself,
+// WithFirefoxVersion, the canvas placeholder, IPv6 that geolocates elsewhere).
+// The proxy-without-geoip and kept-incoherent warnings stay.
 func WithIKnowWhatImDoing() Option { return func(c *launchConfig) { c.iKnow = true } }
 
 // WithRand supplies a deterministic PRNG. Skip for default

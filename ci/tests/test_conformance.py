@@ -8,7 +8,7 @@ from ci.run_conformance import DIFFS, check, compare
 
 
 def golden(config=None, prefs=None, env=None, args=None, warnings=0):
-    return {"warnings": [{}] * warnings, "result": {
+    return {"warnings": [{"category": "LeakWarning"}] * warnings, "result": {
         "config_blob_js": json.dumps(config or {}),
         "options": {"firefox_user_prefs": prefs or {}, "args": args or []},
         "env": env or {},
@@ -32,6 +32,13 @@ def test_a_changed_missing_or_extra_key_differs():
 def test_the_arguments_playwright_adds_are_not_a_difference():
     assert compare(golden(args=["--foo"]), {"args": ["--headless", "-silent", "--foo"], "warnings": 0})[0] == set()
     assert compare(golden(args=["--foo"]), {"args": ["-silent"], "warnings": 0})[0] == {"args"}
+
+
+def test_only_leak_warnings_are_counted():
+    g = golden(warnings=1)
+    g["warnings"].append({"category": "UserWarning"})
+    assert compare(g, {"warnings": 1})[0] == set()
+    assert compare(g, {"warnings": 2})[0] == {"warnings"}
 
 
 def test_the_runtime_fontconfig_is_compared():

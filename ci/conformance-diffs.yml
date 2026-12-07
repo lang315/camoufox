@@ -22,11 +22,6 @@
   issue: 553
   scenarios: [config_webgl_unknown_pair, preset_windows_unknown_gpu]
 
-# #584: the leak warnings
-- key: warnings
-  issue: 584
-  scenarios: [config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_locale_keys, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, executable_old_build, proxy_localhost]
-
 # #586: geoip
 - key: "config:geolocation:accuracy"
   issue: 586

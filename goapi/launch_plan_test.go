@@ -97,7 +97,7 @@ func TestPlanLaunchChecksAFingerprint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(warned, customFingerprintWarning) {
+	if !strings.Contains(warned, leakWarning{"custom_fingerprint", true}.text()) {
 		t.Errorf("warnings %q, want the custom fingerprint warning", warned)
 	}
 	if p.cfg.NavigatorUserAgent != "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0" {

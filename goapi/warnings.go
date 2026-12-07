@@ -9,6 +9,7 @@ import (
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
 // warningTexts are python/src/camoufox/warnings.yml's leak warnings, as JSON:
@@ -32,65 +33,115 @@ func warnKeptIncoherent(w io.Writer, found []fingerprint.Violation) {
 	for _, v := range found {
 		if len(v.Kept) > 0 {
 			keys := strings.Join(v.Kept, ", ")
-			emitLeakWarnings(w, []string{strings.NewReplacer("{keys}", keys, "{detail}", v.Detail).
-				Replace(warningTexts["caller_value_incoherent"])})
+			fmt.Fprint(w, leakPrefix, strings.NewReplacer("{keys}", keys, "{detail}", v.Detail).
+				Replace(leakWarning{key: "caller_value_incoherent"}.text()), "\n")
 		}
 	}
 }
 
-// leakWarnings returns detection-risk warnings for the resolved launch
-// configuration. It mirrors the LeakWarning surface in python/src/camoufox
-// (_warnings.py). The one goapi currently lacked: a proxy set without
-// geolocation spoofing leaks the host timezone and locale, which a site can
-// cross-check against the proxy's egress region and flag as inconsistent.
-//
-// Presets carry no timezone, so the generator cannot supply one as a default
-// without fabricating a value that may contradict the proxy — the correct fix
-// is to warn, not to guess. Callers close the leak with WithGeoIP(true) or by
-// setting Config.Timezone / Config.Locale* explicitly.
-func leakWarnings(cfg *config.Config, hasProxy, geoIPEnabled, canvasCovered bool) []string {
-	var w []string
-	if cfg == nil {
-		return w
+// leakWarning is a warnings.yml key. hint adds how to silence it, as Python's
+// LeakWarning.warn(key, False) does; LeakWarning.warn(key) does not.
+type leakWarning struct {
+	key  string
+	hint bool
+}
+
+// goapiNames turns the Python keyword arguments warnings.yml names into
+// goapi's options.
+var goapiNames = strings.NewReplacer(
+	"`i_know_what_im_doing=True`", "`WithIKnowWhatImDoing()`",
+	"i_know_what_im_doing", "WithIKnowWhatImDoing()",
+	"`geoip=True`", "`WithGeoIP(true)`",
+	"`canvas_noise=False`", "`WithCanvasPlaceholder(false)`",
+	"`os`", "`WithOS`",
+)
+
+// goapiTexts replace the warnings.yml texts whose advice names an option
+// goapi does not have: a locale parameter, a target IP for geoip, or screen
+// constraints.
+var goapiTexts = map[string]string{
+	"locale": "Setting the locale in the config by hand is not recommended. A locale that does not " +
+		"match your IP can lead to detection; `WithGeoIP(true)` draws one from your IP's country.",
+	"geolocation": "Please use `WithGeoIP(true)` instead of setting your geolocation or timezone manually. " +
+		"This can lead to detection if your target geolocation does not match your IP.",
+	"viewport": "Manually setting screen & window properties is not recommended. Screen dimensions are " +
+		"randomly generated within Camoufox based on the provided `WithOS` and `WithDisplay`.",
+	"custom_fingerprint": "Passing your own fingerprint is not recommended. Fingerprints are automatically " +
+		"generated within Camoufox based on the provided `WithOS` and `WithDisplay`.",
+}
+
+// text is the warning as goapi prints it, after its "LeakWarning: " prefix.
+func (l leakWarning) text() string {
+	text, ok := goapiTexts[l.key]
+	if !ok {
+		text = goapiNames.Replace(warningTexts[l.key])
 	}
-	noTZ := cfg.Timezone == ""
-	noLocale := cfg.LocaleAll == "" && cfg.LocaleLanguage == ""
-	if hasProxy && !geoIPEnabled && noTZ && noLocale {
-		w = append(w, "proxy set without geolocation spoofing: the host timezone and locale "+
-			"leak and can be cross-checked against the proxy's egress region. Enable "+
-			"WithGeoIP(true) or set Config.Timezone / Config.Locale* explicitly.")
+	if l.hint {
+		text += goapiNames.Replace("\nIf this is intentional, pass `i_know_what_im_doing=True`.")
+	}
+	return text
+}
+
+// manualConfigWarnings is utils.py warn_manual_config: the values the caller
+// set in cfg that Camoufox draws itself.
+func manualConfigWarnings(cfg *config.Config) ([]leakWarning, error) {
+	keys, err := fingerprint.CallerKeys(cfg)
+	if err != nil {
+		return nil, err
+	}
+	set := func(names ...string) bool {
+		for _, name := range names {
+			if strings.HasSuffix(name, ".") || strings.HasSuffix(name, ":") {
+				for k := range keys {
+					if strings.HasPrefix(k, name) {
+						return true
+					}
+				}
+			} else if keys[name] {
+				return true
+			}
+		}
+		return false
+	}
+	var w []leakWarning
+	add := func(on bool, key string) {
+		if on {
+			w = append(w, leakWarning{key, true})
+		}
+	}
+	add(set("navigator.language", "headers.Accept-Language", "locale:"), "locale")
+	add(set("geolocation:", "timezone"), "geolocation")
+	add(set("headers.User-Agent"), "header-ua")
+	add(set("navigator."), "navigator")
+	add(set("navigator.maxTouchPoints"), "max_touch_points")
+	add(cfg.InstantAnimations != nil && *cfg.InstantAnimations || cfg.Extra["instantAnimations"] == true, "instant_animations")
+	add(set("screen.", "window.", "document.body."), "viewport")
+	return w, nil
+}
+
+// launchWarnings is the rest of what launch_options warns about once the
+// identity is drawn. A proxy with no spoofed position leaks the host's
+// timezone and locale against the proxy's region; Python skips a proxy on
+// localhost, and i_know_what_im_doing does not silence it.
+func launchWarnings(cfg *config.Config, p *proxy.Proxy, canvasCovered bool) []leakWarning {
+	var w []leakWarning
+	located := cfg.GeolocationLatitude != nil && cfg.GeolocationLongitude != nil
+	if p != nil && !located && !strings.Contains(p.Server, "localhost") {
+		w = append(w, leakWarning{key: "proxy_without_geoip"})
 	}
 	if canvasCovered {
-		w = append(w, "canvas and WebGL readback return random data, as privacy.resistFingerprinting "+
-			"does in LibreWolf, Tor Browser and Mullvad Browser. Stock Firefox does not do this, so "+
-			"the browser reads as a privacy-hardened Firefox. It is on because the identity claims "+
-			"another OS or GPU than this machine's, whose canvas would show the real one. Pass "+
-			"WithCanvasPlaceholder(false) to read the host's canvas with the fork's seeded noise instead.")
+		w = append(w, leakWarning{key: "canvas_noise"})
 	}
 	return w
 }
 
-// firefoxVersionWarning is Python's ff_version LeakWarning, for a version the
-// caller pinned with WithFirefoxVersion instead of the build's own.
-const firefoxVersionWarning = "spoofing the Firefox version will likely lead to detection: the " +
-	"browser's engine still answers as its own version. Leave WithFirefoxVersion unset to claim " +
-	"the launched build's version, or launch an older Camoufox build instead."
+// leakPrefix starts each warning, as Python's warnings name LeakWarning.
+const leakPrefix = "camoufox: LeakWarning: "
 
-// customFingerprintWarning is Python's custom_fingerprint LeakWarning, for an
-// identity the caller built with WithFingerprint.
-const customFingerprintWarning = "passing your own fingerprint is not recommended: identities are " +
-	"generated within Camoufox from WithOS and the display."
-
-// ipv6ElsewhereWarning is Python's ipv6_elsewhere LeakWarning.
-const ipv6ElsewhereWarning = "this machine's IPv6 address geolocates somewhere other than the IPv4 address " +
-	"the identity was drawn from, so the browser behaves as on an IPv4-only network and sites that only " +
-	"have an IPv6 address will not load. A VPN that tunnels only IPv4 is the usual cause. Use a proxy, or " +
-	"route IPv6 through the VPN as well."
-
-// emitLeakWarnings writes each warning to w. Warnings are always surfaced —
-// a leak warning suppressed by default is useless.
-func emitLeakWarnings(w io.Writer, warnings []string) {
-	for _, msg := range warnings {
-		fmt.Fprintf(w, "camoufox: LEAK WARNING: %s\n", msg)
+// emitLeakWarnings writes each warning to w, as Python's LeakWarning reads.
+// Warnings are always surfaced: a leak warning suppressed by default is useless.
+func emitLeakWarnings(w io.Writer, warnings ...leakWarning) {
+	for _, l := range warnings {
+		fmt.Fprint(w, leakPrefix, l.text(), "\n")
 	}
 }

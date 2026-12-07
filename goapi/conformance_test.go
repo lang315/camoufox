@@ -164,7 +164,7 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 	lc := newLaunchConfig(append(opts, WithRand(rand.New(rand.NewPCG(20261001, 579))))...)
 	var warn bytes.Buffer
 	plan, err := planLaunch(context.Background(), lc, "linux", &warn)
-	out.Warnings = strings.Count(warn.String(), "camoufox: LEAK WARNING: ")
+	out.Warnings = strings.Count(warn.String(), leakPrefix)
 	if err != nil {
 		out.Error = ph.mask(err.Error())
 		return out
