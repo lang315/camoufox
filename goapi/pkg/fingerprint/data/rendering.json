@@ -1,0 +1,147 @@
+{
+ "gpus": {
+  "lin": [
+   [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   [
+    "Broadcom",
+    "Generic Renderer"
+   ],
+   [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   [
+    "Intel Open Source Technology Center",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   [
+    "Mesa",
+    "GeForce GTX 480, or similar"
+   ],
+   [
+    "Mesa",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   [
+    "Mozilla",
+    "Mozilla"
+   ],
+   [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 480, or similar"
+   ],
+   [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   [
+    "nouveau",
+    "GeForce GTX 980, or similar"
+   ]
+  ],
+  "mac": [
+   [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   [
+    "ATI Technologies Inc.",
+    "Radeon R9 200 Series, or similar"
+   ],
+   [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   [
+    "Intel Inc.",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   [
+    "Intel Inc.",
+    "Intel(R) HD Graphics, or similar"
+   ]
+  ],
+  "win": [
+   [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 5850 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (Microsoft)",
+    "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce 8800 GTX Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 480 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   [
+    "Mozilla",
+    "Mozilla"
+   ]
+  ]
+ },
+ "software": [
+  "llvmpipe",
+  "Microsoft Basic Render Driver",
+  "SwiftShader",
+  "Generic Renderer"
+ ],
+ "gpu_prefs": [
+  "gfx.canvas.accelerated",
+  "gfx.canvas.accelerated.force-enabled",
+  "gfx.webrender.all",
+  "gfx.x11-egl.enabled",
+  "layers.acceleration.force-enabled"
+ ]
+}

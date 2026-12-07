@@ -11,6 +11,8 @@ import (
 //	r = random.Random(12345); r.sample(range(10), 4); r.sample(range(100), 7); r.sample(range(40), 40)[:5]
 //	random.Random(7).sample(range(1000), 3)
 //	r = random.Random(99); [r._randbelow(n) for n in (1, 2, 3, 7, 100, 2**31)]
+//	r = random.Random(20261001); [r.randint(1, 4294967295) for _ in range(3)]
+//	r = random.Random(5); [r.randint(1, 6) for _ in range(5)]
 func TestRandomMatchesCPython(t *testing.T) {
 	for seed, want := range map[uint64][3]float64{
 		0:          {0.8444218515250481, 0.7579544029403025, 0.420571580830845},
@@ -54,6 +56,24 @@ func TestRandbelowMatchesCPython(t *testing.T) {
 	for i, c := range [][2]int{{1, 0}, {2, 1}, {3, 0}, {7, 4}, {100, 22}, {1 << 31, 988970880}} {
 		if got := r.randbelow(c[0]); got != c[1] {
 			t.Errorf("draw %d: _randbelow(%d) = %d, want %d", i, c[0], got, c[1])
+		}
+	}
+}
+
+func TestRandintMatchesCPython(t *testing.T) {
+	for _, c := range []struct {
+		seed uint64
+		a, b int
+		want []int
+	}{
+		{20261001, 1, 4294967295, []int{1020016824, 1377000626, 1545579168}},
+		{5, 1, 6, []int{5, 3, 6, 3, 6}},
+	} {
+		r := New(c.seed)
+		for i, w := range c.want {
+			if got := r.Randint(c.a, c.b); got != w {
+				t.Errorf("Random(%d).randint(%d, %d) draw %d = %d, want %d", c.seed, c.a, c.b, i, got, w)
+			}
 		}
 	}
 }

@@ -3,6 +3,7 @@ package camoufox
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"time"
 
@@ -57,4 +58,34 @@ func PageTargetCount(b *Browser) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return len(b.pages)
+}
+
+// SetHostGPU replaces the host GPU probe with a fixed vendor and renderer, or no
+// WebGL when both are empty, and returns the undo.
+func SetHostGPU(vendor, renderer string) func() {
+	old := hostGPU
+	hostGPU = func(context.Context, *launchConfig) (*gpu, error) {
+		if vendor == "" && renderer == "" {
+			return nil, nil
+		}
+		return &gpu{vendor, renderer}, nil
+	}
+	return func() { hostGPU = old }
+}
+
+// setCanvasSeed replaces the uncovered canvas's seed draw and returns the undo.
+func setCanvasSeed(fn func() uint32) func() {
+	old := canvasSeed
+	canvasSeed = func(*rand.Rand) uint32 { return fn() }
+	return func() { canvasSeed = old }
+}
+
+// ProbeHostGPU runs the host GPU probe for exe, as Launch does.
+func ProbeHostGPU(ctx context.Context, exe string, headless bool) (*[2]string, error) {
+	g, err := probeHostGPU(ctx, &launchConfig{executablePath: exe, headless: headless})
+	if g == nil {
+		return nil, err
+	}
+	pair := [2]string(*g)
+	return &pair, err
 }

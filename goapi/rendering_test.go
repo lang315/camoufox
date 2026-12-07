@@ -1,28 +1,62 @@
 package camoufox
 
 import (
+	"errors"
 	"math/rand/v2"
+	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// #196: pythonlib's plan_rendering covers the canvas of an identity that names
-// a GPU, which every goapi identity does, and sends no seed under the cover.
-func TestCanvasIsCoveredUnlessTheCallerOptsOut(t *testing.T) {
-	off := false
+// plan_rendering's branches (#196, #581): the host branch probes only for an
+// identity on the host's OS with no GPU named and WebGL on, and claims a GPU
+// fpgen recorded.
+func TestRenderingPlanFollowsPlanRendering(t *testing.T) {
+	on, off := true, false
+	recorded := &gpu{"AMD", "Radeon HD 3200 Graphics, or similar"}
+	unrecorded := &gpu{"Acme", "Acme Imaginary GPU"}
+	probeErr := errors.New("probe failed")
 	for _, c := range []struct {
-		placeholder *bool
-		cover       bool
-	}{{nil, true}, {&off, false}} {
-		cfg := &config.Config{}
-		seedUncoveredCanvas(cfg, c.placeholder, rand.New(rand.NewPCG(1, 2)))
-		if got := coversCanvas(c.placeholder); got != c.cover {
-			t.Fatalf("placeholder %v: covered %v, want %v", c.placeholder, got, c.cover)
+		name          string
+		target        string
+		placeholder   *bool
+		named, webgl0 bool
+		probe         *gpu
+		err           error
+		probes, cover bool
+		host          *gpu
+	}{
+		{name: "placeholder forced", target: "linux", placeholder: &on, cover: true},
+		{name: "another OS", target: "windows", cover: true},
+		{name: "another OS, opted out", target: "windows", placeholder: &off},
+		{name: "a named GPU", target: "linux", named: true, cover: true},
+		{name: "WebGL off", target: "linux", webgl0: true},
+		{name: "no WebGL on the host", target: "linux", probes: true},
+		{name: "a recorded host GPU", target: "linux", probe: recorded, probes: true, host: recorded},
+		{name: "an unrecorded host GPU", target: "linux", probe: unrecorded, probes: true, cover: true},
+		{name: "an unrecorded host GPU, opted out", target: "linux", placeholder: &off, probe: unrecorded, probes: true},
+		{name: "a failed probe", target: "linux", err: probeErr, probes: true},
+	} {
+		probed := false
+		cover, host, err := planRendering(c.target, "linux", c.placeholder, c.named, c.webgl0, func() (*gpu, error) {
+			probed = true
+			return c.probe, c.err
+		})
+		if !errors.Is(err, c.err) || probed != c.probes || cover != c.cover || !reflect.DeepEqual(host, c.host) {
+			t.Errorf("%s: covered %v, host %v, err %v, probed %v; want %v, %v, %v, %v",
+				c.name, cover, host, err, probed, c.cover, c.host, c.err, c.probes)
 		}
-		if (cfg.CanvasSeed != nil) == c.cover {
-			t.Fatalf("placeholder %v: canvas seed %v under cover %v", c.placeholder, cfg.CanvasSeed, c.cover)
+	}
+}
+
+func TestOnlyAnUncoveredCanvasIsSeeded(t *testing.T) {
+	for _, covered := range []bool{true, false} {
+		cfg := &config.Config{}
+		seedUncoveredCanvas(cfg, covered, rand.New(rand.NewPCG(1, 2)))
+		if (cfg.CanvasSeed != nil) == covered {
+			t.Fatalf("covered %v: canvas seed %v", covered, cfg.CanvasSeed)
 		}
 	}
 }
@@ -36,29 +70,39 @@ func TestCanvasPlaceholderKeepsTheCallersOverrides(t *testing.T) {
 	}
 }
 
-// set_webgpu with no host GPU: WebGPU where Firefox has it, with no adapter.
-func TestWebGPUFollowsTheClaimedDeviceAndBlocksTheHostAdapter(t *testing.T) {
+// set_webgpu: WebGPU where Firefox has it, with the host's adapter only for an
+// identity that claims the host's hardware GPU. The Linux gate never reaches the
+// adapter branch, so it is pinned here.
+func TestWebGPUFollowsTheClaimedDeviceAndTheHostAdapter(t *testing.T) {
+	nvidia := gpu{"Google Inc. (NVIDIA)", "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)"}
+	apple := gpu{"Apple", "Apple M1"}
+	software := gpu{"Google Inc. (Microsoft)", "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)"}
 	for _, c := range []struct {
-		os, vendor string
-		enabled    bool
+		name    string
+		os      string
+		claimed gpu
+		host    *gpu
+		enabled bool
+		status  any
 	}{
-		{"windows", "Google Inc. (NVIDIA)", true},
-		{"macos", "Apple", true},
-		{"macos", "Intel Inc.", false},
-		{"linux", "Mesa", false},
+		{"windows, a preset's GPU", "windows", nvidia, nil, true, featureBlockedDevice},
+		{"windows, the host's GPU", "windows", nvidia, &nvidia, true, featureStatusOK},
+		{"windows, another GPU than the host's", "windows", nvidia, &software, true, featureBlockedDevice},
+		{"windows, the host's software renderer", "windows", software, &software, true, featureBlockedDevice},
+		{"macos, the host's Apple GPU", "macos", apple, &apple, true, featureStatusOK},
+		{"macos, an Intel GPU", "macos", gpu{"Intel Inc.", "Intel(R) UHD Graphics 630"}, nil, false, nil},
+		{"linux", "linux", gpu{"Mesa", "llvmpipe"}, nil, false, nil},
 	} {
 		prefs := map[string]any{}
-		setWebGPU(prefs, c.os, c.vendor)
-		if prefs["dom.webgpu.enabled"] != c.enabled {
-			t.Fatalf("%s %s: dom.webgpu.enabled = %v", c.os, c.vendor, prefs["dom.webgpu.enabled"])
-		}
-		if _, blocked := prefs[webgpuBlocklistPref]; blocked != c.enabled {
-			t.Fatalf("%s %s: %s set %v", c.os, c.vendor, webgpuBlocklistPref, blocked)
+		setWebGPU(prefs, c.os, c.claimed, c.host)
+		if prefs["dom.webgpu.enabled"] != c.enabled || prefs[webgpuBlocklistPref] != c.status {
+			t.Errorf("%s: dom.webgpu.enabled = %v, %s = %v; want %v, %v",
+				c.name, prefs["dom.webgpu.enabled"], webgpuBlocklistPref, prefs[webgpuBlocklistPref], c.enabled, c.status)
 		}
 	}
-	prefs := map[string]any{"dom.webgpu.enabled": true, webgpuBlocklistPref: 1}
-	setWebGPU(prefs, "linux", "")
-	if prefs[webgpuBlocklistPref] != 1 {
+	prefs := map[string]any{"dom.webgpu.enabled": true, webgpuBlocklistPref: 4}
+	setWebGPU(prefs, "windows", nvidia, &nvidia)
+	if prefs[webgpuBlocklistPref] != 4 {
 		t.Fatal("a caller's WebGPU status was overwritten")
 	}
 }

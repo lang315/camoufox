@@ -112,6 +112,11 @@ func (r *Random) randbelow(bound int) int {
 	return v
 }
 
+// Randint is random.randint(a, b): an int in [a, b], for b - a < 2^32.
+func (r *Random) Randint(a, b int) int {
+	return a + r.randbelow(b-a+1)
+}
+
 // Sample is random.sample(population, k): k distinct elements in selection
 // order. It panics when k is outside [0, len(population)], where Python raises.
 func Sample[T any](r *Random, population []T, k int) []T {

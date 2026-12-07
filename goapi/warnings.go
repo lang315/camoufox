@@ -32,9 +32,9 @@ func leakWarnings(cfg *config.Config, hasProxy, geoIPEnabled, canvasCovered bool
 	if canvasCovered {
 		w = append(w, "canvas and WebGL readback return random data, as privacy.resistFingerprinting "+
 			"does in LibreWolf, Tor Browser and Mullvad Browser. Stock Firefox does not do this, so "+
-			"the browser reads as a privacy-hardened Firefox. It is on because the identity names a "+
-			"GPU the host's real pixels would contradict. Pass WithCanvasPlaceholder(false) to keep "+
-			"stock canvas behaviour.")
+			"the browser reads as a privacy-hardened Firefox. It is on because the identity claims "+
+			"another OS or GPU than this machine's, whose canvas would show the real one. Pass "+
+			"WithCanvasPlaceholder(false) to read the host's canvas with the fork's seeded noise instead.")
 	}
 	return w
 }
