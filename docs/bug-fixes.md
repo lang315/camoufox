@@ -30,6 +30,27 @@ later change should read first.
 **What misled.** The conformance gate (#579) listed no difference under #582, so the gap showed only against `coherence.py` itself.
 
 
+## #630: a passing re-run left the Summary reading the first attempt's failure
+
+**Resolved by:** #630. **Found by:** Tests run 47627956986, attempt 2: `Patch guards: automation` passed 28/28 (job 146031694343), and `Summary` (job 146040787843) still reported `27/28 guards passed`.
+
+**Symptom.** After `gh run rerun --failed`, the re-run job passed and `All tests passed` stayed red. A failure that clears on a re-run needed a new commit.
+
+**Root cause.** Every attempt uploaded its result under one name (`name: results-patch-guards-${{ matrix.leg }}` in `.github/workflows/tests.yml`), and `Summary` downloads with `actions/download-artifact@v4`, which lists the run's artifacts with `listArtifacts({latest: true})`. That keeps one artifact per name, the one with the highest id (`filterLatest` in `@actions/artifact`: `artifacts.sort((a, b) => b.id - a.id)`, first of each name). Ids do not follow creation order: attempt 1's artifact, created 09:23:31Z, has id 15980741032, and attempt 2's, created 09:42:58Z, has id 15980379473. The Summary log reads `Found 40 artifact(s)` and lists 28 to download, with only `15980741032` among the two. Attempt 2's `patch_guards_automation.attempt2.json` never reached the summary, so `load_all` had no later attempt to prefer.
+
+**Fix.** Every `results-*` upload name ends with `-attempt${{ github.run_attempt }}`, so both attempts' artifacts download and `load_all` keeps the later attempt, as e9c0728d intended. `ci/carry.py` matches `results-build-attempt<N>` exactly: a prefix match would also take `results-build-tester-attempt<N>`.
+
+`overwrite: true` on the uploads would also leave one artifact per name, but it deletes attempt 1's result, and with it the record of the failure the re-run replaced.
+
+**Evidence.**
+- `test_every_results_artifact_name_carries_the_attempt` and `test_a_passing_rerun_reaches_the_summary_through_the_artifact_download` failed on the base commit (`assert 'fail' == 'pass'`) and pass with the fix. The second renders the workflow's own upload name for attempts 1 and 2, keeps the highest artifact id per name as the action does, with run 47627956986's ids, and reads the result back with `load_all`.
+- Artifact 15980379473 holds `patch_guards_automation.attempt2.json`: status `pass`, attempt 2.
+
+**What misled.** The issue read the cause as both artifacts being extracted into one directory with the last one winning; the log shows the second one was never downloaded. e9c0728d rested on the same reading, and its test (`test_a_rerun_job_result_replaces_the_first_attempts`) writes both files into one directory, which CI never does, so it passed on the broken workflow. The artifact list in the Summary job's own log settled it; I read `filterLatest` from the toolkit's `main`, not from the version bundled in the pinned action.
+
+**Known limit.** `load_all` compares attempts across the carried run's results and this run's, so a carried `sundial.attempt2.json` outranks this run's own `sundial.json`. Not changed here.
+
+
 ## #580: a goapi identity listed no media devices
 
 **Resolved by:** #580. **Found by:** reading `set_media_devices_defaults` in `python/src/camoufox/fingerprints.py` against goapi (part of #596); the launch conformance gate (#579) listed all ten `config:mediaDevices:*` keys as differing in every compared scenario.

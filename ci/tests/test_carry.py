@@ -28,8 +28,11 @@ def _api(runs, artifacts, pulls=None):
 
 def test_a_run_that_tested_mains_tree_is_carried(monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", "daijro/camoufox")
-    found, _ = carry.find(SHA, TREE, _api([5], {5: [f"tested-tree-{TREE}", "camoufox-dist", "results-build"]}))
+    found, _ = carry.find(SHA, TREE, _api([5], {5: [f"tested-tree-{TREE}", "camoufox-dist", "results-build-attempt1"]}))
     assert found == carry.Carry(5, built=True)
+    tester = [f"tested-tree-{TREE}", "camoufox-dist", "results-build-tester-attempt1"]
+    found, _ = carry.find(SHA, TREE, _api([5], {5: tester}))
+    assert found == carry.Carry(5, built=False)
     found, _ = carry.find(SHA, TREE, _api([5], {5: [f"tested-tree-{TREE}", "camoufox-dist"]}))
     assert found == carry.Carry(5, built=False)
 
