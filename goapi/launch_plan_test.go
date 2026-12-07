@@ -197,7 +197,8 @@ func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
 func TestPlanLaunchDropsAnAudioSeed(t *testing.T) {
 	exe := plannedBuild(t)
 	lc := &launchConfig{}
-	for _, o := range []Option{WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+	// Not the pinned host's OS, so the plan does not probe the host GPU with the stub binary.
+	for _, o := range []Option{WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
 		WithIKnowWhatImDoing(), WithConfig(&config.Config{Extra: map[string]any{"audio:seed": 42}})} {
 		o(lc)
 	}
