@@ -271,6 +271,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	emitLeakWarnings(quiet, manual...)
+	// fingerprints.py drop_audio_seed: a released browser would noise with it.
+	if _, ok := cfg.Extra["audio:seed"]; ok {
+		delete(cfg.Extra, "audio:seed")
+		fmt.Fprint(warn, "camoufox: FutureWarning: ", warningTexts["audio_seed_removed"], "\n")
+	}
 
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.

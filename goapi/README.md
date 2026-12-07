@@ -70,7 +70,8 @@ as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a conf
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
 `navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
 localhost with no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
-value coherence keeps as the caller set it. The texts name goapi's options. Python's warnings for
+value coherence keeps as the caller set it. The texts name goapi's options. An `audio:seed` in
+`Config.Extra` is dropped with Python's `FutureWarning`. Python's warnings for
 options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `custom_fonts_only`,
 `is_mobile`) are not raised.
 

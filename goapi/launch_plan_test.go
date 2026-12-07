@@ -190,3 +190,26 @@ func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
 		t.Errorf("WithNoFingerprint, incoherent screen.colorDepth: warnings %q, want one naming it", warn)
 	}
 }
+
+// #584: a caller's audio:seed is dropped with warnings.yml's audio_seed_removed,
+// as fingerprints.py drop_audio_seed does, and WithIKnowWhatImDoing
+// does not silence it.
+func TestPlanLaunchDropsAnAudioSeed(t *testing.T) {
+	exe := plannedBuild(t)
+	lc := &launchConfig{}
+	for _, o := range []Option{WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+		WithIKnowWhatImDoing(), WithConfig(&config.Config{Extra: map[string]any{"audio:seed": 42}})} {
+		o(lc)
+	}
+	var warn bytes.Buffer
+	p, err := planLaunch(context.Background(), lc, "macos", &warn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, kept := p.cfg.Extra["audio:seed"]; kept {
+		t.Error("audio:seed reached the browser's config")
+	}
+	if want := "camoufox: FutureWarning: " + warningTexts["audio_seed_removed"] + "\n"; !strings.Contains(warn.String(), want) {
+		t.Errorf("warnings %q, want %q", warn.String(), want)
+	}
+}
