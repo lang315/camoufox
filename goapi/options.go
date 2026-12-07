@@ -129,10 +129,11 @@ func WithProxy(p proxy.Proxy) Option {
 	}
 }
 
-// WithGeoIP, when enabled, queries ip-api.com (plain HTTP) through the proxy,
-// or over the host's own connection when none is set, and fills the Config's
-// timezone, geolocation and WebRTC IP from the IP it sees, and its locale with
-// one drawn for that IP's country as pythonlib's geoip draws it. Fields the
+// WithGeoIP, when enabled, finds the public IP through the proxy, or over the
+// host's own connection when none is set, as pythonlib's public_ip does; places
+// it with the MaxMind database pythonlib uses; and fills the Config's timezone,
+// geolocation and WebRTC IP from it, and its locale with one drawn for that IP's
+// country as pythonlib's geoip draws it. Fields the
 // caller set are kept; a locale field the caller set keeps the whole locale.
 // Launch fails when the lookup fails, or for a country with no locale data
 // (Kosovo, an unassigned code) unless the caller sets the locale.
@@ -143,7 +144,7 @@ func WithProxy(p proxy.Proxy) Option {
 // when it is elsewhere or cannot be placed.
 func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIPEnabled = enable } }
 
-// WithGeoIPTimeout caps each ip-api.com lookup (default 8s).
+// WithGeoIPTimeout caps each public-IP lookup (default 8s).
 func WithGeoIPTimeout(d time.Duration) Option {
 	return func(c *launchConfig) { c.geoIPTimeout = d }
 }
