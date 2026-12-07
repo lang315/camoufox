@@ -1,0 +1,109 @@
+[
+ {
+  "config": {},
+  "warns": []
+ },
+ {
+  "config": {
+   "navigator.doNotTrack": "1",
+   "navigator.globalPrivacyControl": true
+  },
+  "warns": [
+   "navigator"
+  ]
+ },
+ {
+  "config": {
+   "navigator.maxTouchPoints": 5
+  },
+  "warns": [
+   "navigator",
+   "max_touch_points"
+  ]
+ },
+ {
+  "config": {
+   "navigator.language": "de"
+  },
+  "warns": [
+   "locale",
+   "navigator"
+  ]
+ },
+ {
+  "config": {
+   "headers.User-Agent": "x"
+  },
+  "warns": [
+   "header-ua"
+  ]
+ },
+ {
+  "config": {
+   "locale:language": "pt",
+   "locale:region": "BR",
+   "headers.Accept-Language": "pt-BR"
+  },
+  "warns": [
+   "locale"
+  ]
+ },
+ {
+  "config": {
+   "timezone": "America/São_Paulo"
+  },
+  "warns": [
+   "geolocation"
+  ]
+ },
+ {
+  "config": {
+   "geolocation:latitude": 10.5,
+   "geolocation:longitude": 20.25
+  },
+  "warns": [
+   "geolocation"
+  ]
+ },
+ {
+  "config": {
+   "instantAnimations": true
+  },
+  "warns": [
+   "instant_animations"
+  ]
+ },
+ {
+  "config": {
+   "instantAnimations": false
+  },
+  "warns": []
+ },
+ {
+  "config": {
+   "screen.width": 1440,
+   "window.outerWidth": 1200
+  },
+  "warns": [
+   "viewport"
+  ]
+ },
+ {
+  "config": {
+   "document.body.clientWidth": 1200
+  },
+  "warns": [
+   "viewport"
+  ]
+ },
+ {
+  "config": {
+   "webGl:vendor": "Intel",
+   "fonts": [
+    "Arial"
+   ],
+   "timezoneOffset": 0
+  },
+  "warns": []
+ }
+]

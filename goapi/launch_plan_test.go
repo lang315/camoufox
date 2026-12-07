@@ -97,7 +97,7 @@ func TestPlanLaunchChecksAFingerprint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(warned, customFingerprintWarning) {
+	if !strings.Contains(warned, leakWarning("custom_fingerprint").text()) {
 		t.Errorf("warnings %q, want the custom fingerprint warning", warned)
 	}
 	if p.cfg.NavigatorUserAgent != "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0" {
@@ -188,5 +188,29 @@ func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
 	_, warn = plan(WithNoFingerprint(), WithConfig(&config.Config{ScreenColorDepth: config.Uint32(32)}))
 	if !strings.Contains(warn, "config sets screen.colorDepth") {
 		t.Errorf("WithNoFingerprint, incoherent screen.colorDepth: warnings %q, want one naming it", warn)
+	}
+}
+
+// #584: a caller's audio:seed is dropped with warnings.yml's audio_seed_removed,
+// as fingerprints.py drop_audio_seed does, and WithIKnowWhatImDoing
+// does not silence it.
+func TestPlanLaunchDropsAnAudioSeed(t *testing.T) {
+	exe := plannedBuild(t)
+	lc := &launchConfig{}
+	// Not the pinned host's OS, so the plan does not probe the host GPU with the stub binary.
+	for _, o := range []Option{WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
+		WithIKnowWhatImDoing(), WithConfig(&config.Config{Extra: map[string]any{"audio:seed": 42}})} {
+		o(lc)
+	}
+	var warn bytes.Buffer
+	p, err := planLaunch(context.Background(), lc, "macos", &warn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, kept := p.cfg.Extra["audio:seed"]; kept {
+		t.Error("audio:seed reached the browser's config")
+	}
+	if want := "camoufox: FutureWarning: " + warningTexts["audio_seed_removed"] + "\n"; !strings.Contains(warn.String(), want) {
+		t.Errorf("warnings %q, want %q", warn.String(), want)
 	}
 }

@@ -2,34 +2,42 @@ package camoufox
 
 import (
 	"bytes"
-	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
-func TestLeakWarningProxyWithoutGeoIP(t *testing.T) {
-	cfg := &config.Config{} // no timezone, no locale
-
-	if w := leakWarnings(cfg, true /*proxy*/, false /*geoip*/, false); len(w) != 1 {
-		t.Fatalf("proxy without geoip: expected 1 warning, got %d: %v", len(w), w)
-	}
-	if w := leakWarnings(cfg, true, true /*geoip on*/, false); len(w) != 0 {
-		t.Errorf("proxy WITH geoip: expected 0 warnings, got %v", w)
-	}
-	if w := leakWarnings(cfg, false /*no proxy*/, false, false); len(w) != 0 {
-		t.Errorf("no proxy: expected 0 warnings, got %v", w)
-	}
-	// Explicit timezone closes the leak even without geoip.
-	if w := leakWarnings(&config.Config{Timezone: "Europe/Paris"}, true, false, false); len(w) != 0 {
-		t.Errorf("proxy + explicit timezone: expected 0 warnings, got %v", w)
+// TestProxyWarnsUnlessPositioned is launch_options' proxy_without_geoip
+// condition: a proxy off localhost with no spoofed position.
+func TestProxyWarnsUnlessPositioned(t *testing.T) {
+	remote := &proxy.Proxy{Server: "http://proxy.example:8080"}
+	positioned := &config.Config{GeolocationLatitude: config.Float64(10.5), GeolocationLongitude: config.Float64(20.25)}
+	for _, c := range []struct {
+		name  string
+		cfg   *config.Config
+		proxy *proxy.Proxy
+		warns bool
+	}{
+		{"proxy, nothing spoofed", &config.Config{}, remote, true},
+		{"proxy, only a timezone", &config.Config{Timezone: "Europe/Paris"}, remote, true},
+		{"proxy, a position", positioned, remote, false},
+		{"proxy on localhost", &config.Config{}, &proxy.Proxy{Server: "http://localhost:8080"}, false},
+		{"no proxy", &config.Config{}, nil, false},
+	} {
+		w := launchWarnings(c.cfg, c.proxy, false)
+		if got := len(w) == 1 && w[0] == "proxy_without_geoip"; got != c.warns {
+			t.Errorf("%s: warnings %v, want proxy_without_geoip %v", c.name, w, c.warns)
+		}
 	}
 }
 
 func TestEmitLeakWarnings(t *testing.T) {
 	var buf bytes.Buffer
-	emitLeakWarnings(&buf, []string{"boom"})
-	if got := buf.String(); !strings.Contains(got, "LEAK WARNING: boom") {
-		t.Errorf("emit format = %q", got)
+	emitLeakWarnings(&buf, leakWarning("header-ua"))
+	want := "camoufox: LeakWarning: Do not set the header.User-Agent manually. Camoufox will generate a " +
+		"User-Agent for you.\nIf this is intentional, pass `WithIKnowWhatImDoing()`.\n"
+	if got := buf.String(); got != want {
+		t.Errorf("emitted %q, want %q", got, want)
 	}
 }

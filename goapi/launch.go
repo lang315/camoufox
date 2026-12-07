@@ -265,6 +265,17 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if lc.iKnow {
 		quiet = io.Discard
 	}
+	// The caller's own values, before geoip or the fingerprint add to them.
+	manual, err := manualConfigWarnings(cfg)
+	if err != nil {
+		return nil, err
+	}
+	emitLeakWarnings(quiet, manual...)
+	// fingerprints.py drop_audio_seed: a released browser would noise with it.
+	if _, ok := cfg.Extra["audio:seed"]; ok {
+		delete(cfg.Extra, "audio:seed")
+		fmt.Fprint(warn, "camoufox: FutureWarning: ", warningTexts["audio_seed_removed"], "\n")
+	}
 
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
@@ -316,13 +327,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, err
 			}
 		} else {
-			emitLeakWarnings(quiet, []string{firefoxVersionWarning})
+			emitLeakWarnings(quiet, leakWarning("ff_version"))
 		}
 		if lc.fingerprint != nil && !lc.iKnow {
 			if err := lc.fingerprint.CheckFirefox(); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
-			emitLeakWarnings(warn, []string{customFingerprintWarning})
+			emitLeakWarnings(warn, leakWarning("custom_fingerprint"))
 		}
 		fpOpts := fingerprint.Options{
 			OS:             lc.os,
@@ -402,7 +413,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
-	emitLeakWarnings(warn, leakWarnings(cfg, lc.proxy != nil, lc.geoIPEnabled, lc.canvasCovered && !lc.iKnow))
+	emitLeakWarnings(warn, launchWarnings(cfg, lc.proxy, lc.canvasCovered && !lc.iKnow)...)
 
 	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
@@ -811,7 +822,7 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, timeout time.Duration, w 
 	case v6.Timezone == v4.Timezone && strings.EqualFold(v6.CountryISO, v4.CountryISO):
 		return true, nil
 	}
-	emitLeakWarnings(w, []string{ipv6ElsewhereWarning})
+	emitLeakWarnings(w, leakWarning("ipv6_elsewhere"))
 	return false, nil
 }
 

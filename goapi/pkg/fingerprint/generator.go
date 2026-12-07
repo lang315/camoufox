@@ -102,15 +102,15 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
-	callerScreen, err := domainSet(cfg, "screen.", "window.")
+	callerScreen, err := DomainSet(cfg, "screen.", "window.")
 	if err != nil {
 		return err
 	}
-	callerNavigator, err := domainSet(cfg, "navigator.")
+	callerNavigator, err := DomainSet(cfg, "navigator.")
 	if err != nil {
 		return err
 	}
-	callerMedia, err := domainSet(cfg, "mediaDevices:")
+	callerMedia, err := DomainSet(cfg, "mediaDevices:")
 	if err != nil {
 		return err
 	}
@@ -391,9 +391,10 @@ func pinnedSalt(cfg *config.Config, opts Options) (salt uint64, pinned bool, err
 	return salt, true, err
 }
 
-// domainSet is utils.py is_domain_set: whether the caller set any key under one
-// of the prefixes, as a named field or through Extra.
-func domainSet(cfg *config.Config, prefixes ...string) (bool, error) {
+// DomainSet is utils.py is_domain_set: whether the caller set a key under one
+// of the names ending in "." or ":", or one of the other names itself, as a
+// named field or through Extra.
+func DomainSet(cfg *config.Config, names ...string) (bool, error) {
 	raw, err := cfg.Marshal()
 	if err != nil {
 		return false, err
@@ -402,9 +403,15 @@ func domainSet(cfg *config.Config, prefixes ...string) (bool, error) {
 	if err := json.Unmarshal(raw, &keys); err != nil {
 		return false, err
 	}
-	for k := range keys {
-		for _, p := range prefixes {
-			if strings.HasPrefix(k, p) {
+	for _, name := range names {
+		if !strings.HasSuffix(name, ".") && !strings.HasSuffix(name, ":") {
+			if _, ok := keys[name]; ok {
+				return true, nil
+			}
+			continue
+		}
+		for k := range keys {
+			if strings.HasPrefix(k, name) {
 				return true, nil
 			}
 		}
