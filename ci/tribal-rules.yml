@@ -746,7 +746,7 @@ rules:
 
   - id: macos-color-depth-30-is-apple-silicon-only
     title: Only an Apple Silicon identity is held to screen.colorDepth 30; an Intel Mac keeps the depth it was drawn with
-    check: manual   # python/tests/test_coherence.py, test_caller_config_kept.py; typescript/tests/coherence.test.ts, launch.test.ts
+    check: manual   # python/tests/test_coherence.py, test_caller_config_kept.py; typescript/tests/coherence.test.ts, launch.test.ts; goapi/pkg/fingerprint/coherence_vectors_test.go
     evidence:
       - "fpgen 1.3.0 model-2/2026, 6000 draws of generate_fingerprint(os='macos'), raw screen.colorDepth by drawn GPU: Apple 24 x323, 30 x5298; Intel 24 x8, 30 x136; AMD 24 x5, 30 x230. fpgen records 24 for about 5.6% of Intel Macs"
       - "stock Firefox reports 30 on an M4 Mac mini and an M1 Pro MacBook, the measurements behind the Apple Silicon rule"

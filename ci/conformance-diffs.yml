@@ -134,7 +134,7 @@
   scenarios: [headful_display_clamp]
 - key: "config:screen.availWidth"
   issue: 611
-  scenarios: [config_screen, headful_display_clamp]
+  scenarios: [headful_display_clamp]
 - key: "config:screen.height"
   issue: 611
   scenarios: [headful_display_clamp]
