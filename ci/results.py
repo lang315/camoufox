@@ -114,9 +114,10 @@ class GateResult:
     def save(self, directory: Optional[Path] = None) -> Path:
         directory = directory or EVIDENCE_DIR
         directory.mkdir(parents=True, exist_ok=True)
-        # Every attempt's results-* artifacts stay in the run and the summary
-        # merges them into one directory, so a re-run job writes beside the
-        # first attempt's file rather than over it; load_all keeps the latest.
+        # Every attempt's results-* artifacts stay in the run (their names carry
+        # the attempt) and the summary merges them into one directory, so a
+        # re-run job writes beside the first attempt's file rather than over it;
+        # load_all keeps the latest.
         name = self.gate if self.attempt == 1 else f"{self.gate}.attempt{self.attempt}"
         path = directory / f"{name}.json"
         write_json(path, asdict(self))

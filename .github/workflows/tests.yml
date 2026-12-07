@@ -392,7 +392,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-static
+          name: results-static-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -428,7 +428,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-pythonlib
+          name: results-pythonlib-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -492,7 +492,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-typescript
+          name: results-typescript-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -531,7 +531,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-conformance
+          name: results-conformance-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -590,7 +590,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-install
+          name: results-install-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -799,7 +799,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-build
+          name: results-build-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -890,7 +890,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.passed.outputs.cache-hit != 'true'
         with:
-          name: results-preflight-${{ matrix.target }}-${{ matrix.arch }}
+          name: results-preflight-${{ matrix.target }}-${{ matrix.arch }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1011,7 +1011,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-playwright-${{ strategy.job-index }}
+          name: results-playwright-${{ strategy.job-index }}-attempt${{ github.run_attempt }}
           # One path, and no glob. The summary merges every results-* artifact
           # into one directory and load_all() globs a single level, so these
           # must arrive at the artifact's top level. A second path would move
@@ -1093,7 +1093,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-patch-guards-${{ matrix.leg }}
+          name: results-patch-guards-${{ matrix.leg }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1134,7 +1134,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-build-tester
+          name: results-build-tester-attempt${{ github.run_attempt }}
           # One path, and no glob. The summary merges every results-* artifact
           # into one directory and load_all() globs a single level, so these
           # must arrive at the artifact's top level. A second path would move
@@ -1183,7 +1183,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-native
+          name: results-native-attempt${{ github.run_attempt }}
           # One path, and no glob. The summary merges every results-* artifact
           # into one directory and load_all() globs a single level, so these
           # must arrive at the artifact's top level. A second path would move
@@ -1244,7 +1244,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-e2e
+          name: results-e2e-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1288,7 +1288,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-goapi
+          name: results-goapi-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1321,7 +1321,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-observer
+          name: results-observer-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1378,7 +1378,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-typescript-browser
+          name: results-typescript-browser-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1421,7 +1421,7 @@ jobs:
         if: always()
         with:
           # A shard's "3/7" cannot go in an artifact name.
-          name: results-growth-${{ strategy.job-index }}
+          name: results-growth-${{ strategy.job-index }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1498,7 +1498,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-sundial
+          name: results-sundial-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
