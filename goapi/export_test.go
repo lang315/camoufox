@@ -3,6 +3,7 @@ package camoufox
 import (
 	"context"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"time"
@@ -32,10 +33,17 @@ func SetDefaultOS(name string) func() {
 }
 
 // SetGeoLookup replaces the public-IP lookup WithGeoIP makes and returns the undo.
-func SetGeoLookup(fn func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error)) func() {
+func SetGeoLookup(fn func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error)) func() {
 	old := geoLookup
 	geoLookup = fn
 	return func() { geoLookup = old }
+}
+
+// SetProxyExitGeo replaces the lookup of where a context's proxy exits and returns the undo.
+func SetProxyExitGeo(fn func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error)) func() {
+	old := proxyExitGeo
+	proxyExitGeo = fn
+	return func() { proxyExitGeo = old }
 }
 
 // SetHostIPv6Location replaces the lookup of where this host's public IPv6

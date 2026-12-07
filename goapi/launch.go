@@ -22,6 +22,7 @@ import (
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/geoip"
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
@@ -280,7 +281,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
 	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
-		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout)
+		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout, warn)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
@@ -779,9 +780,39 @@ func checkWindowFits(cfg *config.Config, d Display, fit float64) error {
 	return check("Height", cfg.WindowOuterHeight, d.Height, fmt.Sprintf("this monitor has %d", d.Height))
 }
 
-// geoLookup finds the public IP and its location, through the proxy when one is
-// set; tests replace it so they need no network.
-var geoLookup = proxy.Resolve
+// geoLookup finds the public IP, through the proxy when one is set, and places it
+// with the MaxMind database, as geolocation.py get_geolocation does; the
+// database's warnings go to warn. Tests replace it so they need no network.
+var geoLookup = func(ctx context.Context, p *proxy.Proxy, timeout time.Duration, warn io.Writer) (*proxy.GeoInfo, error) {
+	ip, err := proxy.PublicIP(ctx, p, timeout)
+	if err != nil {
+		return nil, err
+	}
+	return locate(ctx, ip, warn)
+}
+
+// printGeoWarning prints a database warning as warnings.warn shows it.
+func printGeoWarning(w io.Writer, g geoip.Warning) {
+	class := "FutureWarning"
+	if g.Kind == geoip.Frozen {
+		class = "RuntimeWarning"
+	}
+	text := strings.NewReplacer("{name}", g.Name, "{default}", g.Default, "{days}", strconv.Itoa(g.Days)).
+		Replace(warningTexts[string(g.Kind)])
+	fmt.Fprint(w, "camoufox: ", class, ": ", text, "\n")
+}
+
+// locate places ip with the MaxMind database and prints what the lookup warns of.
+func locate(ctx context.Context, ip string, warn io.Writer) (*proxy.GeoInfo, error) {
+	place, warns, err := geoip.Locate(ctx, ip)
+	for _, w := range warns {
+		printGeoWarning(warn, w)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &proxy.GeoInfo{IP: ip, Timezone: place.Timezone, CountryISO: place.Country, Latitude: place.Latitude, Longitude: place.Longitude}, nil
+}
 
 // hostCPUCount is the cores this process may run on (runtime.NumCPU honours
 // the affinity mask, as host_cpu_count does); a variable so the conformance
@@ -798,13 +829,14 @@ var freshSalt *uint64
 var hostIPv6 = sync.OnceValue(func() string { return proxy.PublicIPv6(context.Background(), 5*time.Second) })
 
 // hostIPv6Location is where this host's public IPv6 address is, or nil when it
-// has none; tests replace it so they need no network.
+// has none, from the same database as the IPv4 address; the IPv4 lookup has
+// already printed its warnings. Tests replace it so they need no network.
 var hostIPv6Location = func(ctx context.Context, timeout time.Duration) (*proxy.GeoInfo, error) {
 	ip := hostIPv6()
 	if ip == "" {
 		return nil, nil
 	}
-	return proxy.ResolveIP(ctx, ip, timeout)
+	return locate(ctx, ip, io.Discard)
 }
 
 // keepsIPv6 is utils.py _keeps_ipv6: whether this host has a public IPv6
@@ -814,7 +846,7 @@ var hostIPv6Location = func(ctx context.Context, timeout time.Duration) (*proxy.
 func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, timeout time.Duration, w io.Writer) (bool, error) {
 	v6, err := hostIPv6Location(ctx, timeout)
 	switch {
-	case errors.Is(err, proxy.ErrUnknownLocation):
+	case errors.Is(err, geoip.ErrUnknownLocation):
 	case err != nil:
 		return false, fmt.Errorf("camoufox: locate this host's IPv6 address: %w", err)
 	case v6 == nil:

@@ -77,6 +77,10 @@ type contextPlan struct {
 	fonts             []string
 }
 
+// proxyExitGeo finds where a context's proxy exits, through ip-api.com as
+// Python's proxy_exit_geo does; tests replace it so they need no network.
+var proxyExitGeo = proxy.Resolve
+
 // planContext draws the identity of a context of b, as Python's NewContext.
 func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPlan, error) {
 	if co.webrtcIP != "" && net.ParseIP(co.webrtcIP) == nil {
@@ -92,7 +96,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	if co.proxy != nil {
 		// needs_exit_geo: goapi takes no timezone or locale for a context, so
 		// a proxied one is always placed at the exit.
-		info, err := geoLookup(ctx, co.proxy, contextGeoTimeout)
+		info, err := proxyExitGeo(ctx, co.proxy, contextGeoTimeout)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve the context proxy's exit: %w", err)
 		}

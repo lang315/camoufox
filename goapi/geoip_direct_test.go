@@ -2,6 +2,7 @@ package camoufox_test
 
 import (
 	"context"
+	"io"
 	"testing"
 	"time"
 
@@ -14,7 +15,7 @@ import (
 // public_ip(). The lookup is replaced, so the test needs no network.
 func TestGeoIPWithoutAProxyUsesTheHostsConnection(t *testing.T) {
 	lookups := 0
-	t.Cleanup(camoufox.SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(camoufox.SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
 		lookups++
 		if p != nil {
 			t.Errorf("lookup went through proxy %v, want the host's own connection", p)
