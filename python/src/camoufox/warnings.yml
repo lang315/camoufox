@@ -26,7 +26,7 @@ custom_fingerprint: >-
 
 proxy_without_geoip: >-
     With `geoip=False`, the timezone, locale and position are not the proxy exit's, and a site can compare them with where it exits.
-    Leave geoip on, or set geolocation:latitude and geolocation:longitude to the exit's position.
+    Remove `geoip=False`, or set geolocation:latitude and geolocation:longitude to the exit's position.
 
 ipv6_elsewhere: >-
     This machine's IPv6 address geolocates somewhere other than the IPv4 address the identity was drawn from,

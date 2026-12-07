@@ -1415,6 +1415,8 @@ def launch_options(
         geoip (Optional[Union[str, bool]]):
             Calculate longitude, latitude, timezone, country, & locale based on the IP address.
             Pass the target IP address to use, or `True` to find the IP address automatically.
+            Unset, it is `True` with a proxy whose server does not contain "localhost", unless
+            `config` sets geolocation:latitude and geolocation:longitude. A failed lookup raises.
         geoip_db (Optional[str]):
             Name of the GeoIP database to use (e.g., "GeoIP AIO by daijro").
             If not specified, uses the one chosen with `camoufox set --geoip`, or the default.
@@ -1475,7 +1477,7 @@ def launch_options(
             Firefox user preferences to set.
         proxy (Optional[Dict[str, str]]):
             Proxy to use for the browser.
-            Note: If geoip is True, a request will be sent through this proxy to find the target IP.
+            Note: With a proxy, geoip is on by default, and a request is sent through the proxy to find its exit IP.
         enable_cache (Optional[bool]):
             Cache previous pages, requests, etc (uses more memory).
         args (Optional[List[str]]):

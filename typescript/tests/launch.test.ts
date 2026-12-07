@@ -38,7 +38,7 @@ import {
 const { OSError } = await import("../src/pycompat.js");
 const { Version } = await import("../src/pkgman.js");
 const { cursory, myuri, normalize, raw } = await import("../src/humanize.js");
-const { InvalidPropertyType, UnknownIPLocation } = await import(
+const { InvalidIP, InvalidPropertyType, UnknownIPLocation } = await import(
 	"../src/exceptions.js"
 );
 const cpuAffinity = await import("../src/cpu_affinity.js");
@@ -433,6 +433,15 @@ describe("test_launch_environment: prefs", () => {
 			expect(looked).toEqual([]);
 			expect("timezone" in sent).toBe(false);
 			expect(leaks.some((w) => w.includes("`geoip=False`"))).toBe(true);
+		});
+
+		it("fails the launch when the lookup fails", async () => {
+			deps.publicIp = async () => {
+				throw new InvalidIP("Failed to get IP address");
+			};
+			await expect(
+				utils.launchOptions({ env: { HOME }, ...ua(WIN_UA), proxy: PROXY }),
+			).rejects.toThrow(InvalidIP);
 		});
 
 		it("does not place a localhost proxy", async () => {

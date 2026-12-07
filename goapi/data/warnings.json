@@ -5,7 +5,7 @@
   "header-ua": "Do not set the header.User-Agent manually. Camoufox will generate a User-Agent for you.",
   "viewport": "Manually setting screen & window properties is not recommended. Screen dimensions are randomly generated within Camoufox based on the provided screen constraints.",
   "custom_fingerprint": "Passing your own fingerprint is not recommended. Fingerprints are automatically generated within Camoufox based on the provided `os` and `screen` constraints.",
-  "proxy_without_geoip": "With `geoip=False`, the timezone, locale and position are not the proxy exit's, and a site can compare them with where it exits. Leave geoip on, or set geolocation:latitude and geolocation:longitude to the exit's position.",
+  "proxy_without_geoip": "With `geoip=False`, the timezone, locale and position are not the proxy exit's, and a site can compare them with where it exits. Remove `geoip=False`, or set geolocation:latitude and geolocation:longitude to the exit's position.",
   "ipv6_elsewhere": "This machine's IPv6 address geolocates somewhere other than the IPv4 address the identity was drawn from, so the browser behaves as on an IPv4-only network and sites that only have an IPv6 address will not load. A VPN that tunnels only IPv4 is the usual cause. Use a proxy, or route IPv6 through the VPN as well.",
   "ff_version": "Spoofing the Firefox version will likely lead to detection. If rotating the Firefox version is absolutely necessary, it would be more advisable to rotate between older versions of Camoufox instead.",
   "no_region": "Because you did not pass in a locale region, Camoufox will generate one for you. This can cause suspicion if your IP does not match your locale region.",

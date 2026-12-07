@@ -560,7 +560,7 @@ claims the host's OS. Details are in
 | Identity drawn from fpgen's real-world distribution, checked for coherence | default |
 | Recorded real-device presets instead of fpgen | `fingerprint_preset=True` |
 | Timezone, locale, geolocation and WebRTC IP from the proxy's exit IP | `proxy=...` (`geoip` is on by default with a proxy) |
-| Locale chosen by the languages spoken in the IP's region | `geoip=True` without `locale` |
+| Locale chosen by the languages spoken in the IP's region | `geoip` without `locale` (on by default with a proxy) |
 | Headed browser on a private Xvfb display (Linux) | `headless="virtual"` |
 | Headed browser on a private Xorg display that renders on a named GPU (Linux) | `headless="virtual-gpu"` |
 | Remote Playwright server for other languages | `launch_server()`, `camoufox server` |

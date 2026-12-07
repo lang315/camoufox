@@ -73,7 +73,6 @@ def test_a_hanging_filter_list_download_does_not_hold_pages(drv, site, check):
 
 def test_geoip_sets_timezone_and_locale(drv, site, check):
     print(cite("geoip"))
-    pytest.importorskip("geoip2", reason="camoufox[geoip] is not installed")
     from camoufox.geolocation import get_geolocation
     try:
         geo = get_geolocation(GEOIP_IP)

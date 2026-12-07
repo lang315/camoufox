@@ -8,6 +8,7 @@ import warnings
 import pytest
 
 from camoufox import utils
+from camoufox.exceptions import InvalidIP
 
 
 @pytest.fixture
@@ -724,6 +725,14 @@ class TestProxyGeolocatesByDefault:
         looked, sent, leaks = self._launch(monkeypatch, proxy={"server": "http://localhost:8080"})
         assert looked == []
         assert "timezone" not in sent
+
+    def test_a_failed_lookup_fails_the_launch(self, monkeypatch, isolated_launch_dependencies):
+        def unreachable(proxy=None):
+            raise InvalidIP("Failed to get IP address")
+
+        monkeypatch.setattr(utils, "public_ip", unreachable)
+        with pytest.raises(InvalidIP):
+            utils.launch_options(config={"navigator.userAgent": self.UA}, proxy=self.PROXY)
 
     def test_a_caller_position_is_not_replaced(self, monkeypatch, isolated_launch_dependencies):
         looked, sent, _ = self._launch(

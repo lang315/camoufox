@@ -289,7 +289,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		(cfg.GeolocationLatitude == nil || cfg.GeolocationLongitude == nil) {
 		geoIP = true
 	}
-	if geoIP { // no proxy: the host's own public IP, as Python's public_ip()
+	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
 		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout, warn)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)

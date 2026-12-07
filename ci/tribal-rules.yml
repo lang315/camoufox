@@ -1591,8 +1591,8 @@ rules:
     rationale: >-
       Unset, geoip is on when a proxy is set, unless its server contains
       "localhost" or the config sets both geolocation:latitude and
-      geolocation:longitude: the same test that decides the proxy warning, so
-      the two cannot disagree. A failed lookup fails the launch, because falling
+      geolocation:longitude: the condition under which the proxy warning fires
+      without geoip, so an unset geoip never warns. A failed lookup fails the launch, because falling
       back to the host's values is the leak the default closes. geoip=False
       (WithGeoIP(false)) keeps the identity's values and warns. maxminddb is a
       core dependency of the Python package, and the geoip extra stays as an

@@ -124,13 +124,6 @@ export class UnknownLanguage extends InvalidLocale {
 	}
 }
 
-export class NotInstalledGeoIPExtra extends Error {
-	constructor(message?: string) {
-		super(message ?? "The GeoIP database reader is not available.");
-		this.name = "NotInstalledGeoIPExtra";
-	}
-}
-
 export class NonFirefoxFingerprint extends Error {
 	constructor(message?: string) {
 		super(message ?? "A passed fingerprint is not a Firefox fingerprint.");

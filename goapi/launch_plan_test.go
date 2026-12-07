@@ -3,6 +3,7 @@ package camoufox
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"math/rand/v2"
 	"os"
@@ -260,6 +261,16 @@ func TestPlanLaunchPlacesAProxyAtItsExit(t *testing.T) {
 	if !strings.Contains(warned, leakWarning("proxy_without_geoip").text()) {
 		t.Errorf("WithGeoIP(false): warnings %q, want proxy_without_geoip", warned)
 	}
+
+	t.Run("a failed lookup fails the launch", func(t *testing.T) {
+		t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+			return nil, errors.New("no exit")
+		}))
+		lc := newLaunchConfig(WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"), WithProxy(exit))
+		if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); err == nil || !strings.Contains(err.Error(), "no exit") {
+			t.Errorf("error %v, want the lookup's", err)
+		}
+	})
 
 	if plan(WithProxy(proxy.Proxy{Server: "http://localhost:8080"})); len(looked) != 0 {
 		t.Errorf("a localhost proxy was looked up: %q", looked)
