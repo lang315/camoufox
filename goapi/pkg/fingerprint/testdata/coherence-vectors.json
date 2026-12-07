@@ -1069,359 +1069,6 @@
    }
   },
   {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Apple GPU, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'Apple GPU, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "Apple GPU, or similar",
-    "cpu:manufacturer": "apple"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Apple GPU, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Adreno (TM) 740, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'Adreno (TM) 740, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "Adreno (TM) 740, or similar",
-    "cpu:manufacturer": "qualcomm"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Adreno (TM) 740, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "V3D 4.2, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'V3D 4.2, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "V3D 4.2, or similar",
-    "cpu:manufacturer": "broadcom"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "V3D 4.2, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "VideoCore VI, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'VideoCore VI, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "VideoCore VI, or similar",
-    "cpu:manufacturer": "broadcom"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "VideoCore VI, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Mali-G610, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'Mali-G610, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "Mali-G610, or similar"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Mali-G610, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Immortalis-G715, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'Immortalis-G715, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "Immortalis-G715, or similar",
-    "cpu:manufacturer": "mediatek"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Immortalis-G715, or similar"
-   }
-  },
-  {
-   "os": "lin",
-   "config": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Tegra X1, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU x86 beside 'Tegra X1, or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "arm",
-    "webGl:renderer": "Tegra X1, or similar",
-    "cpu:manufacturer": "nvidia"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "webGl:renderer": "Tegra X1, or similar"
-   }
-  },
-  {
-   "os": "win",
-   "config": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU amd x86 beside 'ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   }
-  },
-  {
-   "os": "win",
-   "config": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU amd x86 beside 'ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
-   }
-  },
-  {
-   "os": "win",
-   "config": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "gpu-matches-os",
-     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
-     []
-    ],
-    [
-     "cpu-matches-hardware",
-     "CPU amd x86 beside 'Intel(R) HD Graphics 400, or similar'",
-     []
-    ]
-   ],
-   "apply": [
-    [
-     "gpu-matches-os",
-     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
-     []
-    ]
-   ],
-   "applied": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
-   },
-   "drop": [
-    [
-     "gpu-matches-os",
-     "dropped 'Intel(R) HD Graphics 400, or similar' for a win identity",
-     []
-    ]
-   ],
-   "dropped": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd"
-   }
-  },
-  {
-   "os": "win",
-   "config": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "Intel(R) HD Graphics, or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "gpu-matches-os",
-     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
-     []
-    ],
-    [
-     "cpu-matches-hardware",
-     "CPU amd x86 beside 'Intel(R) HD Graphics, or similar'",
-     []
-    ]
-   ],
-   "apply": [
-    [
-     "gpu-matches-os",
-     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
-     []
-    ]
-   ],
-   "applied": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "Intel(R) HD Graphics, or similar"
-   },
-   "drop": [
-    [
-     "gpu-matches-os",
-     "dropped 'Intel(R) HD Graphics, or similar' for a win identity",
-     []
-    ]
-   ],
-   "dropped": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd"
-   }
-  },
-  {
-   "os": "win",
-   "config": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "keep": [],
-   "validate": [
-    [
-     "cpu-matches-hardware",
-     "CPU intel x86 beside 'ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar'",
-     []
-    ]
-   ],
-   "apply": [],
-   "applied": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "amd",
-    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   },
-   "drop": [],
-   "dropped": {
-    "cpu:arch": "x86",
-    "cpu:manufacturer": "intel",
-    "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
-   }
-  },
-  {
    "os": "mac",
    "config": {
     "cpu:arch": "arm",
@@ -1832,6 +1479,513 @@
     "screen.colorDepth": 24,
     "webGl:renderer": "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
    }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Apple M, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Linux identity with 'Apple M, or similar'",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Apple M, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Linux identity with 'Apple M, or similar'",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Apple M, or similar",
+    "cpu:manufacturer": "apple"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Apple M, or similar' for a lin identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Apple GPU, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Apple GPU, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Apple GPU, or similar",
+    "cpu:manufacturer": "apple"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Apple GPU, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Adreno, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Adreno, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Adreno, or similar",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Adreno, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "V3D, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'V3D, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "V3D, or similar",
+    "cpu:manufacturer": "broadcom"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "V3D, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "VideoCore, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'VideoCore, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "VideoCore, or similar",
+    "cpu:manufacturer": "broadcom"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "VideoCore, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Mali, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Mali, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Mali, or similar"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Mali, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Immortalis, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Immortalis, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Immortalis, or similar",
+    "cpu:manufacturer": "mediatek"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Immortalis, or similar"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Tegra, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "cpu-matches-hardware",
+     "CPU x86 beside 'Tegra, or similar'",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "cpu:arch": "arm",
+    "webGl:renderer": "Tegra, or similar",
+    "cpu:manufacturer": "nvidia"
+   },
+   "drop": [],
+   "dropped": {
+    "cpu:arch": "x86",
+    "webGl:renderer": "Tegra, or similar"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics, or similar' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics 400, or similar'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400, or similar'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics 400, or similar' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics Direct3D11"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics Direct3D11'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics Direct3D11'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics Direct3D11'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics Direct3D11"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics Direct3D11' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Intel(R) HD Graphics 400 Direct3D11"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400 Direct3D11'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU amd x86 beside 'Intel(R) HD Graphics 400 Direct3D11'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Intel(R) HD Graphics 400 Direct3D11'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Intel(R) HD Graphics 400 Direct3D11"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Intel(R) HD Graphics 400 Direct3D11' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel",
+    "webGl:renderer": "Radeon HD 3200 Graphics"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Radeon HD 3200 Graphics'; Firefox on Windows renders through ANGLE",
+     []
+    ],
+    [
+     "cpu-matches-hardware",
+     "CPU intel x86 beside 'Radeon HD 3200 Graphics'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "Windows identity with 'Radeon HD 3200 Graphics'; Firefox on Windows renders through ANGLE",
+     []
+    ]
+   ],
+   "applied": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd",
+    "webGl:renderer": "Radeon HD 3200 Graphics"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'Radeon HD 3200 Graphics' for a win identity",
+     []
+    ]
+   ],
+   "dropped": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "ANGLE test, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE test, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'ANGLE test, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "ANGLE test, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'ANGLE test, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {}
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "llvmpipe test, or similar"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'llvmpipe test, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "gpu-matches-os",
+     "macOS identity with 'llvmpipe test, or similar', which no Mac reports",
+     []
+    ]
+   ],
+   "applied": {
+    "webGl:renderer": "llvmpipe test, or similar"
+   },
+   "drop": [
+    [
+     "gpu-matches-os",
+     "dropped 'llvmpipe test, or similar' for a mac identity",
+     []
+    ]
+   ],
+   "dropped": {}
   }
  ],
  "screens": [

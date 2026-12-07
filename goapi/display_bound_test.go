@@ -62,6 +62,9 @@ func TestHeadfulWindowFitsTheVisibleHeight(t *testing.T) {
 // not fit fails the launch, as Python raises ValueError.
 func TestPinnedWindowThatDoesNotFitFailsTheLaunch(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
+	// The fit is checked after the rendering plan, which on a macOS host asks
+	// the fake build for its GPU.
+	t.Cleanup(camoufox.SetHostGPU("", ""))
 	for name, c := range map[string]struct {
 		display       camoufox.Display
 		cfg           *config.Config

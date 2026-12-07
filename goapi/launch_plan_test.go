@@ -183,4 +183,10 @@ func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
 	if !strings.Contains(warn, "config sets screen.colorDepth") {
 		t.Errorf("caller's incoherent screen.colorDepth: warnings %q, want one naming it", warn)
 	}
+
+	// A config written by hand, with no fingerprint drawn, is checked too.
+	_, warn = plan(WithNoFingerprint(), WithConfig(&config.Config{ScreenColorDepth: config.Uint32(32)}))
+	if !strings.Contains(warn, "config sets screen.colorDepth") {
+		t.Errorf("WithNoFingerprint, incoherent screen.colorDepth: warnings %q, want one naming it", warn)
+	}
 }

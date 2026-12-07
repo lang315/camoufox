@@ -74,18 +74,6 @@ CASES = [
     ("lin", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "navigator.hardwareConcurrency": 22}, []),
     ("lin", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "webGl:renderer": IGP_MAC}, ["cpu:manufacturer"]),
     ("lin", {"cpu:arch": "arm", "cpu:manufacturer": "qualcomm", "webGl:renderer": "Mali-G610, or similar"}, []),
-    # One row per GPU table entry: each GPU's CPU, claimed beside an x86 one.
-    *[("lin", {"cpu:arch": "x86", "webGl:renderer": r}, []) for r in (
-        "Apple GPU, or similar", "Adreno (TM) 740, or similar", "V3D 4.2, or similar", "VideoCore VI, or similar",
-        "Mali-G610, or similar", "Immortalis-G715, or similar", "Tegra X1, or similar",
-    )],
-    *[("win", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "webGl:renderer": r}, []) for r in (
-        "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
-        "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar",
-        IGP_MAC, "Intel(R) HD Graphics, or similar",
-    )],
-    ("win", {"cpu:arch": "x86", "cpu:manufacturer": "intel",
-             "webGl:renderer": "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"}, []),
     ("mac", {"cpu:arch": "arm", "webGl:renderer": AMD_MAC}, []),
     ("mac", {"webGl:renderer": APPLE, "screen.colorDepth": 30, "screen.pixelDepth": 30}, []),
     ("win", {"webGl:renderer": APPLE}, []),
@@ -130,12 +118,26 @@ def _violations(found):
     return [[v.rule, v.detail, list(v.kept)] for v in found]
 
 
+def _table_cases(coherence):
+    """One row per entry of coherence.py's GPU tables, so an entry added there
+    changes the vectors and the Go copy has to follow."""
+    return [
+        *[("lin", {"cpu:arch": "x86", "webGl:renderer": f"{marker}, or similar"}, [])
+          for marker, _ in coherence._ARM_GPUS],
+        *[("win", {"cpu:arch": "x86", "cpu:manufacturer": "amd", "webGl:renderer": igpu}, [])
+          for igpu in coherence._INTEL_IGPUS],
+        *[("win", {"cpu:arch": "x86", "cpu:manufacturer": "intel", "webGl:renderer": igpu}, [])
+          for igpu in coherence._AMD_IGPUS],
+        *[("mac", {"webGl:renderer": f"{gpu} test, or similar"}, []) for gpu in coherence._NOT_A_MAC_GPU],
+    ]
+
+
 def coherence_vectors() -> str:
     from camoufox import coherence
     from camoufox.fingerprints import raise_screen_to_modern_floor
 
     rules = []
-    for target_os, config, keep in CASES:
+    for target_os, config, keep in [*CASES, *_table_cases(coherence)]:
         applied, dropped = dict(config), dict(config)
         rules.append({
             "os": target_os, "config": config, "keep": keep,

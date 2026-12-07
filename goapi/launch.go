@@ -325,11 +325,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
 		}
 	}
-	if display != nil {
-		if err := checkWindowFits(cfg, *lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
-			return nil, err
-		}
-	}
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
 	}
@@ -370,16 +365,24 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 		}
-		// Every identity passes the whole-identity checks, whatever built it.
-		incoherent, err := fingerprint.ApplyCoherence(cfg, targetOS, keep)
-		if err != nil {
-			return nil, err
+	}
+	// Every identity passes the whole-identity checks, whatever built it: a
+	// config written by hand WithNoFingerprint too.
+	incoherent, err := fingerprint.ApplyCoherence(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), keep)
+	if err != nil {
+		return nil, err
+	}
+	warnKeptIncoherent(warn, incoherent)
+	if lc.debug {
+		for _, v := range incoherent {
+			fmt.Fprintf(warn, "camoufox: incoherent identity (%s): %s\n", v.Rule, v.Detail)
 		}
-		warnKeptIncoherent(warn, incoherent)
-		if lc.debug {
-			for _, v := range incoherent {
-				fmt.Fprintf(warn, "camoufox: incoherent identity (%s): %s\n", v.Rule, v.Detail)
-			}
+	}
+	// The window as the identity finally claims it, after coherence's repairs,
+	// as utils.py measures the fit after coherence.apply.
+	if display != nil {
+		if err := checkWindowFits(cfg, *lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
+			return nil, err
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
