@@ -499,7 +499,8 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 	}
 }
 
-func osFromPlatform(plat string) string {
+// OSFromPlatform is platform_to_os: the OS a navigator.platform value presents.
+func OSFromPlatform(plat string) string {
 	switch {
 	case plat == "MacIntel":
 		return "macos"

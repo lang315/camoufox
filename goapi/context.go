@@ -3,6 +3,7 @@ package camoufox
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
@@ -24,11 +25,31 @@ type BrowserContext struct {
 
 	dlMu         sync.Mutex
 	downloadsDir string // from SetDownloadOptions; the browser saves downloads here as <uuid>
+
+	// Juggler replaces a context's init scripts and extra headers on every
+	// call, so the context keeps them and sends the whole list each time.
+	initMu      sync.Mutex
+	initScripts []juggler.InitScript
+	locale      string // the identity's locale, sent as Accept-Language with every header list
 }
 
 // NewContext creates a fresh browser context. The context is removed
 // when the parent Browser is closed (removeOnDetach=true).
-func (b *Browser) NewContext(ctx context.Context) (*BrowserContext, error) {
+//
+// Without options the context presents the launch's identity. With any
+// ContextOption it gets its own, as Python's NewContext: an identity drawn
+// for it (WithContextOS(""), any OS) or taken from a preset, with its own
+// proxy, WebRTC IP and geolocation. A browser launched without the canvas
+// placeholder renders its canvas as the host, so its contexts claim the host's
+// OS and GPU, and asking for another fails.
+func (b *Browser) NewContext(ctx context.Context, opts ...ContextOption) (*BrowserContext, error) {
+	if len(opts) == 0 {
+		return b.newContext(ctx)
+	}
+	return b.newIdentityContext(ctx, opts)
+}
+
+func (b *Browser) newContext(ctx context.Context) (*BrowserContext, error) {
 	var res juggler.CreateBrowserContextResult
 	params := juggler.CreateBrowserContextParams{RemoveOnDetach: true}
 	done := timed("Browser.createBrowserContext", b)
@@ -79,19 +100,30 @@ func (c *BrowserContext) Close(ctx context.Context) error {
 // AddInitScript registers a script to run on every new document.
 // Applies to all pages of this context.
 func (c *BrowserContext) AddInitScript(ctx context.Context, script string) error {
-	params := juggler.BrowserSetInitScriptsParams{
-		BrowserContextID: c.id,
-		Scripts:          []juggler.InitScript{{Script: script}},
+	c.initMu.Lock()
+	defer c.initMu.Unlock()
+	scripts := append(c.initScripts[:len(c.initScripts):len(c.initScripts)], juggler.InitScript{Script: script})
+	params := juggler.BrowserSetInitScriptsParams{BrowserContextID: c.id, Scripts: scripts}
+	if err := c.b.root.Call(ctx, "Browser.setInitScripts", params, nil); err != nil {
+		return err
 	}
-	return c.b.root.Call(ctx, "Browser.setInitScripts", params, nil)
+	c.initScripts = scripts
+	return nil
 }
 
 // SetExtraHTTPHeaders applies headers to all subsequent requests in
-// this context.
+// this context. A context with its own identity sends its locale as
+// Accept-Language, over the caller's, as Playwright merges the locale into
+// every header list.
 func (c *BrowserContext) SetExtraHTTPHeaders(ctx context.Context, headers map[string]string) error {
-	params := juggler.BrowserSetExtraHTTPHeadersParams{BrowserContextID: c.id}
+	params := juggler.BrowserSetExtraHTTPHeadersParams{BrowserContextID: c.id, Headers: []juggler.HTTPHeader{}}
 	for k, v := range headers {
-		params.Headers = append(params.Headers, juggler.HTTPHeader{Name: k, Value: v})
+		if c.locale == "" || !strings.EqualFold(k, "Accept-Language") {
+			params.Headers = append(params.Headers, juggler.HTTPHeader{Name: k, Value: v})
+		}
+	}
+	if c.locale != "" {
+		params.Headers = append(params.Headers, juggler.HTTPHeader{Name: "Accept-Language", Value: c.locale})
 	}
 	return c.b.root.Call(ctx, "Browser.setExtraHTTPHeaders", params, nil)
 }

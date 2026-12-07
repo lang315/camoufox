@@ -204,7 +204,7 @@ func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Ra
 			}
 		}
 		applyPreset(cfg, preset, opts.FirefoxVersion)
-		return osFromPlatform(preset.Navigator.Platform), preset.Screen.DevicePixelRatio, nil
+		return OSFromPlatform(preset.Navigator.Platform), preset.Screen.DevicePixelRatio, nil
 	}
 	if err := applyFingerprint(cfg, opts.Fingerprint, opts.FirefoxVersion, rng); err != nil {
 		return "", 0, err

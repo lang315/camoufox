@@ -279,11 +279,11 @@ func dropIncoherentSourceValues(c identity, targetOS string, keep map[string]boo
 	}
 	gpuKeys := map[string]bool{"webGl:renderer": keep["webGl:renderer"], "webGl:vendor": keep["webGl:vendor"]}
 	if kept := changedKeys(c, identity{}, gpuKeys); len(kept) > 0 {
-		return []Violation{{name, fmt.Sprintf("%s does not fit this %s identity", pyRepr(renderer), targetOS), kept}}
+		return []Violation{{name, fmt.Sprintf("%s does not fit this %s identity", PyRepr(renderer), targetOS), kept}}
 	}
 	delete(c, "webGl:renderer")
 	delete(c, "webGl:vendor")
-	return []Violation{{Rule: name, Detail: fmt.Sprintf("dropped %s for a %s identity", pyRepr(renderer), targetOS)}}
+	return []Violation{{Rule: name, Detail: fmt.Sprintf("dropped %s for a %s identity", PyRepr(renderer), targetOS)}}
 }
 
 // changedKeys are the keys in keep whose presence or value differs, sorted.
@@ -312,7 +312,7 @@ func checkAppleSiliconCores(c identity, _ string) string {
 		return ""
 	}
 	if cores, ok := integer(c["navigator.hardwareConcurrency"]); ok && !slices.Contains(appleSiliconCores, cores) {
-		return fmt.Sprintf("%s with hardwareConcurrency %s; Apple Silicon starts at 8", pyRepr(rendererOf(c)), pyStr(cores))
+		return fmt.Sprintf("%s with hardwareConcurrency %s; Apple Silicon starts at 8", PyRepr(rendererOf(c)), pyStr(cores))
 	}
 	return ""
 }
@@ -355,12 +355,12 @@ func intelMacMisfit(renderer string, cores, width, height any) string {
 		allowed = intelMacIgpCores
 	}
 	if n, ok := integer(cores); ok && !slices.Contains(allowed, n) {
-		return fmt.Sprintf("%s with hardwareConcurrency %s; no Intel Mac with that GPU reports it", pyRepr(renderer), pyStr(n))
+		return fmt.Sprintf("%s with hardwareConcurrency %s; no Intel Mac with that GPU reports it", PyRepr(renderer), pyStr(n))
 	}
 	w, wok := number(width)
 	h, hok := number(height)
 	if wok && hok && slices.Contains(appleSiliconPanels, [2]float64{w, h}) {
-		return fmt.Sprintf("%s behind a %sx%s panel, which only Apple Silicon Macs have", pyRepr(renderer), pyStr(w), pyStr(h))
+		return fmt.Sprintf("%s behind a %sx%s panel, which only Apple Silicon Macs have", PyRepr(renderer), pyStr(w), pyStr(h))
 	}
 	return ""
 }
@@ -368,7 +368,7 @@ func intelMacMisfit(renderer string, cores, width, height any) string {
 func gpuCoresMisfit(renderer, targetOS string, cores any) string {
 	vendor := gpuCPUVendor(renderer, targetOS)
 	if by := coresCPUVendor(cores); vendor != "" && by != "" && by != vendor {
-		return fmt.Sprintf("%s with hardwareConcurrency %s, which only an Intel CPU reports", pyRepr(renderer), pyStr(cores))
+		return fmt.Sprintf("%s with hardwareConcurrency %s, which only an Intel CPU reports", PyRepr(renderer), pyStr(cores))
 	}
 	return ""
 }
@@ -394,11 +394,11 @@ func checkGPUMatchesOS(c identity, targetOS string) string {
 	}
 	switch targetOS {
 	case "mac":
-		return fmt.Sprintf("macOS identity with %s, which no Mac reports", pyRepr(renderer))
+		return fmt.Sprintf("macOS identity with %s, which no Mac reports", PyRepr(renderer))
 	case "win":
-		return fmt.Sprintf("Windows identity with %s; Firefox on Windows renders through ANGLE", pyRepr(renderer))
+		return fmt.Sprintf("Windows identity with %s; Firefox on Windows renders through ANGLE", PyRepr(renderer))
 	}
-	return fmt.Sprintf("Linux identity with %s", pyRepr(renderer))
+	return fmt.Sprintf("Linux identity with %s", PyRepr(renderer))
 }
 
 func checkColorDepth(c identity, targetOS string) string {
@@ -591,7 +591,7 @@ func checkArchAgreement(c identity, _ string) string {
 	platform, _ := c["navigator.platform"].(string)
 	oscpu, _ := c["navigator.oscpu"].(string)
 	if strings.Contains(ua, "x86_64") && (strings.Contains(platform, "armv") || strings.Contains(oscpu, "armv")) {
-		return fmt.Sprintf("user agent claims x86_64 while platform/oscpu say %s/%s", pyRepr(platform), pyRepr(oscpu))
+		return fmt.Sprintf("user agent claims x86_64 while platform/oscpu say %s/%s", PyRepr(platform), PyRepr(oscpu))
 	}
 	return ""
 }
@@ -615,7 +615,7 @@ func cpuManufacturers(targetOS, arch string) []string {
 // machine running targetOS has, or "".
 func cpuRefusal(arch, maker *string, targetOS string) string {
 	if arch != nil && !slices.Contains(cpuArches, *arch) {
-		return fmt.Sprintf("cpu arch must be one of ('x86', 'arm'), not %s", pyRepr(*arch))
+		return fmt.Sprintf("cpu arch must be one of ('x86', 'arm'), not %s", PyRepr(*arch))
 	}
 	osName := cpuOS(targetOS)
 	table := launcher.CPUManufacturers[osName]
@@ -634,7 +634,7 @@ func cpuRefusal(arch, maker *string, targetOS string) string {
 			}
 			slices.Sort(known)
 			return fmt.Sprintf("no %s machine has a CPU made by %s; on %s it is one of %s",
-				osName, pyRepr(*maker), osName, strings.Join(slices.Compact(known), ", "))
+				osName, PyRepr(*maker), osName, strings.Join(slices.Compact(known), ", "))
 		}
 		if arch != nil && !slices.Contains(arches, *arch) {
 			makers := strings.Join(table[*arch], ", ")
@@ -642,7 +642,7 @@ func cpuRefusal(arch, maker *string, targetOS string) string {
 				makers = "nobody"
 			}
 			return fmt.Sprintf("no %s machine has an %s CPU made by %s; %s %s CPUs are made by %s",
-				osName, *arch, pyRepr(*maker), osName, *arch, makers)
+				osName, *arch, PyRepr(*maker), osName, *arch, makers)
 		}
 	case arch != nil && len(table[*arch]) == 0:
 		return fmt.Sprintf("no %s machine has an %s CPU", osName, *arch)
@@ -763,7 +763,7 @@ func cpuConflict(c identity, targetOS string) string {
 	}
 	claimed := strings.TrimSpace(m + " " + a)
 	if renderer := rendererOf(c); renderer != "" && !gpuFitsCPU(renderer, targetOS, a, m) {
-		return fmt.Sprintf("CPU %s beside %s", claimed, pyRepr(renderer))
+		return fmt.Sprintf("CPU %s beside %s", claimed, PyRepr(renderer))
 	}
 	if cores := c["navigator.hardwareConcurrency"]; !coresFitCPU(cores, a, m) {
 		return fmt.Sprintf("CPU %s with hardwareConcurrency %s, which only an Intel CPU reports", claimed, pyStr(cores))
@@ -891,8 +891,8 @@ func pyStr(v any) string {
 	return fmt.Sprint(v)
 }
 
-// pyRepr is Python's repr() of a string.
-func pyRepr(s string) string {
+// PyRepr is Python's repr() of a string.
+func PyRepr(s string) string {
 	if strings.Contains(s, "'") && !strings.Contains(s, `"`) {
 		return `"` + strings.ReplaceAll(s, `\`, `\\`) + `"`
 	}

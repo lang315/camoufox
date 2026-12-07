@@ -1,0 +1,442 @@
+{
+ "init_scripts": [
+  {
+   "values": {
+    "canvasSeed": 4294967295,
+    "navigatorPlatform": "Win32",
+    "navigatorOscpu": "Windows NT 10.0; Win64; x64",
+    "navigatorUserAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigatorAppVersion": "5.0 (Windows)",
+    "hardwareConcurrency": 8,
+    "webglVendor": "Google Inc. (NVIDIA)",
+    "webglRenderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar",
+    "screenWidth": 1920,
+    "screenHeight": 1080,
+    "screenColorDepth": 24,
+    "timezone": "Europe/Berlin",
+    "fontList": [
+     "Arial",
+     "Segoe UI"
+    ],
+    "speechVoices": [
+     {
+      "name": "Microsoft David - English (United States)"
+     },
+     {
+      "name": "Microsoft Zira"
+     }
+    ],
+    "webrtcIP": "203.0.113.7"
+   },
+   "script": "(function(v) {\n  var w = window;\n  if (typeof w.setCanvasSeed === \"function\") w.setCanvasSeed(4294967295);\n  if (typeof w.setNavigatorPlatform === \"function\") w.setNavigatorPlatform(\"Win32\");\n  if (typeof w.setNavigatorOscpu === \"function\") w.setNavigatorOscpu(\"Windows NT 10.0; Win64; x64\");\n  if (typeof w.setNavigatorUserAgent === \"function\") w.setNavigatorUserAgent(\"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0\");\n  if (typeof w.setNavigatorAppVersion === \"function\") w.setNavigatorAppVersion(\"5.0 (Windows)\");\n  if (typeof w.setNavigatorHardwareConcurrency === \"function\") w.setNavigatorHardwareConcurrency(8);\n  if (typeof w.setWebGLVendor === \"function\") w.setWebGLVendor(\"Google Inc. (NVIDIA)\");\n  if (typeof w.setWebGLRenderer === \"function\") w.setWebGLRenderer(\"ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar\");\n  if (typeof w.setScreenDimensions === \"function\") w.setScreenDimensions(1920, 1080);\n  if (typeof w.setScreenColorDepth === \"function\") w.setScreenColorDepth(24);\n  if (typeof w.setTimezone === \"function\") w.setTimezone(\"Europe/Berlin\");\n  if (typeof w.setWebRTCIPv4 === \"function\") w.setWebRTCIPv4(\"203.0.113.7\");\n  if (typeof w.setFontList === \"function\") w.setFontList(\"Arial,Segoe UI\");\n  if (typeof w.setSpeechVoices === \"function\") w.setSpeechVoices(\"Microsoft David - English (United States),Microsoft Zira\");\n})();"
+  },
+  {
+   "values": {
+    "navigatorPlatform": "MacIntel",
+    "navigatorUserAgent": "a \"quoted\" <b>&amp; \\ path",
+    "screenWidth": 1512,
+    "screenHeight": 982,
+    "fontList": [
+     "Hiragino Kaku Gothic ProN W3",
+     "游ゴシック",
+     "Noto 😀"
+    ],
+    "speechVoices": [
+     "Amélie",
+     "Ting-Ting 婷婷"
+    ],
+    "webrtcIP": "2001:db8::1"
+   },
+   "script": "(function(v) {\n  var w = window;\n  if (typeof w.setNavigatorPlatform === \"function\") w.setNavigatorPlatform(\"MacIntel\");\n  if (typeof w.setNavigatorUserAgent === \"function\") w.setNavigatorUserAgent(\"a \\\"quoted\\\" <b>&amp; \\\\ path\");\n  if (typeof w.setScreenDimensions === \"function\") w.setScreenDimensions(1512, 982);\n  if (typeof w.setWebRTCIPv6 === \"function\") w.setWebRTCIPv6(\"2001:db8::1\");\n  if (typeof w.setFontList === \"function\") w.setFontList(\"Hiragino Kaku Gothic ProN W3,\\u6e38\\u30b4\\u30b7\\u30c3\\u30af,Noto \\ud83d\\ude00\");\n  if (typeof w.setSpeechVoices === \"function\") w.setSpeechVoices(\"Am\\u00e9lie,Ting-Ting \\u5a77\\u5a77\");\n})();"
+  },
+  {
+   "values": {
+    "navigatorPlatform": "Linux x86_64",
+    "speechVoices": {
+     "speechd": {
+      "languages": [
+       [
+        "Afrikaans",
+        "af"
+       ],
+       [
+        "Français",
+        "fr"
+       ]
+      ],
+      "variants": [
+       "Adam",
+       "Zoë"
+      ]
+     }
+    }
+   },
+   "script": "(function(v) {\n  var w = window;\n  if (typeof w.setNavigatorPlatform === \"function\") w.setNavigatorPlatform(\"Linux x86_64\");\n  if (typeof w.setSpeechVoices === \"function\") w.setSpeechVoices(\"{\\\"speechd\\\":{\\\"languages\\\":[[\\\"Afrikaans\\\",\\\"af\\\"],[\\\"Fran\\\\u00e7ais\\\",\\\"fr\\\"]],\\\"variants\\\":[\\\"Adam\\\",\\\"Zo\\\\u00eb\\\"]}}\");\n})();"
+  },
+  {
+   "values": {
+    "canvasSeed": null,
+    "navigatorPlatform": "",
+    "navigatorOscpu": null,
+    "hardwareConcurrency": 0,
+    "screenWidth": 0,
+    "screenHeight": 1080,
+    "screenColorDepth": 24,
+    "timezone": "",
+    "fontList": [],
+    "speechVoices": [],
+    "webrtcIP": ""
+   },
+   "script": "(function(v) {\n  var w = window;\n  if (typeof w.setNavigatorPlatform === \"function\") w.setNavigatorPlatform(\"\");\n  if (typeof w.setNavigatorHardwareConcurrency === \"function\") w.setNavigatorHardwareConcurrency(0);\n})();"
+  },
+  {
+   "values": {
+    "screenWidth": 1920,
+    "screenHeight": 1080,
+    "screenColorDepth": 0
+   },
+   "script": "(function(v) {\n  var w = window;\n  if (typeof w.setScreenDimensions === \"function\") w.setScreenDimensions(1920, 1080);\n})();"
+  }
+ ],
+ "identities": [
+  {
+   "host": null,
+   "os": null,
+   "preset": null,
+   "claims_os": null,
+   "claims_gpu": null
+  },
+  {
+   "host": null,
+   "os": "linux",
+   "preset": null,
+   "claims_os": "linux",
+   "claims_gpu": null
+  },
+  {
+   "host": [
+    "mac",
+    null
+   ],
+   "os": null,
+   "preset": null,
+   "claims_os": "macos",
+   "claims_gpu": null
+  },
+  {
+   "host": [
+    "mac",
+    null
+   ],
+   "os": "macos",
+   "preset": null,
+   "claims_os": "macos",
+   "claims_gpu": null
+  },
+  {
+   "host": [
+    "mac",
+    null
+   ],
+   "os": "windows",
+   "preset": null,
+   "error": "This browser renders its canvas as this macos machine, so its contexts claim it. Launch it with canvas_noise=True to give a context another OS or GPU."
+  },
+  {
+   "host": [
+    "mac",
+    [
+     "Apple",
+     "Apple M1, or similar"
+    ]
+   ],
+   "os": null,
+   "preset": null,
+   "claims_os": "macos",
+   "claims_gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ]
+  },
+  {
+   "host": [
+    "mac",
+    [
+     "Apple",
+     "Apple M1, or similar"
+    ]
+   ],
+   "os": "linux",
+   "preset": null,
+   "error": "This browser renders its canvas as this macos machine, so its contexts claim it and its GPU ('Apple', 'Apple M1, or similar'). Launch it with canvas_noise=True to give a context another OS or GPU."
+  },
+  {
+   "host": [
+    "mac",
+    [
+     "Apple",
+     "Apple M1, or similar"
+    ]
+   ],
+   "os": null,
+   "preset": {
+    "navigator": {
+     "platform": "MacIntel"
+    },
+    "webgl": {
+     "unmaskedVendor": "Apple",
+     "unmaskedRenderer": "Apple M1, or similar"
+    }
+   },
+   "claims_os": "macos",
+   "claims_gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ]
+  },
+  {
+   "host": [
+    "mac",
+    [
+     "Apple",
+     "Apple M1, or similar"
+    ]
+   ],
+   "os": null,
+   "preset": {
+    "navigator": {
+     "platform": "MacIntel"
+    },
+    "webgl": {
+     "unmaskedVendor": "Apple",
+     "unmaskedRenderer": "Apple M2, or similar"
+    }
+   },
+   "error": "This browser renders its canvas as this macos machine, so its contexts claim it and its GPU ('Apple', 'Apple M1, or similar'). Launch it with canvas_noise=True to give a context another OS or GPU."
+  },
+  {
+   "host": [
+    "mac",
+    null
+   ],
+   "os": null,
+   "preset": {
+    "navigator": {
+     "platform": "Win32"
+    }
+   },
+   "error": "This browser renders its canvas as this macos machine, so its contexts claim it. Launch it with canvas_noise=True to give a context another OS or GPU."
+  },
+  {
+   "host": [
+    "win",
+    [
+     "Google Inc. (Intel)",
+     "ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+    ]
+   ],
+   "os": "windows",
+   "preset": {
+    "navigator": {
+     "platform": "Win32"
+    }
+   },
+   "error": "This browser renders its canvas as this windows machine, so its contexts claim it and its GPU ('Google Inc. (Intel)', 'ANGLE (Intel, Intel(R) UHD Graphics Direct3D11 vs_5_0 ps_5_0), or similar'). Launch it with canvas_noise=True to give a context another OS or GPU."
+  },
+  {
+   "host": [
+    "lin",
+    null
+   ],
+   "os": null,
+   "preset": {
+    "navigator": {
+     "platform": "Linux x86_64"
+    }
+   },
+   "claims_os": "linux",
+   "claims_gpu": null
+  }
+ ],
+ "views": [
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "launch_window": null,
+   "viewport": {
+    "width": 1920,
+    "height": 1052
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1440,
+    "height": 600,
+    "devicePixelRatio": 2
+   },
+   "launch_window": null,
+   "viewport": {
+    "width": 1440,
+    "height": 600
+   },
+   "device_scale_factor": 2,
+   "claims_screen": [
+    1440,
+    600
+   ]
+  },
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "launch_window": {
+    "outer": [
+     1280,
+     1040
+    ],
+    "inner": [
+     1280,
+     900
+    ],
+    "screen": [
+     1920,
+     1080
+    ]
+   },
+   "viewport": {
+    "width": 1280,
+    "height": 900
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "launch_window": {
+    "outer": [
+     1280,
+     1040
+    ],
+    "inner": [
+     null,
+     null
+    ],
+    "screen": [
+     1920,
+     1080
+    ]
+   },
+   "viewport": {
+    "width": 1280,
+    "height": 1040
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1366,
+    "height": 768
+   },
+   "launch_window": {
+    "outer": [
+     1920,
+     1050
+    ],
+    "inner": [
+     null,
+     null
+    ],
+    "screen": [
+     1920,
+     1080
+    ]
+   },
+   "viewport": {
+    "width": 1920,
+    "height": 1050
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1366,
+    "height": 768
+   },
+   "launch_window": {
+    "outer": [
+     1920,
+     1050
+    ],
+    "inner": [
+     1904,
+     950
+    ],
+    "screen": [
+     1920,
+     1080
+    ]
+   },
+   "viewport": {
+    "width": 1904,
+    "height": 950
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080,
+    "devicePixelRatio": 1.25
+   },
+   "launch_window": {
+    "outer": [
+     2560,
+     1400
+    ],
+    "inner": [
+     null,
+     null
+    ],
+    "screen": [
+     null,
+     null
+    ]
+   },
+   "viewport": {
+    "width": 1920,
+    "height": 1052
+   },
+   "device_scale_factor": 1.25,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  }
+ ]
+}
