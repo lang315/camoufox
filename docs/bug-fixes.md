@@ -13,6 +13,23 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #582: a goapi config that contradicted its own identity reached the browser unchanged
+
+**Resolved by:** #582. **Found by:** reading `python/src/camoufox/coherence.py` against goapi (part of #596).
+
+**Symptom.** A goapi identity could claim a machine that never existed: a macOS preset's Intel GPU beside the host's 20 cores, which no Intel Mac with that GPU reports; an Apple Silicon Mac with a colorDepth of 24; a caller's `screen.colorDepth: 32`. All of them reached the browser as passed, and nothing was printed.
+
+**Root cause.** Python runs every identity through `coherence.drop_incoherent_source_values` before it plans rendering and `coherence.apply` after the GPU is final (`launch_options` in `utils.py`). It also repairs a fingerprint's zoomed devicePixelRatio and an implausible screen before bounding the window. goapi had none of these: `Generate` and `planLaunch` wrote the source's values and stopped.
+
+**Fix.** `pkg/fingerprint/coherence.go` ports the twelve rules, `validate`, `apply` and the drop. The rules run on the config as a map, as Python's do, so each one reads like its original, and only the keys they changed are written back. `planLaunch` calls them where `launch_options` does: the drop before `planRendering`, which now sees a dropped preset GPU as not named; `apply` after the claimed host GPU, for a config written `WithNoFingerprint` too, and the window-fit refusal after `apply`, as `utils.py` measures the fit. A dropped GPU is replaced by a fitting preset GPU of the same OS, because goapi does not have the fpgen model Python samples from (#587). The repairs `apply` cannot make to a caller's key print `warnings.yml`'s `caller_value_incoherent`, which goapi now embeds as `data/warnings.json`. `Options.Display` takes the identity's ratio, so the monitor bound is computed at the ratio the repair chose, as `_physical_scale` reads it.
+
+**Evidence.**
+- `TestPlanLaunchKeepsTheIdentityCoherent` failed on the base commit (`screen.colorDepth` stayed 24, the Intel GPU stayed beside 20 cores, no warning, nothing printed for a `WithNoFingerprint` config) and passes with the fix.
+- `TestCoherenceRulesMatchPythonlib`, `TestScreenRepairsMatchPythonlib` and `TestZoomedRatioRepairMatchesPythonlib` replay 65 rule cases, one per entry of `coherence.py`'s GPU tables among them, five screens and six ratios that pythonlib computed (`ci/tests/test_goapi_coherence_vectors.py` regenerates them and fails on drift). Mutating the rounding (`math.Round` for Python's banker's `round`), the tie in the nearest step, a detail's quoting, the touch-point repair or the floor's available width turns them red.
+
+**What misled.** The conformance gate (#579) listed no difference under #582, so the gap showed only against `coherence.py` itself.
+
+
 ## #630: a passing re-run left the Summary reading the first attempt's failure
 
 **Resolved by:** #630. **Found by:** Tests run 47627956986, attempt 2: `Patch guards: automation` passed 28/28 (job 146031694343), and `Summary` (job 146040787843) still reported `27/28 guards passed`.

@@ -50,14 +50,21 @@ var (
 	fontUnits      = mustParse[map[string][]fontUnit](rawFontGroups)
 	essentialFonts = mustParse[map[string][]string](rawEssentialFonts)
 	launcher       = mustParse[struct {
-		MarkerFonts              map[string][]string `json:"markerFonts"`
-		Windows11MarkerFonts     []string            `json:"windows11MarkerFonts"`
-		BaselineTaskbarHeight    map[string]uint32   `json:"baselineTaskbarHeight"`
-		BaselineMultiTouchPoints uint32              `json:"baselineMultiTouchPoints"`
-		MacNoveltyVoices         []string            `json:"macNoveltyVoices"`
-		MacEloquenceVoices       []string            `json:"macEloquenceVoices"`
-		WindowsBehaviourPrefs    map[string]any      `json:"windowsBehaviourPrefs"`
-		PlausibleCoreCounts      []uint32            `json:"plausibleCoreCounts"`
+		MarkerFonts              map[string][]string            `json:"markerFonts"`
+		Windows11MarkerFonts     []string                       `json:"windows11MarkerFonts"`
+		BaselineTaskbarHeight    map[string]uint32              `json:"baselineTaskbarHeight"`
+		BaselineMultiTouchPoints uint32                         `json:"baselineMultiTouchPoints"`
+		MacNoveltyVoices         []string                       `json:"macNoveltyVoices"`
+		MacEloquenceVoices       []string                       `json:"macEloquenceVoices"`
+		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
+		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
+		AppleSiliconCores        []float64                      `json:"appleSiliconCores"`
+		AppleSiliconPanels       map[string][][2]float64        `json:"appleSiliconPanels"`
+		IntelMacIgpCores         []float64                      `json:"intelMacIgpCores"`
+		IntelMacDgpuExtraCores   []float64                      `json:"intelMacDgpuExtraCores"`
+		PlausibleDpr             map[string][]float64           `json:"plausibleDpr"`
+		CPUManufacturers         map[string]map[string][]string `json:"cpuManufacturers"`
+		IntelOnlyCoreCounts      []float64                      `json:"intelOnlyCoreCounts"`
 	}](rawLauncherConstants)
 )
 

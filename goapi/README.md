@@ -65,6 +65,18 @@ and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first an
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
 
+**Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,
+ported rule for rule in `pkg/fingerprint/coherence.go`, whatever built it. A value the rest of the
+identity rules out is repaired where the right value is determined: an Apple Silicon Mac reports a
+colorDepth of 30, and a touch-point count above 10 becomes 0. A GPU a preset or fingerprint brought that
+the identity cannot have, such as an Intel Mac GPU beside a core count no Intel Mac reports, is replaced
+by one of that OS's preset GPUs that fits. A value set in `WithConfig` is kept as passed, with a leak
+warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
+display mode of its OS offers moves to the nearest one that does, or to `layout.css.devPixelsPerPx`
+when that is set, with the screen rescaled. A portrait or phone-sized screen turns landscape and is
+lifted to 1366x768. `ci/tests/test_goapi_coherence_vectors.py` holds the rules to pythonlib's results,
+and `ci/tests/test_goapi_warnings_data.py` holds `data/warnings.json` to `warnings.yml`.
+
 **Parity with the Python launcher.** The `conformance` CI gate (`ci/run_conformance.py`) gives goapi
 the input of every scenario `ci/golden/launch_golden.py` records from Python's `launch_options()`
 (`TestEmitConformancePlans` writes the plan `Launch` would start), and compares the two key by key.
