@@ -71,7 +71,6 @@ def test_the_cli_reports_an_explicit_source_missing_from_repos(cache, monkeypatc
     from camoufox import __main__ as cli
 
     _saved(cache, name="Gone", explicit=True)
-    monkeypatch.setattr(cli, "ALLOW_GEOIP", True)
     monkeypatch.setattr(cli, "GEOIP_DIR", cache)
     monkeypatch.setattr(cli, "print_tree", lambda **_: None)
 

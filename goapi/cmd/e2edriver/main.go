@@ -42,6 +42,7 @@ type args struct {
 	Headless bool           `json:"headless"`
 	Humanize bool           `json:"humanize"`
 	Proxy    *proxy.Proxy   `json:"proxy"`
+	GeoIP    *bool          `json:"geoip"`
 	Prefs    map[string]any `json:"prefs"`
 	URL      string         `json:"url"`
 	JS       string         `json:"js"`
@@ -136,6 +137,9 @@ func (s *state) do(ctx context.Context, r request) (any, error) {
 		}
 		if a.Proxy != nil {
 			opts = append(opts, camoufox.WithProxy(*a.Proxy))
+		}
+		if a.GeoIP != nil {
+			opts = append(opts, camoufox.WithGeoIP(*a.GeoIP))
 		}
 		if a.WebRTCIP != "" {
 			// What geoip= sets: launch-level webrtc:ipv4 (#163).

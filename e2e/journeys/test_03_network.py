@@ -17,7 +17,9 @@ GMP_HOSTS = {"aus5.mozilla.org", "update.googleapis.com", "edgedl.me.gvt1.com", 
 
 def via_proxy(drv, site, proxy):
     try:
-        b = drv.launch(os="windows", proxy=proxy.playwright())
+        # A local proxy is not placed at its exit by default only when it says
+        # "localhost"; these say 127.0.0.1, and the journey is about the proxy (#586).
+        b = drv.launch(os="windows", proxy=proxy.playwright(), geoip=False)
     except Exception as e:
         if "socks" in str(e).lower() and "auth" in str(e).lower():
             pytest.skip(f"{drv.name}: SOCKS5 authentication refused by the client: {e}")
@@ -51,7 +53,7 @@ def test_a_hanging_filter_list_download_does_not_hold_pages(drv, site, check):
     proxy = Proxy("http", hang_outside=True)
     lists = lambda: [h for h in proxy.hosts if not h.endswith(".test") and h not in GMP_HOSTS]
     try:
-        b = drv.launch(os="windows", locale="de-DE", proxy=proxy.playwright())
+        b = drv.launch(os="windows", locale="de-DE", proxy=proxy.playwright(), geoip=False)  # every outside host hangs
         page = b.new_context().new_page()
         t0 = time.monotonic()
         error = None

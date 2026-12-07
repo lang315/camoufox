@@ -14,18 +14,10 @@ from yaml import dump as yaml_dump
 from yaml import load as yaml_load
 
 from ._warnings import WARNINGS_DATA, _warn_from_caller
-from .exceptions import NotInstalledGeoIPExtra, UnknownIPLocation
+from .exceptions import UnknownIPLocation
 from .ip import validate_ip
 from .locales import SELECTOR, Geolocation
 from .pkgman import LOCAL_DATA, Dumper, Loader, unzip, webdl, write_atomic
-
-try:
-    import maxminddb  # type: ignore  # noqa: F401 (probes for the geoip extra)
-except ImportError:
-    ALLOW_GEOIP = False
-else:
-    ALLOW_GEOIP = True
-
 
 GEOIP_DIR = Path(user_cache_dir("camoufox")) / "geoip"
 MMDB_DIR = GEOIP_DIR / "mmdb"
@@ -152,16 +144,6 @@ def get_mmdb_path(ip_version: str = 'ipv4', config: Optional[Dict] = None) -> Pa
     return MMDB_DIR / f"{name}-{ip_version}.mmdb"
 
 
-def geoip_allowed() -> None:
-    """
-    Checks if the maxminddb module is available
-    """
-    if not ALLOW_GEOIP:
-        raise NotInstalledGeoIPExtra(
-            'Please install the geoip extra to use this feature: pip install camoufox[geoip]'
-        )
-
-
 def download_mmdb(
     source: Optional[str] = None,
     progress_callback: Optional[callable] = None,
@@ -171,8 +153,6 @@ def download_mmdb(
     Downloads the GeoIP database(s) to geoip/mmdb/. A named `source` becomes
     the user's explicit choice unless `activate` is False.
     """
-    geoip_allowed()
-
     config = _get_geoip_config_by_name(source) if source else load_geoip_config()
     urls = config['urls']
     name = config['name'].lower()

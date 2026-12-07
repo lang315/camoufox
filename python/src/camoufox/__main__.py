@@ -13,7 +13,6 @@ import rich_click as click
 
 from .fpgen_model import ensure_fpgen_model
 from .geolocation import (
-    ALLOW_GEOIP,
     GEOIP_DIR,
     _load_geoip_repos,
     download_mmdb,
@@ -306,8 +305,7 @@ def fetch(version):
             rprint("Release not found (404). Asset may have been removed.", fg="red")
             _fail("Run 'camoufox sync' to refresh available versions.")
         _fail(f"Error: {msg}")
-    if ALLOW_GEOIP:
-        download_mmdb()
+    download_mmdb()
     ensure_fpgen_model()
 
 
@@ -1072,25 +1070,21 @@ class VersionInfo:
         from datetime import datetime, timezone
 
         self._header("GeoIP")
-        if not ALLOW_GEOIP:
-            # maxminddb not installed
-            self._row("Status", "Not supported (install camoufox[geoip])", style="dim")
+        try:
+            config = load_geoip_config()
+        except ValueError as exc:
+            # the saved source is gone from repos.yml
+            self._row("Database", str(exc), style="red")
+            return
+        mmdb_path = get_mmdb_path(config=config)
+        if mmdb_path.exists():
+            # Show active database name and last update time
+            self._row("Database", config.get("name", "Unknown"))
+            mtime = mmdb_path.stat().st_mtime
+            dt = datetime.fromtimestamp(mtime, tz=timezone.utc).astimezone()
+            self._row("Updated", dt.strftime("%Y-%m-%d %H:%M"), style="dim")
         else:
-            try:
-                config = load_geoip_config()
-            except ValueError as exc:
-                # the saved source is gone from repos.yml
-                self._row("Database", str(exc), style="red")
-                return
-            mmdb_path = get_mmdb_path(config=config)
-            if mmdb_path.exists():
-                # Show active database name and last update time
-                self._row("Database", config.get("name", "Unknown"))
-                mtime = mmdb_path.stat().st_mtime
-                dt = datetime.fromtimestamp(mtime, tz=timezone.utc).astimezone()
-                self._row("Updated", dt.strftime("%Y-%m-%d %H:%M"), style="dim")
-            else:
-                self._row("Database", "Not installed", style="dim")
+            self._row("Database", "Not installed", style="dim")
 
     def _dir_size(self, path) -> str:
         if not path.exists():
@@ -1109,8 +1103,7 @@ class VersionInfo:
         self._header("Storage")
         self._row("Install path", str(INSTALL_DIR), style="cyan")
         self._row("Browser(s) directory size", self._dir_size(BROWSERS_DIR), style="dim")
-        if ALLOW_GEOIP:
-            self._row("GeoIP database size", self._dir_size(GEOIP_DIR), style="dim")
+        self._row("GeoIP database size", self._dir_size(GEOIP_DIR), style="dim")
         self._row("Config file", str(CONFIG_FILE), style="cyan")
         self._row("Repo cache", str(REPO_CACHE_FILE), style="cyan")
 

@@ -54,6 +54,7 @@ var goapiNames = strings.NewReplacer(
 	"`i_know_what_im_doing=True`", "`WithIKnowWhatImDoing()`",
 	"i_know_what_im_doing", "WithIKnowWhatImDoing()",
 	"`geoip=True`", "`WithGeoIP(true)`",
+	"`geoip=False`", "`WithGeoIP(false)`",
 	"`canvas_noise=False`", "`WithCanvasPlaceholder(false)`",
 	"`os`", "`WithOS`",
 )

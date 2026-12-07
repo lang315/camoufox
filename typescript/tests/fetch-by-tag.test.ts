@@ -66,7 +66,7 @@ beforeEach(() => {
 	}));
 	vi.doMock("../src/geolocation.js", async (load) => ({
 		...(await load<typeof import("../src/geolocation.js")>()),
-		allowGeoip: () => false,
+		downloadMmdb: async () => {},
 	}));
 	vi.doMock("fpgen-js", async (load) => ({
 		...(await load<typeof import("fpgen-js")>()),

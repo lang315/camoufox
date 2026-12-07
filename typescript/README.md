@@ -11,8 +11,8 @@ launch it draws a complete device identity from
 [`fpgen-js`](https://www.npmjs.com/package/fpgen-js), the TypeScript port of
 [scrapfly's fpgen](https://github.com/scrapfly/fingerprint-generator), checks that the
 parts agree with each other, and hands it to the browser, which spoofs it in
-C++. With a proxy and `geoip: true` it also matches timezone, locale,
-geolocation and the WebRTC IP to the proxy's exit IP.
+C++. With a proxy it also matches timezone, locale, geolocation and the
+WebRTC IP to the proxy's exit IP.
 
 It is a port of the Python package ([`python/`](https://github.com/daijro/camoufox/tree/main/python)) and does not call
 Python. Both launchers read the same `properties.json`, write the same
@@ -68,13 +68,15 @@ import { Camoufox } from "camoufox";
 
 const browser = await Camoufox({
     proxy: { server: "http://proxy.example.com:8080", username: "user", password: "pass" },
-    geoip: true,
 });
 ```
 
-`geoip: true` looks up the exit IP through the proxy, then sets timezone,
-locale, geolocation and the WebRTC IP from it. Pass an IP string instead to
-skip the lookup.
+A launch with a proxy looks up the exit IP through it, then sets timezone,
+locale, geolocation and the WebRTC IP from it. A failed lookup fails the
+launch. Pass an IP string as `geoip` to skip the lookup, or `geoip: false` to
+keep the identity's values, with a `LeakWarning`. A proxy whose server contains
+`localhost`, or a config that sets `geolocation:latitude` and
+`geolocation:longitude`, is not looked up.
 
 Without a proxy, sites can reach this machine over IPv6. IPv6 stays on when the
 machine's IPv6 address geolocates where the IPv4 identity does. Otherwise, the
@@ -352,7 +354,7 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 | `gpu` | `string \| number` | `CAMOUFOX_GPU`, or the only GPU | The card for `headless: "virtual-gpu"`. Not taken by `launchOptions()`. |
 | `require_gpu` | `boolean` | `true` | With `headless: "virtual-gpu"`, fail the launch when the browser does not render on the card; `false` warns. Not taken by `launchOptions()`. |
 | `proxy` | `{ server, username?, password?, bypass? }` | none | Playwright proxy. A `socks5://` proxy can have a username and password too (RFC 1929), which Playwright alone refuses; the same holds for `NewContext()` and `newContext()`. |
-| `geoip` | `boolean \| string` | none | `true` finds the public IP (through `proxy` if set); a string uses that IP. Sets timezone, locale, geolocation and the WebRTC IP. Without a proxy, also decides whether IPv6 stays on. |
+| `geoip` | `boolean \| string` | on with a proxy, else off | `true` finds the public IP (through `proxy` if set); a string uses that IP. Sets timezone, locale, geolocation and the WebRTC IP. Without a proxy, also decides whether IPv6 stays on. Unset, it is `true` with a proxy whose server does not contain `localhost`, unless `config` sets `geolocation:latitude` and `geolocation:longitude`. |
 | `geoip_db` | `string` | the `camoufox set --geoip` choice | GeoIP database name, e.g. `"GeoIP AIO by daijro"`. |
 | `locale` | `string \| string[]` | from `geoip`, else the drawn identity's | Locale(s), e.g. `"en-US"`. The first is used for `Intl`. |
 | `humanize` | `boolean \| object` | every channel raw | Driver-side input. `true` is [`myuri()`](#human-input) on every channel; an object picks per channel (`mouse`, `keyboard`, `scroll`) `myuri()`, `myuri({ part: fn })` or `raw()`, an omitted channel being `myuri()`, plus an integer `seed` in [0, 2\*\*32) and myuri's `settings`. The browser never humanizes input; a number is refused. |

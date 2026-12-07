@@ -40,7 +40,7 @@ type launchConfig struct {
 	claimedHostGPU *gpu
 
 	proxy        *proxy.Proxy
-	geoIPEnabled bool
+	geoIP        *bool // nil: on for a proxy, as planLaunch decides
 	geoIPTimeout time.Duration
 
 	addons []string
@@ -129,10 +129,14 @@ func WithProxy(p proxy.Proxy) Option {
 	}
 }
 
-// WithGeoIP, when enabled, queries ip-api.com (plain HTTP) through the proxy,
-// or over the host's own connection when none is set, and fills the Config's
-// timezone, geolocation and WebRTC IP from the IP it sees, and its locale with
-// one drawn for that IP's country as pythonlib's geoip draws it. Fields the
+// WithGeoIP, when enabled, finds the public IP through the proxy, or over the
+// host's own connection when none is set, as pythonlib's public_ip does; places
+// it with the MaxMind database pythonlib uses; and fills the Config's timezone,
+// geolocation and WebRTC IP from it, and its locale with one drawn for that IP's
+// country as pythonlib's geoip draws it. Unset, it is on with a proxy whose
+// server does not contain "localhost", unless the Config sets both
+// geolocation:latitude and geolocation:longitude; WithGeoIP(false) keeps the
+// identity's values, with a leak warning. Fields the
 // caller set are kept; a locale field the caller set keeps the whole locale.
 // Launch fails when the lookup fails, or for a country with no locale data
 // (Kosovo, an unassigned code) unless the caller sets the locale.
@@ -141,9 +145,9 @@ func WithProxy(p proxy.Proxy) Option {
 // host's public IPv6 address (asked once per process of api6.ipify.org, then
 // v6.ident.me) geolocates to the same timezone and country, with a leak warning
 // when it is elsewhere or cannot be placed.
-func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIPEnabled = enable } }
+func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIP = &enable } }
 
-// WithGeoIPTimeout caps each ip-api.com lookup (default 8s).
+// WithGeoIPTimeout caps each public-IP lookup (default 8s).
 func WithGeoIPTimeout(d time.Duration) Option {
 	return func(c *launchConfig) { c.geoIPTimeout = d }
 }

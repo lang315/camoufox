@@ -382,6 +382,81 @@ describe("test_launch_environment: prefs", () => {
 		});
 	});
 
+	describe("a proxy is placed at its exit by default (#586)", () => {
+		// Without it the timezone and locale are this machine's, which a site
+		// can compare with where the proxy exits.
+		const EXIT = "203.0.113.7";
+		const PROXY = { server: "http://proxy.example:8080" };
+
+		async function launchWith(opts: Record<string, any>) {
+			const looked: (string | undefined)[] = [];
+			let sent: Record<string, any> = {};
+			deps.publicIp = async (proxy?: string) => {
+				looked.push(proxy);
+				return EXIT;
+			};
+			deps.getGeolocation = async () =>
+				({
+					asConfig: () => ({
+						timezone: "America/Chicago",
+						"geolocation:latitude": 41.9,
+						"geolocation:longitude": -87.6,
+					}),
+				}) as any;
+			deps.getEnvVars = (config) => {
+				sent = config;
+				return {};
+			};
+			const { error, warnings: caught } = await warnings.recordWarnings(() =>
+				utils.launchOptions({ env: { HOME }, ...ua(WIN_UA), ...opts }),
+			);
+			if (error) throw error;
+			const leaks = caught
+				.filter((w) => w.category === "LeakWarning")
+				.map((w) => w.message);
+			return { looked, sent, leaks };
+		}
+
+		it("places a proxy at its exit", async () => {
+			const { looked, sent, leaks } = await launchWith({ proxy: PROXY });
+			expect(looked).toEqual(["http://proxy.example:8080"]);
+			expect(sent.timezone).toBe("America/Chicago");
+			expect(sent["webrtc:ipv4"]).toBe(EXIT);
+			expect(leaks.some((w) => w.includes("proxy"))).toBe(false);
+		});
+
+		it("keeps the identity and warns with geoip false", async () => {
+			const { looked, sent, leaks } = await launchWith({
+				proxy: PROXY,
+				geoip: false,
+			});
+			expect(looked).toEqual([]);
+			expect("timezone" in sent).toBe(false);
+			expect(leaks.some((w) => w.includes("`geoip=False`"))).toBe(true);
+		});
+
+		it("does not place a localhost proxy", async () => {
+			const { looked, sent } = await launchWith({
+				proxy: { server: "http://localhost:8080" },
+			});
+			expect(looked).toEqual([]);
+			expect("timezone" in sent).toBe(false);
+		});
+
+		it("does not replace a caller's position", async () => {
+			const { looked, sent } = await launchWith({
+				proxy: PROXY,
+				...ua(WIN_UA, {
+					"geolocation:latitude": 48.85,
+					"geolocation:longitude": 2.35,
+				}),
+				i_know_what_im_doing: true,
+			});
+			expect(looked).toEqual([]);
+			expect(sent["geolocation:latitude"]).toBe(48.85);
+		});
+	});
+
 	describe("UI locale follows the Intl locale", () => {
 		const PREF = "intl.locale.requested";
 		it("a default identity pins en-US", async () => {

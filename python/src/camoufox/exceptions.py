@@ -117,7 +117,8 @@ class UnknownLanguage(InvalidLocale):
 
 class NotInstalledGeoIPExtra(ImportError):
     """
-    Raised when the maxminddb module is not installed.
+    No longer raised: maxminddb is a core dependency since #586. Kept so code
+    that catches it still imports.
     """
 
     ...

@@ -324,7 +324,8 @@ scenario('geoip_manual_timezone', fingerprint=FP['macos'], os='macos', geoip='8.
 scenario('geoip_db_named', fingerprint=FP['linux'], os='linux', geoip='8.8.8.8', geoip_db='MaxMind GeoLite2')
 scenario('geoip_unknown_ip', fingerprint=FP['linux'], os='linux', geoip='192.0.2.1')
 scenario('geoip_invalid_ip', fingerprint=FP['linux'], os='linux', geoip='not-an-ip')
-scenario('proxy_without_geoip', fingerprint=FP['linux'], os='linux', proxy={'server': 'http://proxy.example:8080'})
+scenario('proxy_geoip_default', fingerprint=FP['linux'], os='linux', proxy={'server': 'http://proxy.example:8080'})
+scenario('proxy_geoip_false', fingerprint=FP['linux'], os='linux', geoip=False, proxy={'server': 'http://proxy.example:8080'})
 scenario('proxy_localhost', fingerprint=FP['linux'], os='linux', proxy={'server': 'http://localhost:8080'})
 scenario('proxy_manual_geolocation', fingerprint=FP['linux'], os='linux', proxy={'server': 'socks5://1.2.3.4:1080'},
          config={'geolocation:latitude': 10.5, 'geolocation:longitude': 20.25})
