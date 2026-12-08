@@ -19,11 +19,11 @@ const mainWorldPrefix = "mw:"
 // function itself never runs on that path, so the first argument is unused.
 const mainWorldFunction = "(utilityScript, ...args) => utilityScript.evaluate(...args)"
 
-func mainWorldArgs(expression string) []juggler.CallFunctionArgument {
+func mainWorldArgs(expression string, returnByValue bool) []juggler.CallFunctionArgument {
 	return []juggler.CallFunctionArgument{
 		{},
 		argBool(false),
-		argBool(true),
+		argBool(returnByValue),
 		argString(expression),
 		argNumber(0),
 	}

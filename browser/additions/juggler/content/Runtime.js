@@ -300,6 +300,11 @@ function mainWorldEvaluate(isFunction, returnByValue, expression, argCount, ...a
     result = result(...parameters);
   else if (isFunction !== false && typeof result === 'function')
     result = result(...parameters);
+  // A handle request takes the result as it is: callFunction decides from chrome
+  // what it may become, so no page code runs to tell a node from anything else.
+  // evaluateFunction awaits a promise.
+  if (returnByValue === false)
+    return result;
   // Only an object can be a promise: `.then` on a number read Number.prototype
   // and resolved the page's Number globals (isNaN, parseInt...).
   if (result && (typeof result === 'object' || typeof result === 'function') && typeof result.then === 'function')
@@ -393,8 +398,6 @@ class Runtime {
     if (isMainWorldRequest(functionDeclaration, args)) {
       if (!ChromeUtils.camouGetBool('allowMainWorld', false))
         return mainWorldFailure('Main world evaluation is disabled. Launch with main_world_eval=True to use the "mw:" prefix.');
-      if (!returnByValue)
-        return mainWorldFailure('Main world evaluation cannot return a handle; use page.evaluate() rather than page.evaluate_handle().');
       const mainWorldContext = executionContext.mainWorldContext();
       if (!mainWorldContext)
         return mainWorldFailure('Main world evaluation is only available in the page\'s main execution context.');
@@ -404,12 +407,15 @@ class Runtime {
       const mainWorldArgs = args.slice(1);
       if (mainWorldArgs.some(arg => arg.objectId))
         return mainWorldFailure('Main world evaluation cannot accept element or JS handles as arguments.');
+      mainWorldArgs[1] = {value: !!returnByValue};
       mainWorldArgs[2] = {value: args[3].value.substring(3)};
       const exceptionDetails = {};
       const result = await mainWorldContext.evaluateFunction(MAIN_WORLD_EVALUATE, mainWorldArgs, exceptionDetails);
       if (!result)
         return {exceptionDetails};
-      return {result: mainWorldContext.ensurePlainToValue(result)};
+      if (returnByValue)
+        return {result: mainWorldContext.ensurePlainToValue(result)};
+      return executionContext.adoptMainWorldResult(mainWorldContext, result);
     }
 
     const exceptionDetails = {};
@@ -915,6 +921,24 @@ class ExecutionContext {
       defineAs: name,
     });
     this.evaluateScriptSafely(script);
+  }
+
+  // Camoufox: what a handle request's `mw:` result becomes in this context
+  // (#637). A node of this frame's document becomes a handle here, a primitive
+  // comes back as a value, and anything else is refused: a main-world object
+  // has no handle outside the main-world context, which nothing registers.
+  // The subtype and ownerDocument are read from chrome, so no page code runs.
+  adoptMainWorldResult(mainWorldContext, remoteObject) {
+    if (!remoteObject.objectId)
+      return {result: remoteObject};
+    const node = mainWorldContext._remoteObjects.get(remoteObject.objectId).unsafeDereference();
+    mainWorldContext._remoteObjects.delete(remoteObject.objectId);
+    if (remoteObject.subtype !== 'node')
+      return mainWorldFailure('Main world evaluation cannot return a handle to an object; use page.evaluate() for its value.');
+    const document = this._domWindow.document;
+    if (node !== document && node.ownerDocument !== document)
+      return mainWorldFailure('Main world evaluation cannot return a handle to a node of another document, such as an iframe\'s; evaluate in that frame instead.');
+    return {result: this.rawValueToRemoteObject(node)};
   }
 
   unsafeObject(objectId) {
