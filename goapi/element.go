@@ -76,23 +76,31 @@ func (p *Page) QuerySelector(ctx context.Context, selector string) (*ElementHand
 
 // EvaluateElement runs expression in the page's isolated world, like Evaluate,
 // and returns the node it yields as a handle. null and undefined give nil, nil,
-// as QuerySelector does for no match; any other value is an error. An "mw:"
-// expression is an error: a main-world value cannot become a handle. So is a
-// node that is not an element (text, comment, document) and an element of an
-// iframe's document.
+// as QuerySelector does for no match; any other value is an error, as is a node
+// that is not an element (text, comment, document) and an element of an
+// iframe's document. An "mw:" expression runs once in the page's own world
+// (WithMainWorldEval), and the element it yields comes back as an isolated-world
+// handle; taking it runs no page code. A main-world object other than a node,
+// or a symbol, is an error.
 func (p *Page) EvaluateElement(ctx context.Context, expression string) (*ElementHandle, error) {
-	if strings.HasPrefix(expression, mainWorldPrefix) {
-		return nil, errors.New("camoufox: EvaluateElement: a main world value cannot become a handle")
-	}
 	ctxID, err := p.awaitMainContext(ctx, 5*time.Second)
 	if err != nil {
 		return nil, err
 	}
 	var res juggler.EvaluateResult
-	if err := p.session.Call(ctx, "Runtime.evaluate", juggler.EvaluateParams{
-		ExecutionContextID: ctxID,
-		Expression:         expression,
-	}, &res); err != nil {
+	if strings.HasPrefix(expression, mainWorldPrefix) {
+		err = p.session.Call(ctx, "Runtime.callFunction", juggler.CallFunctionParams{
+			ExecutionContextID:  ctxID,
+			FunctionDeclaration: mainWorldFunction,
+			Args:                mainWorldArgs(expression),
+		}, &res)
+	} else {
+		err = p.session.Call(ctx, "Runtime.evaluate", juggler.EvaluateParams{
+			ExecutionContextID: ctxID,
+			Expression:         expression,
+		}, &res)
+	}
+	if err != nil {
 		return nil, err
 	}
 	if res.ExceptionDetails != nil {

@@ -80,10 +80,21 @@ func TestElementPrimitives(t *testing.T) {
 		}
 	})
 
-	t.Run("EvaluateElement rejects a main-world expression", func(t *testing.T) {
-		el, err := p.EvaluateElement(ctx, `mw:document.body`)
-		if err == nil || el != nil || !strings.Contains(err.Error(), "main world") {
-			t.Errorf("EvaluateElement(mw:) = %v, %v; want an error naming the main world", el, err)
+	// #637: the element an "mw:" expression yields comes back as an isolated-world handle.
+	t.Run("EvaluateElement returns a main-world element", func(t *testing.T) {
+		el, err := p.EvaluateElement(ctx, `mw:document.getElementById("outer")`)
+		if err != nil || el == nil {
+			t.Fatalf("EvaluateElement(mw:) = %v, %v; want a handle", el, err)
+		}
+		if got, err := el.GetAttribute(ctx, "id"); err != nil || got != "outer" {
+			t.Errorf("handle id = %q, %v; want outer", got, err)
+		}
+	})
+
+	t.Run("EvaluateElement rejects a main-world object", func(t *testing.T) {
+		el, err := p.EvaluateElement(ctx, `mw:({id: "outer"})`)
+		if err == nil || el != nil || !strings.Contains(err.Error(), "page.evaluate()") {
+			t.Errorf("EvaluateElement(mw: object) = %v, %v; want the refusal naming page.evaluate()", el, err)
 		}
 	})
 

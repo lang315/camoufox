@@ -16,7 +16,8 @@ const mainWorldPrefix = "mw:"
 // shape (browser/additions/juggler/content/Runtime.js isMainWorldRequest):
 // a function declaration naming utilityScript.evaluate, called with
 // [utilityScript, isFunction, returnByValue, expression, argCount]. The
-// function itself never runs on that path, so the first argument is unused.
+// function itself never runs on that path, so the first argument is unused,
+// and Juggler takes returnByValue from the call's own flag, not from its slot.
 const mainWorldFunction = "(utilityScript, ...args) => utilityScript.evaluate(...args)"
 
 func mainWorldArgs(expression string) []juggler.CallFunctionArgument {

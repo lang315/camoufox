@@ -539,7 +539,7 @@ claims the host's OS. Details are in
 | Feature | How to use it | Where |
 |---|---|---|
 | Human input: none in the browser. Each Playwright input call is one native event of the identity's OS; humanization is the driver's | `humanize=True` runs myuri in the driver; `myuri(part=fn)` replaces any of its parts | [Human input](#human-input) |
-| Run code in the page's own world | `main_world_eval=True`, then `page.evaluate("mw:...")` | Juggler |
+| Run code in the page's own world | `main_world_eval=True`, then `page.evaluate("mw:...")`; `page.evaluate_handle("mw:...")` returns the node it finds as an isolated-world handle | Juggler |
 | Finish animations at once so Playwright never waits | `config={"instantAnimations": True}` (detectable; warns) | `no-css-animations` patch |
 | Read closed shadow roots | `config={"forceScopeAccess": True}` | `shadow-root-bypass` patch |
 | Many identities in one browser | `NewContext(browser, os=..., proxy=...)` | per-context patches, launcher |

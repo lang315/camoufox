@@ -53,7 +53,14 @@ What PASS means:
     * a script element "mw:" code adds is the document's, so it keeps its
       frame, and code in the isolated world, whose frames the page cannot
       read, keeps its own stack for the errors it reports;
-    * unprefixed evaluation stays isolated even with the flag on.
+    * unprefixed evaluation stays isolated even with the flag on;
+    * evaluate_handle("mw:...") on a node of the page's document (an element,
+      a text node, the document, a node in a closed shadow root, a detached
+      node) returns a handle in the isolated world that evaluates, clicks and
+      passes as an argument like any other, under a CSP without 'unsafe-eval',
+      and the page records no event, attribute or child change while it
+      happens; a primitive comes back as a value; an object, a symbol and a node of
+      another document (an iframe's, a DOMParser's) are refused (#637).
 """
 
 import asyncio
@@ -91,6 +98,35 @@ PAGE = """
   document.querySelector('#probe').addEventListener('click', () => {
     document.documentElement.dataset.sawMainWorldWrite = String(window.writtenFromMw);
   });
+</script>
+"""
+
+HANDLE_URL = "http://camoufox.test/handles"
+# script-src without 'unsafe-eval': the page's own eval is blocked here, and
+# "mw:" has to work regardless.
+HANDLE_CSP = "script-src 'unsafe-inline'"
+HANDLE_PAGE = """
+<button id="target">target</button>
+<div id="host"></div>
+<iframe srcdoc="<p id=inner>inner</p>"></iframe>
+<script>
+  window.evalBlocked = (() => { try { eval('1'); return false; } catch (e) { return true; } })();
+  window.clicks = 0;
+  document.querySelector('#target').addEventListener('click', () => window.clicks++);
+  const root = document.querySelector('#host').attachShadow({mode: 'closed'});
+  root.innerHTML = '<span id="secret">shadow</span>';
+  window.shadowSecret = () => root.querySelector('#secret');
+  window.loose = document.createElement('em');
+  window.loose.textContent = 'loose';
+  // What a page sees of the driver: any event dispatched, any DOM change.
+  window.observed = [];
+  new MutationObserver(records => records.forEach(r => window.observed.push(r.type + ':' + (r.attributeName || '') + ':' + r.target.nodeName)))
+    .observe(document, {subtree: true, attributes: true, childList: true, characterData: true});
+  const dispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function (event) {
+    window.observed.push('dispatch:' + event.type);
+    return dispatch.call(this, event);
+  };
 </script>
 """
 
@@ -265,11 +301,81 @@ async def _run_enabled() -> bool:
     return all(results.values())
 
 
+async def _handle_error(page, script: str) -> str:
+    try:
+        await page.evaluate_handle(script)
+    except Exception as exc:  # noqa: BLE001
+        return str(exc).splitlines()[0]
+    return ""
+
+
+async def _run_handles() -> bool:
+    results: Dict[str, Any] = {}
+    print("\n=== evaluate_handle('mw:...') (#637) ===")
+    async with AsyncCamoufox(**launch_kwargs(os="linux", main_world_eval=True)) as browser:
+        page = await browser.new_page()
+        await page.route(HANDLE_URL, lambda route: route.fulfill(
+            body=HANDLE_PAGE, content_type="text/html", headers={"Content-Security-Policy": HANDLE_CSP}))
+        await page.goto(HANDLE_URL)
+        await page.frames[1].wait_for_selector("#inner")
+        _check(results, "the CSP blocks the page's eval", await page.evaluate("mw:window.evalBlocked"), True)
+        # The parser's own insertions after the observer started are not the driver's.
+        await page.evaluate("mw:window.observed.length = 0")
+
+        try:
+            target = await page.evaluate_handle("mw:document.querySelector('#target')")
+        except Exception as exc:  # noqa: BLE001
+            print(f"       element: {str(exc).splitlines()[0]}")
+            target = None
+        _check(results, "an element comes back as an element handle", target is not None and target.as_element() is not None, True)
+        if target is not None:
+            _check(results, "the handle evaluates", await target.evaluate("e => e.id"), "target")
+            _check(results, "the handle passes as an argument", await page.evaluate("e => e.textContent", target), "target")
+        nodes = [
+            ("a text node", "mw:document.querySelector('#target').firstChild", "n => n.nodeType", 3),
+            ("the document", "mw:document", "n => n.nodeType", 9),
+            ("a node in a closed shadow root", "mw:shadowSecret()", "n => n.textContent", "shadow"),
+            ("a detached node", "mw:window.loose", "n => [n.textContent, n.isConnected].join()", "loose,false"),
+        ]
+        for label, script, probe, expected in nodes:
+            try:
+                got = await (await page.evaluate_handle(script)).evaluate(probe)
+            except Exception as exc:  # noqa: BLE001
+                got = str(exc).splitlines()[0]
+            _check(results, f"{label} comes back as a handle", got, expected)
+        try:
+            value = await (await page.evaluate_handle("mw:41 + 1")).json_value()
+        except Exception as exc:  # noqa: BLE001
+            value = str(exc).splitlines()[0]
+        _check(results, "a primitive comes back as a value", value, 42)
+
+        observed = await page.evaluate("mw:window.observed")
+        _check(results, "the page saw no event or DOM change", observed, [])
+
+        if target is not None:
+            await target.click()
+            _check(results, "the handle clicks", await page.evaluate("mw:window.clicks"), 1)
+
+        refusals = [
+            ("an object is refused", "mw:({a: 1})", "page.evaluate()"),
+            ("a symbol is refused", "mw:Symbol('s')", "page.evaluate()"),
+            ("an iframe's node is refused", "mw:document.querySelector('iframe').contentDocument.querySelector('#inner')", "another document"),
+            ("a DOMParser node is refused", "mw:new DOMParser().parseFromString('<p>x</p>', 'text/html').body", "another document"),
+        ]
+        for label, script, says in refusals:
+            message = await _handle_error(page, script)
+            print(f"       {label}: {message}")
+            _check(results, label, says in message, True)
+    return all(results.values())
+
+
 async def main() -> int:
     passed = True
     if not await _run_disabled():
         passed = False
     if not await _run_enabled():
+        passed = False
+    if not await _run_handles():
         passed = False
 
     print()
