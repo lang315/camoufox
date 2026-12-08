@@ -1,0 +1,9897 @@
+{
+ "generate": [
+  {
+   "seed": 1,
+   "conditions": {},
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "0jU",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "5vc",
+    "windowComponents": "3)l",
+    "location.country": "0WA",
+    "location.region": "14R",
+    "intl": "1ds",
+    "languages": "1#|",
+    "voiceLocale": "Ap",
+    "navigator.languages": "1#|",
+    "navigator.language": "0;d",
+    "headers.accept-language": "1$6",
+    "voices": "2B!",
+    "gpu": "13U",
+    "webgl": "13d",
+    "webgl2": "13m",
+    "gpuInfo": "1_S",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Ap",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "<p",
+    "windowFeatures": "1JM",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "3?~",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "0cQ",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "7e817f7824a0c5c124b6a96fb1f744da87b69efd754962bca7bd37fd5558929e"
+  },
+  {
+   "seed": 2,
+   "conditions": {
+    "os": "Windows"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "0lx",
+    "matchMedia.screenQuery.width": "2>",
+    "matchMedia.screenQuery.height": "3I",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "3;",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "0l)",
+    "windowComponents": "0l@",
+    "location.country": "1?d",
+    "location.region": "1?m",
+    "intl": "8r%",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "-T",
+    "gpu": "3_t",
+    "webgl": "3_$",
+    "webgl2": "3_<",
+    "gpuInfo": "3_}",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": ";{",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "9u)",
+    "windowFeatures": "1JM",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "2^I",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "0cQ",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "Ap",
+    "network.tls.scrapfly_fp": "Ap",
+    "network.http2.fingerprint": "Ap",
+    "network.http2.http2_frames": "Ap",
+    "headers.accept-encoding": "Ap",
+    "headers.accept": "Ap",
+    "headers.priority": "Ap",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Ap",
+    "headers.sec-fetch-mode": "Ap",
+    "headers.sec-fetch-site": "Ap",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "716d4c0a38096e6f533955db66d781e5b9606a1662bcec0b32cffa1f807437b5"
+  },
+  {
+   "seed": 3,
+   "conditions": {
+    "os": "macOS"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1p",
+    "os": "1^",
+    "navigator.userAgent": "2L",
+    "screen": "9Hs",
+    "matchMedia.screenQuery.width": "2>",
+    "matchMedia.screenQuery.height": "3I",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "3;",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "C!7",
+    "windowComponents": "0)+",
+    "location.country": "0$T",
+    "location.region": "473",
+    "intl": "Dlh",
+    "languages": "69",
+    "voiceLocale": "0$%",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "Dlq",
+    "gpu": "7y",
+    "webgl": "82",
+    "webgl2": "8U",
+    "gpuInfo": "1O5",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!T",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "CI",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "Ed",
+    "systemStyles.fonts": "E&",
+    "allFonts": "C>a",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "Fa",
+    "audio.hash": "F#",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "Gy",
+    "navigator.platform": "H2",
+    "navigator.appVersion": "HU",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "H~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": ")c",
+    "defaultCS": "I{",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "Sp"
+   },
+   "values_sha256": "fdb3a6f14f2ee9b7f63c4a413f2cbf80b025a1381c30efe70f93d11aed49614e"
+  },
+  {
+   "seed": 4,
+   "conditions": {
+    "os": "Linux"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "0<Z",
+    "os": "0<i",
+    "navigator.userAgent": "0<r",
+    "screen": "5Pb",
+    "matchMedia.screenQuery.width": "Bm",
+    "matchMedia.screenQuery.height": "Bm",
+    "matchMedia.mediaCss.device-aspect-ratio": "Ap",
+    "matchMedia.mediaCss.device-screen": "Ap",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "5Pk",
+    "windowComponents": "5Pt",
+    "location.country": "2>k",
+    "location.region": "2`v",
+    "intl": "3{L",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8~",
+    "gpu": "2D|",
+    "webgl": "2E7",
+    "webgl2": "2EG",
+    "gpuInfo": "2EP",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "7fA",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "1b6",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "2EY",
+    "allFonts": "4i^",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "0=)",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "0=@",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "1S<",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "0?h",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "0>A"
+   },
+   "values_sha256": "aa752023f053227eaa5475795c116a756e6736f77ff572ce21b16b2b2f5b9388"
+  },
+  {
+   "seed": 5,
+   "conditions": {
+    "os": {
+     "in": [
+      "macos",
+      "linux"
+     ]
+    }
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "3h)",
+    "os": "0<i",
+    "navigator.userAgent": "3h@",
+    "screen": "0ss",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "59I",
+    "windowComponents": "&j",
+    "location.country": "19|",
+    "location.region": "1A7",
+    "intl": "1AG",
+    "languages": "3iS",
+    "voiceLocale": "Ap",
+    "navigator.languages": "3iS",
+    "navigator.language": "2zU",
+    "headers.accept-language": "3ib",
+    "voices": "3ik",
+    "gpu": "2L}",
+    "webgl": "3it",
+    "webgl2": "3i$",
+    "gpuInfo": "2MP",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!T",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "3i<",
+    "devices.audioinput": "1n&",
+    "permissions.camera": "3i|",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "2kr",
+    "mimeTypes": "3j6",
+    "windowFeatures": "3jF",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "36}",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "59|",
+    "allFonts": "5A6",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "3jY",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "0=@",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "1l|",
+    "defaultCS": "5AF",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "?*",
+    "network.tls.scrapfly_fp": "3jq",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "1P%",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "3jz"
+   },
+   "values_sha256": "af7987961228133c6d17714768152a453d83e887c0006446a4e193970f17f7d2"
+  },
+  {
+   "seed": 6,
+   "conditions": {
+    "os": "Windows",
+    "screen.width": {
+     "max": 1920
+    },
+    "screen.height": {
+     "max": 1080
+    }
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "0ss",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "6ov",
+    "windowComponents": "6o&",
+    "location.country": "Wd",
+    "location.region": "28#",
+    "intl": "0p<",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "-T",
+    "gpu": "0yF",
+    "webgl": "0yO",
+    "webgl2": "0yY",
+    "gpuInfo": "1H1",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Ap",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "<p",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "=K",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "0cQ",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "8ac364237b04c73852968562c7f25d5efb8846d547555feca671aa74908346ae"
+  },
+  {
+   "seed": 7,
+   "conditions": {
+    "os": "Linux",
+    "screen.width": {
+     "min": 1280,
+     "max": 1600
+    }
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "0<Z",
+    "os": "0<i",
+    "navigator.userAgent": "0<r",
+    "screen": "0+0",
+    "matchMedia.screenQuery.width": "0aO",
+    "matchMedia.screenQuery.height": "0aX",
+    "matchMedia.mediaCss.device-aspect-ratio": "0ag",
+    "matchMedia.mediaCss.device-screen": "0ap",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "1#t",
+    "windowComponents": "1#$",
+    "location.country": "1K0",
+    "location.region": "2~+",
+    "intl": "3Z(",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8~",
+    "gpu": "2D|",
+    "webgl": "2E7",
+    "webgl2": "2EG",
+    "gpuInfo": "2EP",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "od",
+    "encryptedMediaCapabilities": "o&",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "AIt",
+    "windowFeatures": "0>}",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "2EY",
+    "allFonts": "Byj",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "0=)",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "0=@",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "38M",
+    "defaultCS": "7di",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "0>A"
+   },
+   "values_sha256": "30359c24ac74f85320040baed796fab2adb421a7a3c71196662697cdc2781ef4"
+  },
+  {
+   "seed": 8,
+   "conditions": {
+    "os": "macOS",
+    "screen": {
+     "pairs_not_in": [
+      [
+       1024,
+       665
+      ],
+      [
+       1147,
+       745
+      ],
+      [
+       1280,
+       828
+      ],
+      [
+       1280,
+       832
+      ],
+      [
+       1312,
+       848
+      ],
+      [
+       1352,
+       878
+      ],
+      [
+       1440,
+       932
+      ],
+      [
+       1470,
+       956
+      ],
+      [
+       1496,
+       967
+      ],
+      [
+       1512,
+       982
+      ],
+      [
+       1710,
+       1107
+      ],
+      [
+       1710,
+       1112
+      ],
+      [
+       1728,
+       1117
+      ],
+      [
+       1800,
+       1169
+      ],
+      [
+       2056,
+       1329
+      ],
+      [
+       2240,
+       1260
+      ]
+     ]
+    },
+    "navigator.hardwareConcurrency": {
+     "in": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      24,
+      28,
+      32,
+      36,
+      48,
+      56
+     ]
+    }
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1p",
+    "os": "1^",
+    "navigator.userAgent": "2L",
+    "screen": "87u",
+    "matchMedia.screenQuery.width": "1EB",
+    "matchMedia.screenQuery.height": "Uj",
+    "matchMedia.mediaCss.device-aspect-ratio": "0ww",
+    "matchMedia.mediaCss.device-screen": "1vv",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "87%",
+    "windowComponents": "&j",
+    "location.country": "Wd",
+    "location.region": "0&D",
+    "intl": "0&M",
+    "languages": "66^",
+    "voiceLocale": "Ap",
+    "navigator.languages": "66^",
+    "navigator.language": "6#",
+    "headers.accept-language": "COi",
+    "voices": "0*e",
+    "gpu": "7y",
+    "webgl": "82",
+    "webgl2": "8U",
+    "gpuInfo": "8v",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "9s",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "CI",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "Ed",
+    "systemStyles.fonts": "E&",
+    "allFonts": "0*(",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "Fa",
+    "audio.hash": "F#",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "Gy",
+    "navigator.platform": "H2",
+    "navigator.appVersion": "HU",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "H~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": ")c",
+    "defaultCS": "I{",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "13>",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "0?h",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "Sp"
+   },
+   "values_sha256": "c8823bbd94717e17d152586e49174f4b99ad7b8f2900d101022248468c2cbd89"
+  },
+  {
+   "seed": 9,
+   "conditions": {
+    "os": {
+     "in": [
+      "macOS",
+      "Windows"
+     ]
+    }
+   },
+   "target": "os",
+   "error": "InvalidConstraints"
+  },
+  {
+   "seed": 10,
+   "conditions": {
+    "os": "Linux"
+   },
+   "target": "screen",
+   "sample": {
+    "screen": "1>y"
+   },
+   "fingerprint": {
+    "availWidth": 1920,
+    "availHeight": 1036,
+    "availLeft": 0,
+    "availTop": 0,
+    "width": 1920,
+    "height": 1080,
+    "colorDepth": 24,
+    "pixelDepth": 24
+   }
+  },
+  {
+   "seed": 11,
+   "conditions": {
+    "os": "Plan9"
+   },
+   "error": "InvalidConstraints",
+   "message": "\"Plan9\" is not a possible value for \"os\""
+  },
+  {
+   "seed": 12,
+   "conditions": {
+    "os": "Windows",
+    "screen.width": {
+     "max": 100
+    }
+   },
+   "error": "InvalidConstraints"
+  },
+  {
+   "seed": 13,
+   "conditions": {
+    "os": "macOS"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1p",
+    "os": "1^",
+    "navigator.userAgent": "2L",
+    "screen": "9R&",
+    "matchMedia.screenQuery.width": "3I",
+    "matchMedia.screenQuery.height": "0wn",
+    "matchMedia.mediaCss.device-aspect-ratio": "0ww",
+    "matchMedia.mediaCss.device-screen": "0w(",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "9R>",
+    "windowComponents": "0)+",
+    "location.country": "Wd",
+    "location.region": "0&D",
+    "intl": "0&M",
+    "languages": "66^",
+    "voiceLocale": "Ap",
+    "navigator.languages": "66^",
+    "navigator.language": "6#",
+    "headers.accept-language": "COi",
+    "voices": "0*e",
+    "gpu": "7y",
+    "webgl": "82",
+    "webgl2": "8U",
+    "gpuInfo": "1O5",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "9s",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Bm",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "0*w",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "Ed",
+    "systemStyles.fonts": "E&",
+    "allFonts": ")B",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "Gy",
+    "navigator.platform": "H2",
+    "navigator.appVersion": "HU",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "H~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "28{",
+    "defaultCS": "I{",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "Sp"
+   },
+   "values_sha256": "051d0a3fff83a1203dee35ef8df05b932047b25cca64a169fbdb48bdbb4d385a"
+  },
+  {
+   "seed": 14,
+   "conditions": {
+    "os": "Linux"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "0<Z",
+    "os": "0<i",
+    "navigator.userAgent": "0<r",
+    "screen": "0ss",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "C^P",
+    "windowComponents": "4&e",
+    "location.country": "Wd",
+    "location.region": "0&D",
+    "intl": "0p<",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8~",
+    "gpu": "59a",
+    "webgl": "5P$",
+    "webgl2": "5P<",
+    "gpuInfo": "59$",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "1Sb",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "0=o",
+    "allFonts": "CKU",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "0=)",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "0=@",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "1S<",
+    "defaultCS": "1PA",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "Zv",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "0?h",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "0>A"
+   },
+   "values_sha256": "3414fa3b26f9d01ff95b169d623c888284819b2959bd3a49c46ae6a53b7e4c81"
+  },
+  {
+   "seed": 15,
+   "conditions": {
+    "os": "Windows"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "8n6",
+    "matchMedia.screenQuery.width": "21x",
+    "matchMedia.screenQuery.height": "10V",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "21)",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "8nF",
+    "windowComponents": "8nO",
+    "location.country": "0h#",
+    "location.region": "EA9",
+    "intl": "6ZQ",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8(0",
+    "gpu": "0mc",
+    "webgl": "0ml",
+    "webgl2": "0mu",
+    "gpuInfo": "0m%",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!T",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "0m}",
+    "windowFeatures": "2|x",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "3&;",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "b45d20aba4faceee765aea830104e73d213f8533977b4cf6910e7a3f7f5458ab"
+  },
+  {
+   "seed": 16,
+   "conditions": {
+    "os": "macOS"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1p",
+    "os": "1^",
+    "navigator.userAgent": "2L",
+    "screen": "0)q",
+    "matchMedia.screenQuery.width": "2>",
+    "matchMedia.screenQuery.height": "3I",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "3;",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "D`W",
+    "windowComponents": "3{3",
+    "location.country": "0dN",
+    "location.region": "40H",
+    "intl": "0`C",
+    "languages": "0`L",
+    "voiceLocale": "Ap",
+    "navigator.languages": "0`L",
+    "navigator.language": "0`U",
+    "headers.accept-language": "0`d",
+    "voices": "0`m",
+    "gpu": "7y",
+    "webgl": "82",
+    "webgl2": "8U",
+    "gpuInfo": "8v",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "oB",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "0*w",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "Ed",
+    "systemStyles.fonts": "E&",
+    "allFonts": "2qp",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "Fa",
+    "audio.hash": "F#",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "Gy",
+    "navigator.platform": "H2",
+    "navigator.appVersion": "HU",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "H~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": ")c",
+    "defaultCS": "I{",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "?*",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "0*?",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "Sp"
+   },
+   "values_sha256": "657b12c0db13b989786eac1be0797c479f68de425f018b9432ff95521de0826e"
+  },
+  {
+   "seed": 17,
+   "conditions": {
+    "os": "Linux"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1Re",
+    "os": "0<i",
+    "navigator.userAgent": "1Rn",
+    "screen": "0ss",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "Dm?",
+    "windowComponents": "19<",
+    "location.country": "Wd",
+    "location.region": "0&D",
+    "intl": "0&M",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8~",
+    "gpu": "1S0",
+    "webgl": "1S9",
+    "webgl2": "9HR",
+    "gpuInfo": "1SS",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Bm",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "8Pf",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "8Po",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "1Sk",
+    "allFonts": "Dp3",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "2Xz",
+    "audio.hash": "2X+",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "1S$",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "0=@",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "C9V",
+    "defaultCS": "1S|",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "?*",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "1P%",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "1T6"
+   },
+   "values_sha256": "350bce6f7504655225fcdeff349d2788e21ca71cff2ee08b76731a6e1dfd3ce4"
+  },
+  {
+   "seed": 18,
+   "conditions": {
+    "os": "Windows"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "*Z",
+    "matchMedia.screenQuery.width": "2>",
+    "matchMedia.screenQuery.height": "3I",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "3;",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "A|C",
+    "windowComponents": "A|L",
+    "location.country": "0WA",
+    "location.region": "1dj",
+    "intl": "1ds",
+    "languages": "5Ap",
+    "voiceLocale": "Ap",
+    "navigator.languages": "5Ap",
+    "navigator.language": "0;d",
+    "headers.accept-language": "5Ay",
+    "voices": "2B!",
+    "gpu": "0mc",
+    "webgl": "0ml",
+    "webgl2": "0mu",
+    "gpuInfo": "0m%",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": ";{",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Ap",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "<p",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "=K",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "0i*",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "20j",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "?*",
+    "network.tls.scrapfly_fp": "1HS",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "1P%",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "d956cbabce91c1565d56fb3b9dc4e0ef256c1dac61ffc1de0b53779744a29759"
+  },
+  {
+   "seed": 19,
+   "conditions": {
+    "os": "macOS"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "E))",
+    "os": "1^",
+    "navigator.userAgent": "E)@",
+    "screen": "6Bq",
+    "matchMedia.screenQuery.width": "3I",
+    "matchMedia.screenQuery.height": "0wn",
+    "matchMedia.mediaCss.device-aspect-ratio": "0ww",
+    "matchMedia.mediaCss.device-screen": "0w(",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "E*1",
+    "windowComponents": "E*A",
+    "location.country": "0@e",
+    "location.region": "2pI",
+    "intl": "AEy",
+    "languages": "69",
+    "voiceLocale": "6a",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "(*",
+    "gpu": "7y",
+    "webgl": "82",
+    "webgl2": "8U",
+    "gpuInfo": "E*J",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!2",
+    "drm": "9{",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "4>J",
+    "mimeTypes": "BV7",
+    "windowFeatures": "0>}",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "Ed",
+    "systemStyles.fonts": "E&",
+    "allFonts": "E*S",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "Fa",
+    "audio.hash": "F#",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "E*b",
+    "navigator.platform": "H2",
+    "navigator.appVersion": "HU",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "H~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "E*k",
+    "defaultCS": "E*t",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "0?h",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "E*$"
+   },
+   "values_sha256": "2623ca7e19b67bb2f969e1800018b25f548dc5fc5834e3f568fbd427322b9e19"
+  },
+  {
+   "seed": 20,
+   "conditions": {
+    "os": "Linux"
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": "1P=",
+    "os": "0<i",
+    "navigator.userAgent": "1P}",
+    "screen": "1Q7",
+    "matchMedia.screenQuery.width": "Bm",
+    "matchMedia.screenQuery.height": "vj",
+    "matchMedia.mediaCss.device-aspect-ratio": "Ap",
+    "matchMedia.mediaCss.device-screen": "Ap",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "1QG",
+    "windowComponents": "1QP",
+    "location.country": "1H%",
+    "location.region": "1QY",
+    "intl": "1H}",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "8~",
+    "gpu": "2D|",
+    "webgl": "4=?",
+    "webgl2": "4>1",
+    "gpuInfo": "2EP",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "!T",
+    "drm": "od",
+    "encryptedMediaCapabilities": "o&",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "BL",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "5d{",
+    "windowFeatures": "2B`",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "0=f",
+    "systemStyles.fonts": "1bF",
+    "allFonts": "41)",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": "1RD",
+    "navigator.platform": "eE",
+    "navigator.appVersion": "1RM",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "eE",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "1bq",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "f&",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "?*",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "@B",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "um",
+    "headers.user-agent": "Ap"
+   },
+   "values_sha256": "94d2838b0251129d4d8f8e781ff128611a4ceeb160f956318aee2c565b6e45cd"
+  },
+  {
+   "seed": 21,
+   "conditions": {
+    "os": "Windows",
+    "screen.width": {
+     "max": 1920
+    },
+    "screen.height": {
+     "min": 1440
+    }
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "0}l",
+    "matchMedia.screenQuery.width": "2>",
+    "matchMedia.screenQuery.height": "3I",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "3;",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "Bk%",
+    "windowComponents": "Bk=",
+    "location.country": "0WA",
+    "location.region": "0~7",
+    "intl": "5Jd",
+    "languages": "69",
+    "voiceLocale": "Ap",
+    "navigator.languages": "69",
+    "navigator.language": "6#",
+    "headers.accept-language": "76",
+    "voices": "222",
+    "gpu": "0mc",
+    "webgl": "0ml",
+    "webgl2": "0mu",
+    "gpuInfo": "0m%",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "0m=",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Bm",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "2PO",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "5f}",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": ">;",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "Km",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "7ba64ff3f680ba54db3e253ceb71a507ab3e4549184d1f1f554154878cb5086b"
+  },
+  {
+   "seed": 22,
+   "conditions": {
+    "os": "macOS",
+    "navigator.platform": "Win32"
+   },
+   "error": "RestrictiveConstraints",
+   "message": "Cannot generate fingerprint: os=(\"MacOS\") is impossible with constraint: browser=\"Firefox\", navigator.platform=\"Win32\""
+  },
+  {
+   "seed": 23,
+   "conditions": {
+    "os": {
+     "in": [
+      "macos",
+      "linux"
+     ]
+    }
+   },
+   "target": "os",
+   "sample": {
+    "os": "0<i"
+   },
+   "fingerprint": "Linux"
+  },
+  {
+   "seed": 24,
+   "conditions": {
+    "os": "Windows",
+    "screen.width": 1920
+   },
+   "sample": {
+    "browser": "!",
+    "navigator.appName": "0R",
+    "navigator.product": "0s",
+    "navigator.productSub": "0{",
+    "navigator.appCodeName": "1O",
+    "platformInfo": ")&",
+    "os": "jQ",
+    "navigator.userAgent": "*8",
+    "screen": "0jU",
+    "matchMedia.screenQuery.width": "0c!",
+    "matchMedia.screenQuery.height": "0c-",
+    "matchMedia.mediaCss.device-aspect-ratio": "3j",
+    "matchMedia.mediaCss.device-screen": "0c`",
+    "matchMedia.mediaCss.orientation": "4F",
+    "window": "FP#",
+    "windowComponents": "FP;",
+    "location.country": "1H%",
+    "location.region": "8X^",
+    "intl": "1aJ",
+    "languages": "1aS",
+    "voiceLocale": "Ap",
+    "navigator.languages": "1aS",
+    "navigator.language": "1ab",
+    "headers.accept-language": "1ak",
+    "voices": "8Y2",
+    "gpu": "0mc",
+    "webgl": "0ml",
+    "webgl2": "0mu",
+    "gpuInfo": "0m%",
+    "battery": "8~",
+    "navigator.deviceMemory": "9R",
+    "navigator.hardwareConcurrency": "155",
+    "drm": "<N",
+    "encryptedMediaCapabilities": "AO",
+    "mediaDevices": "Ap",
+    "permissions.microphone": "A^",
+    "devices.audioinput": "BL",
+    "permissions.camera": "A^",
+    "devices.videoinput": "Bm",
+    "permissions.speaker": "Ap",
+    "devices.audiooutput": "Bm",
+    "permissions.bluetooth": "Ap",
+    "mediaDecoderSupport": "B>",
+    "mimeTypes": "2af",
+    "windowFeatures": "Cj",
+    "permissions.midi": "A^",
+    "plugins.plugins": "Ap",
+    "plugins.mimeTypes": "Ap",
+    "privacySandbox": "C;",
+    "rtcCapabilities.video": "DF",
+    "rtcCapabilities.audio": "Dg",
+    "matchMedia.mediaCss.pointer": "D*",
+    "matchMedia.mediaCss.any-pointer": "D*",
+    "matchMedia.mediaCss.hover": "EC",
+    "matchMedia.mediaCss.any-hover": "EC",
+    "baseFonts": "p#",
+    "systemStyles.fonts": "<^",
+    "allFonts": "3J?",
+    "document": "Ap",
+    "cast": "8~",
+    "audio.signals": "=l",
+    "audio.hash": "=>",
+    "audio.values": "G5",
+    "webAssemblySimd": "GX",
+    "client": ">H",
+    "navigator.platform": "rv",
+    "navigator.appVersion": ">i",
+    "navigator.doNotTrack": "Hv",
+    "navigator.oscpu": "i~",
+    "navigator.maxTouchPoints": "Bm",
+    "memory.jsHeapSizeLimit": "Ap",
+    "matchMedia.mediaCss.color-gamut": "IR",
+    "systemStyles.colors": "?E",
+    "defaultCS": "?f",
+    "matchMedia.mediaCss.display-mode": "JO",
+    "matchMedia.mediaCss.forced-colors": "Jp",
+    "matchMedia.mediaCss.inverted-colors": "Ap",
+    "matchMedia.mediaCss.monochrome": "J^",
+    "matchMedia.mediaCss.prefers-color-scheme": "KL",
+    "matchMedia.mediaCss.prefers-reduced-motion": "0cQ",
+    "permissions.accelerometer": "K>",
+    "permissions.accessibility-events": "Ap",
+    "permissions.background-fetch": "LI",
+    "permissions.background-sync": "Lj",
+    "permissions.periodic-background-sync": "L;",
+    "permissions.clipboard": "Ap",
+    "permissions.clipboard-read": "MF",
+    "permissions.clipboard-write": "Mg",
+    "permissions.device-info": "Ap",
+    "permissions.display-capture": "M*",
+    "permissions.font-access": "Ap",
+    "permissions.geolocation": "A^",
+    "permissions.gyroscope": "NB",
+    "permissions.idle-detection": "Nd",
+    "permissions.magnetometer": "N&",
+    "permissions.nfc": "O8",
+    "permissions.notifications": "A^",
+    "permissions.payment-handler": "Oa",
+    "webauthnCapabilities": "Ap",
+    "permissions.persistent-storage": "A^",
+    "permissions.push": "A^",
+    "permissions.screen-wake-lock": "O#",
+    "permissions.storage-access": "A^",
+    "permissions.system-wake-lock": "P5",
+    "permissions.window-placement": "Ap",
+    "network.headers_fp": "PX",
+    "network.tls.scrapfly_fp": "Py",
+    "network.http2.fingerprint": "Q2",
+    "network.http2.http2_frames": "QU",
+    "headers.accept-encoding": "Qv",
+    "headers.accept": "Q~",
+    "headers.priority": "RR",
+    "headers.sec-ch-ua": "Ap",
+    "headers.sec-ch-ua-mobile": "Ap",
+    "headers.sec-ch-ua-platform": "Ap",
+    "headers.sec-fetch-dest": "Rs",
+    "headers.sec-fetch-mode": "R{",
+    "headers.sec-fetch-site": "SO",
+    "headers.sec-gpc": "Ap",
+    "headers.user-agent": "@c"
+   },
+   "values_sha256": "b0a444ff2d8fcb40e14e914cb1751c24e1a38496ae6eff20ccc37974fa798d42"
+  }
+ ],
+ "trace": [
+  {
+   "target": "gpu",
+   "os": "Windows",
+   "pins": [],
+   "results": [
+    [
+     "0mc",
+     0.40178571428571436
+    ],
+    [
+     "13U",
+     0.21875000000000006
+    ],
+    [
+     "-v",
+     0.15178571428571436
+    ],
+    [
+     "0yF",
+     0.09375000000000003
+    ],
+    [
+     "3_t",
+     0.07589285714285718
+    ],
+    [
+     "2wD",
+     0.013392857142857147
+    ],
+    [
+     "BYX",
+     0.013392857142857147
+    ],
+    [
+     "2kH",
+     0.008928571428571432
+    ],
+    [
+     "Bf|",
+     0.008928571428571432
+    ],
+    [
+     "E;|",
+     0.008928571428571432
+    ],
+    [
+     "7Eu",
+     0.004464285714285716
+    ]
+   ]
+  },
+  {
+   "target": "webgl",
+   "os": "Windows",
+   "pins": [
+    [
+     "gpu",
+     "0mc"
+    ]
+   ],
+   "results": [
+    [
+     "0ml",
+     0.9888888888888889
+    ],
+    [
+     "DTx",
+     0.011111111111111113
+    ]
+   ]
+  },
+  {
+   "target": "webgl2",
+   "os": "Windows",
+   "pins": [
+    [
+     "gpu",
+     "0mc"
+    ],
+    [
+     "webgl",
+     "0ml"
+    ]
+   ],
+   "results": [
+    [
+     "0mu",
+     1.0
+    ]
+   ]
+  },
+  {
+   "target": "gpu",
+   "os": "macOS",
+   "pins": [],
+   "results": [
+    [
+     "7y",
+     0.931818181818182
+    ],
+    [
+     "29p",
+     0.0340909090909091
+    ],
+    [
+     "BUu",
+     0.011363636363636367
+    ],
+    [
+     "888",
+     0.011363636363636366
+    ],
+    [
+     "F1P",
+     0.011363636363636366
+    ]
+   ]
+  },
+  {
+   "target": "webgl",
+   "os": "macOS",
+   "pins": [
+    [
+     "gpu",
+     "7y"
+    ]
+   ],
+   "results": [
+    [
+     "82",
+     0.9878048780487805
+    ],
+    [
+     "3L*",
+     0.012195121951219513
+    ]
+   ]
+  },
+  {
+   "target": "webgl2",
+   "os": "macOS",
+   "pins": [
+    [
+     "gpu",
+     "7y"
+    ],
+    [
+     "webgl",
+     "82"
+    ]
+   ],
+   "results": [
+    [
+     "8U",
+     0.9753086419753086
+    ],
+    [
+     "2^s",
+     0.024691358024691357
+    ]
+   ]
+  },
+  {
+   "target": "gpu",
+   "os": "Linux",
+   "pins": [],
+   "results": [
+    [
+     "1Qh",
+     0.20224719101123612
+    ],
+    [
+     "2D|",
+     0.1910112359550563
+    ],
+    [
+     "59a",
+     0.1910112359550563
+    ],
+    [
+     "0<{",
+     0.1573033707865169
+    ],
+    [
+     "1S0",
+     0.11235955056179782
+    ],
+    [
+     "2L}",
+     0.022471910112359567
+    ],
+    [
+     "1at",
+     0.022471910112359564
+    ],
+    [
+     "9Ki",
+     0.022471910112359564
+    ],
+    [
+     "8Bh",
+     0.011235955056179784
+    ],
+    [
+     "Af^",
+     0.011235955056179784
+    ],
+    [
+     "Cvp",
+     0.011235955056179784
+    ],
+    [
+     "FA)",
+     0.011235955056179784
+    ],
+    [
+     "1l9",
+     0.011235955056179782
+    ],
+    [
+     "0yF",
+     0.011235955056179782
+    ],
+    [
+     "2kH",
+     0.011235955056179782
+    ]
+   ]
+  },
+  {
+   "target": "webgl",
+   "os": "Linux",
+   "pins": [
+    [
+     "gpu",
+     "1Qh"
+    ]
+   ],
+   "results": [
+    [
+     "4DJ",
+     0.4999999999999999
+    ],
+    [
+     "1Qq",
+     0.44444444444444436
+    ],
+    [
+     "7_I",
+     0.055555555555555546
+    ]
+   ]
+  },
+  {
+   "target": "webgl2",
+   "os": "Linux",
+   "pins": [
+    [
+     "gpu",
+     "1Qh"
+    ],
+    [
+     "webgl",
+     "4DJ"
+    ]
+   ],
+   "results": [
+    [
+     "4DS",
+     1.0
+    ]
+   ]
+  },
+  {
+   "target": "window",
+   "os": "Linux",
+   "pins": [],
+   "results": [
+    [
+     "22l",
+     0.022832650365925078
+    ],
+    [
+     "3@r",
+     0.011900445431139984
+    ],
+    [
+     "7W)",
+     0.011900445431139984
+    ],
+    [
+     "86f",
+     0.011900445431139984
+    ],
+    [
+     "CJ+",
+     0.011900445431139984
+    ],
+    [
+     "4io",
+     0.01190044543113998
+    ],
+    [
+     "FUt",
+     0.01190044543113998
+    ],
+    [
+     "0<!",
+     0.011900445431139979
+    ],
+    [
+     "5di",
+     0.011900445431139979
+    ],
+    [
+     "7~2",
+     0.011900445431139979
+    ],
+    [
+     "9Gw",
+     0.011900445431139979
+    ],
+    [
+     "CE@",
+     0.011900445431139979
+    ],
+    [
+     "C^P",
+     0.011900445431139979
+    ],
+    [
+     "DE$",
+     0.011900445431139979
+    ],
+    [
+     "2|@",
+     0.011900445431139979
+    ],
+    [
+     "C}I",
+     0.011900445431139979
+    ],
+    [
+     "6uk",
+     0.011900445431139979
+    ],
+    [
+     "A&>",
+     0.011900445431139979
+    ],
+    [
+     "37`",
+     0.011900445431139979
+    ],
+    [
+     "CW-",
+     0.011900445431139979
+    ],
+    [
+     "7_0",
+     0.011900445431139979
+    ],
+    [
+     "8BG",
+     0.011900445431139979
+    ],
+    [
+     "8=n",
+     0.011900445431139979
+    ],
+    [
+     "F82",
+     0.011900445431139979
+    ],
+    [
+     "5Pk",
+     0.011900445431139979
+    ],
+    [
+     "7bX",
+     0.011900445431139979
+    ],
+    [
+     "AYl",
+     0.011900445431139979
+    ],
+    [
+     "Ctd",
+     0.011900445431139979
+    ],
+    [
+     "CvX",
+     0.011900445431139979
+    ],
+    [
+     "FBb",
+     0.011900445431139979
+    ],
+    [
+     "7qk",
+     0.011892005398919315
+    ],
+    [
+     "2Lu",
+     0.01189200539891931
+    ],
+    [
+     "7wZ",
+     0.01189200539891931
+    ],
+    [
+     "9>4",
+     0.01189200539891931
+    ],
+    [
+     "AIb",
+     0.01189200539891931
+    ],
+    [
+     "ALa",
+     0.01189200539891931
+    ],
+    [
+     "2Db",
+     0.01189200539891931
+    ],
+    [
+     "2F?",
+     0.01189200539891931
+    ],
+    [
+     "1#t",
+     0.01189200539891931
+    ],
+    [
+     "E9n",
+     0.01189200539891931
+    ],
+    [
+     "DwY",
+     0.01189200539891931
+    ],
+    [
+     "53K",
+     0.01189200539891931
+    ],
+    [
+     "Afx",
+     0.01189200539891931
+    ],
+    [
+     "ByI",
+     0.01189200539891931
+    ],
+    [
+     "B-#",
+     0.01189200539891931
+    ],
+    [
+     "E|L",
+     0.01189200539891931
+    ],
+    [
+     "FJ%",
+     0.01189200539891931
+    ],
+    [
+     "2W<",
+     0.011424765215183208
+    ],
+    [
+     "9H0",
+     0.011424765215183208
+    ],
+    [
+     "Dm?",
+     0.011424765215183208
+    ],
+    [
+     "DKr",
+     0.011424765215183205
+    ],
+    [
+     "1QG",
+     0.011424765215183205
+    ],
+    [
+     "1a1",
+     0.011424765215183205
+    ],
+    [
+     "41o",
+     0.011424765215183205
+    ],
+    [
+     "8Ab",
+     0.011424765215183205
+    ],
+    [
+     "4C(",
+     0.011424765215183205
+    ],
+    [
+     "5Z(",
+     0.011424765215183205
+    ],
+    [
+     "1kw",
+     0.011424765215183205
+    ],
+    [
+     "5?=",
+     0.011424765215183205
+    ],
+    [
+     "B5D",
+     0.011424765215183205
+    ],
+    [
+     "Eqn",
+     0.011424765215183205
+    ],
+    [
+     "36u",
+     0.011424765215183205
+    ],
+    [
+     "59I",
+     0.011424765215183205
+    ],
+    [
+     "9KZ",
+     0.011424765215183205
+    ],
+    [
+     "2j>",
+     0.011424765215183205
+    ],
+    [
+     "6A%",
+     0.011424765215183205
+    ],
+    [
+     "Ah-",
+     0.011424765215183205
+    ],
+    [
+     "BO3",
+     0.011424765215183205
+    ],
+    [
+     "FDC",
+     0.011424765215183205
+    ],
+    [
+     "1Rw",
+     0.01141632518296254
+    ],
+    [
+     "5|9",
+     0.01141632518296254
+    ],
+    [
+     "9Tf",
+     0.011416325182962539
+    ],
+    [
+     "Cj9",
+     0.011416325182962539
+    ],
+    [
+     "8O{",
+     0.011416325182962539
+    ],
+    [
+     "C8z",
+     0.011416325182962539
+    ],
+    [
+     "Do+",
+     0.011416325182962539
+    ],
+    [
+     "3-<",
+     0.011416325182962539
+    ],
+    [
+     "4=e",
+     0.011416325182962539
+    ],
+    [
+     "CVc",
+     0.011416325182962539
+    ],
+    [
+     "EuR",
+     0.011416325182962539
+    ],
+    [
+     "D5d",
+     0.011416325182962539
+    ],
+    [
+     "3iA",
+     0.011416325182962539
+    ],
+    [
+     "B%c",
+     0.011416325182962539
+    ],
+    [
+     "4@v",
+     0.011416325182962539
+    ],
+    [
+     "A!z",
+     8.44003222066665e-06
+    ],
+    [
+     "D<l",
+     8.44003222066665e-06
+    ],
+    [
+     "1GE",
+     8.44003222066665e-06
+    ],
+    [
+     "7vK",
+     8.44003222066665e-06
+    ],
+    [
+     "D`W",
+     8.44003222066665e-06
+    ],
+    [
+     "A5{",
+     8.44003222066665e-06
+    ],
+    [
+     "BCP",
+     8.44003222066665e-06
+    ],
+    [
+     "6Bz",
+     8.44003222066665e-06
+    ],
+    [
+     "C#?",
+     8.44003222066665e-06
+    ],
+    [
+     "75V",
+     8.44003222066665e-06
+    ],
+    [
+     "EL8",
+     8.44003222066665e-06
+    ],
+    [
+     "0-^",
+     8.44003222066665e-06
+    ],
+    [
+     "A8G",
+     8.44003222066665e-06
+    ],
+    [
+     "9w`",
+     8.44003222066665e-06
+    ],
+    [
+     "A<F",
+     8.44003222066665e-06
+    ],
+    [
+     "B+U",
+     8.44003222066665e-06
+    ],
+    [
+     "8Sn",
+     8.44003222066665e-06
+    ],
+    [
+     "FQx",
+     8.44003222066665e-06
+    ],
+    [
+     "3*G",
+     8.44003222066665e-06
+    ],
+    [
+     "9=Z",
+     8.44003222066665e-06
+    ],
+    [
+     "3I+",
+     8.44003222066665e-06
+    ],
+    [
+     "Dw_",
+     8.44003222066665e-06
+    ],
+    [
+     "4;l",
+     8.44003222066665e-06
+    ],
+    [
+     "2Uq",
+     8.44003222066665e-06
+    ],
+    [
+     "2z>",
+     8.44003222066665e-06
+    ],
+    [
+     "Ci?",
+     8.44003222066665e-06
+    ],
+    [
+     "50L",
+     8.44003222066665e-06
+    ],
+    [
+     "C6E",
+     8.44003222066665e-06
+    ],
+    [
+     "39k",
+     8.44003222066665e-06
+    ],
+    [
+     "9}@",
+     8.44003222066665e-06
+    ],
+    [
+     "7_$",
+     8.44003222066665e-06
+    ],
+    [
+     "4-5",
+     8.44003222066665e-06
+    ],
+    [
+     "3&8",
+     8.44003222066665e-06
+    ],
+    [
+     "AN2",
+     8.44003222066665e-06
+    ],
+    [
+     "6s`",
+     8.44003222066665e-06
+    ],
+    [
+     "2%Z",
+     8.44003222066665e-06
+    ],
+    [
+     "9sv",
+     8.44003222066665e-06
+    ],
+    [
+     "6NU",
+     8.44003222066665e-06
+    ],
+    [
+     "Bk%",
+     8.44003222066665e-06
+    ],
+    [
+     "4uJ",
+     8.44003222066665e-06
+    ],
+    [
+     "12F",
+     8.44003222066665e-06
+    ],
+    [
+     "1wj",
+     8.44003222066665e-06
+    ],
+    [
+     "Ej9",
+     8.44003222066665e-06
+    ],
+    [
+     "5qb",
+     8.44003222066665e-06
+    ],
+    [
+     "7!3",
+     8.44003222066665e-06
+    ],
+    [
+     "8bk",
+     8.44003222066665e-06
+    ],
+    [
+     "Bbo",
+     8.44003222066665e-06
+    ],
+    [
+     "1A_",
+     8.44003222066665e-06
+    ],
+    [
+     "9%=",
+     8.44003222066665e-06
+    ],
+    [
+     "4dM",
+     8.44003222066665e-06
+    ],
+    [
+     "9}N",
+     8.44003222066665e-06
+    ],
+    [
+     "AYA",
+     8.44003222066665e-06
+    ],
+    [
+     "7!&",
+     8.44003222066665e-06
+    ],
+    [
+     "C;$",
+     8.44003222066665e-06
+    ],
+    [
+     "63z",
+     8.44003222066665e-06
+    ],
+    [
+     "DzE",
+     8.44003222066665e-06
+    ],
+    [
+     "7Wx",
+     8.44003222066665e-06
+    ],
+    [
+     "6lD",
+     8.44003222066665e-06
+    ],
+    [
+     "4Nd",
+     8.44003222066665e-06
+    ],
+    [
+     "4;K",
+     8.44003222066665e-06
+    ],
+    [
+     "3rz",
+     8.44003222066665e-06
+    ],
+    [
+     "B1H",
+     8.44003222066665e-06
+    ],
+    [
+     "6{r",
+     8.44003222066665e-06
+    ],
+    [
+     "4SW",
+     8.44003222066665e-06
+    ],
+    [
+     "2Mq",
+     8.44003222066665e-06
+    ],
+    [
+     "FP#",
+     8.44003222066665e-06
+    ],
+    [
+     "1&;",
+     8.44003222066665e-06
+    ],
+    [
+     "BCh",
+     8.44003222066665e-06
+    ],
+    [
+     "AI1",
+     8.44003222066665e-06
+    ],
+    [
+     "Cd>",
+     8.44003222066665e-06
+    ],
+    [
+     "B`E",
+     8.44003222066665e-06
+    ],
+    [
+     "7|Z",
+     8.44003222066665e-06
+    ],
+    [
+     "56=",
+     8.44003222066665e-06
+    ],
+    [
+     "5hM",
+     8.44003222066665e-06
+    ],
+    [
+     "DMA",
+     8.44003222066665e-06
+    ],
+    [
+     "FKG",
+     8.44003222066665e-06
+    ],
+    [
+     "*#",
+     8.44003222066665e-06
+    ],
+    [
+     "8E6",
+     8.44003222066665e-06
+    ],
+    [
+     "2G9",
+     8.44003222066665e-06
+    ],
+    [
+     "5vc",
+     8.44003222066665e-06
+    ],
+    [
+     "5MT",
+     8.44003222066665e-06
+    ],
+    [
+     "6$1",
+     8.44003222066665e-06
+    ],
+    [
+     "BI^",
+     8.44003222066665e-06
+    ],
+    [
+     "B1-",
+     8.44003222066665e-06
+    ],
+    [
+     "84C",
+     8.44003222066665e-06
+    ],
+    [
+     "8)^",
+     8.44003222066665e-06
+    ],
+    [
+     "9c%",
+     8.44003222066665e-06
+    ],
+    [
+     "3g`",
+     8.44003222066665e-06
+    ],
+    [
+     "9ku",
+     8.44003222066665e-06
+    ],
+    [
+     "A}9",
+     8.44003222066665e-06
+    ],
+    [
+     "2cQ",
+     8.44003222066665e-06
+    ],
+    [
+     "5(@",
+     8.44003222066665e-06
+    ],
+    [
+     "BK`",
+     8.44003222066665e-06
+    ],
+    [
+     "61)",
+     8.44003222066665e-06
+    ],
+    [
+     "6N>",
+     8.44003222066665e-06
+    ],
+    [
+     "6i5",
+     8.44003222066665e-06
+    ],
+    [
+     "3ET",
+     8.44003222066665e-06
+    ],
+    [
+     "Akq",
+     8.44003222066665e-06
+    ],
+    [
+     "8#e",
+     8.44003222066665e-06
+    ],
+    [
+     "Cfx",
+     8.44003222066665e-06
+    ],
+    [
+     "DgF",
+     8.44003222066665e-06
+    ],
+    [
+     "8+i",
+     8.44003222066665e-06
+    ],
+    [
+     "Ci4",
+     8.44003222066665e-06
+    ],
+    [
+     "4?_",
+     8.44003222066665e-06
+    ],
+    [
+     "7uW",
+     8.44003222066665e-06
+    ],
+    [
+     "E5r",
+     8.44003222066665e-06
+    ],
+    [
+     "EvN",
+     8.44003222066665e-06
+    ],
+    [
+     "5IF",
+     8.44003222066665e-06
+    ],
+    [
+     "4Bh",
+     8.44003222066665e-06
+    ],
+    [
+     "5;O",
+     8.44003222066665e-06
+    ],
+    [
+     "C7b",
+     8.44003222066665e-06
+    ],
+    [
+     "Etv",
+     8.44003222066665e-06
+    ],
+    [
+     "BWV",
+     8.44003222066665e-06
+    ],
+    [
+     "Bsc",
+     8.44003222066665e-06
+    ],
+    [
+     "0)z",
+     8.44003222066665e-06
+    ],
+    [
+     "7To",
+     8.44003222066665e-06
+    ],
+    [
+     "85I",
+     8.44003222066665e-06
+    ],
+    [
+     "D@_",
+     8.44003222066665e-06
+    ],
+    [
+     "7D@",
+     8.44003222066665e-06
+    ],
+    [
+     "5Xb",
+     8.44003222066665e-06
+    ],
+    [
+     "Dck",
+     8.44003222066665e-06
+    ],
+    [
+     "AeR",
+     8.44003222066665e-06
+    ],
+    [
+     "3EB",
+     8.44003222066665e-06
+    ],
+    [
+     "5Tp",
+     8.44003222066665e-06
+    ],
+    [
+     "5AX",
+     8.44003222066665e-06
+    ],
+    [
+     "1!e",
+     8.44003222066665e-06
+    ],
+    [
+     "1OW",
+     8.44003222066665e-06
+    ],
+    [
+     "B%=",
+     8.44003222066665e-06
+    ],
+    [
+     "E~f",
+     8.44003222066665e-06
+    ],
+    [
+     "3QG",
+     8.44003222066665e-06
+    ],
+    [
+     "7<d",
+     8.44003222066665e-06
+    ],
+    [
+     "Can",
+     8.44003222066665e-06
+    ],
+    [
+     "8l(",
+     8.44003222066665e-06
+    ],
+    [
+     "Cw~",
+     8.44003222066665e-06
+    ],
+    [
+     "3ak",
+     8.44003222066665e-06
+    ],
+    [
+     "EDi",
+     8.44003222066665e-06
+    ],
+    [
+     "A~X",
+     8.44003222066665e-06
+    ],
+    [
+     "&H",
+     8.44003222066665e-06
+    ],
+    [
+     "C&~",
+     8.44003222066665e-06
+    ],
+    [
+     "CA0",
+     8.44003222066665e-06
+    ],
+    [
+     "7+?",
+     8.44003222066665e-06
+    ],
+    [
+     "E{O",
+     8.44003222066665e-06
+    ],
+    [
+     "7X$",
+     8.44003222066665e-06
+    ],
+    [
+     "4{!",
+     8.44003222066665e-06
+    ],
+    [
+     "EtL",
+     8.44003222066665e-06
+    ],
+    [
+     "9o7",
+     8.44003222066665e-06
+    ],
+    [
+     "DUt",
+     8.44003222066665e-06
+    ],
+    [
+     "B{c",
+     8.44003222066665e-06
+    ],
+    [
+     "4~h",
+     8.44003222066665e-06
+    ],
+    [
+     "D=z",
+     8.44003222066665e-06
+    ],
+    [
+     "9a;",
+     8.44003222066665e-06
+    ],
+    [
+     "BL@",
+     8.44003222066665e-06
+    ],
+    [
+     "D`5",
+     8.44003222066665e-06
+    ],
+    [
+     "466",
+     8.44003222066665e-06
+    ],
+    [
+     "0jd",
+     8.44003222066665e-06
+    ],
+    [
+     "5F-",
+     8.44003222066665e-06
+    ],
+    [
+     "4^;",
+     8.44003222066665e-06
+    ],
+    [
+     "Dy0",
+     8.44003222066665e-06
+    ],
+    [
+     "5ex",
+     8.44003222066665e-06
+    ],
+    [
+     "C!+",
+     8.44003222066665e-06
+    ],
+    [
+     "A7B",
+     8.44003222066665e-06
+    ],
+    [
+     "BmD",
+     8.44003222066665e-06
+    ],
+    [
+     "Ef@",
+     8.44003222066665e-06
+    ],
+    [
+     "9Do",
+     8.44003222066665e-06
+    ],
+    [
+     "6)F",
+     8.44003222066665e-06
+    ],
+    [
+     "4K@",
+     8.44003222066665e-06
+    ],
+    [
+     "8u0",
+     8.44003222066665e-06
+    ],
+    [
+     "1TF",
+     8.44003222066665e-06
+    ],
+    [
+     "FKz",
+     8.44003222066665e-06
+    ],
+    [
+     "4jB",
+     8.44003222066665e-06
+    ],
+    [
+     "76J",
+     8.44003222066665e-06
+    ],
+    [
+     "BdP",
+     8.44003222066665e-06
+    ],
+    [
+     "C>{",
+     8.44003222066665e-06
+    ],
+    [
+     "6rK",
+     8.44003222066665e-06
+    ],
+    [
+     "EqD",
+     8.44003222066665e-06
+    ],
+    [
+     "8(#",
+     8.44003222066665e-06
+    ],
+    [
+     "4l4",
+     8.44003222066665e-06
+    ],
+    [
+     "D}e",
+     8.44003222066665e-06
+    ],
+    [
+     "9Mb",
+     8.44003222066665e-06
+    ],
+    [
+     "Eb9",
+     8.44003222066665e-06
+    ],
+    [
+     "8Ds",
+     8.44003222066665e-06
+    ],
+    [
+     "2Pp",
+     8.44003222066665e-06
+    ],
+    [
+     "CZ+",
+     8.44003222066665e-06
+    ],
+    [
+     "2`c",
+     8.44003222066665e-06
+    ],
+    [
+     "6gB",
+     8.44003222066665e-06
+    ],
+    [
+     "9|!",
+     8.44003222066665e-06
+    ],
+    [
+     "6T<",
+     8.44003222066665e-06
+    ],
+    [
+     "3oH",
+     8.44003222066665e-06
+    ],
+    [
+     "E2{",
+     8.44003222066665e-06
+    ],
+    [
+     "DF^",
+     8.44003222066665e-06
+    ],
+    [
+     "96J",
+     8.44003222066665e-06
+    ],
+    [
+     "D;)",
+     8.44003222066665e-06
+    ],
+    [
+     "EF}",
+     8.44003222066665e-06
+    ],
+    [
+     "6^s",
+     8.44003222066665e-06
+    ],
+    [
+     "DTn",
+     8.44003222066665e-06
+    ],
+    [
+     "97F",
+     8.44003222066665e-06
+    ],
+    [
+     "7jp",
+     8.44003222066665e-06
+    ],
+    [
+     "6S)",
+     8.44003222066665e-06
+    ],
+    [
+     "D%t",
+     8.44003222066665e-06
+    ],
+    [
+     "Ak+",
+     8.44003222066665e-06
+    ],
+    [
+     "A|C",
+     8.44003222066665e-06
+    ],
+    [
+     "4-x",
+     8.44003222066665e-06
+    ],
+    [
+     "5y=",
+     8.44003222066665e-06
+    ],
+    [
+     "3OE",
+     8.44003222066665e-06
+    ],
+    [
+     "A+-",
+     8.44003222066665e-06
+    ],
+    [
+     "Cms",
+     8.44003222066665e-06
+    ],
+    [
+     "5W4",
+     8.44003222066665e-06
+    ],
+    [
+     "2{Q",
+     8.44003222066665e-06
+    ],
+    [
+     "DbW",
+     8.44003222066665e-06
+    ],
+    [
+     "5HJ",
+     8.44003222066665e-06
+    ],
+    [
+     "6zc",
+     8.44003222066665e-06
+    ],
+    [
+     "3Mc",
+     8.44003222066665e-06
+    ],
+    [
+     "CO!",
+     8.44003222066665e-06
+    ],
+    [
+     "8Mg",
+     8.44003222066665e-06
+    ],
+    [
+     "5Z3",
+     8.44003222066665e-06
+    ],
+    [
+     "EOh",
+     8.44003222066665e-06
+    ],
+    [
+     "A-4",
+     8.44003222066665e-06
+    ],
+    [
+     "1px",
+     8.44003222066665e-06
+    ],
+    [
+     "6Z8",
+     8.44003222066665e-06
+    ],
+    [
+     "Bp(",
+     8.44003222066665e-06
+    ],
+    [
+     "DL(",
+     8.44003222066665e-06
+    ],
+    [
+     "AW;",
+     8.44003222066665e-06
+    ],
+    [
+     "FHi",
+     8.44003222066665e-06
+    ],
+    [
+     "7}x",
+     8.44003222066665e-06
+    ],
+    [
+     "E}{",
+     8.44003222066665e-06
+    ],
+    [
+     "EY|",
+     8.44003222066665e-06
+    ],
+    [
+     "8|(",
+     8.44003222066665e-06
+    ],
+    [
+     "AG8",
+     8.44003222066665e-06
+    ],
+    [
+     "78w",
+     8.44003222066665e-06
+    ],
+    [
+     "B$W",
+     8.44003222066665e-06
+    ],
+    [
+     "6tw",
+     8.44003222066665e-06
+    ],
+    [
+     "77P",
+     8.44003222066665e-06
+    ],
+    [
+     "31I",
+     8.44003222066665e-06
+    ],
+    [
+     "C_e",
+     8.44003222066665e-06
+    ],
+    [
+     "46^",
+     8.44003222066665e-06
+    ],
+    [
+     "FC7",
+     8.44003222066665e-06
+    ],
+    [
+     "8W#",
+     8.44003222066665e-06
+    ],
+    [
+     "DWL",
+     8.44003222066665e-06
+    ],
+    [
+     "EQ0",
+     8.44003222066665e-06
+    ],
+    [
+     "1f2",
+     8.44003222066665e-06
+    ],
+    [
+     "421",
+     8.44003222066665e-06
+    ],
+    [
+     "A*l",
+     8.44003222066665e-06
+    ],
+    [
+     "AJ6",
+     8.44003222066665e-06
+    ],
+    [
+     "5aI",
+     8.44003222066665e-06
+    ],
+    [
+     "8ej",
+     8.44003222066665e-06
+    ],
+    [
+     "28s",
+     8.44003222066665e-06
+    ],
+    [
+     "1LO",
+     8.44003222066665e-06
+    ],
+    [
+     "Cr$",
+     8.44003222066665e-06
+    ],
+    [
+     "EdB",
+     8.44003222066665e-06
+    ],
+    [
+     "C*=",
+     8.44003222066665e-06
+    ],
+    [
+     "AbJ",
+     8.44003222066665e-06
+    ],
+    [
+     "8Up",
+     8.44003222066665e-06
+    ],
+    [
+     "8MO",
+     8.44003222066665e-06
+    ],
+    [
+     "3|j",
+     8.44003222066665e-06
+    ],
+    [
+     "2O|",
+     8.44003222066665e-06
+    ],
+    [
+     "2)O",
+     8.44003222066665e-06
+    ],
+    [
+     "C=~",
+     8.44003222066665e-06
+    ],
+    [
+     "C*A",
+     8.44003222066665e-06
+    ],
+    [
+     "9l!",
+     8.44003222066665e-06
+    ],
+    [
+     "6Jr",
+     8.44003222066665e-06
+    ],
+    [
+     "9Z3",
+     8.44003222066665e-06
+    ],
+    [
+     "88!",
+     8.44003222066665e-06
+    ],
+    [
+     "5jp",
+     8.44003222066665e-06
+    ],
+    [
+     "6C3",
+     8.44003222066665e-06
+    ],
+    [
+     "0y_",
+     8.44003222066665e-06
+    ],
+    [
+     "DvJ",
+     8.44003222066665e-06
+    ],
+    [
+     "5Do",
+     8.44003222066665e-06
+    ],
+    [
+     "2a^",
+     8.44003222066665e-06
+    ],
+    [
+     "B$x",
+     8.44003222066665e-06
+    ],
+    [
+     "B7O",
+     8.44003222066665e-06
+    ],
+    [
+     "FR=",
+     8.44003222066665e-06
+    ],
+    [
+     "E8P",
+     8.44003222066665e-06
+    ],
+    [
+     "AG`",
+     8.44003222066665e-06
+    ],
+    [
+     "DFX",
+     8.44003222066665e-06
+    ],
+    [
+     "9OV",
+     8.44003222066665e-06
+    ],
+    [
+     "2p0",
+     8.44003222066665e-06
+    ],
+    [
+     "1W*",
+     8.44003222066665e-06
+    ],
+    [
+     "Da8",
+     8.44003222066665e-06
+    ],
+    [
+     "DPa",
+     8.44003222066665e-06
+    ],
+    [
+     "1<L",
+     8.44003222066665e-06
+    ],
+    [
+     "33L",
+     8.44003222066665e-06
+    ],
+    [
+     "9B=",
+     8.44003222066665e-06
+    ],
+    [
+     "0|o",
+     8.44003222066665e-06
+    ],
+    [
+     "ADa",
+     8.44003222066665e-06
+    ],
+    [
+     "6$}",
+     8.44003222066665e-06
+    ],
+    [
+     "590",
+     8.44003222066665e-06
+    ],
+    [
+     "8IS",
+     8.44003222066665e-06
+    ],
+    [
+     "4g",
+     8.44003222066665e-06
+    ],
+    [
+     "7b^",
+     8.44003222066665e-06
+    ],
+    [
+     "C$|",
+     8.44003222066665e-06
+    ],
+    [
+     "5sL",
+     8.44003222066665e-06
+    ],
+    [
+     "8|V",
+     8.44003222066665e-06
+    ],
+    [
+     "6gv",
+     8.44003222066665e-06
+    ],
+    [
+     "6XE",
+     8.44003222066665e-06
+    ],
+    [
+     "D98",
+     8.44003222066665e-06
+    ],
+    [
+     "0nq",
+     8.44003222066665e-06
+    ],
+    [
+     "B|i",
+     8.44003222066665e-06
+    ],
+    [
+     "5%B",
+     8.44003222066665e-06
+    ],
+    [
+     "D|!",
+     8.44003222066665e-06
+    ],
+    [
+     "BES",
+     8.44003222066665e-06
+    ],
+    [
+     "1~v",
+     8.44003222066665e-06
+    ],
+    [
+     "0fq",
+     8.44003222066665e-06
+    ],
+    [
+     "1ZM",
+     8.44003222066665e-06
+    ],
+    [
+     "8Xy",
+     8.44003222066665e-06
+    ],
+    [
+     "4FL",
+     8.44003222066665e-06
+    ],
+    [
+     "BVz",
+     8.44003222066665e-06
+    ],
+    [
+     "807",
+     8.44003222066665e-06
+    ],
+    [
+     "3$O",
+     8.44003222066665e-06
+    ],
+    [
+     "1N#",
+     8.44003222066665e-06
+    ],
+    [
+     "E;;",
+     8.44003222066665e-06
+    ],
+    [
+     "BT@",
+     8.44003222066665e-06
+    ],
+    [
+     "BuM",
+     8.44003222066665e-06
+    ],
+    [
+     "5Bm",
+     8.44003222066665e-06
+    ],
+    [
+     "Ae;",
+     8.44003222066665e-06
+    ],
+    [
+     "ECm",
+     8.44003222066665e-06
+    ],
+    [
+     "8#(",
+     8.44003222066665e-06
+    ],
+    [
+     "k^",
+     8.44003222066665e-06
+    ],
+    [
+     "1j7",
+     8.44003222066665e-06
+    ],
+    [
+     "3JC",
+     8.44003222066665e-06
+    ],
+    [
+     "5pn",
+     8.44003222066665e-06
+    ],
+    [
+     "0%`",
+     8.44003222066665e-06
+    ],
+    [
+     "8fX",
+     8.44003222066665e-06
+    ],
+    [
+     "9d-",
+     8.44003222066665e-06
+    ],
+    [
+     "C$s",
+     8.44003222066665e-06
+    ],
+    [
+     "E&>",
+     8.44003222066665e-06
+    ],
+    [
+     "C^`",
+     8.44003222066665e-06
+    ],
+    [
+     "4&D",
+     8.44003222066665e-06
+    ],
+    [
+     "6W{",
+     8.44003222066665e-06
+    ],
+    [
+     "B?J",
+     8.44003222066665e-06
+    ],
+    [
+     "DpU",
+     8.44003222066665e-06
+    ],
+    [
+     "2-N",
+     8.44003222066665e-06
+    ],
+    [
+     "4AB",
+     8.44003222066665e-06
+    ],
+    [
+     "ANv",
+     8.44003222066665e-06
+    ],
+    [
+     "3V{",
+     8.44003222066665e-06
+    ],
+    [
+     "9+C",
+     8.44003222066665e-06
+    ],
+    [
+     "2n_",
+     8.44003222066665e-06
+    ],
+    [
+     "7#I",
+     8.44003222066665e-06
+    ],
+    [
+     "AO-",
+     8.44003222066665e-06
+    ],
+    [
+     "2n7",
+     8.44003222066665e-06
+    ],
+    [
+     "3UL",
+     8.44003222066665e-06
+    ],
+    [
+     "Er9",
+     8.44003222066665e-06
+    ],
+    [
+     "8np",
+     8.44003222066665e-06
+    ],
+    [
+     "EcX",
+     8.44003222066665e-06
+    ],
+    [
+     "60r",
+     8.44003222066665e-06
+    ],
+    [
+     "9{~",
+     8.44003222066665e-06
+    ],
+    [
+     "Eg%",
+     8.44003222066665e-06
+    ],
+    [
+     "E`0",
+     8.44003222066665e-06
+    ],
+    [
+     "8Kn",
+     8.44003222066665e-06
+    ],
+    [
+     "8!G",
+     8.44003222066665e-06
+    ],
+    [
+     "2ww",
+     8.44003222066665e-06
+    ],
+    [
+     "CHD",
+     8.44003222066665e-06
+    ],
+    [
+     "9k2",
+     8.44003222066665e-06
+    ],
+    [
+     "7KZ",
+     8.44003222066665e-06
+    ],
+    [
+     "4x0",
+     8.44003222066665e-06
+    ],
+    [
+     "5pM",
+     8.44003222066665e-06
+    ],
+    [
+     "8`}",
+     8.44003222066665e-06
+    ],
+    [
+     "4sQ",
+     8.44003222066665e-06
+    ],
+    [
+     "0_*",
+     8.44003222066665e-06
+    ],
+    [
+     "9<=",
+     8.44003222066665e-06
+    ],
+    [
+     "Cu0",
+     8.44003222066665e-06
+    ],
+    [
+     "A^`",
+     8.44003222066665e-06
+    ],
+    [
+     "4F~",
+     8.44003222066665e-06
+    ],
+    [
+     "2*&",
+     8.44003222066665e-06
+    ],
+    [
+     "7n}",
+     8.44003222066665e-06
+    ],
+    [
+     "Bjx",
+     8.44003222066665e-06
+    ],
+    [
+     "6+-",
+     8.44003222066665e-06
+    ],
+    [
+     "5n%",
+     8.44003222066665e-06
+    ],
+    [
+     "7-j",
+     8.44003222066665e-06
+    ],
+    [
+     "Ea3",
+     8.44003222066665e-06
+    ],
+    [
+     "4#)",
+     8.44003222066665e-06
+    ],
+    [
+     "Dg*",
+     8.44003222066665e-06
+    ],
+    [
+     "Ap-",
+     8.44003222066665e-06
+    ],
+    [
+     "6&C",
+     8.44003222066665e-06
+    ],
+    [
+     "2NM",
+     8.44003222066665e-06
+    ],
+    [
+     "2l)",
+     8.44003222066665e-06
+    ],
+    [
+     "DlY",
+     8.44003222066665e-06
+    ],
+    [
+     "ARz",
+     8.44003222066665e-06
+    ],
+    [
+     "7JC",
+     8.44003222066665e-06
+    ],
+    [
+     "CFc",
+     8.44003222066665e-06
+    ],
+    [
+     "73=",
+     8.44003222066665e-06
+    ],
+    [
+     "49f",
+     8.44003222066665e-06
+    ],
+    [
+     "A)N",
+     8.44003222066665e-06
+    ],
+    [
+     "9mx",
+     8.44003222066665e-06
+    ],
+    [
+     "DYO",
+     8.44003222066665e-06
+    ],
+    [
+     "7|{",
+     8.44003222066665e-06
+    ],
+    [
+     "ETj",
+     8.44003222066665e-06
+    ],
+    [
+     "3xE",
+     8.44003222066665e-06
+    ],
+    [
+     "CBp",
+     8.44003222066665e-06
+    ],
+    [
+     "Cnx",
+     8.44003222066665e-06
+    ],
+    [
+     "F6R",
+     8.44003222066665e-06
+    ],
+    [
+     "6aN",
+     8.44003222066665e-06
+    ],
+    [
+     "Ash",
+     8.44003222066665e-06
+    ],
+    [
+     "8O8",
+     8.44003222066665e-06
+    ],
+    [
+     "4>t",
+     8.44003222066665e-06
+    ],
+    [
+     "6xI",
+     8.44003222066665e-06
+    ],
+    [
+     "B!~",
+     8.44003222066665e-06
+    ],
+    [
+     "CCL",
+     8.44003222066665e-06
+    ],
+    [
+     "7zY",
+     8.44003222066665e-06
+    ],
+    [
+     "CC&",
+     8.44003222066665e-06
+    ],
+    [
+     "A5#",
+     8.44003222066665e-06
+    ],
+    [
+     "CU^",
+     8.44003222066665e-06
+    ],
+    [
+     "7GD",
+     8.44003222066665e-06
+    ],
+    [
+     "2W9",
+     8.44003222066665e-06
+    ],
+    [
+     "5mW",
+     8.44003222066665e-06
+    ],
+    [
+     "8-x",
+     8.44003222066665e-06
+    ],
+    [
+     "BE0",
+     8.44003222066665e-06
+    ],
+    [
+     "A{_",
+     8.44003222066665e-06
+    ],
+    [
+     "2~Y",
+     8.44003222066665e-06
+    ],
+    [
+     "5h?",
+     8.44003222066665e-06
+    ],
+    [
+     "C>s",
+     8.44003222066665e-06
+    ],
+    [
+     "79I",
+     8.44003222066665e-06
+    ],
+    [
+     "6jc",
+     8.44003222066665e-06
+    ],
+    [
+     "9@z",
+     8.44003222066665e-06
+    ],
+    [
+     "E!Y",
+     8.44003222066665e-06
+    ],
+    [
+     "CTj",
+     8.44003222066665e-06
+    ],
+    [
+     "91s",
+     8.44003222066665e-06
+    ],
+    [
+     "Da!",
+     8.44003222066665e-06
+    ],
+    [
+     "7ry",
+     8.44003222066665e-06
+    ],
+    [
+     "8ae",
+     8.44003222066665e-06
+    ],
+    [
+     "E&B",
+     8.44003222066665e-06
+    ],
+    [
+     "B;o",
+     8.44003222066665e-06
+    ],
+    [
+     "2K4",
+     8.44003222066665e-06
+    ],
+    [
+     "FI4",
+     8.44003222066665e-06
+    ],
+    [
+     "4jl",
+     8.44003222066665e-06
+    ],
+    [
+     "8tD",
+     8.44003222066665e-06
+    ],
+    [
+     "5F7",
+     8.44003222066665e-06
+    ],
+    [
+     "5&!",
+     8.44003222066665e-06
+    ],
+    [
+     "1PT",
+     8.44003222066665e-06
+    ],
+    [
+     "1u*",
+     8.44003222066665e-06
+    ],
+    [
+     "3d8",
+     8.44003222066665e-06
+    ],
+    [
+     "8mj",
+     8.44003222066665e-06
+    ],
+    [
+     "92W",
+     8.44003222066665e-06
+    ],
+    [
+     "2<8",
+     8.44003222066665e-06
+    ],
+    [
+     "3#t",
+     8.44003222066665e-06
+    ],
+    [
+     "E2R",
+     8.44003222066665e-06
+    ],
+    [
+     "3GD",
+     8.44003222066665e-06
+    ],
+    [
+     "D|i",
+     8.44003222066665e-06
+    ],
+    [
+     "4<!",
+     8.44003222066665e-06
+    ],
+    [
+     "E~N",
+     8.44003222066665e-06
+    ],
+    [
+     "7Ml",
+     8.44003222066665e-06
+    ],
+    [
+     "5={",
+     8.44003222066665e-06
+    ],
+    [
+     "B=-",
+     8.44003222066665e-06
+    ],
+    [
+     "5-t",
+     8.44003222066665e-06
+    ],
+    [
+     "D4_",
+     8.44003222066665e-06
+    ],
+    [
+     "9=8",
+     8.44003222066665e-06
+    ],
+    [
+     "0l)",
+     8.44003222066665e-06
+    ],
+    [
+     "5gY",
+     8.44003222066665e-06
+    ],
+    [
+     "8R`",
+     8.44003222066665e-06
+    ],
+    [
+     "E8+",
+     8.44003222066665e-06
+    ],
+    [
+     "5$X",
+     8.44003222066665e-06
+    ],
+    [
+     "8w&",
+     8.44003222066665e-06
+    ],
+    [
+     "DaZ",
+     8.44003222066665e-06
+    ],
+    [
+     "7^w",
+     8.44003222066665e-06
+    ],
+    [
+     "Dq#",
+     8.44003222066665e-06
+    ],
+    [
+     "9cB",
+     8.44003222066665e-06
+    ],
+    [
+     "B#{",
+     8.44003222066665e-06
+    ],
+    [
+     "7jF",
+     8.44003222066665e-06
+    ],
+    [
+     "DXs",
+     8.44003222066665e-06
+    ],
+    [
+     "F2M",
+     8.44003222066665e-06
+    ],
+    [
+     "99a",
+     8.44003222066665e-06
+    ],
+    [
+     "5UB",
+     8.44003222066665e-06
+    ],
+    [
+     "FWU",
+     8.44003222066665e-06
+    ],
+    [
+     "AHD",
+     8.44003222066665e-06
+    ],
+    [
+     "A3F",
+     8.44003222066665e-06
+    ],
+    [
+     "DS!",
+     8.44003222066665e-06
+    ],
+    [
+     "B{2",
+     8.44003222066665e-06
+    ],
+    [
+     "6F~",
+     8.44003222066665e-06
+    ],
+    [
+     "B>(",
+     8.44003222066665e-06
+    ],
+    [
+     "3mO",
+     8.44003222066665e-06
+    ],
+    [
+     "Aae",
+     8.44003222066665e-06
+    ],
+    [
+     "6D0",
+     8.44003222066665e-06
+    ],
+    [
+     "EC>",
+     8.44003222066665e-06
+    ],
+    [
+     "3fc",
+     8.44003222066665e-06
+    ],
+    [
+     "71{",
+     8.44003222066665e-06
+    ],
+    [
+     "6=e",
+     8.44003222066665e-06
+    ],
+    [
+     "34H",
+     8.44003222066665e-06
+    ],
+    [
+     "8CC",
+     8.44003222066665e-06
+    ],
+    [
+     "8sY",
+     8.44003222066665e-06
+    ],
+    [
+     "2z3",
+     8.44003222066665e-06
+    ],
+    [
+     "9*O",
+     8.44003222066665e-06
+    ],
+    [
+     "FSG",
+     8.44003222066665e-06
+    ],
+    [
+     "2^a",
+     8.44003222066665e-06
+    ],
+    [
+     "1?T",
+     8.44003222066665e-06
+    ],
+    [
+     "6TS",
+     8.44003222066665e-06
+    ],
+    [
+     "A(Q",
+     8.44003222066665e-06
+    ],
+    [
+     "B#Q",
+     8.44003222066665e-06
+    ],
+    [
+     "1rY",
+     8.44003222066665e-06
+    ],
+    [
+     "2AK",
+     8.44003222066665e-06
+    ],
+    [
+     "5fc",
+     8.44003222066665e-06
+    ],
+    [
+     "1_A",
+     8.44003222066665e-06
+    ],
+    [
+     "9I*",
+     8.44003222066665e-06
+    ],
+    [
+     "ARh",
+     8.44003222066665e-06
+    ],
+    [
+     "5iI",
+     8.44003222066665e-06
+    ],
+    [
+     "9M1",
+     8.44003222066665e-06
+    ],
+    [
+     "2Z#",
+     8.44003222066665e-06
+    ],
+    [
+     "6nF",
+     8.44003222066665e-06
+    ],
+    [
+     "3z+",
+     8.44003222066665e-06
+    ],
+    [
+     "BnJ",
+     8.44003222066665e-06
+    ],
+    [
+     "3^D",
+     8.44003222066665e-06
+    ],
+    [
+     "C}#",
+     8.44003222066665e-06
+    ],
+    [
+     "9i0",
+     8.44003222066665e-06
+    ],
+    [
+     "1-S",
+     8.44003222066665e-06
+    ],
+    [
+     "8YK",
+     8.44003222066665e-06
+    ],
+    [
+     "BTN",
+     8.44003222066665e-06
+    ],
+    [
+     "D!~",
+     8.44003222066665e-06
+    ],
+    [
+     "3=j",
+     8.44003222066665e-06
+    ],
+    [
+     "C?)",
+     8.44003222066665e-06
+    ],
+    [
+     "Ezt",
+     8.44003222066665e-06
+    ],
+    [
+     "81w",
+     8.44003222066665e-06
+    ],
+    [
+     "90~",
+     8.44003222066665e-06
+    ],
+    [
+     "3}g",
+     8.44003222066665e-06
+    ],
+    [
+     "9%T",
+     8.44003222066665e-06
+    ],
+    [
+     "BZ2",
+     8.44003222066665e-06
+    ],
+    [
+     "2Bi",
+     8.44003222066665e-06
+    ],
+    [
+     "9o_",
+     8.44003222066665e-06
+    ],
+    [
+     "2~z",
+     8.44003222066665e-06
+    ],
+    [
+     "4Y&",
+     8.44003222066665e-06
+    ],
+    [
+     "12+",
+     8.44003222066665e-06
+    ],
+    [
+     "Cp-",
+     8.44003222066665e-06
+    ],
+    [
+     "Ayf",
+     8.44003222066665e-06
+    ],
+    [
+     "9!v",
+     8.44003222066665e-06
+    ],
+    [
+     "CwT",
+     8.44003222066665e-06
+    ],
+    [
+     "DER",
+     8.44003222066665e-06
+    ],
+    [
+     "Er<",
+     8.44003222066665e-06
+    ],
+    [
+     "D7F",
+     8.44003222066665e-06
+    ],
+    [
+     "B=Z",
+     8.44003222066665e-06
+    ],
+    [
+     "178",
+     8.44003222066665e-06
+    ],
+    [
+     "1$+",
+     8.44003222066665e-06
+    ],
+    [
+     "9XJ",
+     8.44003222066665e-06
+    ],
+    [
+     "D_#",
+     8.44003222066665e-06
+    ],
+    [
+     "2u=",
+     8.44003222066665e-06
+    ],
+    [
+     "5U&",
+     8.44003222066665e-06
+    ],
+    [
+     "6G{",
+     8.44003222066665e-06
+    ],
+    [
+     "5}g",
+     8.44003222066665e-06
+    ],
+    [
+     "2h#",
+     8.44003222066665e-06
+    ],
+    [
+     "6kY",
+     8.44003222066665e-06
+    ],
+    [
+     "0w@",
+     8.44003222066665e-06
+    ],
+    [
+     "7Df",
+     8.44003222066665e-06
+    ],
+    [
+     "5C{",
+     8.44003222066665e-06
+    ],
+    [
+     "5%&",
+     8.44003222066665e-06
+    ],
+    [
+     "5yb",
+     8.44003222066665e-06
+    ],
+    [
+     "EW7",
+     8.44003222066665e-06
+    ],
+    [
+     "DU1",
+     8.44003222066665e-06
+    ],
+    [
+     "EE@",
+     8.44003222066665e-06
+    ],
+    [
+     "ACU",
+     8.44003222066665e-06
+    ],
+    [
+     "DZB",
+     8.44003222066665e-06
+    ],
+    [
+     "7UK",
+     8.44003222066665e-06
+    ],
+    [
+     "57+",
+     8.44003222066665e-06
+    ],
+    [
+     "0u=",
+     8.44003222066665e-06
+    ],
+    [
+     "F1G",
+     8.44003222066665e-06
+    ],
+    [
+     "Bs>",
+     8.44003222066665e-06
+    ],
+    [
+     "7BB",
+     8.44003222066665e-06
+    ],
+    [
+     "E<X",
+     8.44003222066665e-06
+    ],
+    [
+     "53>",
+     8.44003222066665e-06
+    ],
+    [
+     "EIa",
+     8.44003222066665e-06
+    ],
+    [
+     "AhQ",
+     8.44003222066665e-06
+    ],
+    [
+     "9(@",
+     8.44003222066665e-06
+    ],
+    [
+     "903",
+     8.44003222066665e-06
+    ],
+    [
+     "E@1",
+     8.44003222066665e-06
+    ],
+    [
+     "6)g",
+     8.44003222066665e-06
+    ],
+    [
+     "9nA",
+     8.44003222066665e-06
+    ],
+    [
+     "C+`",
+     8.44003222066665e-06
+    ],
+    [
+     "9QO",
+     8.44003222066665e-06
+    ],
+    [
+     "9<2",
+     8.44003222066665e-06
+    ],
+    [
+     "CM5",
+     8.44003222066665e-06
+    ],
+    [
+     "4Py",
+     8.44003222066665e-06
+    ],
+    [
+     "ChG",
+     8.44003222066665e-06
+    ],
+    [
+     "B}D",
+     8.44003222066665e-06
+    ],
+    [
+     "Cg%",
+     8.44003222066665e-06
+    ],
+    [
+     "5{C",
+     8.44003222066665e-06
+    ],
+    [
+     "7s>",
+     8.44003222066665e-06
+    ],
+    [
+     "E^+",
+     8.44003222066665e-06
+    ],
+    [
+     "6~_",
+     8.44003222066665e-06
+    ],
+    [
+     "C9e",
+     8.44003222066665e-06
+    ],
+    [
+     "Dl`",
+     8.44003222066665e-06
+    ],
+    [
+     "6YK",
+     8.44003222066665e-06
+    ],
+    [
+     "20s",
+     8.44003222066665e-06
+    ],
+    [
+     "D=7",
+     8.44003222066665e-06
+    ],
+    [
+     "9Pa",
+     8.44003222066665e-06
+    ],
+    [
+     "7CH",
+     8.44003222066665e-06
+    ],
+    [
+     "5Ly",
+     8.44003222066665e-06
+    ],
+    [
+     "6|e",
+     8.44003222066665e-06
+    ],
+    [
+     "B5w",
+     8.44003222066665e-06
+    ],
+    [
+     "7)1",
+     8.44003222066665e-06
+    ],
+    [
+     "CfN",
+     8.44003222066665e-06
+    ],
+    [
+     "6K?",
+     8.44003222066665e-06
+    ],
+    [
+     "7(M",
+     8.44003222066665e-06
+    ],
+    [
+     "D9`",
+     8.44003222066665e-06
+    ],
+    [
+     "F4z",
+     8.44003222066665e-06
+    ],
+    [
+     "8x#",
+     8.44003222066665e-06
+    ],
+    [
+     "1Hk",
+     8.44003222066665e-06
+    ],
+    [
+     "51j",
+     8.44003222066665e-06
+    ],
+    [
+     "5K{",
+     8.44003222066665e-06
+    ],
+    [
+     "A6)",
+     8.44003222066665e-06
+    ],
+    [
+     "8yf",
+     8.44003222066665e-06
+    ],
+    [
+     "8l3",
+     8.44003222066665e-06
+    ],
+    [
+     "C(r",
+     8.44003222066665e-06
+    ],
+    [
+     "5tj",
+     8.44003222066665e-06
+    ],
+    [
+     "7@Y",
+     8.44003222066665e-06
+    ],
+    [
+     "6vF",
+     8.44003222066665e-06
+    ],
+    [
+     "B}@",
+     8.44003222066665e-06
+    ],
+    [
+     "BQp",
+     8.44003222066665e-06
+    ],
+    [
+     "96$",
+     8.44003222066665e-06
+    ],
+    [
+     "4{Q",
+     8.44003222066665e-06
+    ],
+    [
+     "1v&",
+     8.44003222066665e-06
+    ],
+    [
+     "70C",
+     8.44003222066665e-06
+    ],
+    [
+     "A>9",
+     8.44003222066665e-06
+    ],
+    [
+     "Ai@",
+     8.44003222066665e-06
+    ],
+    [
+     "29W",
+     8.44003222066665e-06
+    ],
+    [
+     "4nh",
+     8.44003222066665e-06
+    ],
+    [
+     "8QK",
+     8.44003222066665e-06
+    ],
+    [
+     "C{_",
+     8.44003222066665e-06
+    ],
+    [
+     "EyM",
+     8.44003222066665e-06
+    ],
+    [
+     "El2",
+     8.44003222066665e-06
+    ],
+    [
+     "9;g",
+     8.44003222066665e-06
+    ],
+    [
+     "D2f",
+     8.44003222066665e-06
+    ],
+    [
+     "3t#",
+     8.44003222066665e-06
+    ],
+    [
+     "AKd",
+     8.44003222066665e-06
+    ],
+    [
+     "643",
+     8.44003222066665e-06
+    ],
+    [
+     "7Rv",
+     8.44003222066665e-06
+    ],
+    [
+     "2#W",
+     8.44003222066665e-06
+    ],
+    [
+     "C&T",
+     8.44003222066665e-06
+    ],
+    [
+     "87%",
+     8.44003222066665e-06
+    ],
+    [
+     "8zK",
+     8.44003222066665e-06
+    ],
+    [
+     "8C?",
+     8.44003222066665e-06
+    ],
+    [
+     "3y%",
+     8.44003222066665e-06
+    ],
+    [
+     "EpY",
+     8.44003222066665e-06
+    ],
+    [
+     "6fO",
+     8.44003222066665e-06
+    ],
+    [
+     "BJ}",
+     8.44003222066665e-06
+    ],
+    [
+     "C^7",
+     8.44003222066665e-06
+    ],
+    [
+     "B-8",
+     8.44003222066665e-06
+    ],
+    [
+     "CNc",
+     8.44003222066665e-06
+    ],
+    [
+     "EJy",
+     8.44003222066665e-06
+    ],
+    [
+     "DGm",
+     8.44003222066665e-06
+    ],
+    [
+     "CaC",
+     8.44003222066665e-06
+    ],
+    [
+     "Dya",
+     8.44003222066665e-06
+    ],
+    [
+     "9uE",
+     8.44003222066665e-06
+    ],
+    [
+     "BW?",
+     8.44003222066665e-06
+    ],
+    [
+     "4O9",
+     8.44003222066665e-06
+    ],
+    [
+     "8sG",
+     8.44003222066665e-06
+    ],
+    [
+     "EkF",
+     8.44003222066665e-06
+    ],
+    [
+     "5^e",
+     8.44003222066665e-06
+    ],
+    [
+     "2?q",
+     8.44003222066665e-06
+    ],
+    [
+     "C1L",
+     8.44003222066665e-06
+    ],
+    [
+     "A?N",
+     8.44003222066665e-06
+    ],
+    [
+     "D1Z",
+     8.44003222066665e-06
+    ],
+    [
+     "4_N",
+     8.44003222066665e-06
+    ],
+    [
+     "BzX",
+     8.44003222066665e-06
+    ],
+    [
+     "7+L",
+     8.44003222066665e-06
+    ],
+    [
+     "AZY",
+     8.44003222066665e-06
+    ],
+    [
+     "4`%",
+     8.44003222066665e-06
+    ],
+    [
+     "9f1",
+     8.44003222066665e-06
+    ],
+    [
+     "DiH",
+     8.44003222066665e-06
+    ],
+    [
+     "D=`",
+     8.44003222066665e-06
+    ],
+    [
+     "A`S",
+     8.44003222066665e-06
+    ],
+    [
+     "Brg",
+     8.44003222066665e-06
+    ],
+    [
+     "9!C",
+     8.44003222066665e-06
+    ],
+    [
+     "2q*",
+     8.44003222066665e-06
+    ],
+    [
+     "D~A",
+     8.44003222066665e-06
+    ],
+    [
+     "7FG",
+     8.44003222066665e-06
+    ],
+    [
+     "6V(",
+     8.44003222066665e-06
+    ],
+    [
+     "8y5",
+     8.44003222066665e-06
+    ],
+    [
+     "2sZ",
+     8.44003222066665e-06
+    ],
+    [
+     "8Y=",
+     8.44003222066665e-06
+    ],
+    [
+     "6*2",
+     8.44003222066665e-06
+    ],
+    [
+     "9gq",
+     8.44003222066665e-06
+    ],
+    [
+     "Aw~",
+     8.44003222066665e-06
+    ],
+    [
+     "E*1",
+     8.44003222066665e-06
+    ],
+    [
+     "Agu",
+     8.44003222066665e-06
+    ],
+    [
+     "D6a",
+     8.44003222066665e-06
+    ],
+    [
+     "5v%",
+     8.44003222066665e-06
+    ],
+    [
+     "EA#",
+     8.44003222066665e-06
+    ],
+    [
+     "FL3",
+     8.44003222066665e-06
+    ],
+    [
+     "85#",
+     8.44003222066665e-06
+    ],
+    [
+     "EBO",
+     8.44003222066665e-06
+    ],
+    [
+     "2e$",
+     8.44003222066665e-06
+    ],
+    [
+     "E&T",
+     8.44003222066665e-06
+    ],
+    [
+     "4u$",
+     8.44003222066665e-06
+    ],
+    [
+     "3RV",
+     8.44003222066665e-06
+    ],
+    [
+     "6bb",
+     8.44003222066665e-06
+    ],
+    [
+     "1b+",
+     8.44003222066665e-06
+    ],
+    [
+     "3v~",
+     8.44003222066665e-06
+    ],
+    [
+     "6Zr",
+     8.44003222066665e-06
+    ],
+    [
+     "6qN",
+     8.44003222066665e-06
+    ],
+    [
+     "4&V",
+     8.44003222066665e-06
+    ],
+    [
+     "ASw",
+     8.44003222066665e-06
+    ],
+    [
+     "3qk",
+     8.44003222066665e-06
+    ],
+    [
+     "A3p",
+     8.44003222066665e-06
+    ],
+    [
+     "CSU",
+     8.44003222066665e-06
+    ],
+    [
+     "Cky",
+     8.44003222066665e-06
+    ],
+    [
+     "4Qc",
+     8.44003222066665e-06
+    ],
+    [
+     "FV6",
+     8.44003222066665e-06
+    ],
+    [
+     "0YU",
+     8.44003222066665e-06
+    ],
+    [
+     "8Nd",
+     8.44003222066665e-06
+    ],
+    [
+     "2@w",
+     8.44003222066665e-06
+    ],
+    [
+     "AQu",
+     8.44003222066665e-06
+    ],
+    [
+     "7&!",
+     8.44003222066665e-06
+    ],
+    [
+     "C?N",
+     8.44003222066665e-06
+    ],
+    [
+     "4X*",
+     8.44003222066665e-06
+    ],
+    [
+     "5jy",
+     8.44003222066665e-06
+    ],
+    [
+     "3Y`",
+     8.44003222066665e-06
+    ],
+    [
+     "5i|",
+     8.44003222066665e-06
+    ],
+    [
+     "9#s",
+     8.44003222066665e-06
+    ],
+    [
+     "CX@",
+     8.44003222066665e-06
+    ],
+    [
+     "1J?",
+     8.44003222066665e-06
+    ],
+    [
+     "D!B",
+     8.44003222066665e-06
+    ],
+    [
+     "9Uc",
+     8.44003222066665e-06
+    ],
+    [
+     "3`G",
+     8.44003222066665e-06
+    ],
+    [
+     "4+a",
+     8.44003222066665e-06
+    ],
+    [
+     "8kh",
+     8.44003222066665e-06
+    ],
+    [
+     "1=s",
+     8.44003222066665e-06
+    ],
+    [
+     "7WV",
+     8.44003222066665e-06
+    ],
+    [
+     "3s(",
+     8.44003222066665e-06
+    ],
+    [
+     "0+R",
+     8.44003222066665e-06
+    ],
+    [
+     "Cba",
+     8.44003222066665e-06
+    ],
+    [
+     "6JG",
+     8.44003222066665e-06
+    ],
+    [
+     "7<B",
+     8.44003222066665e-06
+    ],
+    [
+     "8i4",
+     8.44003222066665e-06
+    ],
+    [
+     "ES>",
+     8.44003222066665e-06
+    ],
+    [
+     "1I_",
+     8.44003222066665e-06
+    ],
+    [
+     "DN_",
+     8.44003222066665e-06
+    ],
+    [
+     "14I",
+     8.44003222066665e-06
+    ],
+    [
+     "2E+",
+     8.44003222066665e-06
+    ],
+    [
+     "DNX",
+     8.44003222066665e-06
+    ],
+    [
+     "BZ>",
+     8.44003222066665e-06
+    ],
+    [
+     "8$<",
+     8.44003222066665e-06
+    ],
+    [
+     "BD4",
+     8.44003222066665e-06
+    ],
+    [
+     "Aoc",
+     8.44003222066665e-06
+    ],
+    [
+     "52O",
+     8.44003222066665e-06
+    ],
+    [
+     "D$W",
+     8.44003222066665e-06
+    ],
+    [
+     "BGC",
+     8.44003222066665e-06
+    ],
+    [
+     "8Vd",
+     8.44003222066665e-06
+    ],
+    [
+     "BI5",
+     8.44003222066665e-06
+    ],
+    [
+     "D7X",
+     8.44003222066665e-06
+    ],
+    [
+     "6Dt",
+     8.44003222066665e-06
+    ],
+    [
+     "5z_",
+     8.44003222066665e-06
+    ],
+    [
+     "5S{",
+     8.44003222066665e-06
+    ],
+    [
+     "8ZQ",
+     8.44003222066665e-06
+    ],
+    [
+     "8qx",
+     8.44003222066665e-06
+    ],
+    [
+     "D2)",
+     8.44003222066665e-06
+    ],
+    [
+     "FRT",
+     8.44003222066665e-06
+    ],
+    [
+     "4Mz",
+     8.44003222066665e-06
+    ],
+    [
+     "3CR",
+     8.44003222066665e-06
+    ],
+    [
+     "FCz",
+     8.44003222066665e-06
+    ],
+    [
+     "1@r",
+     8.44003222066665e-06
+    ],
+    [
+     "1&0",
+     8.44003222066665e-06
+    ],
+    [
+     "0@V",
+     8.44003222066665e-06
+    ],
+    [
+     "Bcu",
+     8.44003222066665e-06
+    ],
+    [
+     "4|f",
+     8.44003222066665e-06
+    ],
+    [
+     "A#V",
+     8.44003222066665e-06
+    ],
+    [
+     "6!Q",
+     8.44003222066665e-06
+    ],
+    [
+     "B<}",
+     8.44003222066665e-06
+    ],
+    [
+     "CZP",
+     8.44003222066665e-06
+    ],
+    [
+     "8`A",
+     8.44003222066665e-06
+    ],
+    [
+     "4v_",
+     8.44003222066665e-06
+    ],
+    [
+     "B_R",
+     8.44003222066665e-06
+    ],
+    [
+     "5<>",
+     8.44003222066665e-06
+    ],
+    [
+     "3%C",
+     8.44003222066665e-06
+    ],
+    [
+     "9>M",
+     8.44003222066665e-06
+    ],
+    [
+     "DJT",
+     8.44003222066665e-06
+    ],
+    [
+     "D%A",
+     8.44003222066665e-06
+    ],
+    [
+     "3XT",
+     8.44003222066665e-06
+    ],
+    [
+     "EmZ",
+     8.44003222066665e-06
+    ],
+    [
+     "7dr",
+     8.44003222066665e-06
+    ],
+    [
+     "8V~",
+     8.44003222066665e-06
+    ],
+    [
+     "6qx",
+     8.44003222066665e-06
+    ],
+    [
+     "FIx",
+     8.44003222066665e-06
+    ],
+    [
+     "B_;",
+     8.44003222066665e-06
+    ],
+    [
+     "B0T",
+     8.44003222066665e-06
+    ],
+    [
+     "Bar",
+     8.44003222066665e-06
+    ],
+    [
+     "1h4",
+     8.44003222066665e-06
+    ],
+    [
+     "7q<",
+     8.44003222066665e-06
+    ],
+    [
+     "CFu",
+     8.44003222066665e-06
+    ],
+    [
+     "6<G",
+     8.44003222066665e-06
+    ],
+    [
+     "Esp",
+     8.44003222066665e-06
+    ],
+    [
+     "74-",
+     8.44003222066665e-06
+    ],
+    [
+     "69x",
+     8.44003222066665e-06
+    ],
+    [
+     "Cu{",
+     8.44003222066665e-06
+    ],
+    [
+     "E7|",
+     8.44003222066665e-06
+    ],
+    [
+     "5YY",
+     8.44003222066665e-06
+    ],
+    [
+     "CIt",
+     8.44003222066665e-06
+    ],
+    [
+     "0s{",
+     8.44003222066665e-06
+    ],
+    [
+     "BPI",
+     8.44003222066665e-06
+    ],
+    [
+     "4PF",
+     8.44003222066665e-06
+    ],
+    [
+     "66g",
+     8.44003222066665e-06
+    ],
+    [
+     "CsF",
+     8.44003222066665e-06
+    ],
+    [
+     "9Rd",
+     8.44003222066665e-06
+    ],
+    [
+     "7=r",
+     8.44003222066665e-06
+    ],
+    [
+     "F5m",
+     8.44003222066665e-06
+    ],
+    [
+     "8}|",
+     8.44003222066665e-06
+    ],
+    [
+     "D^>",
+     8.44003222066665e-06
+    ],
+    [
+     "6cG",
+     8.44003222066665e-06
+    ],
+    [
+     "E4K",
+     8.44003222066665e-06
+    ],
+    [
+     "F4F",
+     8.44003222066665e-06
+    ],
+    [
+     "DTe",
+     8.44003222066665e-06
+    ],
+    [
+     "CY=",
+     8.44003222066665e-06
+    ],
+    [
+     "F5U",
+     8.44003222066665e-06
+    ],
+    [
+     "AMp",
+     8.44003222066665e-06
+    ],
+    [
+     "BlZ",
+     8.44003222066665e-06
+    ],
+    [
+     "9t8",
+     8.44003222066665e-06
+    ],
+    [
+     "EJ6",
+     8.44003222066665e-06
+    ],
+    [
+     "D#-",
+     8.44003222066665e-06
+    ],
+    [
+     "9z*",
+     8.44003222066665e-06
+    ],
+    [
+     "D*X",
+     8.44003222066665e-06
+    ],
+    [
+     "BeD",
+     8.44003222066665e-06
+    ],
+    [
+     "B<K",
+     8.44003222066665e-06
+    ],
+    [
+     "7^D",
+     8.44003222066665e-06
+    ],
+    [
+     "7=Q",
+     8.44003222066665e-06
+    ],
+    [
+     "3_S",
+     8.44003222066665e-06
+    ],
+    [
+     "9V7",
+     8.44003222066665e-06
+    ],
+    [
+     "ERp",
+     8.44003222066665e-06
+    ],
+    [
+     "5JC",
+     8.44003222066665e-06
+    ],
+    [
+     "DeC",
+     8.44003222066665e-06
+    ],
+    [
+     "66*",
+     8.44003222066665e-06
+    ],
+    [
+     "4?h",
+     8.44003222066665e-06
+    ],
+    [
+     "9;E",
+     8.44003222066665e-06
+    ],
+    [
+     "8>I",
+     8.44003222066665e-06
+    ],
+    [
+     "E?f",
+     8.44003222066665e-06
+    ],
+    [
+     "38e",
+     8.44003222066665e-06
+    ],
+    [
+     "7Pt",
+     8.44003222066665e-06
+    ],
+    [
+     "AnE",
+     8.44003222066665e-06
+    ],
+    [
+     "Bn<",
+     8.44003222066665e-06
+    ],
+    [
+     "D5C",
+     8.44003222066665e-06
+    ],
+    [
+     "6FL",
+     8.44003222066665e-06
+    ],
+    [
+     "DCY",
+     8.44003222066665e-06
+    ],
+    [
+     "A9?",
+     8.44003222066665e-06
+    ],
+    [
+     "EnE",
+     8.44003222066665e-06
+    ],
+    [
+     "Due",
+     8.44003222066665e-06
+    ],
+    [
+     "8nF",
+     8.44003222066665e-06
+    ],
+    [
+     "E(Z",
+     8.44003222066665e-06
+    ],
+    [
+     "1(p",
+     8.44003222066665e-06
+    ],
+    [
+     "9$o",
+     8.44003222066665e-06
+    ],
+    [
+     "Ar$",
+     8.44003222066665e-06
+    ],
+    [
+     "95e",
+     8.44003222066665e-06
+    ],
+    [
+     "6`%",
+     8.44003222066665e-06
+    ],
+    [
+     "1Mm",
+     8.44003222066665e-06
+    ],
+    [
+     "EW-",
+     8.44003222066665e-06
+    ],
+    [
+     "2Co",
+     8.44003222066665e-06
+    ],
+    [
+     "2|E",
+     8.44003222066665e-06
+    ],
+    [
+     "9`g",
+     8.44003222066665e-06
+    ],
+    [
+     "0>l",
+     8.44003222066665e-06
+    ],
+    [
+     "8T<",
+     8.44003222066665e-06
+    ],
+    [
+     "5^4",
+     8.44003222066665e-06
+    ],
+    [
+     "8_o",
+     8.44003222066665e-06
+    ],
+    [
+     "D(?",
+     8.44003222066665e-06
+    ],
+    [
+     "8*u",
+     8.44003222066665e-06
+    ],
+    [
+     "Aq)",
+     8.44003222066665e-06
+    ],
+    [
+     "8}R",
+     8.44003222066665e-06
+    ],
+    [
+     "8u|",
+     8.44003222066665e-06
+    ],
+    [
+     "6ov",
+     8.44003222066665e-06
+    ],
+    [
+     "0}=",
+     8.44003222066665e-06
+    ],
+    [
+     "6?F",
+     8.44003222066665e-06
+    ],
+    [
+     "Aj1",
+     8.44003222066665e-06
+    ],
+    [
+     "B)$",
+     8.44003222066665e-06
+    ],
+    [
+     "DNz",
+     8.44003222066665e-06
+    ],
+    [
+     "D>n",
+     8.44003222066665e-06
+    ],
+    [
+     "EO7",
+     8.44003222066665e-06
+    ],
+    [
+     "E6V",
+     8.44003222066665e-06
+    ],
+    [
+     "9`6",
+     8.44003222066665e-06
+    ],
+    [
+     "6uJ",
+     8.44003222066665e-06
+    ],
+    [
+     "3up",
+     8.44003222066665e-06
+    ],
+    [
+     "CuI",
+     8.44003222066665e-06
+    ],
+    [
+     "2qO",
+     8.44003222066665e-06
+    ],
+    [
+     "Dk%",
+     8.44003222066665e-06
+    ],
+    [
+     "6O#",
+     8.44003222066665e-06
+    ]
+   ]
+  },
+  {
+   "target": "windowComponents",
+   "os": "Linux",
+   "pins": [],
+   "results": [
+    [
+     "&j",
+     0.15244218544659002
+    ],
+    [
+     "1#$",
+     0.04745844309392515
+    ],
+    [
+     "7W@",
+     0.04697906527496321
+    ],
+    [
+     "19<",
+     0.046499687456001276
+    ],
+    [
+     "2Dk",
+     0.03595337543883858
+    ],
+    [
+     "4&e",
+     0.035473997619876636
+    ],
+    [
+     "ALj",
+     0.023968929964790074
+    ],
+    [
+     "C8+",
+     0.023489552145828135
+    ],
+    [
+     "9To",
+     0.023010174326866195
+    ],
+    [
+     "CF1",
+     0.011984503999088101
+    ],
+    [
+     "53T",
+     0.011984503999088101
+    ],
+    [
+     "3@!",
+     0.011984484490741574
+    ],
+    [
+     "86p",
+     0.011984484490741574
+    ],
+    [
+     "CJ_",
+     0.011984484490741574
+    ],
+    [
+     "4ix",
+     0.011984484490741572
+    ],
+    [
+     "FU$",
+     0.011984484490741572
+    ],
+    [
+     "2L%",
+     0.011984484490741569
+    ],
+    [
+     "5dr",
+     0.011984484490741569
+    ],
+    [
+     "7wi",
+     0.011984484490741569
+    ],
+    [
+     "7~B",
+     0.011984484490741569
+    ],
+    [
+     "2}1",
+     0.011984484490741569
+    ],
+    [
+     "C}R",
+     0.011984484490741569
+    ],
+    [
+     "384",
+     0.011984484490741569
+    ],
+    [
+     "8BP",
+     0.011984484490741569
+    ],
+    [
+     "E9w",
+     0.011984484490741569
+    ],
+    [
+     "0)+",
+     0.011984484490741569
+    ],
+    [
+     "F8B",
+     0.011984484490741569
+    ],
+    [
+     "5Pt",
+     0.011984484490741569
+    ],
+    [
+     "AYu",
+     0.011984484490741569
+    ],
+    [
+     "Af*",
+     0.011984484490741569
+    ],
+    [
+     "ByR",
+     0.011984484490741569
+    ],
+    [
+     "B-;",
+     0.011984484490741569
+    ],
+    [
+     "Ctm",
+     0.011984484490741569
+    ],
+    [
+     "Cvg",
+     0.011984484490741569
+    ],
+    [
+     "FBk",
+     0.011984484490741569
+    ],
+    [
+     "1QP",
+     0.011505126180126158
+    ],
+    [
+     "3-|",
+     0.011505126180126158
+    ],
+    [
+     "3iJ",
+     0.011505126180126158
+    ],
+    [
+     "1R(",
+     0.01150510667177963
+    ],
+    [
+     "5|I",
+     0.01150510667177963
+    ],
+    [
+     "CjI",
+     0.011505106671779628
+    ],
+    [
+     "41x",
+     0.011505106671779628
+    ],
+    [
+     "8Ak",
+     0.011505106671779628
+    ],
+    [
+     "4C?",
+     0.011505106671779628
+    ],
+    [
+     "8P5",
+     0.011505106671779628
+    ],
+    [
+     "Do_",
+     0.011505106671779628
+    ],
+    [
+     "5Z?",
+     0.011505106671779628
+    ],
+    [
+     "1k(",
+     0.011505106671779628
+    ],
+    [
+     "4=n",
+     0.011505106671779628
+    ],
+    [
+     "CVl",
+     0.011505106671779628
+    ],
+    [
+     "5?}",
+     0.011505106671779628
+    ],
+    [
+     "B5M",
+     0.011505106671779628
+    ],
+    [
+     "36%",
+     0.011505106671779628
+    ],
+    [
+     "D5n",
+     0.011505106671779628
+    ],
+    [
+     "+5",
+     0.011505106671779628
+    ],
+    [
+     "Ah`",
+     0.011505106671779628
+    ],
+    [
+     "FDL",
+     0.011505106671779628
+    ],
+    [
+     "8Zr",
+     5.8525039591722796e-08
+    ],
+    [
+     "Ap`",
+     5.8525039591722796e-08
+    ],
+    [
+     "Bk=",
+     5.8525039591722796e-08
+    ],
+    [
+     "Ax!",
+     5.8525039591722796e-08
+    ],
+    [
+     "1W^",
+     5.8525039591722796e-08
+    ],
+    [
+     "4bT",
+     5.8525039591722796e-08
+    ],
+    [
+     "ELH",
+     5.8525039591722796e-08
+    ],
+    [
+     "2h;",
+     5.8525039591722796e-08
+    ],
+    [
+     "6o&",
+     5.8525039591722796e-08
+    ],
+    [
+     "85R",
+     5.8525039591722796e-08
+    ],
+    [
+     "6O;",
+     5.8525039591722796e-08
+    ],
+    [
+     "7s~",
+     5.8525039591722796e-08
+    ],
+    [
+     "D24",
+     5.8525039591722796e-08
+    ],
+    [
+     "7vT",
+     5.8525039591722796e-08
+    ],
+    [
+     "7%>",
+     5.8525039591722796e-08
+    ],
+    [
+     "C$0",
+     5.8525039591722796e-08
+    ],
+    [
+     "5sU",
+     5.8525039591722796e-08
+    ],
+    [
+     "5Dx",
+     5.8525039591722796e-08
+    ],
+    [
+     "69)",
+     5.8525039591722796e-08
+    ],
+    [
+     "7kd",
+     5.8525039591722796e-08
+    ],
+    [
+     "64C",
+     5.8525039591722796e-08
+    ],
+    [
+     "BhC",
+     5.8525039591722796e-08
+    ],
+    [
+     "C*}",
+     5.8525039591722796e-08
+    ],
+    [
+     "DjE",
+     5.8525039591722796e-08
+    ],
+    [
+     "E*A",
+     5.8525039591722796e-08
+    ],
+    [
+     "2Hg",
+     5.8525039591722796e-08
+    ],
+    [
+     "9x4",
+     5.8525039591722796e-08
+    ],
+    [
+     "_y",
+     5.8525039591722796e-08
+    ],
+    [
+     "C?W",
+     5.8525039591722796e-08
+    ],
+    [
+     "EIj",
+     5.8525039591722796e-08
+    ],
+    [
+     "96S",
+     5.8525039591722796e-08
+    ],
+    [
+     "9s&",
+     5.8525039591722796e-08
+    ],
+    [
+     "8W;",
+     5.8525039591722796e-08
+    ],
+    [
+     "3JL",
+     5.8525039591722796e-08
+    ],
+    [
+     "DGv",
+     5.8525039591722796e-08
+    ],
+    [
+     "8q5",
+     5.8525039591722796e-08
+    ],
+    [
+     "1rh",
+     5.8525039591722796e-08
+    ],
+    [
+     "8&?",
+     5.8525039591722796e-08
+    ],
+    [
+     "D!K",
+     5.8525039591722796e-08
+    ],
+    [
+     "C?@",
+     3.9016693061148535e-08
+    ],
+    [
+     "2I&",
+     3.9016693061148535e-08
+    ],
+    [
+     "BdY",
+     3.9016693061148535e-08
+    ],
+    [
+     "2p9",
+     3.9016693061148535e-08
+    ],
+    [
+     "BDe",
+     3.9016693061148535e-08
+    ],
+    [
+     "4|o",
+     3.9016693061148535e-08
+    ],
+    [
+     "2-W",
+     3.9016693061148535e-08
+    ],
+    [
+     "Ae{",
+     3.9016693061148535e-08
+    ],
+    [
+     "71I",
+     3.9016693061148535e-08
+    ],
+    [
+     "1tI",
+     3.9016693061148535e-08
+    ],
+    [
+     "C4K",
+     3.9016693061148535e-08
+    ],
+    [
+     "1~&",
+     3.9016693061148535e-08
+    ],
+    [
+     "5-0",
+     3.9016693061148535e-08
+    ],
+    [
+     "Amj",
+     3.9016693061148535e-08
+    ],
+    [
+     "C(!",
+     3.9016693061148535e-08
+    ],
+    [
+     "98L",
+     3.9016693061148535e-08
+    ],
+    [
+     "DCh",
+     3.9016693061148535e-08
+    ],
+    [
+     "E<g",
+     3.9016693061148535e-08
+    ],
+    [
+     "4*",
+     3.9016693061148535e-08
+    ],
+    [
+     "1TO",
+     3.9016693061148535e-08
+    ],
+    [
+     "3)l",
+     3.9016693061148535e-08
+    ],
+    [
+     "1!n",
+     3.9016693061148535e-08
+    ],
+    [
+     "3T6",
+     3.9016693061148535e-08
+    ],
+    [
+     "D2@",
+     3.9016693061148535e-08
+    ],
+    [
+     "5KI",
+     3.9016693061148535e-08
+    ],
+    [
+     "1fB",
+     3.9016693061148535e-08
+    ],
+    [
+     "0jm",
+     3.9016693061148535e-08
+    ],
+    [
+     "43h",
+     3.9016693061148535e-08
+    ],
+    [
+     "5JL",
+     3.9016693061148535e-08
+    ],
+    [
+     "3UU",
+     3.9016693061148535e-08
+    ],
+    [
+     "56}",
+     3.9016693061148535e-08
+    ],
+    [
+     "1J3",
+     3.9016693061148535e-08
+    ],
+    [
+     "0x1",
+     3.9016693061148535e-08
+    ],
+    [
+     "2o3",
+     3.9016693061148535e-08
+    ],
+    [
+     "B@h",
+     3.9016693061148535e-08
+    ],
+    [
+     "DYX",
+     3.9016693061148535e-08
+    ],
+    [
+     "4x9",
+     3.9016693061148535e-08
+    ],
+    [
+     "5y}",
+     3.9016693061148535e-08
+    ],
+    [
+     "7^(",
+     3.9016693061148535e-08
+    ],
+    [
+     "C@u",
+     3.9016693061148535e-08
+    ],
+    [
+     "6Z!",
+     3.9016693061148535e-08
+    ],
+    [
+     "0}}",
+     3.9016693061148535e-08
+    ],
+    [
+     "9;p",
+     3.9016693061148535e-08
+    ],
+    [
+     "3oQ",
+     3.9016693061148535e-08
+    ],
+    [
+     "2)Y",
+     3.9016693061148535e-08
+    ],
+    [
+     "1+M",
+     3.9016693061148535e-08
+    ],
+    [
+     "7{m",
+     3.9016693061148535e-08
+    ],
+    [
+     "D<u",
+     3.9016693061148535e-08
+    ],
+    [
+     "5$g",
+     3.9016693061148535e-08
+    ],
+    [
+     "2U!",
+     3.9016693061148535e-08
+    ],
+    [
+     "E`9",
+     3.9016693061148535e-08
+    ],
+    [
+     "4~q",
+     3.9016693061148535e-08
+    ],
+    [
+     "4*d",
+     3.9016693061148535e-08
+    ],
+    [
+     "1(y",
+     3.9016693061148535e-08
+    ],
+    [
+     "0>u",
+     3.9016693061148535e-08
+    ],
+    [
+     "EOr",
+     3.9016693061148535e-08
+    ],
+    [
+     "Dy9",
+     3.9016693061148535e-08
+    ],
+    [
+     "2|N",
+     3.9016693061148535e-08
+    ],
+    [
+     "53~",
+     3.9016693061148535e-08
+    ],
+    [
+     "E^`",
+     3.9016693061148535e-08
+    ],
+    [
+     "4ju",
+     3.9016693061148535e-08
+    ],
+    [
+     "7=Z",
+     3.9016693061148535e-08
+    ],
+    [
+     "3Iq",
+     3.9016693061148535e-08
+    ],
+    [
+     "3ON",
+     3.9016693061148535e-08
+    ],
+    [
+     "BTW",
+     3.9016693061148535e-08
+    ],
+    [
+     "7+U",
+     3.9016693061148535e-08
+    ],
+    [
+     "lK",
+     3.9016693061148535e-08
+    ],
+    [
+     "BGL",
+     3.9016693061148535e-08
+    ],
+    [
+     "3dH",
+     3.9016693061148535e-08
+    ],
+    [
+     "AYK",
+     3.9016693061148535e-08
+    ],
+    [
+     "AEp",
+     3.9016693061148535e-08
+    ],
+    [
+     "3Pu",
+     3.9016693061148535e-08
+    ],
+    [
+     "BLn",
+     3.9016693061148535e-08
+    ],
+    [
+     "1da",
+     3.9016693061148535e-08
+    ],
+    [
+     "6dn",
+     3.9016693061148535e-08
+    ],
+    [
+     "5~l",
+     3.9016693061148535e-08
+    ],
+    [
+     "7LW",
+     3.9016693061148535e-08
+    ],
+    [
+     "92f",
+     3.9016693061148535e-08
+    ],
+    [
+     "B|r",
+     3.9016693061148535e-08
+    ],
+    [
+     "5cB",
+     3.9016693061148535e-08
+    ],
+    [
+     "3w8",
+     3.9016693061148535e-08
+    ],
+    [
+     "2Rr",
+     3.9016693061148535e-08
+    ],
+    [
+     "5)1",
+     3.9016693061148535e-08
+    ],
+    [
+     "5}p",
+     3.9016693061148535e-08
+    ],
+    [
+     "7_<",
+     3.9016693061148535e-08
+    ],
+    [
+     "4AK",
+     3.9016693061148535e-08
+    ],
+    [
+     "E4=",
+     3.9016693061148535e-08
+    ],
+    [
+     "D+K",
+     3.9016693061148535e-08
+    ],
+    [
+     "1LX",
+     3.9016693061148535e-08
+    ],
+    [
+     "B~1",
+     3.9016693061148535e-08
+    ],
+    [
+     "1hD",
+     3.9016693061148535e-08
+    ],
+    [
+     "AKm",
+     3.9016693061148535e-08
+    ],
+    [
+     "B>?",
+     3.9016693061148535e-08
+    ],
+    [
+     "8T|",
+     3.9016693061148535e-08
+    ],
+    [
+     "5Bv",
+     3.9016693061148535e-08
+    ],
+    [
+     "42A",
+     3.9016693061148535e-08
+    ],
+    [
+     "EvW",
+     3.9016693061148535e-08
+    ],
+    [
+     "ADj",
+     3.9016693061148535e-08
+    ],
+    [
+     "BxV",
+     3.9016693061148535e-08
+    ],
+    [
+     "BeM",
+     3.9016693061148535e-08
+    ],
+    [
+     "8-)",
+     3.9016693061148535e-08
+    ],
+    [
+     "7X<",
+     3.9016693061148535e-08
+    ],
+    [
+     "7pV",
+     3.9016693061148535e-08
+    ],
+    [
+     "DiQ",
+     3.9016693061148535e-08
+    ],
+    [
+     "64(",
+     3.9016693061148535e-08
+    ],
+    [
+     "4yy",
+     3.9016693061148535e-08
+    ],
+    [
+     "1`Y",
+     3.9016693061148535e-08
+    ],
+    [
+     "FP;",
+     3.9016693061148535e-08
+    ],
+    [
+     "7Ty",
+     3.9016693061148535e-08
+    ],
+    [
+     "Cv5",
+     3.9016693061148535e-08
+    ],
+    [
+     "3qt",
+     3.9016693061148535e-08
+    ],
+    [
+     "6)O",
+     3.9016693061148535e-08
+    ],
+    [
+     "C*J",
+     3.9016693061148535e-08
+    ],
+    [
+     "5pV",
+     3.9016693061148535e-08
+    ],
+    [
+     "2e<",
+     3.9016693061148535e-08
+    ],
+    [
+     "6|n",
+     3.9016693061148535e-08
+    ],
+    [
+     "8q)",
+     3.9016693061148535e-08
+    ],
+    [
+     "6q*",
+     3.9016693061148535e-08
+    ],
+    [
+     "0+a",
+     3.9016693061148535e-08
+    ],
+    [
+     "9c=",
+     3.9016693061148535e-08
+    ],
+    [
+     "Cg=",
+     3.9016693061148535e-08
+    ],
+    [
+     "5kU",
+     3.9016693061148535e-08
+    ],
+    [
+     "3_b",
+     3.9016693061148535e-08
+    ],
+    [
+     "5ZC",
+     3.9016693061148535e-08
+    ],
+    [
+     "78(",
+     3.9016693061148535e-08
+    ],
+    [
+     "9Dx",
+     3.9016693061148535e-08
+    ],
+    [
+     "3{w",
+     3.9016693061148535e-08
+    ],
+    [
+     "D9H",
+     3.9016693061148535e-08
+    ],
+    [
+     "6>t",
+     3.9016693061148535e-08
+    ],
+    [
+     "B$5",
+     3.9016693061148535e-08
+    ],
+    [
+     "E8_",
+     3.9016693061148535e-08
+    ],
+    [
+     "6mI",
+     3.9016693061148535e-08
+    ],
+    [
+     "3lI",
+     3.9016693061148535e-08
+    ],
+    [
+     "A*u",
+     3.9016693061148535e-08
+    ],
+    [
+     "A|L",
+     3.9016693061148535e-08
+    ],
+    [
+     "83h",
+     3.9016693061148535e-08
+    ],
+    [
+     "2v-",
+     3.9016693061148535e-08
+    ],
+    [
+     "6L0",
+     3.9016693061148535e-08
+    ],
+    [
+     "6Uh",
+     3.9016693061148535e-08
+    ],
+    [
+     "3y=",
+     3.9016693061148535e-08
+    ],
+    [
+     "2dn",
+     3.9016693061148535e-08
+    ],
+    [
+     "EcE",
+     3.9016693061148535e-08
+    ],
+    [
+     "7PS",
+     3.9016693061148535e-08
+    ],
+    [
+     "6%7",
+     3.9016693061148535e-08
+    ],
+    [
+     "1>^",
+     3.9016693061148535e-08
+    ],
+    [
+     "7jy",
+     3.9016693061148535e-08
+    ],
+    [
+     "3$X",
+     3.9016693061148535e-08
+    ],
+    [
+     "9oG",
+     3.9016693061148535e-08
+    ],
+    [
+     "Asq",
+     3.9016693061148535e-08
+    ],
+    [
+     "2=@",
+     3.9016693061148535e-08
+    ],
+    [
+     "8sh",
+     3.9016693061148535e-08
+    ],
+    [
+     "5^D",
+     3.9016693061148535e-08
+    ],
+    [
+     "2z~",
+     3.9016693061148535e-08
+    ],
+    [
+     "9&P",
+     3.9016693061148535e-08
+    ],
+    [
+     "4nq",
+     3.9016693061148535e-08
+    ],
+    [
+     "F3A",
+     3.9016693061148535e-08
+    ],
+    [
+     "2`m",
+     3.9016693061148535e-08
+    ],
+    [
+     "3s?",
+     3.9016693061148535e-08
+    ],
+    [
+     "7)A",
+     3.9016693061148535e-08
+    ],
+    [
+     "DgO",
+     3.9016693061148535e-08
+    ],
+    [
+     "0TK",
+     3.9016693061148535e-08
+    ],
+    [
+     "3{3",
+     3.9016693061148535e-08
+    ],
+    [
+     "8x8",
+     3.9016693061148535e-08
+    ],
+    [
+     "7dH",
+     3.9016693061148535e-08
+    ],
+    [
+     "6-x",
+     3.9016693061148535e-08
+    ],
+    [
+     "C;<",
+     3.9016693061148535e-08
+    ],
+    [
+     "2@(",
+     3.9016693061148535e-08
+    ],
+    [
+     "2^j",
+     3.9016693061148535e-08
+    ],
+    [
+     "8Ho",
+     3.9016693061148535e-08
+    ],
+    [
+     "E4T",
+     3.9016693061148535e-08
+    ],
+    [
+     "8Mp",
+     3.9016693061148535e-08
+    ],
+    [
+     "7UT",
+     3.9016693061148535e-08
+    ],
+    [
+     "4;u",
+     3.9016693061148535e-08
+    ],
+    [
+     "EC~",
+     3.9016693061148535e-08
+    ],
+    [
+     "DMb",
+     3.9016693061148535e-08
+    ],
+    [
+     "4!Z",
+     3.9016693061148535e-08
+    ],
+    [
+     "5>5",
+     3.9016693061148535e-08
+    ],
+    [
+     "3?K",
+     3.9016693061148535e-08
+    ],
+    [
+     "Dbf",
+     3.9016693061148535e-08
+    ],
+    [
+     "D(V",
+     3.9016693061148535e-08
+    ],
+    [
+     "0nz",
+     3.9016693061148535e-08
+    ],
+    [
+     "5J&",
+     3.9016693061148535e-08
+    ],
+    [
+     "5%>",
+     3.9016693061148535e-08
+    ],
+    [
+     "2Z;",
+     3.9016693061148535e-08
+    ],
+    [
+     "4P*",
+     3.9016693061148535e-08
+    ],
+    [
+     "7P$",
+     3.9016693061148535e-08
+    ],
+    [
+     "2Br",
+     3.9016693061148535e-08
+    ],
+    [
+     "6Nd",
+     3.9016693061148535e-08
+    ],
+    [
+     "1<U",
+     3.9016693061148535e-08
+    ],
+    [
+     "0W1",
+     3.9016693061148535e-08
+    ],
+    [
+     "DX#",
+     3.9016693061148535e-08
+    ],
+    [
+     "8{7",
+     3.9016693061148535e-08
+    ],
+    [
+     "9}W",
+     3.9016693061148535e-08
+    ],
+    [
+     "Eg=",
+     3.9016693061148535e-08
+    ],
+    [
+     "FEa",
+     3.9016693061148535e-08
+    ],
+    [
+     "2?z",
+     3.9016693061148535e-08
+    ],
+    [
+     "5#0",
+     3.9016693061148535e-08
+    ],
+    [
+     "BcK",
+     3.9016693061148535e-08
+    ],
+    [
+     "6lM",
+     3.9016693061148535e-08
+    ],
+    [
+     "4u=",
+     3.9016693061148535e-08
+    ],
+    [
+     "8nO",
+     3.9016693061148535e-08
+    ],
+    [
+     "3Bv",
+     3.9016693061148535e-08
+    ],
+    [
+     "AjA",
+     3.9016693061148535e-08
+    ],
+    [
+     "6)p",
+     3.9016693061148535e-08
+    ],
+    [
+     "A3y",
+     3.9016693061148535e-08
+    ],
+    [
+     "D=G",
+     3.9016693061148535e-08
+    ],
+    [
+     "1El",
+     3.9016693061148535e-08
+    ],
+    [
+     "1Hu",
+     3.9016693061148535e-08
+    ],
+    [
+     "BkT",
+     3.9016693061148535e-08
+    ],
+    [
+     "1p)",
+     3.9016693061148535e-08
+    ],
+    [
+     "1GN",
+     3.9016693061148535e-08
+    ],
+    [
+     "B?$",
+     3.9016693061148535e-08
+    ],
+    [
+     "8X*",
+     3.9016693061148535e-08
+    ],
+    [
+     "1Of",
+     3.9016693061148535e-08
+    ],
+    [
+     "95n",
+     3.9016693061148535e-08
+    ],
+    [
+     "94G",
+     3.9016693061148535e-08
+    ],
+    [
+     "B>4",
+     3.9016693061148535e-08
+    ],
+    [
+     "326",
+     3.9016693061148535e-08
+    ],
+    [
+     "3xN",
+     3.9016693061148535e-08
+    ],
+    [
+     "A};",
+     3.9016693061148535e-08
+    ],
+    [
+     "C#n",
+     3.9016693061148535e-08
+    ],
+    [
+     "AbS",
+     3.9016693061148535e-08
+    ],
+    [
+     "4{Z",
+     3.9016693061148535e-08
+    ],
+    [
+     "BK8",
+     3.9016693061148535e-08
+    ],
+    [
+     "6G8",
+     3.9016693061148535e-08
+    ],
+    [
+     "5gh",
+     3.9016693061148535e-08
+    ],
+    [
+     "1@!",
+     3.9016693061148535e-08
+    ],
+    [
+     "4w3",
+     3.9016693061148535e-08
+    ],
+    [
+     "Bp?",
+     3.9016693061148535e-08
+    ],
+    [
+     "0fz",
+     3.9016693061148535e-08
+    ],
+    [
+     "2y6",
+     3.9016693061148535e-08
+    ],
+    [
+     "A7K",
+     3.9016693061148535e-08
+    ],
+    [
+     "5uX",
+     3.9016693061148535e-08
+    ],
+    [
+     "5D5",
+     3.9016693061148535e-08
+    ],
+    [
+     "8$|",
+     3.9016693061148535e-08
+    ],
+    [
+     "4jK",
+     3.9016693061148535e-08
+    ],
+    [
+     "0Yd",
+     3.9016693061148535e-08
+    ],
+    [
+     "8(a",
+     3.9016693061148535e-08
+    ],
+    [
+     "5WD",
+     3.9016693061148535e-08
+    ],
+    [
+     "0dD",
+     3.9016693061148535e-08
+    ],
+    [
+     "AwU",
+     3.9016693061148535e-08
+    ],
+    [
+     "8Vm",
+     3.9016693061148535e-08
+    ],
+    [
+     "3Xc",
+     3.9016693061148535e-08
+    ],
+    [
+     "D#8",
+     3.9016693061148535e-08
+    ],
+    [
+     "6_x",
+     3.9016693061148535e-08
+    ],
+    [
+     "2YC",
+     3.9016693061148535e-08
+    ],
+    [
+     "2GI",
+     3.9016693061148535e-08
+    ],
+    [
+     "B6R",
+     3.9016693061148535e-08
+    ],
+    [
+     "FT(",
+     3.9016693061148535e-08
+    ],
+    [
+     "1xf",
+     3.9016693061148535e-08
+    ],
+    [
+     "0t5",
+     3.9016693061148535e-08
+    ],
+    [
+     "Bq;",
+     3.9016693061148535e-08
+    ],
+    [
+     "C^r",
+     3.9016693061148535e-08
+    ],
+    [
+     "B#Z",
+     3.9016693061148535e-08
+    ],
+    [
+     "2ZR",
+     3.9016693061148535e-08
+    ],
+    [
+     "0`~",
+     3.9016693061148535e-08
+    ],
+    [
+     "5^n",
+     3.9016693061148535e-08
+    ],
+    [
+     "4FU",
+     3.9016693061148535e-08
+    ],
+    [
+     "5Qh",
+     3.9016693061148535e-08
+    ],
+    [
+     "2KE",
+     3.9016693061148535e-08
+    ],
+    [
+     "2w(",
+     3.9016693061148535e-08
+    ],
+    [
+     "9a{",
+     3.9016693061148535e-08
+    ],
+    [
+     "3GM",
+     3.9016693061148535e-08
+    ],
+    [
+     "66p",
+     3.9016693061148535e-08
+    ],
+    [
+     "EF1",
+     3.9016693061148535e-08
+    ],
+    [
+     "2l@",
+     3.9016693061148535e-08
+    ],
+    [
+     "2E_",
+     3.9016693061148535e-08
+    ],
+    [
+     "4%P",
+     3.9016693061148535e-08
+    ],
+    [
+     "4Ws",
+     3.9016693061148535e-08
+    ],
+    [
+     "4gm",
+     3.9016693061148535e-08
+    ],
+    [
+     "3+n",
+     3.9016693061148535e-08
+    ],
+    [
+     "4Ql",
+     3.9016693061148535e-08
+    ],
+    [
+     "8Fl",
+     3.9016693061148535e-08
+    ],
+    [
+     "CZ_",
+     3.9016693061148535e-08
+    ],
+    [
+     "ElB",
+     3.9016693061148535e-08
+    ],
+    [
+     "Ce#",
+     3.9016693061148535e-08
+    ],
+    [
+     "61@",
+     3.9016693061148535e-08
+    ],
+    [
+     "6D9",
+     3.9016693061148535e-08
+    ],
+    [
+     "CBy",
+     3.9016693061148535e-08
+    ],
+    [
+     "4`=",
+     3.9016693061148535e-08
+    ],
+    [
+     "0;2",
+     3.9016693061148535e-08
+    ],
+    [
+     "4G9",
+     3.9016693061148535e-08
+    ],
+    [
+     "C}j",
+     3.9016693061148535e-08
+    ],
+    [
+     "C!_",
+     3.9016693061148535e-08
+    ],
+    [
+     "4X^",
+     3.9016693061148535e-08
+    ],
+    [
+     "9Fq",
+     3.9016693061148535e-08
+    ],
+    [
+     "C~*",
+     3.9016693061148535e-08
+    ],
+    [
+     "0rv",
+     3.9016693061148535e-08
+    ],
+    [
+     "2u}",
+     3.9016693061148535e-08
+    ],
+    [
+     "65;",
+     3.9016693061148535e-08
+    ],
+    [
+     "7$g",
+     3.9016693061148535e-08
+    ],
+    [
+     "5F`",
+     3.9016693061148535e-08
+    ],
+    [
+     "E!h",
+     3.9016693061148535e-08
+    ],
+    [
+     "FSP",
+     3.9016693061148535e-08
+    ],
+    [
+     "6V?",
+     3.9016693061148535e-08
+    ],
+    [
+     "0hs",
+     3.9016693061148535e-08
+    ],
+    [
+     "5qk",
+     3.9016693061148535e-08
+    ],
+    [
+     "52X",
+     3.9016693061148535e-08
+    ],
+    [
+     "E#&",
+     3.9016693061148535e-08
+    ],
+    [
+     "C87",
+     3.9016693061148535e-08
+    ],
+    [
+     "7JL",
+     3.9016693061148535e-08
+    ],
+    [
+     "Caw",
+     3.9016693061148535e-08
+    ],
+    [
+     "0&4",
+     3.9016693061148535e-08
+    ],
+    [
+     "7|j",
+     3.9016693061148535e-08
+    ],
+    [
+     "9p3",
+     3.9016693061148535e-08
+    ],
+    [
+     "3*P",
+     3.9016693061148535e-08
+    ],
+    [
+     "8e9",
+     3.9016693061148535e-08
+    ],
+    [
+     "9H;",
+     3.9016693061148535e-08
+    ],
+    [
+     "6Wj",
+     3.9016693061148535e-08
+    ],
+    [
+     "E$9",
+     3.9016693061148535e-08
+    ],
+    [
+     "8tM",
+     3.9016693061148535e-08
+    ],
+    [
+     "B*6",
+     3.9016693061148535e-08
+    ],
+    [
+     "A;A",
+     3.9016693061148535e-08
+    ],
+    [
+     "5e)",
+     3.9016693061148535e-08
+    ],
+    [
+     "50U",
+     3.9016693061148535e-08
+    ],
+    [
+     "0l@",
+     3.9016693061148535e-08
+    ],
+    [
+     "Dai",
+     3.9016693061148535e-08
+    ],
+    [
+     "8Uz",
+     3.9016693061148535e-08
+    ],
+    [
+     "3`P",
+     3.9016693061148535e-08
+    ],
+    [
+     "4dV",
+     3.9016693061148535e-08
+    ],
+    [
+     "3Wx",
+     3.9016693061148535e-08
+    ],
+    [
+     "961",
+     3.9016693061148535e-08
+    ],
+    [
+     "8YT",
+     3.9016693061148535e-08
+    ],
+    [
+     "9;N",
+     3.9016693061148535e-08
+    ],
+    [
+     "0xt",
+     3.9016693061148535e-08
+    ],
+    [
+     "0z3",
+     3.9016693061148535e-08
+    ],
+    [
+     "A3O",
+     3.9016693061148535e-08
+    ],
+    [
+     "2NV",
+     3.9016693061148535e-08
+    ],
+    [
+     "4tW",
+     3.9016693061148535e-08
+    ],
+    [
+     "A+`",
+     3.9016693061148535e-08
+    ],
+    [
+     "6aW",
+     3.9016693061148535e-08
+    ],
+    [
+     "1$_",
+     3.9016693061148535e-08
+    ],
+    [
+     "39t",
+     3.9016693061148535e-08
+    ],
+    [
+     "0_^",
+     3.9016693061148535e-08
+    ],
+    [
+     "5v>",
+     3.9016693061148535e-08
+    ],
+    [
+     "FKP",
+     3.9016693061148535e-08
+    ],
+    [
+     "12_",
+     3.9016693061148535e-08
+    ],
+    [
+     "6sG",
+     3.9016693061148535e-08
+    ],
+    [
+     "DB1",
+     3.9016693061148535e-08
+    ],
+    [
+     "A<+",
+     3.9016693061148535e-08
+    ]
+   ]
+  }
+ ],
+ "base85": [
+  [
+   "!",
+   0
+  ],
+  [
+   "!2",
+   193
+  ],
+  [
+   "!T",
+   194
+  ],
+  [
+   "&j",
+   207
+  ],
+  [
+   "(*",
+   211
+  ],
+  [
+   ")&",
+   214
+  ],
+  [
+   ")B",
+   212
+  ],
+  [
+   ")c",
+   213
+  ],
+  [
+   "*8",
+   215
+  ],
+  [
+   "*Z",
+   216
+  ],
+  [
+   "-T",
+   222
+  ],
+  [
+   "0R",
+   1
+  ],
+  [
+   "0s",
+   2
+  ],
+  [
+   "0{",
+   3
+  ],
+  [
+   "1O",
+   4
+  ],
+  [
+   "1^",
+   6
+  ],
+  [
+   "1p",
+   5
+  ],
+  [
+   "2>",
+   9
+  ],
+  [
+   "2L",
+   7
+  ],
+  [
+   "3;",
+   12
+  ],
+  [
+   "3I",
+   10
+  ],
+  [
+   "3j",
+   11
+  ],
+  [
+   "4F",
+   13
+  ],
+  [
+   "6#",
+   21
+  ],
+  [
+   "69",
+   19
+  ],
+  [
+   "6a",
+   20
+  ],
+  [
+   "76",
+   22
+  ],
+  [
+   "7y",
+   24
+  ],
+  [
+   "82",
+   25
+  ],
+  [
+   "8U",
+   26
+  ],
+  [
+   "8v",
+   27
+  ],
+  [
+   "8~",
+   28
+  ],
+  [
+   "9R",
+   29
+  ],
+  [
+   "9s",
+   30
+  ],
+  [
+   "9{",
+   31
+  ],
+  [
+   ";{",
+   227
+  ],
+  [
+   "<N",
+   228
+  ],
+  [
+   "<^",
+   230
+  ],
+  [
+   "<p",
+   229
+  ],
+  [
+   "=>",
+   233
+  ],
+  [
+   "=K",
+   231
+  ],
+  [
+   "=l",
+   232
+  ],
+  [
+   ">;",
+   236
+  ],
+  [
+   ">H",
+   234
+  ],
+  [
+   ">i",
+   235
+  ],
+  [
+   "?*",
+   239
+  ],
+  [
+   "?E",
+   237
+  ],
+  [
+   "?f",
+   238
+  ],
+  [
+   "@B",
+   240
+  ],
+  [
+   "@c",
+   241
+  ],
+  [
+   "AO",
+   32
+  ],
+  [
+   "A^",
+   34
+  ],
+  [
+   "Ap",
+   33
+  ],
+  [
+   "B>",
+   37
+  ],
+  [
+   "BL",
+   35
+  ],
+  [
+   "Bm",
+   36
+  ],
+  [
+   "C;",
+   40
+  ],
+  [
+   "CI",
+   38
+  ],
+  [
+   "Cj",
+   39
+  ],
+  [
+   "D*",
+   43
+  ],
+  [
+   "DF",
+   41
+  ],
+  [
+   "Dg",
+   42
+  ],
+  [
+   "E&",
+   46
+  ],
+  [
+   "EC",
+   44
+  ],
+  [
+   "Ed",
+   45
+  ],
+  [
+   "F#",
+   49
+  ],
+  [
+   "Fa",
+   48
+  ],
+  [
+   "G5",
+   50
+  ],
+  [
+   "GX",
+   51
+  ],
+  [
+   "Gy",
+   52
+  ],
+  [
+   "H2",
+   53
+  ],
+  [
+   "HU",
+   54
+  ],
+  [
+   "Hv",
+   55
+  ],
+  [
+   "H~",
+   56
+  ],
+  [
+   "IR",
+   57
+  ],
+  [
+   "I{",
+   59
+  ],
+  [
+   "JO",
+   60
+  ],
+  [
+   "J^",
+   62
+  ],
+  [
+   "Jp",
+   61
+  ],
+  [
+   "K>",
+   65
+  ],
+  [
+   "KL",
+   63
+  ],
+  [
+   "Km",
+   64
+  ],
+  [
+   "L;",
+   68
+  ],
+  [
+   "LI",
+   66
+  ],
+  [
+   "Lj",
+   67
+  ],
+  [
+   "M*",
+   71
+  ],
+  [
+   "MF",
+   69
+  ],
+  [
+   "Mg",
+   70
+  ],
+  [
+   "N&",
+   74
+  ],
+  [
+   "NB",
+   72
+  ],
+  [
+   "Nd",
+   73
+  ],
+  [
+   "O#",
+   77
+  ],
+  [
+   "O8",
+   75
+  ],
+  [
+   "Oa",
+   76
+  ],
+  [
+   "P5",
+   78
+  ],
+  [
+   "PX",
+   79
+  ],
+  [
+   "Py",
+   80
+  ],
+  [
+   "Q2",
+   81
+  ],
+  [
+   "QU",
+   82
+  ],
+  [
+   "Qv",
+   83
+  ],
+  [
+   "Q~",
+   84
+  ],
+  [
+   "RR",
+   85
+  ],
+  [
+   "Rs",
+   86
+  ],
+  [
+   "R{",
+   87
+  ],
+  [
+   "SO",
+   88
+  ],
+  [
+   "Sp",
+   89
+  ],
+  [
+   "Uj",
+   95
+  ],
+  [
+   "Wd",
+   101
+  ],
+  [
+   "Zv",
+   111
+  ],
+  [
+   "eE",
+   125
+  ],
+  [
+   "f&",
+   130
+  ],
+  [
+   "i~",
+   140
+  ],
+  [
+   "jQ",
+   141
+  ],
+  [
+   "o&",
+   158
+  ],
+  [
+   "oB",
+   156
+  ],
+  [
+   "od",
+   157
+  ],
+  [
+   "p#",
+   161
+  ],
+  [
+   "rv",
+   167
+  ],
+  [
+   "um",
+   176
+  ],
+  [
+   "vj",
+   179
+  ],
+  [
+   "0$%",
+   607
+  ],
+  [
+   "0$T",
+   603
+  ],
+  [
+   "0&D",
+   620
+  ],
+  [
+   "0&M",
+   621
+  ],
+  [
+   "0)+",
+   645
+  ],
+  [
+   "0)q",
+   643
+  ],
+  [
+   "0*(",
+   654
+  ],
+  [
+   "0*?",
+   655
+  ],
+  [
+   "0*e",
+   651
+  ],
+  [
+   "0*w",
+   653
+  ],
+  [
+   "0+0",
+   656
+  ],
+  [
+   "0;d",
+   679
+  ],
+  [
+   "0<Z",
+   688
+  ],
+  [
+   "0<i",
+   689
+  ],
+  [
+   "0<r",
+   690
+  ],
+  [
+   "0=)",
+   701
+  ],
+  [
+   "0=@",
+   702
+  ],
+  [
+   "0=f",
+   698
+  ],
+  [
+   "0=o",
+   699
+  ],
+  [
+   "0>A",
+   704
+  ],
+  [
+   "0>}",
+   712
+  ],
+  [
+   "0?h",
+   717
+  ],
+  [
+   "0@e",
+   726
+  ],
+  [
+   "0WA",
+   301
+  ],
+  [
+   "0`C",
+   751
+  ],
+  [
+   "0`L",
+   752
+  ],
+  [
+   "0`U",
+   753
+  ],
+  [
+   "0`d",
+   754
+  ],
+  [
+   "0`m",
+   755
+  ],
+  [
+   "0aO",
+   340
+  ],
+  [
+   "0aX",
+   341
+  ],
+  [
+   "0ag",
+   342
+  ],
+  [
+   "0ap",
+   343
+  ],
+  [
+   "0c!",
+   363
+  ],
+  [
+   "0c-",
+   364
+  ],
+  [
+   "0cQ",
+   359
+  ],
+  [
+   "0c`",
+   365
+  ],
+  [
+   "0dN",
+   368
+  ],
+  [
+   "0h#",
+   410
+  ],
+  [
+   "0i*",
+   420
+  ],
+  [
+   "0jU",
+   425
+  ],
+  [
+   "0l)",
+   448
+  ],
+  [
+   "0l@",
+   449
+  ],
+  [
+   "0lx",
+   447
+  ],
+  [
+   "0m%",
+   457
+  ],
+  [
+   "0m=",
+   458
+  ],
+  [
+   "0mc",
+   454
+  ],
+  [
+   "0ml",
+   455
+  ],
+  [
+   "0mu",
+   456
+  ],
+  [
+   "0m}",
+   459
+  ],
+  [
+   "0p<",
+   486
+  ],
+  [
+   "0ss",
+   512
+  ],
+  [
+   "0w(",
+   551
+  ],
+  [
+   "0wn",
+   549
+  ],
+  [
+   "0ww",
+   550
+  ],
+  [
+   "0yF",
+   564
+  ],
+  [
+   "0yO",
+   565
+  ],
+  [
+   "0yY",
+   566
+  ],
+  [
+   "0}l",
+   783
+  ],
+  [
+   "0~7",
+   788
+  ],
+  [
+   "1#$",
+   1394
+  ],
+  [
+   "1#t",
+   1393
+  ],
+  [
+   "1#|",
+   1396
+  ],
+  [
+   "1$6",
+   1397
+  ],
+  [
+   "10V",
+   800
+  ],
+  [
+   "13>",
+   833
+  ],
+  [
+   "13U",
+   828
+  ],
+  [
+   "13d",
+   829
+  ],
+  [
+   "13m",
+   830
+  ],
+  [
+   "14R",
+   837
+  ],
+  [
+   "155",
+   844
+  ],
+  [
+   "19<",
+   889
+  ],
+  [
+   "19|",
+   890
+  ],
+  [
+   "1>y",
+   1506
+  ],
+  [
+   "1?d",
+   1513
+  ],
+  [
+   "1?m",
+   1514
+  ],
+  [
+   "1A7",
+   891
+  ],
+  [
+   "1AG",
+   892
+  ],
+  [
+   "1EB",
+   929
+  ],
+  [
+   "1H%",
+   963
+  ],
+  [
+   "1H1",
+   956
+  ],
+  [
+   "1HS",
+   959
+  ],
+  [
+   "1H}",
+   965
+  ],
+  [
+   "1JM",
+   977
+  ],
+  [
+   "1K0",
+   984
+  ],
+  [
+   "1O5",
+   1022
+  ],
+  [
+   "1P%",
+   1038
+  ],
+  [
+   "1P=",
+   1039
+  ],
+  [
+   "1PA",
+   1032
+  ],
+  [
+   "1P}",
+   1040
+  ],
+  [
+   "1Q7",
+   1041
+  ],
+  [
+   "1QG",
+   1042
+  ],
+  [
+   "1QP",
+   1043
+  ],
+  [
+   "1QY",
+   1044
+  ],
+  [
+   "1RD",
+   1051
+  ],
+  [
+   "1RM",
+   1052
+  ],
+  [
+   "1Re",
+   1054
+  ],
+  [
+   "1Rn",
+   1055
+  ],
+  [
+   "1S$",
+   1066
+  ],
+  [
+   "1S0",
+   1059
+  ],
+  [
+   "1S9",
+   1060
+  ],
+  [
+   "1S<",
+   1067
+  ],
+  [
+   "1SS",
+   1062
+  ],
+  [
+   "1Sb",
+   1063
+  ],
+  [
+   "1Sk",
+   1064
+  ],
+  [
+   "1S|",
+   1068
+  ],
+  [
+   "1T6",
+   1069
+  ],
+  [
+   "1_S",
+   1540
+  ],
+  [
+   "1aJ",
+   1136
+  ],
+  [
+   "1aS",
+   1137
+  ],
+  [
+   "1ab",
+   1138
+  ],
+  [
+   "1ak",
+   1139
+  ],
+  [
+   "1b6",
+   1144
+  ],
+  [
+   "1bF",
+   1145
+  ],
+  [
+   "1bq",
+   1149
+  ],
+  [
+   "1dj",
+   1167
+  ],
+  [
+   "1ds",
+   1168
+  ],
+  [
+   "1l|",
+   1246
+  ],
+  [
+   "1n&",
+   1263
+  ],
+  [
+   "1vv",
+   1337
+  ],
+  [
+   "20j",
+   1598
+  ],
+  [
+   "21)",
+   1610
+  ],
+  [
+   "21x",
+   1609
+  ],
+  [
+   "222",
+   1612
+  ],
+  [
+   "28#",
+   1675
+  ],
+  [
+   "28{",
+   1677
+  ],
+  [
+   "2>k",
+   2301
+  ],
+  [
+   "2B!",
+   1703
+  ],
+  [
+   "2B`",
+   1705
+  ],
+  [
+   "2D|",
+   1724
+  ],
+  [
+   "2E7",
+   1725
+  ],
+  [
+   "2EG",
+   1726
+  ],
+  [
+   "2EP",
+   1727
+  ],
+  [
+   "2EY",
+   1728
+  ],
+  [
+   "2L}",
+   1799
+  ],
+  [
+   "2MP",
+   1802
+  ],
+  [
+   "2PO",
+   1830
+  ],
+  [
+   "2X+",
+   1910
+  ],
+  [
+   "2Xz",
+   1909
+  ],
+  [
+   "2^I",
+   2326
+  ],
+  [
+   "2`v",
+   2349
+  ],
+  [
+   "2af",
+   1935
+  ],
+  [
+   "2kr",
+   2030
+  ],
+  [
+   "2pI",
+   2073
+  ],
+  [
+   "2qp",
+   2086
+  ],
+  [
+   "2zU",
+   2168
+  ],
+  [
+   "2|x",
+   2368
+  ],
+  [
+   "2~+",
+   2388
+  ],
+  [
+   "3&;",
+   3016
+  ],
+  [
+   "3)l",
+   3032
+  ],
+  [
+   "36}",
+   2455
+  ],
+  [
+   "38M",
+   2467
+  ],
+  [
+   "3?~",
+   3111
+  ],
+  [
+   "3J?",
+   2576
+  ],
+  [
+   "3Z(",
+   2725
+  ],
+  [
+   "3_$",
+   3137
+  ],
+  [
+   "3_<",
+   3138
+  ],
+  [
+   "3_t",
+   3136
+  ],
+  [
+   "3_}",
+   3139
+  ],
+  [
+   "3h)",
+   2800
+  ],
+  [
+   "3h@",
+   2801
+  ],
+  [
+   "3i$",
+   2809
+  ],
+  [
+   "3i<",
+   2810
+  ],
+  [
+   "3iS",
+   2805
+  ],
+  [
+   "3ib",
+   2806
+  ],
+  [
+   "3ik",
+   2807
+  ],
+  [
+   "3it",
+   2808
+  ],
+  [
+   "3i|",
+   2811
+  ],
+  [
+   "3j6",
+   2812
+  ],
+  [
+   "3jF",
+   2813
+  ],
+  [
+   "3jY",
+   2815
+  ],
+  [
+   "3jq",
+   2817
+  ],
+  [
+   "3jz",
+   2818
+  ],
+  [
+   "3{3",
+   3149
+  ],
+  [
+   "3{L",
+   3151
+  ],
+  [
+   "4&e",
+   3809
+  ],
+  [
+   "40H",
+   3188
+  ],
+  [
+   "41)",
+   3203
+  ],
+  [
+   "473",
+   3252
+  ],
+  [
+   "4=?",
+   3888
+  ],
+  [
+   "4>1",
+   3889
+  ],
+  [
+   "4>J",
+   3891
+  ],
+  [
+   "4i^",
+   3607
+  ],
+  [
+   "59$",
+   4074
+  ],
+  [
+   "59I",
+   4069
+  ],
+  [
+   "59a",
+   4071
+  ],
+  [
+   "59|",
+   4076
+  ],
+  [
+   "5A6",
+   4077
+  ],
+  [
+   "5AF",
+   4078
+  ],
+  [
+   "5Ap",
+   4082
+  ],
+  [
+   "5Ay",
+   4083
+  ],
+  [
+   "5Jd",
+   4165
+  ],
+  [
+   "5P$",
+   4224
+  ],
+  [
+   "5P<",
+   4225
+  ],
+  [
+   "5Pb",
+   4221
+  ],
+  [
+   "5Pk",
+   4222
+  ],
+  [
+   "5Pt",
+   4223
+  ],
+  [
+   "5d{",
+   4357
+  ],
+  [
+   "5f}",
+   4376
+  ],
+  [
+   "5vc",
+   4521
+  ],
+  [
+   "66^",
+   4844
+  ],
+  [
+   "6Bq",
+   4888
+  ],
+  [
+   "6ZQ",
+   5110
+  ],
+  [
+   "6o&",
+   5255
+  ],
+  [
+   "6ov",
+   5254
+  ],
+  [
+   "7di",
+   5946
+  ],
+  [
+   "7fA",
+   5961
+  ],
+  [
+   "8(0",
+   7000
+  ],
+  [
+   "87%",
+   6445
+  ],
+  [
+   "87u",
+   6444
+  ],
+  [
+   "8Pf",
+   6611
+  ],
+  [
+   "8Po",
+   6612
+  ],
+  [
+   "8X^",
+   6690
+  ],
+  [
+   "8Y2",
+   6691
+  ],
+  [
+   "8n6",
+   6832
+  ],
+  [
+   "8nF",
+   6833
+  ],
+  [
+   "8nO",
+   6834
+  ],
+  [
+   "8r%",
+   6876
+  ],
+  [
+   "9HR",
+   7331
+  ],
+  [
+   "9Hs",
+   7334
+  ],
+  [
+   "9R&",
+   7429
+  ],
+  [
+   "9R>",
+   7430
+  ],
+  [
+   "9u)",
+   7701
+  ],
+  [
+   "AEy",
+   8103
+  ],
+  [
+   "AIt",
+   8140
+  ],
+  [
+   "A|C",
+   8735
+  ],
+  [
+   "A|L",
+   8736
+  ],
+  [
+   "BV7",
+   9053
+  ],
+  [
+   "Bk%",
+   9200
+  ],
+  [
+   "Bk=",
+   9201
+  ],
+  [
+   "Byj",
+   9329
+  ],
+  [
+   "C!7",
+   10140
+  ],
+  [
+   "C9V",
+   9646
+  ],
+  [
+   "C>a",
+   10265
+  ],
+  [
+   "CKU",
+   9749
+  ],
+  [
+   "COi",
+   9788
+  ],
+  [
+   "C^P",
+   10292
+  ],
+  [
+   "D`W",
+   11108
+  ],
+  [
+   "Dlh",
+   10800
+  ],
+  [
+   "Dlq",
+   10801
+  ],
+  [
+   "Dm?",
+   10813
+  ],
+  [
+   "Dp3",
+   10833
+  ],
+  [
+   "E))",
+   11796
+  ],
+  [
+   "E)@",
+   11797
+  ],
+  [
+   "E*$",
+   11805
+  ],
+  [
+   "E*1",
+   11798
+  ],
+  [
+   "E*A",
+   11799
+  ],
+  [
+   "E*J",
+   11800
+  ],
+  [
+   "E*S",
+   11801
+  ],
+  [
+   "E*b",
+   11802
+  ],
+  [
+   "E*k",
+   11803
+  ],
+  [
+   "E*t",
+   11804
+  ],
+  [
+   "EA9",
+   11246
+  ],
+  [
+   "FP#",
+   12189
+  ],
+  [
+   "FP;",
+   12190
+  ]
+ ],
+ "sum": [
+  {
+   "terms": [
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ],
+   "total": 1.0
+  },
+  {
+   "terms": [
+    1e+16,
+    1.0,
+    -1e+16
+   ],
+   "total": 1.0
+  },
+  {
+   "terms": [
+    1.0,
+    1e+100,
+    1.0,
+    -1e+100
+   ],
+   "total": 2.0
+  },
+  {
+   "terms": [
+    0.3,
+    0.2,
+    0.1,
+    0.4,
+    1e-17,
+    -0.5
+   ],
+   "total": 0.5
+  },
+  {
+   "terms": [
+    0.3333333333333333,
+    0.14285714285714285,
+    0.09090909090909091,
+    0.07692307692307693,
+    0.6666666666666666,
+    0.8571428571428571
+   ],
+   "total": 2.167832167832168
+  }
+ ]
+}
