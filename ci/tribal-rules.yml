@@ -1598,3 +1598,26 @@ rules:
       core dependency of the Python package, and the geoip extra stays as an
       empty alias so old install commands work. Leaving the default off and
       warning, as upstream does, was rejected: a warning leaves the leak in place.
+
+  - id: goapi-draws-from-the-fpgen-model-byte-exact
+    title: goapi ports fpgen's draw byte for byte, from an embedded copy of the pinned model (#587)
+    check: manual   # ci/tests/test_goapi_fpgen_vectors.py, goapi internal/fpgen vectors_test.go
+    evidence:
+      - "fpgen 1.3.0 samples with Python's random.random() (bayesian_network.py sample_value_from_distribution), and goapi already ports CPython's MT19937 (internal/pyrandom, #597)"
+      - "one seed and one set of conditions choose the same lookup index for every node in goapi as in fpgen: goapi/testdata/fpgen-vectors.json, regenerated from the real fpgen"
+      - "fpgen renormalizes with sum(), which Python 3.12 and later compensate (Neumaier); the vectors are generated on 3.12 or later and goapi ports that sum"
+    rationale: >-
+      Byte-exact draws, not the same distribution: a statistical test cannot
+      catch a subtle mis-port and can flake, while vectors from the real fpgen
+      fail on any difference. Two places are not reproducible in Python itself,
+      because they walk a set of strings whose order the per-process hash seed
+      decides: several targets in one draw, and the uniform fallback when the
+      evidence leaves a node no probability. goapi refuses the first and walks
+      the node's possibleValues for the second. A target names one node:
+      fpgen's paths into a node and prefixes of several are refused, since no
+      caller asks for them. The model files are embedded
+      (go:embed) rather than downloaded, so goapi has no downloader and needs
+      no network to draw; values.dat (211 MB) is written once to the cache
+      directory the TypeScript launcher shares and checked against the pin.
+      zstd comes from github.com/klauspost/compress, since Go's standard
+      library has no decoder.

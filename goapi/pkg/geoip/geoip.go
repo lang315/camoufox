@@ -16,10 +16,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/internal/cachedir"
 	"github.com/oschwald/maxminddb-golang"
 )
 
@@ -89,37 +89,8 @@ const (
 	Frozen     Kind = "geoip_frozen"
 )
 
-var goos = runtime.GOOS
-
 // cacheDir is a variable so tests keep the real cache out of reach.
-var cacheDir = userCacheDir
-
-// userCacheDir is platformdirs.user_cache_dir("camoufox").
-func userCacheDir() (string, error) {
-	switch goos {
-	case "windows":
-		base := os.Getenv("LOCALAPPDATA")
-		if base == "" {
-			return "", errors.New("geoip: LOCALAPPDATA is not set")
-		}
-		return filepath.Join(base, "camoufox", "Cache"), nil
-	case "darwin":
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("geoip: locate cache dir: %w", err)
-		}
-		return filepath.Join(home, "Library", "Caches", "camoufox"), nil
-	}
-	base := os.Getenv("XDG_CACHE_HOME")
-	if strings.TrimSpace(base) == "" { // platformdirs: blank means unset, anything else is taken as-is
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", fmt.Errorf("geoip: locate cache dir: %w", err)
-		}
-		base = filepath.Join(home, ".cache")
-	}
-	return filepath.Join(base, "camoufox"), nil
-}
+var cacheDir = cachedir.User
 
 func (c Catalog) named(name string) (Source, bool) {
 	for _, s := range c.Sources {
@@ -217,7 +188,7 @@ func Locate(ctx context.Context, ip string) (*Place, []Warning, error) {
 	}
 	dir, err := cacheDir()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("geoip: %w", err)
 	}
 	src, err := activeSource(dir)
 	if err != nil {
