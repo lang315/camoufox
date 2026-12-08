@@ -51,6 +51,14 @@ def test_a_humanize_dict_is_refused(tmp_path):
 def test_humanize_true_reaches_the_launch_call(monkeypatch, tmp_path):
     d = go.GoDriver(tmp_path)
     sent = []
-    monkeypatch.setattr(d, "rpc", lambda op, **kw: sent.append((op, kw)) or "b1")
+    monkeypatch.setattr(d, "rpc", lambda op, **kw: sent.append((op, kw)) or {"h": "b1", "canvas_covered": True})
     d.launch(humanize=True)
     assert sent[0][0] == "launch" and sent[0][1]["humanize"] is True
+
+
+@pytest.mark.parametrize("covered", [True, False])
+def test_the_browser_reports_whether_the_launch_covered_the_canvas(monkeypatch, tmp_path, covered):
+    # #642: a launch claiming the host's OS and GPU leaves the canvas uncovered (#632).
+    d = go.GoDriver(tmp_path)
+    monkeypatch.setattr(d, "rpc", lambda op, **kw: {"h": "b1", "canvas_covered": covered})
+    assert d.launch().canvas_covered is covered
