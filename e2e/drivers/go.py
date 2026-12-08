@@ -84,8 +84,8 @@ class GoDriver:
             raise TypeError(f"go: humanize must be a bool, got {humanize!r}")
         if headless == "virtual":
             pytest.skip("go: no headless='virtual'")
-        h = self.rpc("launch", binary=str(self.binary), os=os or "", headless=headless, humanize=bool(humanize), proxy=proxy, geoip=geoip, webrtc_ip=webrtc_ip or "", prefs=prefs or {})
-        b = GoBrowser(self, h)
+        r = self.rpc("launch", binary=str(self.binary), os=os or "", headless=headless, humanize=bool(humanize), proxy=proxy, geoip=geoip, webrtc_ip=webrtc_ip or "", prefs=prefs or {})
+        b = GoBrowser(self, r["h"], r["canvas_covered"])
         self.browsers.append(b)
         return b
 
@@ -106,10 +106,10 @@ class GoDriver:
 
 
 class GoBrowser:
-    canvas_covered = True  # goapi covers every launch not given WithCanvasPlaceholder(false) (#196); the driver never passes it
-
-    def __init__(self, d: GoDriver, h: str) -> None:
+    def __init__(self, d: GoDriver, h: str, canvas_covered: bool) -> None:
         self.d, self.h = d, h
+        # Whether the launch put RFP's canvas placeholder on; a covered canvas reads random (#642).
+        self.canvas_covered = canvas_covered
 
     def new_context(self, permissions=None, geolocation=None, origin=None, **kw) -> "GoCtx":
         if kw:

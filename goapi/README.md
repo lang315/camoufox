@@ -53,7 +53,7 @@ browser reports on this machine. `Launch` reads it once per process, by starting
 without an identity. When fpgen has recorded that GPU, the canvas keeps the fork's seeded noise.
 Any other identity gets `privacy.resistFingerprinting`'s random canvas placeholder and no noise
 seed. `WithCanvasPlaceholder(false)` reads the host's canvas with the fork's seeded noise for any
-identity, and `true` covers every one. WebGPU is enabled where Firefox ships it for the claimed
+identity, and `true` covers every one. `Browser.CanvasCovered()` reports which the launch chose. WebGPU is enabled where Firefox ships it for the claimed
 device, with the host's adapter only when the identity claims the host's hardware GPU.
 
 The identity is a drawn preset by default. `WithPreset(p)` names the device instead, as Python's
