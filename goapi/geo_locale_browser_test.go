@@ -3,6 +3,7 @@ package camoufox_test
 import (
 	"context"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
@@ -17,10 +18,10 @@ import (
 )
 
 // #551, end to end: a geoip launch through a proxy whose exit IP is in Germany
-// draws a German locale, and the page and the server both see it. The proxy is
-// local: it answers the ip-api lookup that proxy.Resolve sends through it, and
-// serves the page. Without the geoip locale the browser reports en-US, so the
-// region DE cannot come from anywhere else.
+// draws a German locale, and the page and the server both see it. The lookup is
+// stubbed to place the exit in Germany; the local proxy serves the page. Without
+// the geoip locale the browser reports en-US, so the region DE cannot come from
+// anywhere else.
 func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 	exe := browserBinary(t)
 	var (
@@ -29,8 +30,6 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 	)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Host {
-		case "ip-api.com":
-			fmt.Fprint(w, `{"status":"success","countryCode":"DE","timezone":"Europe/Berlin","lat":52.52,"lon":13.4,"query":"203.0.113.7"}`)
 		case "camoufox.test":
 			mu.Lock()
 			acceptLanguage = r.Header.Get("Accept-Language")
@@ -41,6 +40,12 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
+	t.Cleanup(camoufox.SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+		if p == nil || p.Server != srv.URL {
+			return nil, fmt.Errorf("looked up through %v, want the proxy %s", p, srv.URL)
+		}
+		return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "DE", Timezone: "Europe/Berlin", Latitude: 52.52, Longitude: 13.4}, nil
+	}))
 
 	const seed1, seed2 = 1, 2
 	language, _, region, err := fingerprint.TerritoryLocale("DE", rand.New(rand.NewPCG(seed1, seed2)).Float64())
