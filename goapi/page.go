@@ -429,7 +429,7 @@ func (p *Page) Evaluate(ctx context.Context, expression string) (any, error) {
 				ExecutionContextID:  ctxID,
 				FunctionDeclaration: mainWorldFunction,
 				ReturnByValue:       true,
-				Args:                mainWorldArgs(expression, true),
+				Args:                mainWorldArgs(expression),
 			}, &res)
 		}
 		return p.session.Call(ctx, "Runtime.evaluate", juggler.EvaluateParams{

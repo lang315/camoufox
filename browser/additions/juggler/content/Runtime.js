@@ -407,6 +407,7 @@ class Runtime {
       const mainWorldArgs = args.slice(1);
       if (mainWorldArgs.some(arg => arg.objectId))
         return mainWorldFailure('Main world evaluation cannot accept element or JS handles as arguments.');
+      // The call's own flag decides, whatever the client put in the slot.
       mainWorldArgs[1] = {value: !!returnByValue};
       mainWorldArgs[2] = {value: args[3].value.substring(3)};
       const exceptionDetails = {};
@@ -923,18 +924,17 @@ class ExecutionContext {
     this.evaluateScriptSafely(script);
   }
 
-  // Camoufox: what a handle request's `mw:` result becomes in this context
-  // (#637). A node of this frame's document becomes a handle here, a primitive
-  // comes back as a value, and anything else is refused: a main-world object
-  // has no handle outside the main-world context, which nothing registers.
-  // The subtype and ownerDocument are read from chrome, so no page code runs.
+  // Camoufox (#637): a main-world object has no handle outside the main-world
+  // context, which nothing registers, so only a node is adopted here. Its
+  // subtype and ownerDocument are read from chrome, so no page code runs.
   adoptMainWorldResult(mainWorldContext, remoteObject) {
     if (!remoteObject.objectId)
       return {result: remoteObject};
-    const node = mainWorldContext._remoteObjects.get(remoteObject.objectId).unsafeDereference();
+    const value = mainWorldContext._remoteObjects.get(remoteObject.objectId);
     mainWorldContext._remoteObjects.delete(remoteObject.objectId);
     if (remoteObject.subtype !== 'node')
-      return mainWorldFailure('Main world evaluation cannot return a handle to an object; use page.evaluate() for its value.');
+      return mainWorldFailure('Main world evaluation cannot return a handle to an object or a symbol; use page.evaluate() for its value.');
+    const node = value.unsafeDereference();
     const document = this._domWindow.document;
     if (node !== document && node.ownerDocument !== document)
       return mainWorldFailure('Main world evaluation cannot return a handle to a node of another document, such as an iframe\'s; evaluate in that frame instead.');

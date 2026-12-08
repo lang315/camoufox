@@ -205,9 +205,9 @@ field, err := form.QuerySelector(ctx, "[name=email]")
 ```
 
 An `mw:` expression (with `WithMainWorldEval(true)`) runs once in the page's own world, and
-the element it yields comes back as an isolated-world handle, with no event, attribute or
-global the page could see; this is how to take an element found through state only the
-page's scripts can read. A main-world object that is not a node is an error naming
+the element it yields comes back as an isolated-world handle; taking the handle runs no
+page code. This is how to take an element found through state only the page's scripts can
+read. A main-world object that is not a node, or a symbol, is an error naming
 `page.evaluate()`.
 
 `EvaluateElement` fails loudly instead of returning a handle that is not an element: a

@@ -80,8 +80,8 @@ func (p *Page) QuerySelector(ctx context.Context, selector string) (*ElementHand
 // that is not an element (text, comment, document) and an element of an
 // iframe's document. An "mw:" expression runs once in the page's own world
 // (WithMainWorldEval), and the element it yields comes back as an isolated-world
-// handle with nothing the page can observe; a main-world object other than a
-// node is an error.
+// handle; taking it runs no page code. A main-world object other than a node,
+// or a symbol, is an error.
 func (p *Page) EvaluateElement(ctx context.Context, expression string) (*ElementHandle, error) {
 	ctxID, err := p.awaitMainContext(ctx, 5*time.Second)
 	if err != nil {
@@ -92,7 +92,7 @@ func (p *Page) EvaluateElement(ctx context.Context, expression string) (*Element
 		err = p.session.Call(ctx, "Runtime.callFunction", juggler.CallFunctionParams{
 			ExecutionContextID:  ctxID,
 			FunctionDeclaration: mainWorldFunction,
-			Args:                mainWorldArgs(expression, false),
+			Args:                mainWorldArgs(expression),
 		}, &res)
 	} else {
 		err = p.session.Call(ctx, "Runtime.evaluate", juggler.EvaluateParams{

@@ -59,7 +59,7 @@ What PASS means:
       node) returns a handle in the isolated world that evaluates, clicks and
       passes as an argument like any other, under a CSP without 'unsafe-eval',
       and the page records no event, attribute or child change while it
-      happens; a primitive comes back as a value; an object and a node of
+      happens; a primitive comes back as a value; an object, a symbol and a node of
       another document (an iframe's, a DOMParser's) are refused (#637).
 """
 
@@ -358,6 +358,7 @@ async def _run_handles() -> bool:
 
         refusals = [
             ("an object is refused", "mw:({a: 1})", "page.evaluate()"),
+            ("a symbol is refused", "mw:Symbol('s')", "page.evaluate()"),
             ("an iframe's node is refused", "mw:document.querySelector('iframe').contentDocument.querySelector('#inner')", "another document"),
             ("a DOMParser node is refused", "mw:new DOMParser().parseFromString('<p>x</p>', 'text/html').body", "another document"),
         ]
