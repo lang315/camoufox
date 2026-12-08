@@ -149,7 +149,7 @@ func (s *state) do(ctx context.Context, r request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		return s.put("b", b), nil
+		return map[string]any{"h": s.put("b", b), "canvas_covered": b.CanvasCovered()}, nil
 	case "browser.close":
 		b, err := handle[*camoufox.Browser](s, r.H)
 		if err != nil {

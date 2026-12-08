@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #642: the Go e2e driver claimed every launch covered the canvas
+
+**Resolved by:** #642. **Found by:** #586's e2e run, Tests run 47987831368.
+
+**Symptom.** `test_web_apis_behave_like_the_reference[go]` failed at random: `canvas readback is the placeholder: getImageData differs between two reads` (and `toDataURL`, `readPixels`), while the Python legs passed.
+
+**Root cause.** `e2e/drivers/go.py` set `GoBrowser.canvas_covered = True`, written when goapi covered every launch. Since #632 goapi leaves the canvas uncovered for an identity that claims the host's OS and a GPU fpgen recorded, as `plan_rendering` does. The journey launches without `os`; a Go launch that draws `linux` on the Linux runner, whose Mesa llvmpipe is recorded, reads the same pixels twice, which the journey scores as a missing placeholder.
+
+**Fix.** goapi reports what the launch chose, `(*Browser).CanvasCovered()`; the e2e driver returns it from `launch` and `go.py` reads it, as the Python drivers read `browser._camoufox_canvas_covered`.
+
+**Evidence.** `test_the_browser_reports_whether_the_launch_covered_the_canvas[False]` failed with `assert True is False` before the fix and passes after.
+
+**What misled.** The Python legs never failed: they read coverage from the launch, so only the Go leg's constant went stale.
+
 ## #584: goapi's proxy warning went quiet on a timezone and spoke on localhost
 
 **Resolved by:** #584. **Found by:** comparing the condition with `launch_options` while porting the leak warnings.

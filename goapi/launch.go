@@ -1030,6 +1030,11 @@ func (b *Browser) Close() error {
 // captured at launch.
 func (b *Browser) Info() juggler.BrowserGetInfoResult { return b.info }
 
+// CanvasCovered reports whether the launch put the canvas placeholder on, so
+// canvas and WebGL readback return random data: off for an identity that
+// claims this host's OS and GPU, or with WithCanvasPlaceholder(false).
+func (b *Browser) CanvasCovered() bool { return b.canvasCovered }
+
 // systemUIFont maps navigator.platform to the CSS2 system-font family that a
 // real machine of that OS reports (what Firefox resolves `font: menu` to).
 // Empty means "leave the native lookup" (e.g. unknown platform).
