@@ -102,14 +102,15 @@ PAGE = """
 """
 
 HANDLE_URL = "http://camoufox.test/handles"
-# script-src without 'unsafe-eval': an eval from the isolated world, such as
-# wrappedJSObject.eval, is blocked here, and "mw:" has to work regardless.
+# script-src without 'unsafe-eval': the page's own eval is blocked here, and
+# "mw:" has to work regardless.
 HANDLE_CSP = "script-src 'unsafe-inline'"
 HANDLE_PAGE = """
 <button id="target">target</button>
 <div id="host"></div>
 <iframe srcdoc="<p id=inner>inner</p>"></iframe>
 <script>
+  window.evalBlocked = (() => { try { eval('1'); return false; } catch (e) { return true; } })();
   window.clicks = 0;
   document.querySelector('#target').addEventListener('click', () => window.clicks++);
   const root = document.querySelector('#host').attachShadow({mode: 'closed'});
@@ -119,7 +120,7 @@ HANDLE_PAGE = """
   window.loose.textContent = 'loose';
   // What a page sees of the driver: any event dispatched, any DOM change.
   window.observed = [];
-  new MutationObserver(records => records.forEach(r => window.observed.push(r.type + ':' + (r.attributeName || ''))))
+  new MutationObserver(records => records.forEach(r => window.observed.push(r.type + ':' + (r.attributeName || '') + ':' + r.target.nodeName)))
     .observe(document, {subtree: true, attributes: true, childList: true, characterData: true});
   const dispatch = EventTarget.prototype.dispatchEvent;
   EventTarget.prototype.dispatchEvent = function (event) {
@@ -317,8 +318,9 @@ async def _run_handles() -> bool:
             body=HANDLE_PAGE, content_type="text/html", headers={"Content-Security-Policy": HANDLE_CSP}))
         await page.goto(HANDLE_URL)
         await page.frames[1].wait_for_selector("#inner")
-        blocked = await page.evaluate("() => { try { window.wrappedJSObject.eval('1'); return false; } catch (e) { return true; } }")
-        _check(results, "the CSP blocks an eval from the isolated world", blocked, True)
+        _check(results, "the CSP blocks the page's eval", await page.evaluate("mw:window.evalBlocked"), True)
+        # The parser's own insertions after the observer started are not the driver's.
+        await page.evaluate("mw:window.observed.length = 0")
 
         try:
             target = await page.evaluate_handle("mw:document.querySelector('#target')")
