@@ -155,8 +155,8 @@ func TestCheckFirefoxRefusesAnotherBrowser(t *testing.T) {
 	}
 }
 
-// The identity is the fingerprint's: its OS, and nothing of the preset the GPU
-// pair is taken from.
+// The identity is the fingerprint's: its OS, and no GPU, which fpgen.yml does
+// not map and DrawGPU draws once the identity is final.
 func TestGenerateFromAFingerprint(t *testing.T) {
 	cfg := &config.Config{}
 	err := Generate(cfg, Options{OS: "windows", FirefoxVersion: "152", Rand: rand.New(rand.NewPCG(3, 4)),
@@ -176,16 +176,8 @@ func TestGenerateFromAFingerprint(t *testing.T) {
 	if *cfg.ScreenWidth != 1920 || *cfg.ScreenHeight != 1080 || *cfg.WindowScreenX != 12 {
 		t.Errorf("screen %dx%d screenX %d, want the fingerprint's 1920x1080 at 12", *cfg.ScreenWidth, *cfg.ScreenHeight, *cfg.WindowScreenX)
 	}
-	pf, err := loadPresets("152")
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	for _, p := range pf.Presets[presetKey("linux")] {
-		found = found || (p.WebGL.UnmaskedVendor == cfg.WebGLVendor && p.WebGL.UnmaskedRenderer == cfg.WebGLRenderer)
-	}
-	if cfg.WebGLRenderer == "" || !found {
-		t.Errorf("WebGL %q / %q, want a Linux preset's pair", cfg.WebGLVendor, cfg.WebGLRenderer)
+	if cfg.WebGLVendor != "" || cfg.WebGLRenderer != "" {
+		t.Errorf("WebGL %q / %q, want none", cfg.WebGLVendor, cfg.WebGLRenderer)
 	}
 	if len(cfg.Fonts) == 0 || cfg.VoicesSpeechd == nil {
 		t.Errorf("fonts %d, speechd grid %v: want a Linux identity's", len(cfg.Fonts), cfg.VoicesSpeechd)

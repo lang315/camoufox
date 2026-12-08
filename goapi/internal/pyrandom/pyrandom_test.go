@@ -85,3 +85,27 @@ func ints(n int) []int {
 	}
 	return out
 }
+
+// The vectors are CPython 3.14's, printed by:
+//
+//	w = [0.1, 0.2, 0.3, 1e-17, 0.4, 0.05]
+//	r = random.Random(seed); [r.choices(range(6), weights=w)[0] for _ in range(6)]
+func TestChoiceMatchesCPython(t *testing.T) {
+	w := []float64{0.1, 0.2, 0.3, 1e-17, 0.4, 0.05}
+	for seed, want := range map[uint64][]int{
+		1:        {1, 4, 4, 1, 2, 2},
+		2:        {5, 4, 0, 0, 4, 4},
+		3:        {1, 2, 2, 4, 4, 0},
+		42:       {4, 0, 1, 1, 4, 4},
+		20261001: {1, 2, 2, 4, 2, 4},
+	} {
+		r := New(seed)
+		got := make([]int, len(want))
+		for i := range got {
+			got[i] = r.Choice(w)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("Random(%d) choices = %v, want %v", seed, got, want)
+		}
+	}
+}

@@ -143,5 +143,12 @@
   "gfx.webrender.all",
   "gfx.x11-egl.enabled",
   "layers.acceleration.force-enabled"
- ]
+ ],
+ "discrete_gpu_buckets": [
+  "GeForce 8800 GTX",
+  "GeForce GTX 480",
+  "GeForce GTX 980",
+  "Radeon R9 200 Series"
+ ],
+ "netbook_max_pixels": 614400
 }

@@ -80,7 +80,7 @@ func TestPresetsComeFromTheBundleForTheBuildsVersion(t *testing.T) {
 			want := bundleIDs(bundle[osName])
 			rng := rand.New(rand.NewPCG(1, 2))
 			for i := 0; i < 40; i++ {
-				c := drawnConfig(t, exe, camoufox.WithOS(osName), camoufox.WithRand(rng))
+				c := drawnConfig(t, exe, camoufox.WithRandomPreset(), camoufox.WithOS(osName), camoufox.WithRand(rng))
 				if id := drawnID(c); !want[id] {
 					t.Fatalf("Firefox %s, %s draw %d: %s is not a preset of %s", version, osName, i, id, file)
 				}
@@ -111,7 +111,7 @@ func TestHeadlessDrawsAScreenRecordedAtRatioOne(t *testing.T) {
 		pool, taskbar := dpr1Screens(bundle[osName]), launcherTaskbar(t, osName)
 		rng := rand.New(rand.NewPCG(3, 4))
 		for i := 0; i < 40; i++ {
-			c := drawnConfig(t, exe, camoufox.WithOS(osName), camoufox.WithHeadless(true), camoufox.WithRand(rng))
+			c := drawnConfig(t, exe, camoufox.WithRandomPreset(), camoufox.WithOS(osName), camoufox.WithHeadless(true), camoufox.WithRand(rng))
 			if s := [2]uint32{*c.ScreenWidth, *c.ScreenHeight}; !pool[s] {
 				t.Fatalf("%s headless draw %d: screen %dx%d was not recorded at a devicePixelRatio of 1", osName, i, s[0], s[1])
 			}
@@ -152,7 +152,7 @@ func TestRatioOneSwapLeavesHeadfulAndCallerScreens(t *testing.T) {
 	scaled := 0
 	rng := rand.New(rand.NewPCG(5, 6))
 	for i := 0; i < 40; i++ {
-		c := drawnConfig(t, exe, camoufox.WithOS("macos"), camoufox.WithRand(rng))
+		c := drawnConfig(t, exe, camoufox.WithRandomPreset(), camoufox.WithOS("macos"), camoufox.WithRand(rng))
 		if id := drawnID(c); !want[id] {
 			t.Fatalf("headful draw %d: %s is not a v150 macOS preset with its own screen", i, id)
 		}
@@ -176,7 +176,7 @@ func TestRatioOneSwapLeavesHeadfulAndCallerScreens(t *testing.T) {
 		rng := rand.New(rand.NewPCG(7, 8))
 		for i := 0; i < 20; i++ { // most macOS presets are recorded at 2, so a swap would show
 			c := caller()
-			if _, err := camoufox.Launch(context.Background(), camoufox.WithExecutablePath(exe), camoufox.WithOS("macos"),
+			if _, err := camoufox.Launch(context.Background(), camoufox.WithExecutablePath(exe), camoufox.WithRandomPreset(), camoufox.WithOS("macos"),
 				camoufox.WithHeadless(true), camoufox.WithConfig(c), camoufox.WithRand(rng)); err == nil {
 				t.Fatal("launch of a build that cannot start succeeded")
 			}

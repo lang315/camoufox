@@ -26,6 +26,7 @@ type launchConfig struct {
 	os             string
 	firefoxVersion string
 	preset         *fingerprint.Preset
+	randomPreset   bool
 	fingerprint    fingerprint.Fingerprint
 	iKnow          bool
 	rand           *rand.Rand
@@ -78,8 +79,8 @@ func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = 
 // WithHeadless toggles --headless on the browser CLI.
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }
 
-// WithOS biases preset selection to the named OS
-// ("windows" | "macos" | "linux"). Empty means any.
+// WithOS is the identity's OS ("windows" | "macos" | "linux"). Empty means
+// any, weighted as the fpgen model records Firefox's OSes.
 func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
 
 // WithFirefoxVersion patches Firefox/<n>.0 and rv:<n>.0 in the
@@ -91,6 +92,12 @@ func WithFirefoxVersion(v string) Option { return func(c *launchConfig) { c.fire
 // WithPreset uses p as the identity's device instead of a drawn preset, as
 // Python's fingerprint_preset with a dict.
 func WithPreset(p fingerprint.Preset) Option { return func(c *launchConfig) { c.preset = &p } }
+
+// WithRandomPreset draws the identity's device from the bundled presets of the
+// OS WithOS names (any OS without it), as Python's fingerprint_preset=True,
+// instead of generating it from the fpgen model. WithPreset and
+// WithFingerprint win over it.
+func WithRandomPreset() Option { return func(c *launchConfig) { c.randomPreset = true } }
 
 // WithFingerprint builds the identity from an fpgen fingerprint, as Python's
 // fingerprint: its OS is its user agent's, and it wins over WithPreset and

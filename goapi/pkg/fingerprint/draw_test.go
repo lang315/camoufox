@@ -1,0 +1,105 @@
+package fingerprint
+
+import (
+	"encoding/json"
+	"os"
+	"reflect"
+	"testing"
+
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
+	"github.com/lang315/camoufox/goapi/pkg/config"
+)
+
+// identityDrawVectors are ci/tests/test_goapi_identity_draw_vectors.py's: what
+// pythonlib's generate_fingerprint + from_fpgen and sample_webgl_for_screen
+// draw for each seed.
+type identityDrawVectors struct {
+	Generate []struct {
+		Seed   uint64 `json:"seed"`
+		OS     string `json:"os"`
+		Screen *struct {
+			MinWidth  uint32 `json:"min_width"`
+			MaxWidth  uint32 `json:"max_width"`
+			MinHeight uint32 `json:"min_height"`
+			MaxHeight uint32 `json:"max_height"`
+		} `json:"screen"`
+		Config map[string]any `json:"config"`
+	} `json:"generate"`
+	GPU []struct {
+		OS     string            `json:"os"`
+		Width  any               `json:"width"`
+		Height any               `json:"height"`
+		Cores  any               `json:"cores"`
+		CPU    map[string]string `json:"cpu"`
+		Seed   uint64            `json:"seed"`
+		GPU    []string          `json:"gpu"`
+		Error  string            `json:"error"`
+	} `json:"gpu"`
+}
+
+func readIdentityDrawVectors(t *testing.T) identityDrawVectors {
+	t.Helper()
+	raw, err := os.ReadFile("../../testdata/identity-draw-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v identityDrawVectors
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+// TestGenerateMatchesPythonlib checks the fingerprint goapi draws with no source,
+// converted as a caller's fingerprint is, against from_fpgen(generate_fingerprint()).
+func TestGenerateMatchesPythonlib(t *testing.T) {
+	for _, c := range readIdentityDrawVectors(t).Generate {
+		var bound screenBound
+		if s := c.Screen; s != nil {
+			bound = screenBound(*s)
+		}
+		fp, err := generateFingerprint(pyrandom.New(c.Seed), c.OS, bound)
+		if err != nil {
+			t.Fatalf("seed %d: %v", c.Seed, err)
+		}
+		cfg := &config.Config{}
+		if err := applyFingerprint(cfg, fp, "150", nil); err != nil {
+			t.Fatalf("seed %d: %v", c.Seed, err)
+		}
+		setAppVersion(cfg)
+		got, err := identityOf(cfg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, drawn := c.Config["window.screenY"]; !drawn {
+			delete(got, "window.screenY")
+		}
+		for k, want := range c.Config {
+			if !reflect.DeepEqual(got[k], want) {
+				t.Errorf("seed %d (%s): %s = %v, want %v", c.Seed, c.OS, k, got[k], want)
+			}
+		}
+		for k := range got {
+			if _, ok := c.Config[k]; !ok {
+				t.Errorf("seed %d (%s): %s = %v, which from_fpgen does not set", c.Seed, c.OS, k, got[k])
+			}
+		}
+	}
+}
+
+func TestDrawGPUMatchesPythonlib(t *testing.T) {
+	for _, c := range readIdentityDrawVectors(t).GPU {
+		vendor, renderer, err := drawGPU(pyrandom.New(c.Seed), c.OS, c.Width, c.Height, c.Cores,
+			c.CPU["cpu:arch"], c.CPU["cpu:manufacturer"])
+		switch {
+		case c.Error != "":
+			if err == nil || err.Error() != c.Error {
+				t.Errorf("seed %d: error %v, want %q", c.Seed, err, c.Error)
+			}
+		case err != nil:
+			t.Errorf("seed %d: %v", c.Seed, err)
+		case vendor != c.GPU[0] || renderer != c.GPU[1]:
+			t.Errorf("seed %d (%s %vx%v cores %v cpu %v): %q / %q, want %q", c.Seed, c.OS, c.Width, c.Height, c.Cores, c.CPU, vendor, renderer, c.GPU)
+		}
+	}
+}

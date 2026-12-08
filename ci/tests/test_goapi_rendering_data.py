@@ -1,6 +1,7 @@
 """goapi's copy of pythonlib's rendering facts (#581): the GPUs fpgen has seen
 Firefox report on each OS, the renderer names taken for software rasterizers,
-and the prefs that choose the device the host renders on.
+the prefs that choose the device the host renders on, and the discrete GPUs no
+netbook panel sits behind, which a drawn GPU respects.
 
 goapi claims the host's GPU only when fpgen recorded it, as plan_rendering does,
 and it has no fpgen model to ask. A stale copy would claim a GPU Python covers,
@@ -15,7 +16,7 @@ COPY = "goapi/pkg/fingerprint/data/rendering.json"
 
 
 def rendering_json() -> str:
-    from camoufox.fingerprints import _SOFTWARE_RENDERERS
+    from camoufox.fingerprints import _DISCRETE_GPU_BUCKETS, _NETBOOK_MAX_PIXELS, _SOFTWARE_RENDERERS
     from camoufox.gpudisplay import GPU_PREFS
     from camoufox.webgl import firefox_gpus
 
@@ -23,6 +24,8 @@ def rendering_json() -> str:
         "gpus": {os: sorted(map(list, firefox_gpus(os))) for os in ("lin", "mac", "win")},
         "software": list(_SOFTWARE_RENDERERS),
         "gpu_prefs": sorted(GPU_PREFS),
+        "discrete_gpu_buckets": sorted(_DISCRETE_GPU_BUCKETS),
+        "netbook_max_pixels": _NETBOOK_MAX_PIXELS,
     }, indent=1) + "\n"
 
 

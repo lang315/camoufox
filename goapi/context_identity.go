@@ -126,6 +126,14 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	}
 	if hostGPU != nil {
 		cfg.WebGLVendor, cfg.WebGLRenderer = hostGPU[0], hostGPU[1]
+	} else if cfg.WebGLRenderer == "" {
+		// A drawn identity's GPU, as generate_context_fingerprint draws it: unseeded.
+		if targetOS == "" {
+			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
+		}
+		if err := fingerprint.DrawGPU(cfg, targetOS, rand.Uint64()); err != nil {
+			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
+		}
 	}
 	seedUncoveredCanvas(cfg, b.canvasCovered, nil)
 

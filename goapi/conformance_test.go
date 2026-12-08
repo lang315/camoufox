@@ -43,6 +43,10 @@ func TestEmitConformancePlans(t *testing.T) {
 		Scenarios  []string             `json:"scenarios"`
 	}
 	readJSON(t, filepath.Join(goldens, "host.json"), &host)
+	var inputs struct {
+		Fingerprints map[string]json.RawMessage `json:"fingerprints"`
+	}
+	readJSON(t, filepath.Join(goldens, "inputs.json"), &inputs)
 
 	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 		g, ok := host.GeoTable[host.Host.PublicIP]
@@ -86,6 +90,15 @@ func TestEmitConformancePlans(t *testing.T) {
 				probed = append(probed, s.(string))
 			}
 		}
+		// launch_golden.py patches generate_fingerprint to return one of its fixed
+		// fingerprints, as this does the draw goapi makes in its place.
+		if name, ok := sc.Special["generate"].(string); ok {
+			delete(sc.Special, "generate")
+			fingerprintGenerator = func(string, *fingerprint.Display) (fingerprint.Fingerprint, error) {
+				var fp fingerprint.Fingerprint
+				return fp, json.Unmarshal(inputs.Fingerprints[name], &fp)
+			}
+		}
 		undoGPU := SetHostGPU("", "")
 		if len(probed) == 2 {
 			undoGPU = SetHostGPU(probed[0], probed[1])
@@ -95,6 +108,7 @@ func TestEmitConformancePlans(t *testing.T) {
 		plan := planScenario(sc.Kwargs, sc.Special, ph)
 		undoSeed()
 		undoGPU()
+		fingerprintGenerator = nil
 		raw, err := json.MarshalIndent(plan, "", " ")
 		if err != nil {
 			t.Fatal(err)
@@ -224,7 +238,8 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			opts = append(opts, WithFingerprint(fingerprint.Fingerprint(v.(map[string]any))))
 		case "fingerprint_preset":
 			if v == true {
-				break // a drawn preset, goapi's default
+				opts = append(opts, WithRandomPreset())
+				break
 			}
 			var p fingerprint.Preset
 			ok = remarshal(v, &p) == nil
