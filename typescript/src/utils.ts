@@ -47,7 +47,7 @@ import {
 	targetOsFromPlatform,
 	WINDOWS_11_MARKER_FONTS,
 } from "./fingerprints.js";
-import { geoipAllowed, getGeolocation } from "./geolocation.js";
+import { getGeolocation } from "./geolocation.js";
 import { GPU_PREFS, GpuDisplay, proveGpu, selectGpu } from "./gpudisplay.js";
 import {
 	addCanvasPlaceholder,
@@ -1674,7 +1674,10 @@ export interface LaunchOptions {
 	 * Firefox's x86 users. */
 	cpu?: { arch?: "x86" | "arm"; manufacturer?: string };
 	/** Calculate longitude, latitude, timezone, country, & locale based on the IP
-	 * address. Pass the target IP address to use, or `true` to find it. */
+	 * address. Pass the target IP address to use, or `true` to find it. Unset, it
+	 * is `true` with a proxy whose server does not contain "localhost", unless
+	 * `config` sets geolocation:latitude and geolocation:longitude. A failed
+	 * lookup throws. */
 	geoip?: string | boolean;
 	/** Name of the GeoIP database to use (e.g. "GeoIP AIO by daijro"). */
 	geoip_db?: string;
@@ -2207,10 +2210,21 @@ export async function launchOptions({
 		delete config["headers.Accept-Encoding"];
 	}
 
+	// A proxied launch is placed at its exit unless the caller turned geoip off,
+	// placed it themselves or proxies through this machine: otherwise the
+	// timezone and locale are this machine's, which a site compares with the
+	// exit (#586, ci/tribal-rules.yml).
+	if (
+		geoip == null &&
+		pyTruthy(proxy) &&
+		!(proxy?.server ?? "").includes("localhost") &&
+		!("geolocation:latitude" in config && "geolocation:longitude" in config)
+	) {
+		geoip = true;
+	}
+
 	// Set geolocation
 	if (pyTruthy(geoip)) {
-		geoipAllowed(); // Assert that geoip is allowed
-
 		let geoipIp: string;
 		if (geoip === true) {
 			// Find the user's IP address

@@ -53,10 +53,11 @@ inquirer = "*"
 # humanize's default engine. Pinned: a seed must plan the same input in Python and
 # TypeScript, and in every install of one camoufox release.
 myuri = "5.1.0"
-maxminddb = {version = "*", optional = true}
+maxminddb = "*"
 
 [tool.poetry.extras]
-geoip = ["maxminddb"]
+# Empty since #586, when maxminddb became core; kept so `pip install camoufox[geoip]` works.
+geoip = []
 
 [tool.poetry.scripts]
 camoufox = "camoufox.__main__:cli"

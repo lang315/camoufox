@@ -28,7 +28,7 @@ from .exceptions import (
 )
 from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
 from . import coherence
-from .geolocation import geoip_allowed, get_geolocation
+from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
 from .ip import ExitGeo, Proxy, proxy_auth_env, proxy_auth_init_script, public_ip, public_ipv6, socks5_auth, valid_ipv4, valid_ipv6
 from .locales import SELECTOR, handle_locales
@@ -1415,6 +1415,8 @@ def launch_options(
         geoip (Optional[Union[str, bool]]):
             Calculate longitude, latitude, timezone, country, & locale based on the IP address.
             Pass the target IP address to use, or `True` to find the IP address automatically.
+            Unset, it is `True` with a proxy whose server does not contain "localhost", unless
+            `config` sets geolocation:latitude and geolocation:longitude. A failed lookup raises.
         geoip_db (Optional[str]):
             Name of the GeoIP database to use (e.g., "GeoIP AIO by daijro").
             If not specified, uses the one chosen with `camoufox set --geoip`, or the default.
@@ -1475,7 +1477,7 @@ def launch_options(
             Firefox user preferences to set.
         proxy (Optional[Dict[str, str]]):
             Proxy to use for the browser.
-            Note: If geoip is True, a request will be sent through this proxy to find the target IP.
+            Note: With a proxy, geoip is on by default, and a request is sent through the proxy to find its exit IP.
         enable_cache (Optional[bool]):
             Cache previous pages, requests, etc (uses more memory).
         args (Optional[List[str]]):
@@ -1947,10 +1949,20 @@ def launch_options(
     if not _user_set_accept_encoding:
         config.pop('headers.Accept-Encoding', None)
 
+    # A proxied launch is placed at its exit unless the caller turned geoip off,
+    # placed it themselves or proxies through this machine: otherwise the
+    # timezone and locale are this machine's, which a site compares with the
+    # exit (#586, ci/tribal-rules.yml).
+    if (
+        geoip is None
+        and proxy
+        and 'localhost' not in proxy.get('server', '')
+        and not ('geolocation:latitude' in config and 'geolocation:longitude' in config)
+    ):
+        geoip = True
+
     # Set geolocation
     if geoip:
-        geoip_allowed()  # Assert that geoip is allowed
-
         if geoip is True:
             # Find the user's IP address
             if proxy:

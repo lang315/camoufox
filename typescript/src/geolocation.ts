@@ -6,10 +6,9 @@
  * cache dir) is the Python package's, so both launchers share one database.
  */
 import * as fs from "node:fs";
-import { createRequire } from "node:module";
 import * as path from "node:path";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { NotInstalledGeoIPExtra, UnknownIPLocation } from "./exceptions.js";
+import { UnknownIPLocation } from "./exceptions.js";
 import { validateIP } from "./ip.js";
 import { Geolocation, SELECTOR } from "./locales.js";
 import { INSTALL_DIR, loadDataFile } from "./paths.js";
@@ -44,22 +43,6 @@ export interface MmdbReader {
 	get(ip: string): any;
 	metadata?: { buildEpoch: Date };
 	close?(): void;
-}
-
-const require_ = createRequire(import.meta.url);
-
-/**
- * Whether the mmdb reader is available. Python gates this on the optional
- * `maxminddb` import (`pip install camoufox[geoip]`); here it is the optional
- * `maxmind` package.
- */
-export function allowGeoip(): boolean {
-	try {
-		require_.resolve("maxmind");
-		return true;
-	} catch {
-		return false;
-	}
 }
 
 /**
@@ -211,17 +194,6 @@ export function getMmdbPath(
 }
 
 /**
- * Checks that the mmdb reader is available.
- */
-export function geoipAllowed(): void {
-	if (!allowGeoip()) {
-		throw new NotInstalledGeoIPExtra(
-			"Please install the geoip extra to use this feature: npm install maxmind",
-		);
-	}
-}
-
-/**
  * Downloads the GeoIP database(s) to geoip/mmdb/. A named `source` becomes
  * the user's explicit choice unless `activate` is false.
  */
@@ -230,7 +202,6 @@ export async function downloadMmdb(
 	progressCallback?: (downloaded: number, total: number) => void,
 	activate = true,
 ): Promise<void> {
-	geoipAllowed();
 	const { unzip, webdl } = await import("./pkgman.js");
 
 	const config = source ? getGeoipConfigByName(source) : loadGeoipConfig();

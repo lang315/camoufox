@@ -75,14 +75,16 @@ class GoDriver:
 
     def launch(self, os=None, headless=True, humanize=False, proxy=None, geoip=None, locale=None,
                webrtc_ip=None, prefs=None, env=None, exclude_addons=None) -> "GoBrowser":  # goapi bundles no uBO: nothing to exclude
-        for opt, value in (("geoip", geoip), ("locale", locale), ("env", env)):
+        if isinstance(geoip, str):
+            pytest.skip("go: no geoip with a target IP")
+        for opt, value in (("locale", locale), ("env", env)):
             if value:
                 pytest.skip(f"go: no {opt}")
         if humanize is not None and not isinstance(humanize, bool):  # the RPC takes a flag; a per-channel dict must not become all-myuri
             raise TypeError(f"go: humanize must be a bool, got {humanize!r}")
         if headless == "virtual":
             pytest.skip("go: no headless='virtual'")
-        r = self.rpc("launch", binary=str(self.binary), os=os or "", headless=headless, humanize=bool(humanize), proxy=proxy, webrtc_ip=webrtc_ip or "", prefs=prefs or {})
+        r = self.rpc("launch", binary=str(self.binary), os=os or "", headless=headless, humanize=bool(humanize), proxy=proxy, geoip=geoip, webrtc_ip=webrtc_ip or "", prefs=prefs or {})
         b = GoBrowser(self, r["h"], r["canvas_covered"])
         self.browsers.append(b)
         return b

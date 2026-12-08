@@ -70,7 +70,7 @@ warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.j
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
 `navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
-localhost with no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
+localhost with `WithGeoIP(false)` and no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
 value coherence keeps as the caller set it. The texts name goapi's options. An `audio:seed` in
 `Config.Extra` is dropped with Python's `FutureWarning`. Python's warnings for
 options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `custom_fonts_only`,
@@ -321,7 +321,7 @@ reach a local server such as a devtools backend.
 ```
 camoufox.Launch
   └─ build Config from options (pkg/config)
-  └─ resolve geo if requested: the public IP, through the proxy or directly (pkg/proxy), placed with the MaxMind database (pkg/geoip)
+  └─ resolve geo (on by default with a proxy): the public IP, through the proxy or directly (pkg/proxy), placed with the MaxMind database (pkg/geoip)
   └─ generate fingerprint (pkg/fingerprint)
   └─ serialize Config → CAMOU_CONFIG_N env vars
   └─ launch prefs → CAMOU_PREFS_N env vars, applied by camoufox.cfg at startup

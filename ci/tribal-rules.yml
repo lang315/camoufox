@@ -1581,3 +1581,20 @@ rules:
       only CAMOU_CONFIG sets no geolocation pref and nothing answers a prompt
       under automation. Prompting there, and delivering over a deny, were both
       rejected.
+
+  - id: a-proxy-turns-geoip-on
+    title: A launch with a proxy geolocates its exit unless told not to, in all three launchers (#586)
+    check: manual   # python TestProxyGeolocatesByDefault, typescript launch.test.ts, goapi TestPlanLaunchPlacesAProxyAtItsExit
+    evidence:
+      - "issue #586: a proxied launch without geoip kept the host's timezone and locale; every launcher only warned"
+      - "upstream daijro/camoufox leaves geoip off by default and warns (proxy_without_geoip); this fork departs from it"
+    rationale: >-
+      Unset, geoip is on when a proxy is set, unless its server contains
+      "localhost" or the config sets both geolocation:latitude and
+      geolocation:longitude: the condition under which the proxy warning fires
+      without geoip, so an unset geoip never warns. A failed lookup fails the launch, because falling
+      back to the host's values is the leak the default closes. geoip=False
+      (WithGeoIP(false)) keeps the identity's values and warns. maxminddb is a
+      core dependency of the Python package, and the geoip extra stays as an
+      empty alias so old install commands work. Leaving the default off and
+      warning, as upstream does, was rejected: a warning leaves the leak in place.

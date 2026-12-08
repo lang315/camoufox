@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #586: a goapi geoip launch claimed a 50 m position accuracy Python never sets
+
+**Resolved by:** #586. **Found by:** the conformance gate, which listed `config:geolocation:accuracy` for `geoip_true_no_proxy` and `geoip_true_proxy`.
+
+**Symptom.** A goapi launch with `WithGeoIP(true)` wrote `geolocation:accuracy` 50 into the config; the same launch from Python or TypeScript writes none, so the browser reports its own default accuracy.
+
+**Root cause.** `applyGeo` in `goapi/launch.go` set `cfg.GeolocationAccuracy = config.Float64(50.0)` when the caller had not. Python's `Geolocation.as_config` (`locales.py`) adds `geolocation:accuracy` only when it holds one, and `get_geolocation` never passes one.
+
+**Fix.** `applyGeo` leaves the accuracy to the caller. The #586 entry in `ci/conformance-diffs.yml` goes, so the gate fails if the key differs again.
+
+**Evidence.** `TestPlanLaunchPlacesAProxyAtItsExit` asserts no accuracy after a proxied launch is placed; it failed before the fix with the accuracy set. The conformance job compares `geoip_true_no_proxy`, `geoip_true_proxy` and `proxy_geoip_default` with no accuracy entry listed.
+
+**What misled.** Nothing: the gate named the key.
+
 ## #642: the Go e2e driver claimed every launch covered the canvas
 
 **Resolved by:** #642. **Found by:** #586's e2e run, Tests run 47987831368.

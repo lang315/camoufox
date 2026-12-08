@@ -280,7 +280,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 
 	// Geo resolution before fingerprint so we can use the resolved
 	// timezone/locale even when the fingerprint preset has its own.
-	if lc.geoIPEnabled { // no proxy: the host's own public IP, as Python's public_ip()
+	// A proxied launch is placed at its exit unless the caller turned geoip off,
+	// placed it themselves or proxies through this machine: otherwise the
+	// timezone and locale are this machine's, which a site compares with the
+	// exit (#586, ci/tribal-rules.yml).
+	geoIP := lc.geoIP != nil && *lc.geoIP
+	if lc.geoIP == nil && lc.proxy != nil && !strings.Contains(lc.proxy.Server, "localhost") &&
+		(cfg.GeolocationLatitude == nil || cfg.GeolocationLongitude == nil) {
+		geoIP = true
+	}
+	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
 		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout, warn)
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
@@ -885,9 +894,6 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand) error {
 	}
 	if cfg.GeolocationLongitude == nil {
 		cfg.GeolocationLongitude = config.Float64(info.Longitude)
-	}
-	if cfg.GeolocationAccuracy == nil {
-		cfg.GeolocationAccuracy = config.Float64(50.0)
 	}
 	if info.IP != "" {
 		if strings.Contains(info.IP, ":") {

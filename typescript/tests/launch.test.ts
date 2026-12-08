@@ -38,7 +38,7 @@ import {
 const { OSError } = await import("../src/pycompat.js");
 const { Version } = await import("../src/pkgman.js");
 const { cursory, myuri, normalize, raw } = await import("../src/humanize.js");
-const { InvalidPropertyType, UnknownIPLocation } = await import(
+const { InvalidIP, InvalidPropertyType, UnknownIPLocation } = await import(
 	"../src/exceptions.js"
 );
 const cpuAffinity = await import("../src/cpu_affinity.js");
@@ -379,6 +379,90 @@ describe("test_launch_environment: prefs", () => {
 			const { sent } = await launchWith(null, { geoip: "2001:db8::1" });
 			expect("network:ipv4Only" in sent).toBe(false);
 			expect(sent["webrtc:ipv6"]).toBe("2001:db8::1");
+		});
+	});
+
+	describe("a proxy is placed at its exit by default (#586)", () => {
+		// Without it the timezone and locale are this machine's, which a site
+		// can compare with where the proxy exits.
+		const EXIT = "203.0.113.7";
+		const PROXY = { server: "http://proxy.example:8080" };
+
+		async function launchWith(opts: Record<string, any>) {
+			const looked: (string | undefined)[] = [];
+			let sent: Record<string, any> = {};
+			deps.publicIp = async (proxy?: string) => {
+				looked.push(proxy);
+				return EXIT;
+			};
+			deps.getGeolocation = async () =>
+				({
+					asConfig: () => ({
+						timezone: "America/Chicago",
+						"geolocation:latitude": 41.9,
+						"geolocation:longitude": -87.6,
+					}),
+				}) as any;
+			deps.getEnvVars = (config) => {
+				sent = config;
+				return {};
+			};
+			const { error, warnings: caught } = await warnings.recordWarnings(() =>
+				utils.launchOptions({ env: { HOME }, ...ua(WIN_UA), ...opts }),
+			);
+			if (error) throw error;
+			const leaks = caught
+				.filter((w) => w.category === "LeakWarning")
+				.map((w) => w.message);
+			return { looked, sent, leaks };
+		}
+
+		it("places a proxy at its exit", async () => {
+			const { looked, sent, leaks } = await launchWith({ proxy: PROXY });
+			expect(looked).toEqual(["http://proxy.example:8080"]);
+			expect(sent.timezone).toBe("America/Chicago");
+			expect(sent["webrtc:ipv4"]).toBe(EXIT);
+			expect(leaks.some((w) => w.includes("proxy"))).toBe(false);
+		});
+
+		it("keeps the identity and warns with geoip false", async () => {
+			const { looked, sent, leaks } = await launchWith({
+				proxy: PROXY,
+				geoip: false,
+			});
+			expect(looked).toEqual([]);
+			expect("timezone" in sent).toBe(false);
+			expect(leaks.some((w) => w.includes("`geoip=False`"))).toBe(true);
+		});
+
+		it("fails the launch when the lookup fails", async () => {
+			deps.publicIp = async () => {
+				throw new InvalidIP("Failed to get IP address");
+			};
+			await expect(
+				utils.launchOptions({ env: { HOME }, ...ua(WIN_UA), proxy: PROXY }),
+			).rejects.toThrow(InvalidIP);
+		});
+
+		it("does not place a localhost proxy", async () => {
+			const { looked, sent } = await launchWith({
+				proxy: { server: "http://localhost:8080" },
+			});
+			expect(looked).toEqual([]);
+			expect("timezone" in sent).toBe(false);
+		});
+
+		it("does not replace a caller's position", async () => {
+			const { looked, sent } = await launchWith({
+				proxy: PROXY,
+				...ua(WIN_UA, {
+					"geolocation:latitude": 48.85,
+					"geolocation:longitude": 2.35,
+				}),
+				i_know_what_im_doing: true,
+			});
+			expect(looked).toEqual([]);
+			expect(sent["geolocation:latitude"]).toBe(48.85);
 		});
 	});
 

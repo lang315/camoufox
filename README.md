@@ -322,14 +322,14 @@ an automation layer the page cannot see.
 
 | Package | Install | Docs |
 |---|---|---|
-| Python | `pip install -U "camoufox[geoip]"` | [`python/README.md`](python/README.md) |
+| Python | `pip install -U camoufox` | [`python/README.md`](python/README.md) |
 | TypeScript / Node.js | `npm install camoufox playwright-core` | [`typescript/README.md`](typescript/README.md) |
 | AI coding agents | | [`AGENTS.md`](AGENTS.md#using-camoufox) |
 
 ## Quick start
 
 ```bash
-pip install -U "camoufox[geoip]"
+pip install -U camoufox
 camoufox fetch
 ```
 
@@ -364,8 +364,8 @@ await browser.close();
 ```
 
 What you get back is a normal Playwright `Browser`. Behind a proxy, add
-`proxy=...` and `geoip=True` so timezone, locale, geolocation and the WebRTC IP
-match the exit IP. For many identities in one browser, use `NewContext()`.
+`proxy=...`: the timezone, locale, geolocation and WebRTC IP then follow the
+exit IP, unless you pass `geoip=False`. For many identities in one browser, use `NewContext()`.
 
 **Bare Playwright** (launched with `camoufox.utils.launch_options`)
 
@@ -559,8 +559,8 @@ claims the host's OS. Details are in
 |---|---|
 | Identity drawn from fpgen's real-world distribution, checked for coherence | default |
 | Recorded real-device presets instead of fpgen | `fingerprint_preset=True` |
-| Timezone, locale, geolocation and WebRTC IP from the proxy's exit IP | `proxy=..., geoip=True` |
-| Locale chosen by the languages spoken in the IP's region | `geoip=True` without `locale` |
+| Timezone, locale, geolocation and WebRTC IP from the proxy's exit IP | `proxy=...` (`geoip` is on by default with a proxy) |
+| Locale chosen by the languages spoken in the IP's region | `geoip` without `locale` (on by default with a proxy) |
 | Headed browser on a private Xvfb display (Linux) | `headless="virtual"` |
 | Headed browser on a private Xorg display that renders on a named GPU (Linux) | `headless="virtual-gpu"` |
 | Remote Playwright server for other languages | `launch_server()`, `camoufox server` |

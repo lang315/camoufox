@@ -9,9 +9,8 @@
 `camoufox` drives the Camoufox browser through Playwright. On every launch it
 draws a complete device identity from [fpgen](https://github.com/scrapfly/fingerprint-generator),
 a model of real-world traffic, checks that the parts agree with each other, and
-hands it to the browser, which spoofs it in C++. With a proxy and `geoip=True`
-it also matches timezone, locale, geolocation and the WebRTC IP to the proxy's
-exit IP.
+hands it to the browser, which spoofs it in C++. With a proxy it also matches
+timezone, locale, geolocation and the WebRTC IP to the proxy's exit IP.
 
 The TypeScript package ([`typescript/`](https://github.com/daijro/camoufox/tree/main/typescript)) is a port of this one
 with the same options. Notes for AI coding agents are in
@@ -20,7 +19,7 @@ with the same options. Notes for AI coding agents are in
 ## Install
 
 ```bash
-pip install -U "camoufox[geoip]"
+pip install -U camoufox
 camoufox fetch
 ```
 
@@ -28,7 +27,7 @@ camoufox fetch
 |---|---|
 | Python | 3.11 or newer |
 | Playwright | below 1.63 (installed as a dependency) |
-| `geoip` extra | needed for `geoip=`; downloads the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database, refreshed once it is a week old |
+| GeoIP database | the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database, downloaded on first use and refreshed once it is a week old. The `geoip` extra is an empty alias kept for old install commands. |
 
 `camoufox fetch` installs the browser build this release is paired with, and
 fpgen's model, pinned by sha256. Without it, the first launch downloads both.
@@ -75,15 +74,17 @@ from camoufox.sync_api import Camoufox
 
 with Camoufox(
     proxy={"server": "http://proxy.example.com:8080", "username": "user", "password": "pass"},
-    geoip=True,
 ) as browser:
     page = browser.new_page()
     page.goto("https://example.com")
 ```
 
-`geoip=True` looks up the exit IP through the proxy, then sets timezone,
-locale, geolocation and the WebRTC IP from it. Pass an IP string instead to
-skip the lookup.
+A launch with a proxy looks up the exit IP through it, then sets timezone,
+locale, geolocation and the WebRTC IP from it. A failed lookup fails the
+launch. Pass an IP string as `geoip` to skip the lookup, or `geoip=False` to
+keep the identity's values, with a `LeakWarning`. A proxy whose server contains
+`localhost`, or a config that sets `geolocation:latitude` and
+`geolocation:longitude`, is not looked up.
 
 Without a proxy, sites can reach this machine over IPv6. IPv6 stays on when the
 machine's IPv6 address geolocates where the IPv4 identity does. Otherwise, the
@@ -319,7 +320,7 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 | `gpu` | `str` or `int` | `CAMOUFOX_GPU`, or the only GPU | The card for `headless="virtual-gpu"`. See [The GPU display](#the-gpu-display). Not taken by `launch_options`. |
 | `require_gpu` | `bool` | `True` | With `headless="virtual-gpu"`, fail the launch when the browser does not render on the card; `False` warns. Not taken by `launch_options`. |
 | `proxy` | `dict` | none | Playwright proxy: `server`, `username`, `password`, `bypass`. A `socks5://` proxy can have a username and password too (RFC 1929), which Playwright alone refuses; the same holds for `NewContext()` and `new_context()`. |
-| `geoip` | `bool` or `str` | none | `True` finds the public IP (through `proxy` if set); a string uses that IP. Sets timezone, locale, geolocation and the WebRTC IP. Without a proxy, also decides whether IPv6 stays on. Needs the `geoip` extra. |
+| `geoip` | `bool` or `str` | on with a proxy, else off | `True` finds the public IP (through `proxy` if set); a string uses that IP. Sets timezone, locale, geolocation and the WebRTC IP. Without a proxy, also decides whether IPv6 stays on. Unset, it is `True` with a proxy whose server does not contain `localhost`, unless `config` sets `geolocation:latitude` and `geolocation:longitude`. |
 | `geoip_db` | `str` | the `camoufox set --geoip` choice | GeoIP database name, e.g. `"GeoIP AIO by daijro"`. |
 | `locale` | `str` or `list[str]` | from `geoip`, else the drawn identity's | Locale(s), e.g. `"en-US"` or `["fr-FR", "en-US"]`. The first is used for `Intl`. |
 | `humanize` | `bool \| dict` | off | Driver-side human input. The browser has none of its own: each Playwright input call is one event. `True` runs `myuri()` on every channel. A dict picks `myuri()`, `myuri(part=fn)` or `raw()` from `camoufox.humanize` per channel (`mouse`, `keyboard`, `scroll`; an omitted one is `myuri()`), plus an integer `seed` in [0, 2\*\*32) for its stream and myuri's `settings` (speeds, mistakes, pauses; [Human input](../README.md#human-input)). |
@@ -422,7 +423,7 @@ From the repository root:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r ci/requirements.txt -e 'python[geoip]'
+.venv/bin/pip install -r ci/requirements.txt -e python
 .venv/bin/python python/scripts/pin-fpgen-model.py
 .venv/bin/python -m ci.run_pythonlib
 ```

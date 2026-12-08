@@ -3,6 +3,7 @@ package camoufox
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"math/rand/v2"
 	"os"
@@ -212,5 +213,73 @@ func TestPlanLaunchDropsAnAudioSeed(t *testing.T) {
 	}
 	if want := "camoufox: FutureWarning: " + warningTexts["audio_seed_removed"] + "\n"; !strings.Contains(warn.String(), want) {
 		t.Errorf("warnings %q, want %q", warn.String(), want)
+	}
+}
+
+// #586: a proxied launch is placed at its exit unless WithGeoIP(false), a
+// localhost proxy, or a position the caller set says otherwise, as Python's.
+func TestPlanLaunchPlacesAProxyAtItsExit(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
+	var looked []string
+	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+		looked = append(looked, p.Server)
+		return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Chicago", CountryISO: "US", Latitude: 41.9, Longitude: -87.6}, nil
+	}))
+	exit := proxy.Proxy{Server: "http://proxy.example:8080"}
+	plan := func(opts ...Option) (*launchPlan, string) {
+		t.Helper()
+		looked = nil
+		lc := &launchConfig{geoIPTimeout: time.Second}
+		for _, o := range append([]Option{WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
+			WithRand(rand.New(rand.NewPCG(1, 2)))}, opts...) {
+			o(lc)
+		}
+		var warn bytes.Buffer
+		p, err := planLaunch(context.Background(), lc, "macos", &warn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p, warn.String()
+	}
+
+	p, warned := plan(WithProxy(exit))
+	if len(looked) != 1 || p.cfg.Timezone != "America/Chicago" || p.cfg.WebRTCIPv4 != "203.0.113.7" {
+		t.Errorf("a proxy: looked up %q, timezone %q, WebRTC %q; want the exit", looked, p.cfg.Timezone, p.cfg.WebRTCIPv4)
+	}
+	if p.cfg.GeolocationAccuracy != nil {
+		t.Errorf("geolocation:accuracy %v; Python's get_geolocation sets none", *p.cfg.GeolocationAccuracy)
+	}
+	if strings.Contains(warned, leakWarning("proxy_without_geoip").text()) {
+		t.Errorf("a placed proxy warned %q", warned)
+	}
+
+	p, warned = plan(WithProxy(exit), WithGeoIP(false))
+	if len(looked) != 0 || p.cfg.Timezone == "America/Chicago" {
+		t.Errorf("WithGeoIP(false): looked up %q, timezone %q; want neither", looked, p.cfg.Timezone)
+	}
+	if !strings.Contains(warned, leakWarning("proxy_without_geoip").text()) {
+		t.Errorf("WithGeoIP(false): warnings %q, want proxy_without_geoip", warned)
+	}
+
+	t.Run("a failed lookup fails the launch", func(t *testing.T) {
+		t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+			return nil, errors.New("no exit")
+		}))
+		lc := newLaunchConfig(WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"), WithProxy(exit))
+		if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); err == nil || !strings.Contains(err.Error(), "no exit") {
+			t.Errorf("error %v, want the lookup's", err)
+		}
+	})
+
+	if plan(WithProxy(proxy.Proxy{Server: "http://localhost:8080"})); len(looked) != 0 {
+		t.Errorf("a localhost proxy was looked up: %q", looked)
+	}
+
+	lat, lon := 48.85, 2.35
+	p, _ = plan(WithProxy(exit), WithIKnowWhatImDoing(),
+		WithConfig(&config.Config{GeolocationLatitude: &lat, GeolocationLongitude: &lon}))
+	if len(looked) != 0 || *p.cfg.GeolocationLatitude != lat {
+		t.Errorf("a caller's position: looked up %q, latitude %v; want no lookup and theirs", looked, *p.cfg.GeolocationLatitude)
 	}
 }

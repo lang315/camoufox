@@ -22,7 +22,6 @@ import {
 } from "./browser-pin.js";
 import { FileNotFoundError } from "./exceptions.js";
 import {
-	allowGeoip,
 	downloadMmdb,
 	GEOIP_DIR,
 	type GeoIPRepo,
@@ -673,9 +672,7 @@ program
 			}
 			fail(`Error: ${msg}`);
 		}
-		if (allowGeoip()) {
-			await downloadMmdb();
-		}
+		await downloadMmdb();
 		// Fetch the pinned fpgen model now rather than on the first launch.
 		await ensureModel();
 	});
@@ -1294,10 +1291,6 @@ class VersionInfo {
 
 	geoip(): void {
 		this.header("GeoIP");
-		if (!allowGeoip()) {
-			this.row("Status", "Not supported (install camoufox[geoip])", "dim");
-			return;
-		}
 		let config: GeoIPRepo;
 		try {
 			config = loadGeoipConfig();
@@ -1319,9 +1312,7 @@ class VersionInfo {
 		this.header("Storage");
 		this.row("Install path", INSTALL_DIR, "cyan");
 		this.row("Browser(s) directory size", dirSize(BROWSERS_DIR), "dim");
-		if (allowGeoip()) {
-			this.row("GeoIP database size", dirSize(GEOIP_DIR), "dim");
-		}
+		this.row("GeoIP database size", dirSize(GEOIP_DIR), "dim");
 		this.row("Config file", CONFIG_FILE, "cyan");
 		this.row("Repo cache", REPO_CACHE_FILE, "cyan");
 	}

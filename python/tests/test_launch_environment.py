@@ -3,10 +3,12 @@
 import copy
 import json
 import os
+import warnings
 
 import pytest
 
 from camoufox import utils
+from camoufox.exceptions import InvalidIP
 
 
 @pytest.fixture
@@ -287,7 +289,6 @@ class TestGeoipIPv6:
             return Location(self.PLACES[ip])
 
         sent = {}
-        monkeypatch.setattr(utils, "geoip_allowed", lambda: None)
         monkeypatch.setattr(utils, "get_geolocation", geolocate)
         monkeypatch.setattr(utils, "public_ipv6", host_ipv6 if callable(host_ipv6) else lambda: host_ipv6)
         monkeypatch.setattr(utils, "get_env_vars", lambda config, *args, **kwargs: sent.update(config) or {})
@@ -673,3 +674,72 @@ class TestDesktopOnlyWarning:
             warnings.simplefilter("error")
             browser.new_context(viewport={"width": 800, "height": 600}, is_mobile=False)
             browser.new_page()
+
+
+class TestProxyGeolocatesByDefault:
+    """A proxied launch places its exit unless the caller says otherwise (#586).
+
+    Without it the timezone and locale are this machine's, which a site can
+    compare with where the proxy exits.
+    """
+
+    UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
+    EXIT = "203.0.113.7"
+    PROXY = {"server": "http://proxy.example:8080"}
+
+    def _launch(self, monkeypatch, config=None, **kwargs):
+        class Location:
+            @staticmethod
+            def as_config():
+                return {
+                    "timezone": "America/Chicago",
+                    "geolocation:latitude": 41.9,
+                    "geolocation:longitude": -87.6,
+                }
+
+        looked = []
+        sent = {}
+        monkeypatch.setattr(utils, "public_ip", lambda proxy=None: looked.append(proxy) or self.EXIT)
+        monkeypatch.setattr(utils, "get_geolocation", lambda ip, **kw: Location)
+        monkeypatch.setattr(utils, "get_env_vars", lambda config, *args, **kwargs: sent.update(config) or {})
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            utils.launch_options(config={"navigator.userAgent": self.UA, **(config or {})}, **kwargs)
+        leaks = [str(w.message) for w in caught if issubclass(w.category, utils.LeakWarning)]
+        return looked, sent, leaks
+
+    def test_a_proxy_is_placed_at_its_exit(self, monkeypatch, isolated_launch_dependencies):
+        looked, sent, leaks = self._launch(monkeypatch, proxy=self.PROXY)
+        assert looked == ["http://proxy.example:8080"]
+        assert sent["timezone"] == "America/Chicago"
+        assert sent["webrtc:ipv4"] == self.EXIT
+        assert not any("proxy" in w for w in leaks)
+
+    def test_geoip_false_keeps_the_identity_and_warns(self, monkeypatch, isolated_launch_dependencies):
+        looked, sent, leaks = self._launch(monkeypatch, proxy=self.PROXY, geoip=False)
+        assert looked == []
+        assert "timezone" not in sent
+        assert any("`geoip=False`" in w for w in leaks)
+
+    def test_a_localhost_proxy_is_not_placed(self, monkeypatch, isolated_launch_dependencies):
+        looked, sent, leaks = self._launch(monkeypatch, proxy={"server": "http://localhost:8080"})
+        assert looked == []
+        assert "timezone" not in sent
+
+    def test_a_failed_lookup_fails_the_launch(self, monkeypatch, isolated_launch_dependencies):
+        def unreachable(proxy=None):
+            raise InvalidIP("Failed to get IP address")
+
+        monkeypatch.setattr(utils, "public_ip", unreachable)
+        with pytest.raises(InvalidIP):
+            utils.launch_options(config={"navigator.userAgent": self.UA}, proxy=self.PROXY)
+
+    def test_a_caller_position_is_not_replaced(self, monkeypatch, isolated_launch_dependencies):
+        looked, sent, _ = self._launch(
+            monkeypatch,
+            config={"geolocation:latitude": 48.85, "geolocation:longitude": 2.35},
+            proxy=self.PROXY,
+            i_know_what_im_doing=True,
+        )
+        assert looked == []
+        assert sent["geolocation:latitude"] == 48.85
