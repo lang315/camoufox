@@ -3,6 +3,7 @@ package camoufox_test
 import (
 	"context"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +14,8 @@ import (
 
 var berlin = proxy.GeoInfo{IP: "203.0.113.7", Timezone: "Europe/Berlin", CountryISO: "DE", Latitude: 52.52, Longitude: 13.405, Status: "success"}
 
-func geoLookupOf(ip string) func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
-	return func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
+func geoLookupOf(ip string) func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+	return func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 		g := berlin
 		g.IP = ip
 		return &g, nil

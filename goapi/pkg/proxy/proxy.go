@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -104,12 +105,6 @@ func Resolve(ctx context.Context, p *Proxy, timeout time.Duration) (*GeoInfo, er
 	return lookup(ctx, client, "http://ip-api.com/json/"+ipAPIFields)
 }
 
-// ResolveIP looks up where ip is, through ip-api.com over the host's own
-// connection.
-func ResolveIP(ctx context.Context, ip string, timeout time.Duration) (*GeoInfo, error) {
-	return lookup(ctx, &http.Client{Timeout: timeout}, "http://ip-api.com/json/"+ip+ipAPIFields)
-}
-
 func lookup(ctx context.Context, client *http.Client, endpoint string) (*GeoInfo, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -187,4 +182,72 @@ func Scheme(u *url.URL) string {
 	default:
 		return "http"
 	}
+}
+
+// ipHosts are python/src/camoufox/ip.py public_ip's hosts, in its order.
+var ipHosts = []string{
+	"https://api.ipify.org",
+	"https://checkip.amazonaws.com",
+	"https://ipinfo.io/ip",
+	"https://icanhazip.com",
+	"https://ifconfig.co/ip",
+	"https://ipecho.net/plain",
+}
+
+// publicIPs keeps each answer by proxy URL ("" for none), as public_ip's lru_cache does.
+var publicIPs sync.Map
+
+// PublicIP is the address the internet sees this host at, through p when it is
+// set, as ip.py public_ip finds it: the first host that answers with an IP.
+// An answer is kept for the life of the process; a failure is not.
+func PublicIP(ctx context.Context, p *Proxy, timeout time.Duration) (string, error) {
+	key := ""
+	client := &http.Client{Timeout: timeout}
+	if p != nil {
+		u, err := p.URL()
+		if err != nil {
+			return "", err
+		}
+		key = u.String()
+		if client, err = p.HTTPClient(timeout); err != nil {
+			return "", err
+		}
+	}
+	if ip, ok := publicIPs.Load(key); ok {
+		return ip.(string), nil
+	}
+	var last error
+	for _, endpoint := range ipHosts {
+		ip, err := fetchIP(ctx, client, endpoint)
+		if err == nil {
+			publicIPs.Store(key, ip)
+			return ip, nil
+		}
+		last = err
+	}
+	return "", fmt.Errorf("proxy: failed to get IP address: %w", last)
+}
+
+func fetchIP(ctx context.Context, client *http.Client, endpoint string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%s: status %d", endpoint, resp.StatusCode)
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 64))
+	if err != nil {
+		return "", err
+	}
+	ip := strings.TrimSpace(string(body))
+	if net.ParseIP(ip) == nil {
+		return "", fmt.Errorf("%s: %q is not an IP address", endpoint, ip)
+	}
+	return ip, nil
 }

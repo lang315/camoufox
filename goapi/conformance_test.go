@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -17,6 +18,7 @@ import (
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/geoip"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -42,10 +44,10 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	readJSON(t, filepath.Join(goldens, "host.json"), &host)
 
-	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 		g, ok := host.GeoTable[host.Host.PublicIP]
 		if !ok {
-			return nil, proxy.ErrUnknownLocation
+			return nil, geoip.ErrUnknownLocation
 		}
 		return &proxy.GeoInfo{IP: host.Host.PublicIP, Timezone: g.Timezone, CountryISO: g.CountryCode,
 			Latitude: g.Latitude, Longitude: g.Longitude}, nil

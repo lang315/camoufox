@@ -41,7 +41,7 @@ func TestAContextIdentityClaimsItsOS(t *testing.T) {
 // A proxied context is placed where the proxy exits, as place_at_exit: the
 // exit's timezone, a locale of its country, its IP for WebRTC and its position.
 func TestAProxiedContextIsPlacedAtTheExit(t *testing.T) {
-	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetProxyExitGeo(func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
 		return &proxy.GeoInfo{IP: "203.0.113.9", Timezone: "Europe/Berlin", CountryISO: "DE", Latitude: 52.5, Longitude: 13.4}, nil
 	}))
 	b := &Browser{info: juggler.BrowserGetInfoResult{Version: "Firefox/152.0"}, window: launchWindow{outer: [2]uint32{1280, 1040}}}

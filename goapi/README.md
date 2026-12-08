@@ -28,7 +28,8 @@ The package implements the launch path and Juggler RPC core:
 
 - `pkg/juggler` — pipe transport (FDs 3/4, `\0`-delimited JSON), dispatcher, sessions
 - `pkg/config` — full `CAMOU_CONFIG` schema (mirrors `browser/settings/properties.json`) and env-var chunking
-- `pkg/proxy` — proxy struct + IP/timezone resolution via `ip-api.com`
+- `pkg/proxy` — proxy struct, the public-IP lookup (the hosts `ip.py` tries, through the proxy when one is set) and the `ip-api.com` lookup a proxied context's exit uses
+- `pkg/geoip` — places an IP with the MaxMind database Python and TypeScript use, kept in the cache directory the three launchers share
 - `pkg/myuri` — Go port of myuri's mouse, wheel and typing planners, run by `WithHumanize`
 - `pkg/fingerprint` — minimal Firefox fingerprint sampler (presets + font/voice subset)
 - `camoufox` — top-level public API: `Launch`, `Browser`, `BrowserContext`, `Page`
@@ -320,7 +321,7 @@ reach a local server such as a devtools backend.
 ```
 camoufox.Launch
   └─ build Config from options (pkg/config)
-  └─ resolve geo if requested, through the proxy or directly (pkg/proxy)
+  └─ resolve geo if requested: the public IP, through the proxy or directly (pkg/proxy), placed with the MaxMind database (pkg/geoip)
   └─ generate fingerprint (pkg/fingerprint)
   └─ serialize Config → CAMOU_CONFIG_N env vars
   └─ launch prefs → CAMOU_PREFS_N env vars, applied by camoufox.cfg at startup

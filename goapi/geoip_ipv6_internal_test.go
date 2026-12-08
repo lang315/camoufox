@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/geoip"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -16,7 +17,7 @@ import (
 // cannot be placed, as utils.py _keeps_ipv6 does with UnknownIPLocation.
 func TestKeepsIPv6(t *testing.T) {
 	v4 := &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Los_Angeles", CountryISO: "US"}
-	unknown := fmt.Errorf("%w: reserved range", proxy.ErrUnknownLocation)
+	unknown := fmt.Errorf("%w: reserved range", geoip.ErrUnknownLocation)
 	for _, c := range []struct {
 		name  string
 		v6    *proxy.GeoInfo
