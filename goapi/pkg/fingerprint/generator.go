@@ -8,14 +8,16 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// Options drive Generate. Zero value is valid: defaults to a random
-// preset across all OSes using a fresh PRNG.
+// Options drive Generate. Zero value is valid: an identity drawn from the
+// fpgen model, of any OS, using a fresh PRNG.
 type Options struct {
-	// OS restricts presets to one of "windows" | "macos" | "linux".
-	// Empty means "any".
+	// OS is the identity's OS, one of "windows" | "macos" | "linux".
+	// Empty means any: weighted as fpgen records Firefox's OSes, or among all
+	// bundled presets with RandomPreset.
 	OS string
 	// FirefoxVersion, if non-empty, is patched into the preset UA
 	// (replaces Firefox/<n> and rv:<n>) — matches from_preset() in
@@ -48,6 +50,18 @@ type Options struct {
 	// Preset, if set, is the device used instead of a drawn one, as Python's
 	// fingerprint_preset dict.
 	Preset *Preset
+	// RandomPreset draws a bundled preset of OS instead of generating the
+	// identity from the fpgen model, as Python's fingerprint_preset=True.
+	RandomPreset bool
+	// Bound is the screen a fingerprint generated from the fpgen model may
+	// claim, as generate_fingerprint's screen (nil: any): launch_options passes
+	// the monitor of a headful launch in its own pixels, unscaled. A model with
+	// nothing inside it draws unbounded, and Display still clamps the result.
+	Bound *Display
+	// Generator, if set, draws the fingerprint of an identity no source
+	// describes (no Fingerprint, Preset or RandomPreset) in place of a draw from
+	// the fpgen model, within Bound.
+	Generator func(targetOS string, bound *Display) (Fingerprint, error)
 	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
 	// agent's, whatever OS says.
@@ -85,8 +99,9 @@ func applyWindow(cfg *config.Config, targetOS string) {
 	}
 }
 
-// Generate samples a preset and writes it onto the provided Config.
-// Fields already populated on cfg are not overwritten — preset values
+// Generate draws the identity (from the fpgen model, or the source opts
+// names) and writes it onto the provided Config.
+// Fields already populated on cfg are not overwritten — the identity's values
 // are applied as defaults. This mirrors merge_into() semantics from
 // python/src/camoufox/utils.py.
 func Generate(cfg *config.Config, opts Options) error {
@@ -114,9 +129,33 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerArch, err := DomainSet(cfg, "navigator.platform", "navigator.oscpu")
+	if err != nil {
+		return err
+	}
+	if opts.Fingerprint == nil && opts.Preset == nil && !opts.RandomPreset {
+		// launch_options' default: a fingerprint generated from fpgen, bounded
+		// by the display, then taken as a caller's fingerprint is.
+		gen := opts.Generator
+		if gen == nil {
+			gen = func(targetOS string, d *Display) (Fingerprint, error) {
+				var bound screenBound
+				if d != nil {
+					bound = screenBound{MaxWidth: d.MaxWidth, MaxHeight: d.MaxHeight}
+				}
+				return generateFingerprint(pyrandom.New(rng.Uint64()), targetOS, bound)
+			}
+		}
+		if opts.Fingerprint, err = gen(opts.OS, opts.Bound); err != nil {
+			return err
+		}
+	}
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
+	}
+	if !callerArch {
+		fixNavigatorArch(cfg, targetOS)
 	}
 	if !callerScreen {
 		if err := repairSourceScreen(cfg, opts, targetOS); err != nil {
@@ -259,44 +298,6 @@ func Generate(cfg *config.Config, opts Options) error {
 	return nil
 }
 
-// DrawGPU gives an identity with no WebGL renderer, such as one whose source's
-// GPU did not fit it, a GPU of its OS's bundled presets that fits its cores,
-// screen and CPU: goapi's stand-in for the GPU Python draws from fpgen's
-// records (#587). A vendor already set is kept, as merge_into keeps it.
-func DrawGPU(cfg *config.Config, targetOS, firefoxVersion string, rng *rand.Rand) error {
-	pf, err := loadPresets(firefoxVersion)
-	if err != nil {
-		return err
-	}
-	c, err := identityOf(cfg)
-	if err != nil {
-		return err
-	}
-	osName := osKey(targetOS)
-	arch, _ := c["cpu:arch"].(string)
-	maker, _ := c["cpu:manufacturer"].(string)
-	var fits []PresetWebGL
-	for _, p := range pf.Presets[presetKey(targetOS)] {
-		r := p.WebGL.UnmaskedRenderer
-		if r != "" && gpuFitsOS(r, osName) && gpuFitsCPU(r, osName, arch, maker) &&
-			gpuFitsMachine(r, osName, c["navigator.hardwareConcurrency"], c["screen.width"], c["screen.height"]) {
-			fits = append(fits, p.WebGL)
-		}
-	}
-	if len(fits) == 0 {
-		return fmt.Errorf("fingerprint: no bundled %s GPU fits this identity's cores and screen", targetOS)
-	}
-	if rng == nil {
-		rng = rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64()))
-	}
-	g := fits[rng.IntN(len(fits))]
-	if cfg.WebGLVendor == "" {
-		cfg.WebGLVendor = g.UnmaskedVendor
-	}
-	cfg.WebGLRenderer = g.UnmaskedRenderer
-	return nil
-}
-
 // mediaCodecProfile returns the per-OS answers for OS-distinguishing media
 // codecs, keyed by the codec substring matched in a queried media type. HEVC
 // (hvc1/hev1) is decodable in Firefox on Windows/macOS via the system decoder
@@ -366,6 +367,36 @@ func hostCoreCount(n int) uint32 {
 		}
 	}
 	return out
+}
+
+// fixNavigatorArch is fingerprints.py fix_navigator_arch: fpgen now and then
+// pairs a Linux user agent with another OS's platform and oscpu, which a page
+// cross-checks, so a Linux identity takes both from its user agent's arch.
+func fixNavigatorArch(cfg *config.Config, targetOS string) {
+	if osKey(targetOS) != "lin" {
+		return
+	}
+	for _, arch := range []string{"Linux x86_64", "Linux i686"} {
+		if strings.Contains(cfg.NavigatorUserAgent, arch) {
+			cfg.NavigatorPlatform, cfg.NavigatorOscpu = arch, arch
+			return
+		}
+	}
+}
+
+// Salt is the identity salt Generate uses for cfg, the caller's config, and
+// opts: the source's or the config's when one pins the identity, else
+// opts.FreshSalt, which a fresh identity then needs. It is what seeds the
+// identity's later draws (IdentitySeed), such as DrawGPU's.
+func Salt(cfg *config.Config, opts Options) (uint64, error) {
+	salt, pinned, err := pinnedSalt(cfg, opts)
+	switch {
+	case err != nil || pinned:
+		return salt, err
+	case opts.FreshSalt == nil:
+		return 0, fmt.Errorf("fingerprint: a fresh identity's salt is drawn by Generate; pass FreshSalt to know it")
+	}
+	return *opts.FreshSalt, nil
 }
 
 // pinnedSalt is launch_options' choice of salt: from the fingerprint, else the

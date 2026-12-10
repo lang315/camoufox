@@ -193,7 +193,8 @@ func fingerprintOS(ua string) (string, error) {
 
 // applySource writes the identity's device onto cfg: the fingerprint, the
 // caller's preset, or a drawn preset. It returns the identity's OS and the
-// devicePixelRatio its screen size is CSS pixels for (0: not recorded).
+// devicePixelRatio its screen size is CSS pixels for (0: not recorded). A
+// fingerprint brings no GPU: fpgen.yml maps none, and DrawGPU draws it.
 func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Rand) (string, float64, error) {
 	if opts.Fingerprint == nil {
 		preset := opts.Preset
@@ -215,19 +216,6 @@ func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Ra
 		if targetOS, err = fingerprintOS(cfg.NavigatorUserAgent); err != nil {
 			return "", 0, err
 		}
-	}
-	// fpgen.yml maps no GPU, and Python draws one from the fpgen model goapi
-	// does not have yet (#587), so the pair is a real one of this OS, from a
-	// preset. Nothing else of that preset is taken.
-	gpu, err := pickPreset(pf, targetOS, rng)
-	if err != nil {
-		return "", 0, err
-	}
-	if cfg.WebGLVendor == "" {
-		cfg.WebGLVendor = gpu.WebGL.UnmaskedVendor
-	}
-	if cfg.WebGLRenderer == "" {
-		cfg.WebGLRenderer = gpu.WebGL.UnmaskedRenderer
 	}
 	return targetOS, 0, nil
 }

@@ -1,0 +1,6089 @@
+{
+ "generate": [
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1032,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1936,
+    "window.screenX": -8,
+    "window.screenY": -1088
+   },
+   "os": "windows",
+   "screen": null,
+   "seed": 1
+  },
+  {
+   "config": {
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 844,
+    "screen.availTop": 34,
+    "screen.availWidth": 1470,
+    "screen.colorDepth": 30,
+    "screen.height": 956,
+    "screen.pixelDepth": 30,
+    "screen.width": 1470,
+    "window.outerHeight": 844,
+    "window.outerWidth": 1470,
+    "window.screenY": 34
+   },
+   "os": "macos",
+   "screen": null,
+   "seed": 2
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 12,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": null,
+   "seed": 3
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 672,
+    "screen.availWidth": 1280,
+    "screen.colorDepth": 24,
+    "screen.height": 720,
+    "screen.pixelDepth": 24,
+    "screen.width": 1280,
+    "window.outerHeight": 687,
+    "window.outerWidth": 1295,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "os": null,
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 4
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 2,
+    "navigator.maxTouchPoints": 5,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1032,
+    "screen.availLeft": 2560,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1936,
+    "window.screenX": 2552
+   },
+   "os": "windows",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 5
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 856,
+    "screen.availTop": 34,
+    "screen.availWidth": 1512,
+    "screen.colorDepth": 30,
+    "screen.height": 982,
+    "screen.pixelDepth": 30,
+    "screen.width": 1512,
+    "window.outerHeight": 816,
+    "window.outerWidth": 1472,
+    "window.screenX": 38,
+    "window.screenY": 73
+   },
+   "os": "macos",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 6
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1070,
+    "window.outerWidth": 676,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 7
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.maxTouchPoints": 1,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1104,
+    "screen.availWidth": 2752,
+    "screen.colorDepth": 24,
+    "screen.height": 1152,
+    "screen.pixelDepth": 24,
+    "screen.width": 2752,
+    "window.outerHeight": 887,
+    "window.outerWidth": 1920,
+    "window.screenX": 730
+   },
+   "os": null,
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 8
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.maxTouchPoints": 2,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1680,
+    "screen.availWidth": 3072,
+    "screen.colorDepth": 24,
+    "screen.height": 1728,
+    "screen.pixelDepth": 24,
+    "screen.width": 3072,
+    "window.outerHeight": 1694,
+    "window.outerWidth": 3086,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "os": "windows",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 9
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 6,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1409,
+    "screen.availTop": 31,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 2560,
+    "window.outerHeight": 1409,
+    "window.outerWidth": 1920,
+    "window.screenX": 320
+   },
+   "os": "macos",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 10
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1152,
+    "screen.availWidth": 4096,
+    "screen.colorDepth": 24,
+    "screen.height": 1152,
+    "screen.pixelDepth": 24,
+    "screen.width": 4096,
+    "window.outerHeight": 1152,
+    "window.outerWidth": 3488,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 11
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 768,
+    "screen.availWidth": 1366,
+    "screen.colorDepth": 24,
+    "screen.height": 768,
+    "screen.pixelDepth": 24,
+    "screen.width": 1366,
+    "window.outerHeight": 768,
+    "window.outerWidth": 1366,
+    "window.screenX": 1358
+   },
+   "os": null,
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 12
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 720,
+    "screen.availWidth": 1366,
+    "screen.colorDepth": 24,
+    "screen.height": 768,
+    "screen.pixelDepth": 24,
+    "screen.width": 1366,
+    "window.outerHeight": 784,
+    "window.outerWidth": 1382,
+    "window.screenX": -8,
+    "window.screenY": -8
+   },
+   "os": "windows",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 13
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 10,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 949,
+    "screen.availTop": 33,
+    "screen.availWidth": 1512,
+    "screen.colorDepth": 30,
+    "screen.height": 982,
+    "screen.pixelDepth": 30,
+    "screen.width": 1512,
+    "window.outerHeight": 928,
+    "window.outerWidth": 1462,
+    "window.screenX": 10,
+    "window.screenY": 43
+   },
+   "os": "macos",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 14
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1152,
+    "screen.availWidth": 4096,
+    "screen.colorDepth": 24,
+    "screen.height": 1152,
+    "screen.pixelDepth": 24,
+    "screen.width": 4096,
+    "window.outerHeight": 1152,
+    "window.outerWidth": 3488,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 15
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 2,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1364,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 2560,
+    "window.outerHeight": 1409,
+    "window.outerWidth": 2560,
+    "window.screenY": 31
+   },
+   "os": null,
+   "screen": null,
+   "seed": 16
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 32,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1032,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1936,
+    "window.screenX": -8,
+    "window.screenY": -8
+   },
+   "os": "windows",
+   "screen": null,
+   "seed": 17
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 10,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1409,
+    "screen.availTop": 31,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 2560,
+    "window.outerHeight": 1409,
+    "window.outerWidth": 1920,
+    "window.screenX": 320
+   },
+   "os": "macos",
+   "screen": null,
+   "seed": 18
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 12,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1080,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": null,
+   "seed": 19
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 10,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1055,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 30,
+    "screen.height": 1080,
+    "screen.pixelDepth": 30,
+    "screen.width": 1920,
+    "window.outerHeight": 995,
+    "window.outerWidth": 1920,
+    "window.screenX": -172
+   },
+   "os": null,
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 20
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 32,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1040,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1056,
+    "window.outerWidth": 1936,
+    "window.screenX": -8,
+    "window.screenY": -8
+   },
+   "os": "windows",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 21
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 2,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1050,
+    "screen.availLeft": 1710,
+    "screen.availTop": 57,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 30,
+    "screen.height": 1080,
+    "screen.pixelDepth": 30,
+    "screen.width": 1920,
+    "window.outerHeight": 1080,
+    "window.outerWidth": 1920,
+    "window.screenX": 1710
+   },
+   "os": "macos",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 22
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1033,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 23
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 12,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1364,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 2560,
+    "window.outerHeight": 1409,
+    "window.outerWidth": 1280,
+    "window.screenX": -1280
+   },
+   "os": null,
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 24
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1392,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 24,
+    "screen.height": 1440,
+    "screen.pixelDepth": 24,
+    "screen.width": 2560,
+    "window.outerHeight": 1212,
+    "window.outerWidth": 1282,
+    "window.screenX": 1184
+   },
+   "os": "windows",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 25
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1332,
+    "screen.availTop": 25,
+    "screen.availWidth": 3440,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 3440,
+    "window.outerHeight": 1169,
+    "window.outerWidth": 1846,
+    "window.screenX": 258
+   },
+   "os": "macos",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 26
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 12,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1440,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 24,
+    "screen.height": 1440,
+    "screen.pixelDepth": 24,
+    "screen.width": 2560,
+    "window.outerHeight": 1377,
+    "window.outerWidth": 2434,
+    "window.screenX": 20,
+    "window.screenY": 20
+   },
+   "os": "linux",
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 27
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 12,
+    "navigator.maxTouchPoints": 1,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1080,
+    "window.outerWidth": 1920,
+    "window.screenX": 1912
+   },
+   "os": null,
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 28
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 20,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1032,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1936,
+    "window.screenX": -8,
+    "window.screenY": -8
+   },
+   "os": "windows",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 29
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 10,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1335,
+    "screen.availTop": 25,
+    "screen.availWidth": 3440,
+    "screen.colorDepth": 30,
+    "screen.height": 1440,
+    "screen.pixelDepth": 30,
+    "screen.width": 3440,
+    "window.outerHeight": 1084,
+    "window.outerWidth": 1491,
+    "window.screenX": 970
+   },
+   "os": "macos",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 30
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1048,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "linux",
+   "screen": {
+    "max_height": 100,
+    "max_width": 100
+   },
+   "seed": 31
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1296,
+    "screen.availWidth": 2304,
+    "screen.colorDepth": 24,
+    "screen.height": 1296,
+    "screen.pixelDepth": 24,
+    "screen.width": 2304,
+    "window.outerHeight": 1314,
+    "window.outerWidth": 2565,
+    "window.screenX": 5,
+    "window.screenY": 7
+   },
+   "os": null,
+   "screen": null,
+   "seed": 32
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1440,
+    "screen.availWidth": 3440,
+    "screen.colorDepth": 24,
+    "screen.height": 1440,
+    "screen.pixelDepth": 24,
+    "screen.width": 3440,
+    "window.outerHeight": 1440,
+    "window.outerWidth": 1768,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": "windows",
+   "screen": null,
+   "seed": 33
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 949,
+    "screen.availTop": 33,
+    "screen.availWidth": 1512,
+    "screen.colorDepth": 30,
+    "screen.height": 982,
+    "screen.pixelDepth": 30,
+    "screen.width": 1512,
+    "window.outerHeight": 928,
+    "window.outerWidth": 1462,
+    "window.screenX": 10,
+    "window.screenY": 43
+   },
+   "os": "macos",
+   "screen": null,
+   "seed": 34
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1440,
+    "screen.availLeft": 1920,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 24,
+    "screen.height": 1440,
+    "screen.pixelDepth": 24,
+    "screen.width": 2560,
+    "window.outerHeight": 1384,
+    "window.outerWidth": 1262,
+    "window.screenX": 3206
+   },
+   "os": "linux",
+   "screen": null,
+   "seed": 35
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11; Ubuntu)",
+    "navigator.hardwareConcurrency": 16,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 1080,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "os": null,
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 36
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Windows)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Windows NT 10.0; Win64; x64",
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 912,
+    "screen.availWidth": 1536,
+    "screen.colorDepth": 24,
+    "screen.height": 960,
+    "screen.pixelDepth": 24,
+    "screen.width": 1536,
+    "window.outerHeight": 926,
+    "window.outerWidth": 1550,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "os": "windows",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 37
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 861,
+    "screen.availTop": 34,
+    "screen.availWidth": 1470,
+    "screen.colorDepth": 30,
+    "screen.height": 956,
+    "screen.pixelDepth": 30,
+    "screen.width": 1470,
+    "window.outerHeight": 861,
+    "window.outerWidth": 1470,
+    "window.screenY": 34
+   },
+   "os": "macos",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 38
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 872,
+    "window.outerWidth": 1680,
+    "window.screenX": 1920
+   },
+   "os": "linux",
+   "screen": {
+    "max_height": 1080,
+    "max_width": 1920
+   },
+   "seed": 39
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1440,
+    "screen.availWidth": 2560,
+    "screen.colorDepth": 24,
+    "screen.height": 1440,
+    "screen.pixelDepth": 24,
+    "screen.width": 2560,
+    "window.outerHeight": 1440,
+    "window.outerWidth": 2560,
+    "window.screenY": 1080
+   },
+   "os": null,
+   "screen": {
+    "min_width": 2560
+   },
+   "seed": 40
+  }
+ ],
+ "gpu": [
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 1,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1080,
+   "os": "win",
+   "seed": 2,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 3,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 4,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 5,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 6,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1080,
+   "os": "win",
+   "seed": 7,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 8,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 9,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 10,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 11,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1080,
+   "os": "win",
+   "seed": 12,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 13,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 14,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 480 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 15,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 16,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1080,
+   "os": "win",
+   "seed": 17,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 18,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 19,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 20,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 21,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1080,
+   "os": "win",
+   "seed": 22,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 23,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 24,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1080,
+   "os": "win",
+   "seed": 25,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 26,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 600,
+   "os": "win",
+   "seed": 27,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 28,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 29,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 30,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 31,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 600,
+   "os": "win",
+   "seed": 32,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 33,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 34,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 35,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 36,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 600,
+   "os": "win",
+   "seed": 37,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 38,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 39,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 40,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 41,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 600,
+   "os": "win",
+   "seed": 42,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 43,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 44,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 45,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 46,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 600,
+   "os": "win",
+   "seed": 47,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 48,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 49,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 600,
+   "os": "win",
+   "seed": 50,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 51,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 768,
+   "os": "win",
+   "seed": 52,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 53,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 54,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 55,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 56,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 768,
+   "os": "win",
+   "seed": 57,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 58,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 59,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 60,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 61,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 768,
+   "os": "win",
+   "seed": 62,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 63,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 64,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 65,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 66,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 768,
+   "os": "win",
+   "seed": 67,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 68,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 69,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 70,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 71,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 768,
+   "os": "win",
+   "seed": 72,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 73,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 74,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 768,
+   "os": "win",
+   "seed": 75,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 76,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1600,
+   "os": "win",
+   "seed": 77,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 78,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 79,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 80,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 81,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1600,
+   "os": "win",
+   "seed": 82,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 83,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 84,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 85,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 86,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1600,
+   "os": "win",
+   "seed": 87,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 88,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 89,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 90,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 91,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1600,
+   "os": "win",
+   "seed": 92,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 93,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 94,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 95,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 96,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": 1600,
+   "os": "win",
+   "seed": 97,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 98,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 99,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": 1600,
+   "os": "win",
+   "seed": 100,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 101,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": null,
+   "os": "win",
+   "seed": 102,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 480 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 103,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 104,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 105,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 106,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": null,
+   "os": "win",
+   "seed": 107,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 108,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 109,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 110,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 111,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": null,
+   "os": "win",
+   "seed": 112,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 113,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 114,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 115,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 116,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": null,
+   "os": "win",
+   "seed": 117,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 118,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) HD Graphics 400 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 119,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 120,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 121,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on win sits beside a arm CPU",
+   "height": null,
+   "os": "win",
+   "seed": 122,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Google Inc. (NVIDIA)",
+    "ANGLE (NVIDIA, NVIDIA GeForce GTX 980 Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 123,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Google Inc. (Intel)",
+    "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 124,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Google Inc. (AMD)",
+    "ANGLE (AMD, Radeon R9 200 Series Direct3D11 vs_5_0 ps_5_0), or similar"
+   ],
+   "height": null,
+   "os": "win",
+   "seed": 125,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 126,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 127,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 128,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 129,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 130,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 131,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 132,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 133,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 134,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 135,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 136,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 137,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 138,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 139,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 140,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 141,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 142,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 143,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 144,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 145,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 146,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 147,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 148,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "mac",
+   "seed": 149,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1080,
+   "os": "mac",
+   "seed": 150,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 151,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 152,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 153,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 154,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 155,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 156,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 157,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 158,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 159,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 160,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 161,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 162,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 163,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 164,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 165,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 166,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 167,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 168,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 169,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 170,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 171,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 172,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 173,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel Inc.",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 600,
+   "os": "mac",
+   "seed": 174,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 600,
+   "os": "mac",
+   "seed": 175,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 176,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 177,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 178,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel Inc.",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 179,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 180,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 181,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 182,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 183,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 184,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 185,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 186,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 187,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 188,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 189,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 190,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 191,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 192,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 193,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel Inc.",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 194,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 195,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 196,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 197,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 198,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "mac",
+   "seed": 199,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 768,
+   "os": "mac",
+   "seed": 200,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 201,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 202,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 203,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 204,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 205,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 206,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 207,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 208,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 209,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 210,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 211,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 212,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 213,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 214,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 215,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 216,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 217,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 218,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel Inc.",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 219,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 220,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 221,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 222,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 223,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "mac",
+   "seed": 224,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": 1600,
+   "os": "mac",
+   "seed": 225,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 226,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 227,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 228,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 229,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 230,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 231,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 232,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 233,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 234,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 235,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 236,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 237,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 238,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 239,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 240,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 241,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 242,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 243,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel Inc.",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 244,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 245,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 246,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Apple",
+    "Apple M1, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 247,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a amd x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 248,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "ATI Technologies Inc.",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "mac",
+   "seed": 249,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No GPU fpgen has recorded from Firefox on mac sits beside a via x86 CPU",
+   "height": null,
+   "os": "mac",
+   "seed": 250,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 251,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 252,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 253,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 254,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 255,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 256,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 257,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 258,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 259,
+   "width": 1920
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 260,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 261,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 262,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 263,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 264,
+   "width": 1920
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 265,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Intel Open Source Technology Center",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 266,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 267,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 268,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 269,
+   "width": 1920
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 270,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 271,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 272,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 273,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 274,
+   "width": 1920
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1080,
+   "os": "lin",
+   "seed": 275,
+   "width": 1920
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 276,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 277,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Mesa",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 278,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 279,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No recorded lin GPU fits a 1024x600 screen",
+   "height": 600,
+   "os": "lin",
+   "seed": 280,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 281,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 282,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 283,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 284,
+   "width": 1024
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No recorded lin GPU fits a 1024x600 screen",
+   "height": 600,
+   "os": "lin",
+   "seed": 285,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 286,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 287,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "Mesa",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 288,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 289,
+   "width": 1024
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No recorded lin GPU fits a 1024x600 screen",
+   "height": 600,
+   "os": "lin",
+   "seed": 290,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 291,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 292,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 293,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 294,
+   "width": 1024
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No recorded lin GPU fits a 1024x600 screen",
+   "height": 600,
+   "os": "lin",
+   "seed": 295,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 296,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 297,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 298,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 600,
+   "os": "lin",
+   "seed": 299,
+   "width": 1024
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "error": "No recorded lin GPU fits a 1024x600 screen",
+   "height": 600,
+   "os": "lin",
+   "seed": 300,
+   "width": 1024
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 301,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 302,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 303,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 304,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 305,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 306,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 307,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 308,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 309,
+   "width": 1366
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 310,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 311,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 312,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 313,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 314,
+   "width": 1366
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 315,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 316,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 317,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 318,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 319,
+   "width": 1366
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 320,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 321,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 322,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 323,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 324,
+   "width": 1366
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 768,
+   "os": "lin",
+   "seed": 325,
+   "width": 1366
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 326,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 327,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 328,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 329,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "Mesa",
+    "GeForce GTX 480, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 330,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 331,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 332,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 333,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 334,
+   "width": 2560
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 335,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 336,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 337,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 338,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 339,
+   "width": 2560
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 340,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 341,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 342,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 343,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 344,
+   "width": 2560
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 345,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 346,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 347,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 348,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 349,
+   "width": 2560
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   "height": 1600,
+   "os": "lin",
+   "seed": 350,
+   "width": 2560
+  },
+  {
+   "cores": null,
+   "cpu": null,
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 351,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 352,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 353,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 354,
+   "width": null
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 355,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": null,
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 356,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 357,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 358,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 359,
+   "width": null
+  },
+  {
+   "cores": 4,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 480, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 360,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": null,
+   "gpu": [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 361,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 362,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon HD 3200 Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 363,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 364,
+   "width": null
+  },
+  {
+   "cores": 6,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 365,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 366,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 367,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 368,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "NVIDIA Corporation",
+    "NVIDIA GeForce GTX 980, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 369,
+   "width": null
+  },
+  {
+   "cores": 8,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 370,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": null,
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 371,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "gpu": [
+    "Mesa",
+    "llvmpipe, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 372,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 373,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "gpu": [
+    "Intel",
+    "Intel(R) HD Graphics 400, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 374,
+   "width": null
+  },
+  {
+   "cores": 12,
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "via"
+   },
+   "gpu": [
+    "AMD",
+    "Radeon R9 200 Series, or similar"
+   ],
+   "height": null,
+   "os": "lin",
+   "seed": 375,
+   "width": null
+  }
+ ]
+}

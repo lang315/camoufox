@@ -13,6 +13,20 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #587: a goapi Linux identity could claim Windows' navigator.platform and oscpu
+
+**Resolved by:** #587. **Found by:** `TestGeneratedContextIdentitiesClaimARecordedGPUOfTheirOS`, a soak added with the fpgen draw, which read a context whose user agent said Linux and whose platform said `Win32`.
+
+**Symptom.** A goapi identity built from an fpgen fingerprint (the default since #587, and `WithFingerprint` before it) whose user agent is Linux kept the fingerprint's `navigator.platform` `Win32` and Windows oscpu. The same fingerprint through Python reports `Linux x86_64` for both.
+
+**Root cause.** fpgen's Linux population now and then pairs a Linux user agent with another OS's platform and oscpu. Python repairs it with `fix_navigator_arch` (`fingerprints.py`), called by `launch_options` unless the caller set either key, and by `generate_context_fingerprint`. goapi never ported it: `applyFingerprint` copies the fingerprint's platform and oscpu as they are. Until #587 goapi drew presets by default, whose platform always matches, so only a caller's fingerprint could carry the pair.
+
+**Fix.** `Generate` in `goapi/pkg/fingerprint/generator.go` runs `fixNavigatorArch` after the source is applied, before the identity seed hashes the platform, unless the caller's config set `navigator.platform` or `navigator.oscpu`.
+
+**Evidence.** `TestALinuxFingerprintTakesItsArchFromTheUserAgent` fails without the call (`platform "Win32" oscpu "Windows NT 10.0; Win64; x64", want the user agent's Linux x86_64`) and passes with it; a caller's platform is kept. The seeded context soak fails without it and passes with it.
+
+**What misled.** The launch soak, 144 seeds, never drew such a row; the context soak, unseeded at first, found it on its second run. It now seeds each of its draws (`contextRand`), and without the fix it fails on every run. Neither conformance golden fingerprint carries the pair.
+
 ## #586: a goapi geoip launch claimed a 50 m position accuracy Python never sets
 
 **Resolved by:** #586. **Found by:** the conformance gate, which listed `config:geolocation:accuracy` for `geoip_true_no_proxy` and `geoip_true_proxy`.

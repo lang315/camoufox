@@ -1,0 +1,87 @@
+"""goapi's identity draws from the fpgen model against pythonlib's (#587).
+
+A launch with no fingerprint and no preset draws one with
+fingerprints.generate_fingerprint and converts it with from_fpgen, and a
+generated identity draws its GPU with webgl.sample_webgl_for_screen. goapi
+ports both onto its byte-exact fpgen sampler, so for one seed the two must
+agree. The cases run through pythonlib and are committed as vectors that
+goapi's own test replays.
+
+`generate` seeds the module generator, as generate_fingerprint draws from it,
+and records from_fpgen's config. from_fpgen draws window.screenY from the
+same generator only for a screenX outside [-50, 50]; goapi draws it from the
+launch's generator, so such a case records no screenY. `gpu` records the
+vendor and renderer drawn, or the error raised; the WebGL parameters behind
+them are #553's.
+"""
+
+import json
+import random
+
+from ci._util import REPO_ROOT
+
+COPY = "goapi/testdata/identity-draw-vectors.json"
+
+SCREENS = [(1920, 1080), (1024, 600), (1366, 768), (2560, 1600), (None, None)]
+CORES = [None, 4, 6, 8, 12]
+CPUS = [None, {"cpu:arch": "arm"}, {"cpu:arch": "x86", "cpu:manufacturer": "amd"},
+        {"cpu:arch": "x86", "cpu:manufacturer": "intel"},
+        # A maker no recorded integrated GPU names: a netbook panel then has no GPU.
+        {"cpu:arch": "x86", "cpu:manufacturer": "via"}]
+
+
+def _generate_cases():
+    from camoufox.fingerprints import Screen, from_fpgen, generate_fingerprint
+
+    bounds = [None, {"max_width": 1920, "max_height": 1080}, {"min_width": 2560},
+              {"max_width": 100, "max_height": 100}]
+    out = []
+    for seed in range(1, 41):
+        os_name = (None, "windows", "macos", "linux")[seed % 4]
+        bound = bounds[(seed // 4) % len(bounds)]
+        random.seed(seed)
+        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None)
+        config = from_fpgen(fp, "150")
+        screen_x = (fp.get("window") or {}).get("screenX")
+        if screen_x and screen_x not in range(-50, 51):
+            config.pop("window.screenY")
+        out.append({"seed": seed, "os": os_name, "screen": bound, "config": config})
+    return out
+
+
+def _gpu_cases():
+    from camoufox.webgl import sample_webgl_for_screen
+
+    out = []
+    seed = 0
+    for target_os in ("win", "mac", "lin"):
+        for width, height in SCREENS:
+            for cores in CORES:
+                for cpu in CPUS:
+                    seed += 1
+                    case = {"os": target_os, "width": width, "height": height, "cores": cores,
+                            "cpu": cpu, "seed": seed}
+                    try:
+                        webgl = sample_webgl_for_screen(target_os, width, height, seed=seed, cores=cores, cpu=cpu)
+                        case["gpu"] = [webgl["webGl:vendor"], webgl["webGl:renderer"]]
+                    except ValueError as exc:
+                        case["error"] = str(exc)
+                    out.append(case)
+    return out
+
+
+def identity_draw_vectors() -> str:
+    state = random.getstate()
+    try:
+        vectors = {"generate": _generate_cases(), "gpu": _gpu_cases()}
+    finally:
+        random.setstate(state)
+    return json.dumps(vectors, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def test_goapi_identity_draw_vectors_match_pythonlib():
+    assert (REPO_ROOT / COPY).read_text(encoding="utf-8") == identity_draw_vectors(), (
+        f"{COPY} differs from pythonlib; regenerate it: python3 -c "
+        f"\"from ci.tests.test_goapi_identity_draw_vectors import identity_draw_vectors; "
+        f"print(identity_draw_vectors(), end='')\" > {COPY}"
+    )

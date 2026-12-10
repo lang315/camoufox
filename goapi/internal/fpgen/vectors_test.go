@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -415,7 +416,83 @@ func TestValuesDatIsReplacedWhenCorrupt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 1 {
-		t.Errorf("%d files left in the data dir, want only values.dat", len(entries))
+	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), ".tmp") {
+			t.Errorf("%s left in the data dir", e.Name())
+		}
+	}
+}
+
+// Two processes unpacking values.dat at once: Windows refuses the second's
+// rename over the file the first put in place and is reading, and that file
+// is the pinned one, so it is used. Any other file in place still fails.
+func TestValuesDatInPlaceIsUsedWhenTheRenameFails(t *testing.T) {
+	dir := t.TempDir()
+	path, err := ensureValues(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(t.TempDir(), "values.dat")
+	if err := os.Rename(path, good); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	refused := &os.LinkError{Op: "rename", Err: os.ErrPermission}
+	for _, raced := range []bool{false, true} {
+		if err := os.WriteFile(path, []byte("not the model"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rename = func(_, target string) error {
+			if raced {
+				// The other process's rename, which lands first.
+				if err := os.Rename(good, target); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return refused
+		}
+		_, err := ensureValues(dir)
+		if raced && err != nil {
+			t.Errorf("the pinned file in place was refused: %v", err)
+		}
+		if !raced && err == nil {
+			t.Error("a rename that left a corrupt values.dat in place succeeded")
+		}
+	}
+}
+
+// The directory is the one the TypeScript launcher installs the model in
+// (fpgen-js). It deletes values.dat to reinstall unless the .pinned-model
+// stamp names the pinned archive beside its three members, so goapi leaves
+// the same install: a TypeScript launch then finds the model in place,
+// rather than downloading it and pulling values.dat from under a goapi draw.
+func TestTheDataDirHoldsThePinnedInstall(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := ensureValues(dir); err != nil {
+		t.Fatal(err)
+	}
+	var pin struct {
+		SHA256 string            `json:"sha256"`
+		Files  map[string]string `json:"file_sha256"`
+	}
+	if err := json.Unmarshal(pinJSON, &pin); err != nil {
+		t.Fatal(err)
+	}
+	stamp, err := os.ReadFile(filepath.Join(dir, ".pinned-model"))
+	if err != nil || string(stamp) != pin.SHA256+"\n" {
+		t.Errorf(".pinned-model %q (%v), want the archive's sha256", stamp, err)
+	}
+	for name, want := range pin.Files {
+		if got, err := fileSHA256(filepath.Join(dir, name)); err != nil || got != want {
+			t.Errorf("%s: sha256 %s (%v), want the pinned %s", name, got, err, want)
+		}
+	}
+	// Windows has no group or other bits to check.
+	if runtime.GOOS != "windows" {
+		for _, name := range []string{"values.dat", ".pinned-model", "values.json.zst"} {
+			if fi, err := os.Stat(filepath.Join(dir, name)); err != nil || fi.Mode().Perm() != 0o644 {
+				t.Errorf("%s: mode %v (%v), want 0644 as the other launchers write it", name, fi.Mode().Perm(), err)
+			}
+		}
 	}
 }

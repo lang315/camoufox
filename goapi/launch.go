@@ -324,7 +324,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err != nil {
 		return nil, err
 	}
-	callerGPU := cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
+	var salt uint64
 
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
@@ -356,7 +356,23 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			HostCPUs:       hostCPUCount(),
 			FreshSalt:      freshSalt,
 			Preset:         lc.preset,
+			RandomPreset:   lc.randomPreset,
 			Fingerprint:    lc.fingerprint,
+			Generator:      fingerprintGenerator,
+		}
+		if display != nil {
+			fpOpts.Bound = &fingerprint.Display{MaxWidth: lc.display.Width, MaxHeight: lc.display.Height}
+		}
+		if fpOpts.FreshSalt == nil {
+			s := rand.Uint64()
+			if lc.rand != nil {
+				s = lc.rand.Uint64()
+			}
+			fpOpts.FreshSalt = &s
+		}
+		// The salt seeds the GPU drawn below, once the identity is final.
+		if salt, err = fingerprint.Salt(cfg, fpOpts); err != nil {
+			return nil, err
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
@@ -383,10 +399,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 		warnKeptIncoherent(warn, dropped)
-		// A GPU the caller named, as plan_rendering's named_gpu. The pair a drawn
-		// preset or a fingerprint brings is goapi's stand-in for the GPU Python
-		// draws from fpgen (#587), so it names none.
-		namedGPU := callerGPU || (lc.preset != nil && cfg.WebGLVendor != "" && cfg.WebGLRenderer != "")
+		// A GPU the caller or a preset named, as plan_rendering's named_gpu.
+		namedGPU := cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
 			targetOS, hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
@@ -397,8 +411,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
-		} else if cfg.WebGLRenderer == "" && !webglOff {
-			if err := fingerprint.DrawGPU(cfg, targetOS, lc.firefoxVersion, lc.rand); err != nil {
+		} else if !namedGPU && !webglOff {
+			if err := fingerprint.DrawGPU(cfg, targetOS, uint64(fingerprint.IdentitySeed(cfg, salt))); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 		}
@@ -827,6 +841,11 @@ func locate(ctx context.Context, ip string, warn io.Writer) (*proxy.GeoInfo, err
 // the affinity mask, as host_cpu_count does); a variable so the conformance
 // replay can pin the host it records.
 var hostCPUCount = runtime.NumCPU
+
+// fingerprintGenerator, when set, stands in for the fpgen draw of an identity no
+// source describes; the conformance replay sets the golden's fixed fingerprint,
+// as launch_golden.py patches generate_fingerprint.
+var fingerprintGenerator func(string, *fingerprint.Display) (fingerprint.Fingerprint, error)
 
 // freshSalt, when set, is the salt of an identity nothing pins, in place of one
 // drawn from the launch's Rand; the conformance replay sets the generator's.

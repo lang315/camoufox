@@ -13,9 +13,11 @@ import (
 var rawRendering []byte
 
 var rendering = mustParse[struct {
-	GPUs     map[string][][2]string `json:"gpus"`
-	Software []string               `json:"software"`
-	GPUPrefs []string               `json:"gpu_prefs"`
+	GPUs             map[string][][2]string `json:"gpus"`
+	Software         []string               `json:"software"`
+	GPUPrefs         []string               `json:"gpu_prefs"`
+	DiscreteBuckets  []string               `json:"discrete_gpu_buckets"`
+	NetbookMaxPixels float64                `json:"netbook_max_pixels"`
 }](rawRendering)
 
 // RecordedGPU reports whether fpgen has seen Firefox report this vendor and

@@ -31,7 +31,7 @@ The package implements the launch path and Juggler RPC core:
 - `pkg/proxy` — proxy struct, the public-IP lookup (the hosts `ip.py` tries, through the proxy when one is set) and the `ip-api.com` lookup a proxied context's exit uses
 - `pkg/geoip` — places an IP with the MaxMind database Python and TypeScript use, kept in the cache directory the three launchers share
 - `pkg/myuri` — Go port of myuri's mouse, wheel and typing planners, run by `WithHumanize`
-- `pkg/fingerprint` — minimal Firefox fingerprint sampler (presets + font/voice subset)
+- `pkg/fingerprint` — the identity: fpgen draws, presets, fonts, voices, media devices and coherence
 - `camoufox` — top-level public API: `Launch`, `Browser`, `BrowserContext`, `Page`
 
 An identity's fonts, voices and media devices are drawn from its seed, as the Python launcher draws them, with
@@ -56,12 +56,21 @@ seed. `WithCanvasPlaceholder(false)` reads the host's canvas with the fork's see
 identity, and `true` covers every one. `Browser.CanvasCovered()` reports which the launch chose. WebGPU is enabled where Firefox ships it for the claimed
 device, with the host's adapter only when the identity claims the host's hardware GPU.
 
-The identity is a drawn preset by default. `WithPreset(p)` names the device instead, as Python's
-`fingerprint_preset` dict. `WithFingerprint(fp)` builds it from an fpgen fingerprint, as Python's
+The identity is generated from the fpgen model by default, as Python's is: goapi embeds the model
+Python pins and draws from it with a byte-exact port of fpgen's sampler (`internal/fpgen`), bounded by
+the `WithDisplay` monitor when there is one. The first draw in a process unpacks the model's
+`values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory, except on Windows
+until #646) or `$CAMOUFOX_FPGEN_DATA`, and checks it against the pinned sha256 in every process, as
+Python does. Beside it goes the install the TypeScript launcher leaves (the model's three files and its
+`.pinned-model` stamp), so neither launcher reinstalls the model under the other. `WithRandomPreset()` draws a bundled
+preset instead, as Python's `fingerprint_preset=True`, and `WithPreset(p)` names the device, as
+Python's `fingerprint_preset` dict. `WithFingerprint(fp)` builds it from an fpgen fingerprint, as Python's
 `fingerprint`: `fingerprint.Fingerprint` decodes from the JSON fpgen generates, `fpgen.yml` maps it
-onto the config, its OS is its user agent's whatever `WithOS` says, and it wins over `WithPreset`. Its
-GPU pair is a real one of that OS taken from a preset, because goapi does not have the fpgen model the
-Python launcher draws the GPU from (#587). A fingerprint that is not desktop Firefox fails the launch
+onto the config, its OS is its user agent's whatever `WithOS` says, and it wins over `WithPreset`. An
+identity whose source named no GPU draws one as Python's `sample_webgl_for_screen` does: weighted as
+fpgen records Firefox on its OS, among the GPUs its screen, cores and CPU can stand beside, seeded by
+the identity. `ci/tests/test_goapi_identity_draw_vectors.py` holds both draws to pythonlib's. A
+fingerprint that is not desktop Firefox fails the launch
 and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first and silences the leak
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
@@ -79,9 +88,9 @@ options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `cus
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,
 ported rule for rule in `pkg/fingerprint/coherence.go`, whatever built it. A value the rest of the
 identity rules out is repaired where the right value is determined: an Apple Silicon Mac reports a
-colorDepth of 30, and a touch-point count above 10 becomes 0. A GPU a preset or fingerprint brought that
-the identity cannot have, such as an Intel Mac GPU beside a core count no Intel Mac reports, is replaced
-by one of that OS's preset GPUs that fits. A value set in `WithConfig` is kept as passed, with a leak
+colorDepth of 30, and a touch-point count above 10 becomes 0. A GPU a preset brought that
+the identity cannot have, such as an Intel Mac GPU beside a core count no Intel Mac reports, is dropped
+and drawn again from those that fit. A value set in `WithConfig` is kept as passed, with a leak
 warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
 display mode of its OS offers moves to the nearest one that does, or to `layout.css.devPixelsPerPx`
 when that is set, with the screen rescaled. A portrait or phone-sized screen turns landscape and is
