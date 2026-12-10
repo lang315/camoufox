@@ -411,10 +411,15 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
-		} else if !namedGPU && !webglOff {
-			if err := fingerprint.DrawGPU(cfg, targetOS, uint64(fingerprint.IdentitySeed(cfg, salt))); err != nil {
+		}
+		if !webglOff {
+			// The device behind the named, claimed or drawn GPU, as the webgl
+			// branch of launch_options: a GPU fpgen never recorded fails the launch.
+			webgl2, err := fingerprint.DrawWebGL(cfg, targetOS, uint64(fingerprint.IdentitySeed(cfg, salt)))
+			if err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
+			lc.webgl2Enabled = &webgl2
 		}
 	}
 	// Every identity passes the whole-identity checks, whatever built it: a
@@ -523,7 +528,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
-	setWebGL(prefs, cfg.WebGLVendor)
+	setWebGL(prefs, cfg.WebGLVendor, lc.webgl2Enabled)
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
 	return prefs
 }

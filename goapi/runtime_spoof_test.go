@@ -17,8 +17,10 @@ package camoufox_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math/rand/v2"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -36,6 +38,10 @@ func launchForSpoofTest(t *testing.T) (context.Context, *camoufox.Page, *config.
 		Rand: rand.New(rand.NewPCG(0xC0FFEE, 0x1234)),
 	}); err != nil {
 		t.Fatalf("generate: %v", err)
+	}
+	// Generate leaves the GPU to the launch, which this test skips.
+	if _, err := fingerprint.DrawWebGL(cfg, "windows", 0xC0FFEE); err != nil {
+		t.Fatalf("draw WebGL: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	b, err := camoufox.Launch(ctx,
@@ -151,11 +157,46 @@ func TestRuntimeSpoofs(t *testing.T) {
 		if err := json.Unmarshal([]byte(s), &got); err != nil {
 			t.Fatalf("decode: %v", err)
 		}
-		if cfg.WebGLVendor != "" && got.V != cfg.WebGLVendor {
-			t.Errorf("webgl vendor = %q, want %q", got.V, cfg.WebGLVendor)
+		if got.V != cfg.WebGLVendor || got.R != cfg.WebGLRenderer {
+			t.Errorf("webgl vendor, renderer = %q, %q, want %q, %q", got.V, got.R, cfg.WebGLVendor, cfg.WebGLRenderer)
 		}
-		if cfg.WebGLRenderer != "" && got.R != cfg.WebGLRenderer {
-			t.Errorf("webgl renderer = %q, want %q", got.R, cfg.WebGLRenderer)
+	})
+
+	// #553: the page reads the claimed device's extensions, parameters and
+	// shader precisions, not the host GPU's.
+	t.Run("webgl_device", func(t *testing.T) {
+		const expr = `(() => {
+			const gl = document.createElement('canvas').getContext('webgl');
+			if (!gl) return '__NOGL__';
+			const f = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+			return JSON.stringify({
+				extensions: gl.getSupportedExtensions(),
+				maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+				highFloat: {precision: f.precision, rangeMin: f.rangeMin, rangeMax: f.rangeMax},
+			});
+		})()`
+		s := evalString(t, ctx, p, expr)
+		if s == "__NOGL__" {
+			t.Fatal("no WebGL context: this suite runs headful with WebGL forced on")
+		}
+		var got struct {
+			Extensions     []string
+			MaxTextureSize float64
+			HighFloat      map[string]float64
+		}
+		if err := json.Unmarshal([]byte(s), &got); err != nil {
+			t.Fatalf("decode: %v", err)
+		}
+		if !slices.Equal(got.Extensions, cfg.WebGLSupportedExtensions) {
+			t.Errorf("getSupportedExtensions() = %v, want the device's %v", got.Extensions, cfg.WebGLSupportedExtensions)
+		}
+		if want := cfg.WebGLParameters["3379"]; got.MaxTextureSize != want { // MAX_TEXTURE_SIZE
+			t.Errorf("MAX_TEXTURE_SIZE = %v, want the device's %v", got.MaxTextureSize, want)
+		}
+		raw, _ := json.Marshal(cfg.WebGLShaderPrecisionFormats["35632,36338"]) // FRAGMENT_SHADER, HIGH_FLOAT
+		var want map[string]float64
+		if err := json.Unmarshal(raw, &want); err != nil || !maps.Equal(got.HighFloat, want) {
+			t.Errorf("fragment HIGH_FLOAT precision = %v, want the device's %v (%v)", got.HighFloat, want, err)
 		}
 	})
 

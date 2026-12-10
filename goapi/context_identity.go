@@ -137,7 +137,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		if targetOS == "" {
 			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
 		}
-		if err := fingerprint.DrawGPU(cfg, targetOS, rng.Uint64()); err != nil {
+		if _, err := fingerprint.DrawWebGL(cfg, targetOS, rng.Uint64()); err != nil {
 			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
 		}
 	}

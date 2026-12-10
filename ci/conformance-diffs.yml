@@ -5,23 +5,6 @@
 # scenarios covers every scenario the gate compares, and must differ in each.
 # Remove an entry once its difference is gone: the gate fails on a stale one.
 
-# #553: WebGL parameters per renderer
-- key: "config:webGl2:parameters"
-  issue: 553
-- key: "config:webGl2:shaderPrecisionFormats"
-  issue: 553
-- key: "config:webGl2:supportedExtensions"
-  issue: 553
-- key: "config:webGl:parameters"
-  issue: 553
-- key: "config:webGl:shaderPrecisionFormats"
-  issue: 553
-- key: "config:webGl:supportedExtensions"
-  issue: 553
-- key: error
-  issue: 553
-  scenarios: [config_webgl_unknown_pair, preset_windows_unknown_gpu]
-
 # #589: default addons
 - key: "config:addons"
   issue: 589
@@ -185,8 +168,6 @@
 - key: "pref:ui.font.small-caption"
   issue: 612
 - key: "pref:ui.font.status-bar"
-  issue: 612
-- key: "pref:webgl.enable-webgl2"
   issue: 612
 
 # #613: input validation

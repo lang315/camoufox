@@ -69,7 +69,12 @@ Python's `fingerprint_preset` dict. `WithFingerprint(fp)` builds it from an fpge
 onto the config, its OS is its user agent's whatever `WithOS` says, and it wins over `WithPreset`. An
 identity whose source named no GPU draws one as Python's `sample_webgl_for_screen` does: weighted as
 fpgen records Firefox on its OS, among the GPUs its screen, cores and CPU can stand beside, seeded by
-the identity. `ci/tests/test_goapi_identity_draw_vectors.py` holds both draws to pythonlib's. A
+the identity. The identity then claims one WebGL device fpgen recorded behind its GPU, named, drawn or
+the host's, as Python's `webgl.py` does: its WebGL1 and WebGL2 extensions, parameters and shader
+precisions, corrected for the shipped Firefox as `to_config` corrects them, with
+`webgl.enable-webgl2` set to whether the device has WebGL2. A GPU fpgen never recorded fails the
+launch, since no recorded data stands behind it. `ci/tests/test_goapi_identity_draw_vectors.py` and
+`ci/tests/test_goapi_webgl_vectors.py` hold these draws to pythonlib's. A
 fingerprint that is not desktop Firefox fails the launch
 and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first and silences the leak
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match

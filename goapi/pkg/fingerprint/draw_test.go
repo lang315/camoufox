@@ -89,8 +89,9 @@ func TestGenerateMatchesPythonlib(t *testing.T) {
 
 func TestDrawGPUMatchesPythonlib(t *testing.T) {
 	for _, c := range readIdentityDrawVectors(t).GPU {
-		vendor, renderer, err := drawGPU(pyrandom.New(c.Seed), c.OS, c.Width, c.Height, c.Cores,
+		gpu, err := drawGPU(pyrandom.New(c.Seed), c.OS, c.Width, c.Height, c.Cores,
 			c.CPU["cpu:arch"], c.CPU["cpu:manufacturer"])
+		vendor, renderer := gpu.vendor, gpu.renderer
 		switch {
 		case c.Error != "":
 			if err == nil || err.Error() != c.Error {
