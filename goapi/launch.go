@@ -408,7 +408,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
-		} else if cfg.WebGLRenderer == "" && !webglOff {
+		} else if !namedGPU && !webglOff {
 			if err := fingerprint.DrawGPU(cfg, targetOS, uint64(fingerprint.IdentitySeed(cfg, salt))); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}

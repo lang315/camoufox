@@ -209,15 +209,18 @@ func drawGPU(rng *pyrandom.Random, osName string, width, height, cores any, arch
 	for i, g := range candidates {
 		weights[i] = g.probability
 	}
-	g := candidates[rng.Choice(weights)]
-	return g.vendor, g.renderer, nil
+	i, err := rng.Choice(weights)
+	if err != nil {
+		return "", "", err
+	}
+	return candidates[i].vendor, candidates[i].renderer, nil
 }
 
-// DrawGPU gives an identity with no WebGL renderer a GPU, as launch_options
-// draws one with webgl.py sample_webgl_for_screen: weighted as fpgen records
-// Firefox on targetOS, among those its screen, cores and CPU can stand beside,
-// drawn from seed (identity_seed, so a seeded identity keeps its GPU). A vendor
-// already set is kept, as merge_into keeps it.
+// DrawGPU gives an identity without a WebGL vendor and renderer a GPU, as
+// launch_options draws one with webgl.py sample_webgl_for_screen: weighted as
+// fpgen records Firefox on targetOS, among those its screen, cores and CPU can
+// stand beside, drawn from seed (identity_seed, so a seeded identity keeps its
+// GPU). A vendor or renderer already set is kept, as merge_into keeps it.
 func DrawGPU(cfg *config.Config, targetOS string, seed uint64) error {
 	c, err := identityOf(cfg)
 	if err != nil {
@@ -233,6 +236,8 @@ func DrawGPU(cfg *config.Config, targetOS string, seed uint64) error {
 	if cfg.WebGLVendor == "" {
 		cfg.WebGLVendor = vendor
 	}
-	cfg.WebGLRenderer = renderer
+	if cfg.WebGLRenderer == "" {
+		cfg.WebGLRenderer = renderer
+	}
 	return nil
 }

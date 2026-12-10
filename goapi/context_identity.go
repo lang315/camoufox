@@ -81,6 +81,10 @@ type contextPlan struct {
 // Python's proxy_exit_geo does; tests replace it so they need no network.
 var proxyExitGeo = proxy.Resolve
 
+// contextRand is the generator a context's identity is drawn with, fresh for
+// each, as generate_context_fingerprint draws unseeded; a test seeds it.
+var contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())) }
+
 // planContext draws the identity of a context of b, as Python's NewContext.
 func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPlan, error) {
 	if co.webrtcIP != "" && net.ParseIP(co.webrtcIP) == nil {
@@ -121,17 +125,18 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		return nil, err
 	}
 	cfg := &config.Config{}
-	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, FirefoxVersion: ffVersion, Preset: co.preset}); err != nil {
+	rng := contextRand()
+	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, FirefoxVersion: ffVersion, Preset: co.preset, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
 	if hostGPU != nil {
 		cfg.WebGLVendor, cfg.WebGLRenderer = hostGPU[0], hostGPU[1]
-	} else if cfg.WebGLRenderer == "" {
+	} else if cfg.WebGLVendor == "" || cfg.WebGLRenderer == "" {
 		// A drawn identity's GPU, as generate_context_fingerprint draws it: unseeded.
 		if targetOS == "" {
 			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
 		}
-		if err := fingerprint.DrawGPU(cfg, targetOS, rand.Uint64()); err != nil {
+		if err := fingerprint.DrawGPU(cfg, targetOS, rng.Uint64()); err != nil {
 			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
 		}
 	}

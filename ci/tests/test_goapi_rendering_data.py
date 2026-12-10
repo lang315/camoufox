@@ -4,8 +4,9 @@ the prefs that choose the device the host renders on, and the discrete GPUs no
 netbook panel sits behind, which a drawn GPU respects.
 
 goapi claims the host's GPU only when fpgen recorded it, as plan_rendering does,
-and it has no fpgen model to ask. A stale copy would claim a GPU Python covers,
-or cover one Python claims.
+and asks this copy rather than the model, so a launch that claims the host's GPU
+never unpacks values.dat. A stale copy would claim a GPU Python covers, or cover
+one Python claims.
 """
 
 import json

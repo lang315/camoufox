@@ -23,9 +23,9 @@ later change should read first.
 
 **Fix.** `Generate` in `goapi/pkg/fingerprint/generator.go` runs `fixNavigatorArch` after the source is applied, before the identity seed hashes the platform, unless the caller's config set `navigator.platform` or `navigator.oscpu`.
 
-**Evidence.** `TestALinuxFingerprintTakesItsArchFromTheUserAgent` fails without the call (`platform "Win32" oscpu "Windows NT 10.0; Win64; x64", want the user agent's Linux x86_64`) and passes with it; a caller's platform is kept. The context soak passes over repeated runs.
+**Evidence.** `TestALinuxFingerprintTakesItsArchFromTheUserAgent` fails without the call (`platform "Win32" oscpu "Windows NT 10.0; Win64; x64", want the user agent's Linux x86_64`) and passes with it; a caller's platform is kept. The seeded context soak fails without it and passes with it.
 
-**What misled.** The launch soak, 144 seeds, never drew such a row; the unseeded context soak found it on its second run. Neither conformance golden fingerprint carries the pair.
+**What misled.** The launch soak, 144 seeds, never drew such a row; the context soak, unseeded at first, found it on its second run. It now seeds each of its draws (`contextRand`), and without the fix it fails on every run. Neither conformance golden fingerprint carries the pair.
 
 ## #586: a goapi geoip launch claimed a 50 m position accuracy Python never sets
 

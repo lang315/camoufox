@@ -80,7 +80,8 @@ func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = 
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }
 
 // WithOS is the identity's OS ("windows" | "macos" | "linux"). Empty means
-// any, weighted as the fpgen model records Firefox's OSes.
+// any: weighted as the fpgen model records Firefox's OSes, or among all bundled
+// presets WithRandomPreset.
 func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
 
 // WithFirefoxVersion patches Firefox/<n>.0 and rv:<n>.0 in the

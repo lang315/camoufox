@@ -6,6 +6,7 @@
 package pyrandom
 
 import (
+	"errors"
 	"math"
 	"sort"
 )
@@ -154,9 +155,9 @@ func Sample[T any](r *Random, population []T, k int) []T {
 }
 
 // Choice is random.choices(population, weights)[0] as an index: one draw,
-// bisected into the plainly accumulated weights as CPython does. It panics
+// bisected into the plainly accumulated weights as CPython does. It fails
 // where Python raises: no weights, or a total that is not positive and finite.
-func (r *Random) Choice(weights []float64) int {
+func (r *Random) Choice(weights []float64) (int, error) {
 	cum := make([]float64, len(weights))
 	total := 0.0
 	for i, w := range weights {
@@ -164,9 +165,9 @@ func (r *Random) Choice(weights []float64) int {
 		cum[i] = total
 	}
 	if len(cum) == 0 || !(total > 0) || math.IsInf(total, 0) {
-		panic("pyrandom: choices needs weights with a positive, finite total")
+		return 0, errors.New("pyrandom: choices needs weights with a positive, finite total")
 	}
 	x := r.Random() * total
 	// bisect_right(cum, x, 0, n-1)
-	return sort.Search(len(cum)-1, func(i int) bool { return cum[i] > x })
+	return sort.Search(len(cum)-1, func(i int) bool { return cum[i] > x }), nil
 }

@@ -1,6 +1,7 @@
 package pyrandom
 
 import (
+	"math"
 	"slices"
 	"testing"
 )
@@ -90,6 +91,14 @@ func ints(n int) []int {
 //
 //	w = [0.1, 0.2, 0.3, 1e-17, 0.4, 0.05]
 //	r = random.Random(seed); [r.choices(range(6), weights=w)[0] for _ in range(6)]
+func TestChoiceRefusesWeightsWithoutATotal(t *testing.T) {
+	for _, w := range [][]float64{nil, {0, 0}, {1, math.Inf(1)}} {
+		if _, err := New(1).Choice(w); err == nil {
+			t.Errorf("choices with weights %v drew; CPython raises", w)
+		}
+	}
+}
+
 func TestChoiceMatchesCPython(t *testing.T) {
 	w := []float64{0.1, 0.2, 0.3, 1e-17, 0.4, 0.05}
 	for seed, want := range map[uint64][]int{
@@ -102,7 +111,10 @@ func TestChoiceMatchesCPython(t *testing.T) {
 		r := New(seed)
 		got := make([]int, len(want))
 		for i := range got {
-			got[i] = r.Choice(w)
+			var err error
+			if got[i], err = r.Choice(w); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("Random(%d) choices = %v, want %v", seed, got, want)

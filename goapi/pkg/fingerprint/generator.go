@@ -16,7 +16,8 @@ import (
 // fpgen model, of any OS, using a fresh PRNG.
 type Options struct {
 	// OS is the identity's OS, one of "windows" | "macos" | "linux".
-	// Empty means any, weighted as fpgen records Firefox's OSes.
+	// Empty means any: weighted as fpgen records Firefox's OSes, or among all
+	// bundled presets with RandomPreset.
 	OS string
 	// FirefoxVersion, if non-empty, is patched into the preset UA
 	// (replaces Firefox/<n> and rv:<n>) — matches from_preset() in
@@ -93,8 +94,9 @@ func applyWindow(cfg *config.Config, targetOS string) {
 	}
 }
 
-// Generate samples a preset and writes it onto the provided Config.
-// Fields already populated on cfg are not overwritten — preset values
+// Generate draws the identity (from the fpgen model, or the source opts
+// names) and writes it onto the provided Config.
+// Fields already populated on cfg are not overwritten — the identity's values
 // are applied as defaults. This mirrors merge_into() semantics from
 // python/src/camoufox/utils.py.
 func Generate(cfg *config.Config, opts Options) error {

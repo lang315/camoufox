@@ -90,8 +90,11 @@ func TestGeneratedLaunchIdentitiesClaimARecordedGPUOfTheirOS(t *testing.T) {
 // OS, as generate_context_fingerprint does.
 func TestGeneratedContextIdentitiesClaimARecordedGPUOfTheirOS(t *testing.T) {
 	b := &Browser{info: juggler.BrowserGetInfoResult{Version: "Firefox/152.0"}, window: launchWindow{outer: [2]uint32{1280, 1040}}}
+	fresh := contextRand
+	t.Cleanup(func() { contextRand = fresh })
 	for _, osName := range []string{"", "windows", "macos", "linux"} {
-		for range 25 {
+		for i := range uint64(40) {
+			contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(i, 587)) }
 			var opts []ContextOption
 			if osName != "" {
 				opts = append(opts, WithContextOS(osName))
