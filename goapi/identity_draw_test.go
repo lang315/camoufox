@@ -7,6 +7,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -157,6 +158,9 @@ func TestANamedGPUIsNotReplacedByTheHosts(t *testing.T) {
 // the window's scale applies only when the drawn screen is clamped after.
 func TestTheGenerationBoundIsTheMonitorUnscaled(t *testing.T) {
 	exe, _ := fakeBundle(t)
+	if runtime.GOOS == "windows" {
+		exe += ".exe" // LookPath finds only a file with an executable extension there
+	}
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
