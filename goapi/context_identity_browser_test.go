@@ -11,6 +11,7 @@ import (
 
 	camoufox "github.com/lang315/camoufox/goapi"
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
 // #583: on a browser whose canvas is covered, each context claims the OS it
@@ -65,6 +66,16 @@ func TestAContextOfAnotherOSFailsOnAHostRenderedBrowser(t *testing.T) {
 	defer cancel()
 
 	hostOS := config.HostOS()
+	// The rendering plan covers the canvas of a host whose GPU fpgen never
+	// recorded, and a covered browser refuses no context (#648).
+	host, err := camoufox.ProbeHostGPU(ctx, exe, headless)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if host != nil && !fingerprint.RecordedGPU(hostOS, host[0], host[1]) {
+		t.Fatalf("this host's GPU %q is not one fpgen recorded on %s, so the browser covers its canvas and no refusal is due", host, hostOS)
+	}
+
 	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithOS(hostOS), camoufox.WithHeadless(headless))
 	if err != nil {
 		t.Fatal(err)

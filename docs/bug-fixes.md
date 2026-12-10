@@ -13,6 +13,23 @@ The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
 
+## #648: a goapi context test read a covered canvas as a missing refusal
+
+**Resolved by:** #648. **Found by:** the Windows leg of e2e run 48035393997, run against the `v159.0-beta.35-fork.9` release.
+
+**Symptom.** `TestAContextOfAnotherOSFailsOnAHostRenderedBrowser` failed on the hosted Windows runner with `a macos context on a windows browser rendering as its host: <nil>, want the refusal`. That reads as a launcher that gives a context of another OS on a browser rendering as its host.
+
+**Root cause.** The test, not the launcher. The runner's WebGL reports `ANGLE (Microsoft, Microsoft Basic Render Driver ...)`, which fpgen never recorded on Windows. `planRendering` (`goapi/rendering.go`) covers the canvas of such a host, so the browser has no `contextHost`, and `contextIdentity` refuses no context. The test assumed that a browser launched on its host's OS renders as its host, and never checked that.
+
+**Fix.** The test probes the host's GPU first, with `ProbeHostGPU`. When the probe finds a GPU that `fingerprint.RecordedGPU` rejects, the test fails with that reason, as `TestAnIdentityOnTheHostsOSClaimsTheHostsGPU` (#581) already does. A host without WebGL keeps the canvas uncovered, so the test still runs there.
+
+**Evidence.** On the same release and the same hosted Windows runner:
+- before, e2e run 48035393997: `want the refusal`;
+- after, e2e run 48582288453 on `9df870b1`: `this host's GPU ... is not one fpgen recorded on windows, so the browser covers its canvas and no refusal is due`.
+
+**What misled.** Only the #581 test stated the recorded-GPU precondition. This test shares that dependency through the rendering plan but did not state it, so the same run gave one failure that named its cause and one that read as a launcher bug.
+
+
 ## #587: a goapi Linux identity could claim Windows' navigator.platform and oscpu
 
 **Resolved by:** #587. **Found by:** `TestGeneratedContextIdentitiesClaimARecordedGPUOfTheirOS`, a soak added with the fpgen draw, which read a context whose user agent said Linux and whose platform said `Win32`.
