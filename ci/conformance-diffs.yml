@@ -25,7 +25,7 @@
 # #589: default addons
 - key: "config:addons"
   issue: 589
-  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_accept_encoding, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, virtual_display, voices_config]
+  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_accept_encoding, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_ua_ikwid, config_ua_only, config_unknown_key, config_webgl_pair, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, generate_default, generate_headful_display, generate_headless_display, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, virtual_display, voices_config]
 - key: "kwarg:exclude_addons"
   issue: 589
   scenarios: [addons_exclude_default, addons_only_custom]
@@ -35,10 +35,10 @@
   issue: 590
   scenarios: [generate_screen]
 
-# #597, #580: the draws seeded by the identity
+# #597, #580, #587: the draws seeded by the identity
 - key: "config:fonts"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:fonts"
   issue: 614
   scenarios: [config_float_int]
@@ -68,7 +68,7 @@
   scenarios: [config_float_int]
 - key: "config:mediaDevices:webcamLabels"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:mediaDevices:webcamLabels"
   issue: 614
   scenarios: [config_float_int]
@@ -87,11 +87,29 @@
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]
+- key: "config:webGl:renderer"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl:vendor"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcamGroups"
+  issue: 611
+  scenarios: [generate_headful_display]
+- key: "config:mediaDevices:webcams"
+  issue: 611
+  scenarios: [generate_headful_display]
+- key: "config:webGl:renderer"
+  issue: 611
+  scenarios: [headful_display_clamp]
+- key: "config:webGl:vendor"
+  issue: 611
+  scenarios: [headful_display_clamp]
 
 # #609: the fpgen Accept-Encoding header
 - key: "config:headers.Accept-Encoding"
   issue: 609
-  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, virtual_display, voices_config]
+  scenarios: [addons_custom, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_ua_ikwid, config_ua_only, config_unknown_key, config_webgl_pair, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_windows, generate_default, generate_headful_display, generate_headless_display, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, virtual_display, voices_config]
 
 # #610: the CPU identity
 - key: "config:cpu:arch"
@@ -110,22 +128,22 @@
 # #611: the host display
 - key: "config:screen.availHeight"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:screen.availWidth"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:screen.height"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:screen.width"
   issue: 611
-  scenarios: [headful_display_clamp]
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:window.outerHeight"
   issue: 611
-  scenarios: [headful_display_clamp, preset_linux, preset_macos, preset_windows]
+  scenarios: [generate_headful_display, headful_display_clamp, preset_linux, preset_macos, preset_windows]
 - key: "config:window.outerWidth"
   issue: 611
-  scenarios: [headful_display_clamp, preset_linux, preset_macos, preset_windows]
+  scenarios: [generate_headful_display, headful_display_clamp, preset_linux, preset_macos, preset_windows]
 
 # #612: prefs and fixed keys
 - key: "config:cssMedia:colorGamut"
