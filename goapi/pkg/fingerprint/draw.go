@@ -1,10 +1,13 @@
 package fingerprint
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/lang315/camoufox/goapi/internal/fpgen"
@@ -73,11 +76,21 @@ func generateFingerprint(rng *pyrandom.Random, targetOS string, bound screenBoun
 }
 
 // asJSONNumbers turns the model's integers into float64, what a caller's
-// fingerprint decoded from JSON holds and the conversion reads.
+// fingerprint decoded from JSON holds and the conversion reads. A number
+// float64 cannot write back as Python does stays text: an integer past 2^53,
+// which float64 would round, and a whole float that large, which encoding/json
+// writes without its exponent, so it would read back as an integer.
 func asJSONNumbers(v any) any {
 	switch x := v.(type) {
 	case int64:
+		if x > 1<<53 || x < -(1<<53) {
+			return json.Number(strconv.FormatInt(x, 10))
+		}
 		return float64(x)
+	case float64:
+		if x == math.Trunc(x) && math.Abs(x) >= 1<<53 {
+			return json.Number(strconv.FormatFloat(x, 'g', -1, 64))
+		}
 	case []any:
 		for i := range x {
 			x[i] = asJSONNumbers(x[i])

@@ -1,10 +1,13 @@
 package fingerprint
 
 import (
+	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"math/big"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/fpgen"
@@ -43,24 +46,93 @@ func readWebGLVectors(t *testing.T) webglVectors {
 		t.Fatal(err)
 	}
 	var v webglVectors
-	if err := json.NewDecoder(z).Decode(&v); err != nil {
+	dec := json.NewDecoder(z)
+	dec.UseNumber()
+	if err := dec.Decode(&v); err != nil {
 		t.Fatal(err)
 	}
 	return v
 }
 
-// asDecoded is v as JSON decodes it, the form the vectors hold.
-func asDecoded(t *testing.T, v any) any {
+// exact is v as it reads back from its JSON, each number its exact value as
+// Python's == compares them: a float by its binary value, an integer by its
+// digits. 1.8446744073709552e+19 and 18446744073709552000 differ there, and
+// a browser config Python and goapi write must agree on which one it holds.
+func exact(t *testing.T, v any) any {
 	t.Helper()
 	raw, err := json.Marshal(v)
 	if err != nil {
 		t.Fatal(err)
 	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
 	var out any
-	if err := json.Unmarshal(raw, &out); err != nil {
+	if err := dec.Decode(&out); err != nil {
 		t.Fatal(err)
 	}
-	return out
+	var walk func(any) any
+	walk = func(v any) any {
+		switch x := v.(type) {
+		case json.Number:
+			if strings.ContainsAny(string(x), ".eE") {
+				f, _ := x.Float64()
+				return "float " + new(big.Rat).SetFloat64(f).RatString()
+			}
+			n, _ := new(big.Int).SetString(string(x), 10)
+			return "int " + n.String()
+		case []any:
+			for i := range x {
+				x[i] = walk(x[i])
+			}
+		case map[string]any:
+			for k := range x {
+				x[k] = walk(x[k])
+			}
+		}
+		return v
+	}
+	return walk(out)
+}
+
+// pyEqual is Python's == on two values read by exact.
+func pyEqual(a, b any) bool {
+	num := func(v any) (string, bool) {
+		s, ok := v.(string)
+		if !ok || !(strings.HasPrefix(s, "float ") || strings.HasPrefix(s, "int ")) {
+			return "", false
+		}
+		_, value, _ := strings.Cut(s, " ")
+		return value, true
+	}
+	if x, ok := num(a); ok {
+		y, ok := num(b)
+		return ok && x == y
+	}
+	switch x := a.(type) {
+	case []any:
+		y, ok := b.([]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for i := range x {
+			if !pyEqual(x[i], y[i]) {
+				return false
+			}
+		}
+		return true
+	case map[string]any:
+		y, ok := b.(map[string]any)
+		if !ok || len(x) != len(y) {
+			return false
+		}
+		for k := range x {
+			if !pyEqual(x[k], y[k]) {
+				return false
+			}
+		}
+		return true
+	}
+	return reflect.DeepEqual(a, b)
 }
 
 // recordedDevices is webgl.py recorded_devices: every device fpgen recorded
@@ -81,7 +153,7 @@ func recordedDevices(t *testing.T, osName string, gpu gpuResult) []map[string]an
 		for _, w2 := range webgl2s {
 			c, has := toConfig(osName, w.value.(map[string]any), w2.value)
 			c["webGl2Enabled"] = has
-			out = append(out, asDecoded(t, c).(map[string]any))
+			out = append(out, exact(t, c).(map[string]any))
 		}
 	}
 	return out
@@ -100,8 +172,9 @@ func TestRecordedDevicesMatchPythonlib(t *testing.T) {
 				continue
 			}
 			for i := range got {
-				for k, w := range want.Devices[i] {
-					if !reflect.DeepEqual(got[i][k], w) {
+				w := exact(t, want.Devices[i]).(map[string]any)
+				for k, w := range w {
+					if !pyEqual(got[i][k], w) {
 						t.Errorf("%s %s device %d: %s = %v, want %v", osName, want.Renderer, i, k, got[i][k], w)
 					}
 				}
@@ -120,13 +193,8 @@ func TestDrawWebGLMatchesPythonlib(t *testing.T) {
 		if c.Named != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = c.Named[0], c.Named[1]
 		} else {
-			if c.Width != nil {
-				cfg.ScreenWidth = config.Uint32(uint32(c.Width.(float64)))
-				cfg.ScreenHeight = config.Uint32(uint32(c.Height.(float64)))
-			}
-			if c.Cores != nil {
-				cfg.NavigatorHardwareConcurrency = config.Uint32(uint32(c.Cores.(float64)))
-			}
+			cfg.ScreenWidth, cfg.ScreenHeight = vectorUint(c.Width), vectorUint(c.Height)
+			cfg.NavigatorHardwareConcurrency = vectorUint(c.Cores)
 		}
 		webgl2, err := DrawWebGL(cfg, c.OS, c.Seed)
 		if err != nil {
@@ -135,16 +203,13 @@ func TestDrawWebGLMatchesPythonlib(t *testing.T) {
 		var want map[string]any
 		for _, g := range v.Devices[c.OS] {
 			if g.Vendor == c.Device[0] && g.Renderer == c.Device[1] {
-				want = g.Devices[int(c.Device[2].(float64))]
+				want = g.Devices[*vectorUint(c.Device[2])]
 			}
 		}
-		got, err := identityOf(cfg)
-		if err != nil {
-			t.Fatal(err)
-		}
+		got := exact(t, cfg).(map[string]any)
 		got["webGl2Enabled"] = webgl2
-		for k, w := range want {
-			if !reflect.DeepEqual(got[k], w) {
+		for k, w := range exact(t, want).(map[string]any) {
+			if !pyEqual(got[k], w) {
 				t.Errorf("seed %d (%s): %s = %v, want %v", c.Seed, c.OS, k, got[k], w)
 			}
 		}
@@ -152,6 +217,16 @@ func TestDrawWebGLMatchesPythonlib(t *testing.T) {
 			t.FailNow()
 		}
 	}
+}
+
+// vectorUint is a vector's number (nil: none) as a config's uint32.
+func vectorUint(v any) *uint32 {
+	n, ok := v.(json.Number)
+	if !ok {
+		return nil
+	}
+	i, _ := n.Int64()
+	return config.Uint32(uint32(i))
 }
 
 func TestDrawWebGLRefusesAGPUFpgenNeverRecorded(t *testing.T) {

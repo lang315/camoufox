@@ -53,15 +53,7 @@ func applyFingerprint(cfg *config.Config, fp Fingerprint, ffVersion string, rng 
 	keys := map[string]any{}
 	castToProperties(keys, mapping, fp, ffVersion)
 	setScreenY(keys, fp, rng)
-	if err := mergeInto(cfg, keys); err != nil {
-		return fmt.Errorf("fingerprint: fpgen fingerprint: %w", err)
-	}
-	return nil
-}
 
-// mergeInto is utils.py merge_into: it writes keys onto cfg, except those the
-// config already holds.
-func mergeInto(cfg *config.Config, keys map[string]any) error {
 	raw, err := cfg.Marshal()
 	if err != nil {
 		return err
@@ -70,18 +62,18 @@ func mergeInto(cfg *config.Config, keys map[string]any) error {
 	if err := json.Unmarshal(raw, &set); err != nil {
 		return err
 	}
-	add := map[string]any{}
-	for k, v := range keys {
-		if _, ok := set[k]; !ok {
-			add[k] = v
-		}
+	for k := range set {
+		delete(keys, k)
 	}
-	b, err := json.Marshal(add)
+	add, err := json.Marshal(keys)
 	if err != nil {
 		return err
 	}
 	// Unmarshalling into cfg writes only the keys present, so the rest stays.
-	return json.Unmarshal(b, cfg)
+	if err := json.Unmarshal(add, cfg); err != nil {
+		return fmt.Errorf("fingerprint: fpgen fingerprint: %w", err)
+	}
+	return nil
 }
 
 // castToProperties is fingerprints.py _cast_to_properties.
