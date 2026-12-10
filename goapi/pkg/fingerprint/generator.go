@@ -122,6 +122,10 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerArch, err := DomainSet(cfg, "navigator.platform", "navigator.oscpu")
+	if err != nil {
+		return err
+	}
 	if opts.Fingerprint == nil && opts.Preset == nil && !opts.RandomPreset {
 		// launch_options' default: a fingerprint generated from fpgen, bounded
 		// by the display, then taken as a caller's fingerprint is.
@@ -146,6 +150,9 @@ func Generate(cfg *config.Config, opts Options) error {
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
+	}
+	if !callerArch {
+		fixNavigatorArch(cfg, targetOS)
 	}
 	if !callerScreen {
 		if err := repairSourceScreen(cfg, opts, targetOS); err != nil {
@@ -357,6 +364,21 @@ func hostCoreCount(n int) uint32 {
 		}
 	}
 	return out
+}
+
+// fixNavigatorArch is fingerprints.py fix_navigator_arch: fpgen now and then
+// pairs a Linux user agent with another OS's platform and oscpu, which a page
+// cross-checks, so a Linux identity takes both from its user agent's arch.
+func fixNavigatorArch(cfg *config.Config, targetOS string) {
+	if osKey(targetOS) != "lin" {
+		return
+	}
+	for _, arch := range []string{"Linux x86_64", "Linux i686"} {
+		if strings.Contains(cfg.NavigatorUserAgent, arch) {
+			cfg.NavigatorPlatform, cfg.NavigatorOscpu = arch, arch
+			return
+		}
+	}
 }
 
 // Salt is the identity salt Generate uses for cfg, the caller's config, and

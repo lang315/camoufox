@@ -10,7 +10,7 @@ import (
 func TestGenerateWindowsPreset(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	cfg := &config.Config{}
-	if err := Generate(cfg, Options{OS: "windows", FirefoxVersion: "134", Rand: rng}); err != nil {
+	if err := Generate(cfg, Options{OS: "windows", FirefoxVersion: "134", Rand: rng, RandomPreset: true}); err != nil {
 		t.Fatal(err)
 	}
 	if cfg.NavigatorUserAgent == "" {

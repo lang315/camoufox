@@ -184,6 +184,9 @@ func dataDir() (string, error) {
 	return filepath.Join(cache, "fpgen"), nil
 }
 
+// rename is os.Rename; a test makes it fail as Windows does.
+var rename = os.Rename
+
 func fileSHA256(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -238,7 +241,12 @@ func ensureValues(dir string) (string, error) {
 	if got := hex.EncodeToString(h.Sum(nil)); got != want {
 		return "", fmt.Errorf("fpgen: embedded values.dat hashes to %s, the pin says %s", got, want)
 	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
+	if err := rename(tmp.Name(), path); err != nil {
+		// Windows refuses to replace a file another process has open: one that
+		// raced us here put the same file in place and is reading it.
+		if got, herr := fileSHA256(path); herr == nil && got == want {
+			return path, nil
+		}
 		return "", fmt.Errorf("fpgen: %w", err)
 	}
 	return path, nil

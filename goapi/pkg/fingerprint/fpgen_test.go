@@ -209,3 +209,26 @@ func TestGenerateUsesTheGivenPreset(t *testing.T) {
 			cfg.NavigatorPlatform, cfg.WebGLRenderer, p.Navigator.Platform, p.WebGL.UnmaskedRenderer)
 	}
 }
+
+// fpgen now and then pairs a Linux user agent with Windows' platform and oscpu;
+// the identity takes both from the user agent's arch, as fix_navigator_arch,
+// unless the caller set either.
+func TestALinuxFingerprintTakesItsArchFromTheUserAgent(t *testing.T) {
+	fp := fpgenFixture(t, linuxFirefoxUA)
+	nav := fp["navigator"].(map[string]any)
+	nav["platform"], nav["oscpu"] = "Win32", "Windows NT 10.0; Win64; x64"
+	cfg := &config.Config{}
+	if err := Generate(cfg, Options{Rand: rand.New(rand.NewPCG(1, 2)), Fingerprint: fp}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.NavigatorPlatform != "Linux x86_64" || cfg.NavigatorOscpu != "Linux x86_64" {
+		t.Errorf("platform %q oscpu %q, want the user agent's Linux x86_64", cfg.NavigatorPlatform, cfg.NavigatorOscpu)
+	}
+	cfg = &config.Config{NavigatorPlatform: "Win32"}
+	if err := Generate(cfg, Options{Rand: rand.New(rand.NewPCG(1, 2)), Fingerprint: fp}); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.NavigatorPlatform != "Win32" {
+		t.Errorf("platform %q, want the caller's Win32", cfg.NavigatorPlatform)
+	}
+}

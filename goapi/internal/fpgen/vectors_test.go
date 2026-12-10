@@ -419,3 +419,41 @@ func TestValuesDatIsReplacedWhenCorrupt(t *testing.T) {
 		t.Errorf("%d files left in the data dir, want only values.dat", len(entries))
 	}
 }
+
+// Two processes unpacking values.dat at once: Windows refuses the second's
+// rename over the file the first put in place and is reading, and that file
+// is the pinned one, so it is used. Any other file in place still fails.
+func TestValuesDatInPlaceIsUsedWhenTheRenameFails(t *testing.T) {
+	dir := t.TempDir()
+	path, err := ensureValues(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(t.TempDir(), "values.dat")
+	if err := os.Rename(path, good); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	refused := &os.LinkError{Op: "rename", Err: os.ErrPermission}
+	for _, raced := range []bool{false, true} {
+		if err := os.WriteFile(path, []byte("not the model"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rename = func(_, target string) error {
+			if raced {
+				// The other process's rename, which lands first.
+				if err := os.Rename(good, target); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return refused
+		}
+		_, err := ensureValues(dir)
+		if raced && err != nil {
+			t.Errorf("the pinned file in place was refused: %v", err)
+		}
+		if !raced && err == nil {
+			t.Error("a rename that left a corrupt values.dat in place succeeded")
+		}
+	}
+}
