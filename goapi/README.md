@@ -59,8 +59,8 @@ device, with the host's adapter only when the identity claims the host's hardwar
 The identity is generated from the fpgen model by default, as Python's is: goapi embeds the model
 Python pins and draws from it with a byte-exact port of fpgen's sampler (`internal/fpgen`), bounded by
 the `WithDisplay` monitor when there is one. The first draw in a process unpacks the model's
-`values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory, except on Windows
-until #646) or `$CAMOUFOX_FPGEN_DATA`, and checks it against the pinned sha256 in every process, as
+`values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory) or
+`$CAMOUFOX_FPGEN_DATA`, and checks it against the pinned sha256 in every process, as
 Python does. Beside it goes the install the TypeScript launcher leaves (the model's three files and its
 `.pinned-model` stamp), so neither launcher reinstalls the model under the other. `WithRandomPreset()` draws a bundled
 preset instead, as Python's `fingerprint_preset=True`, and `WithPreset(p)` names the device, as

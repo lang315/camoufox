@@ -28,6 +28,20 @@ later change should read first.
 
 **What misled.** The launch goldens replace `generate_fingerprint` with a fixed fingerprint (`fpgen_os_list` passes one), and the TypeScript test recorded Python's failure as a design difference rather than a bug.
 
+## #646: goapi kept its cache in another directory than Python and TypeScript on Windows
+
+**Resolved by:** #646. **Found by:** reading `platformdirs` and `typescript/src/paths.ts` while #587 placed fpgen's `values.dat` in the shared cache.
+
+**Symptom.** On Windows, goapi downloaded the GeoIP database and unpacked fpgen's model into `%LOCALAPPDATA%\camoufox\Cache`, while Python and TypeScript use `%LOCALAPPDATA%\camoufox\camoufox\Cache`, so each launcher fetched its own copy. With `LOCALAPPDATA` unset, a goapi launch failed (`LOCALAPPDATA is not set`).
+
+**Root cause.** `User` in `goapi/internal/cachedir/cachedir.go` (moved unchanged from `pkg/geoip` by #587) joined `camoufox` once. `platformdirs`' `_append_parts` joins the app author, which defaults to the app name, then the app name, then `Cache`, and `paths.ts` reimplements that, falling back to the home's `AppData\Local` when `LOCALAPPDATA` is missing or relative.
+
+**Fix.** `User` joins `camoufox\camoufox\Cache` and takes `paths.ts`' fallback. platformdirs asks the shell for the Local AppData known folder rather than reading the variable; the two name the same folder unless the variable is overridden, the case the test suites use to isolate the cache, where goapi now agrees with TypeScript. The old directory is left in place: nothing removes a user's files on a guess.
+
+**Evidence.** `TestUserOnWindowsIsTheOtherLaunchers` runs the Windows branch on any host through the `goos` seam; before the fix it failed for all three cases (`.../Local/camoufox/Cache`, `LOCALAPPDATA is not set`, a relative base used as is), after it passes. The existing `TestUserIsPlatformdirs` asserted the wrong Windows path and only on Windows, which CI's goapi job never runs.
+
+**What misled.** The function's comment said it was `platformdirs.user_cache_dir("camoufox")`, and the only test of the Windows branch ran on Windows alone, so the doubled app name was never checked.
+
 ## #648: a goapi context test read a covered canvas as a missing refusal
 
 **Resolved by:** #648. **Found by:** the Windows leg of e2e run 48035393997, run against the `v159.0-beta.35-fork.9` release.
