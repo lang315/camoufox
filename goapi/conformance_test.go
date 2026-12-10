@@ -187,7 +187,10 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 	}
 	raw, err := plan.cfg.Marshal()
 	if err == nil {
-		err = json.Unmarshal([]byte(ph.mask(string(raw))), &out.Config)
+		// Numbers as written: a float64 would print 1.8446744073709552e+19 as an integer.
+		dec := json.NewDecoder(strings.NewReader(ph.mask(string(raw))))
+		dec.UseNumber()
+		err = dec.Decode(&out.Config)
 	}
 	if err != nil {
 		out.Error = "marshal config: " + err.Error()

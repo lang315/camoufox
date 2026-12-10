@@ -1,16 +1,17 @@
 package fingerprint
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/lang315/camoufox/goapi/internal/fpgen"
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
-	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
 // fpgenOS is fingerprints.py _FPGEN_OS: fpgen's name for each OS.
@@ -75,11 +76,21 @@ func generateFingerprint(rng *pyrandom.Random, targetOS string, bound screenBoun
 }
 
 // asJSONNumbers turns the model's integers into float64, what a caller's
-// fingerprint decoded from JSON holds and the conversion reads.
+// fingerprint decoded from JSON holds and the conversion reads. A number
+// float64 cannot write back as Python does stays text: an integer past 2^53,
+// which float64 would round, and a whole float that large, which encoding/json
+// writes without its exponent, so it would read back as an integer.
 func asJSONNumbers(v any) any {
 	switch x := v.(type) {
 	case int64:
+		if x > 1<<53 || x < -(1<<53) {
+			return json.Number(strconv.FormatInt(x, 10))
+		}
 		return float64(x)
+	case float64:
+		if x == math.Trunc(x) && math.Abs(x) >= 1<<53 {
+			return json.Number(strconv.FormatFloat(x, 'g', -1, 64))
+		}
 	case []any:
 		for i := range x {
 			x[i] = asJSONNumbers(x[i])
@@ -92,9 +103,8 @@ func asJSONNumbers(v any) any {
 	return v
 }
 
-var gpuTraces sync.Map // OS key -> []gpuResult
-
 type gpuResult struct {
+	index            string
 	vendor, renderer string
 	probability      float64
 }
@@ -102,29 +112,17 @@ type gpuResult struct {
 // firefoxGPUs is webgl.py _trace('gpu', os): the GPUs fpgen recorded Firefox
 // reporting on the OS, in its order, with their probabilities.
 func firefoxGPUs(osName string) ([]gpuResult, error) {
-	if v, ok := gpuTraces.Load(osName); ok {
-		return v.([]gpuResult), nil
-	}
-	m, err := fpgen.Load()
+	results, err := traceWebGL("gpu", osName)
 	if err != nil {
-		return nil, fmt.Errorf("fingerprint: %w", err)
-	}
-	results, err := m.Trace("gpu", []fpgen.Condition{fpgen.Is("browser", "Firefox"), fpgen.Is("os", fpgenOS[osName])}, nil)
-	if err != nil {
-		return nil, fmt.Errorf("fingerprint: %w", err)
+		return nil, err
 	}
 	out := make([]gpuResult, len(results))
 	for i, r := range results {
-		v, err := m.Fingerprint(fpgen.Sample{{Node: "gpu", Index: r.Index}})
-		if err != nil {
-			return nil, fmt.Errorf("fingerprint: %w", err)
-		}
-		gpu, _ := v["gpu"].(map[string]any)
+		gpu, _ := r.value.(map[string]any)
+		out[i].index, out[i].probability = r.index, r.probability
 		out[i].vendor, _ = gpu["vendor"].(string)
 		out[i].renderer, _ = gpu["renderer"].(string)
-		out[i].probability = r.Probability
 	}
-	gpuTraces.Store(osName, out)
 	return out, nil
 }
 
@@ -168,10 +166,10 @@ func gpuScreenIsPlausible(renderer string, width, height any) bool {
 // drawGPU is webgl.py sample_webgl_for_screen's draw of the GPU: one weighted
 // as fpgen records Firefox on the OS, among those the screen, cores and CPU
 // ("" for a side left open) can stand beside.
-func drawGPU(rng *pyrandom.Random, osName string, width, height, cores any, arch, maker string) (vendor, renderer string, err error) {
+func drawGPU(rng *pyrandom.Random, osName string, width, height, cores any, arch, maker string) (gpuResult, error) {
 	gpus, err := firefoxGPUs(osName)
 	if err != nil {
-		return "", "", err
+		return gpuResult{}, err
 	}
 	fits := func(g gpuResult, software bool) bool {
 		r := g.renderer
@@ -200,10 +198,10 @@ func drawGPU(rng *pyrandom.Random, osName string, width, height, cores any, arch
 	}
 	if len(candidates) == 0 {
 		if cpu && !slices.ContainsFunc(gpus, func(g gpuResult) bool { return gpuFitsCPU(g.renderer, osName, arch, maker) }) {
-			return "", "", fmt.Errorf("No GPU fpgen has recorded from Firefox on %s sits beside a %s CPU",
+			return gpuResult{}, fmt.Errorf("No GPU fpgen has recorded from Firefox on %s sits beside a %s CPU",
 				osName, strings.TrimSpace(maker+" "+arch))
 		}
-		return "", "", fmt.Errorf("No recorded %s GPU fits a %sx%s screen", osName, pyStr(width), pyStr(height))
+		return gpuResult{}, fmt.Errorf("No recorded %s GPU fits a %sx%s screen", osName, pyStr(width), pyStr(height))
 	}
 	weights := make([]float64, len(candidates))
 	for i, g := range candidates {
@@ -211,33 +209,7 @@ func drawGPU(rng *pyrandom.Random, osName string, width, height, cores any, arch
 	}
 	i, err := rng.Choice(weights)
 	if err != nil {
-		return "", "", err
+		return gpuResult{}, err
 	}
-	return candidates[i].vendor, candidates[i].renderer, nil
-}
-
-// DrawGPU gives an identity without a WebGL vendor and renderer a GPU, as
-// launch_options draws one with webgl.py sample_webgl_for_screen: weighted as
-// fpgen records Firefox on targetOS, among those its screen, cores and CPU can
-// stand beside, drawn from seed (identity_seed, so a seeded identity keeps its
-// GPU). A vendor or renderer already set is kept, as merge_into keeps it.
-func DrawGPU(cfg *config.Config, targetOS string, seed uint64) error {
-	c, err := identityOf(cfg)
-	if err != nil {
-		return err
-	}
-	arch, _ := c["cpu:arch"].(string)
-	maker, _ := c["cpu:manufacturer"].(string)
-	vendor, renderer, err := drawGPU(pyrandom.New(seed), osKey(targetOS),
-		c["screen.width"], c["screen.height"], c["navigator.hardwareConcurrency"], arch, maker)
-	if err != nil {
-		return fmt.Errorf("fingerprint: %w", err)
-	}
-	if cfg.WebGLVendor == "" {
-		cfg.WebGLVendor = vendor
-	}
-	if cfg.WebGLRenderer == "" {
-		cfg.WebGLRenderer = renderer
-	}
-	return nil
+	return candidates[i], nil
 }

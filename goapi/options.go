@@ -39,6 +39,8 @@ type launchConfig struct {
 	// The rendering plan's answer, which planLaunch sets (rendering.go).
 	canvasCovered  bool
 	claimedHostGPU *gpu
+	// Whether the identity's WebGL device has WebGL2 (nil: none was drawn).
+	webgl2Enabled *bool
 
 	proxy        *proxy.Proxy
 	geoIP        *bool // nil: on for a proxy, as planLaunch decides

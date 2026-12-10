@@ -112,19 +112,37 @@ func TestWebGPUFollowsTheClaimedDeviceAndTheHostAdapter(t *testing.T) {
 // then had no WebGL context.
 func TestWebGLIsForcedOnForAnIdentityThatNamesAGPU(t *testing.T) {
 	prefs := map[string]any{}
-	setWebGL(prefs, "Apple")
+	setWebGL(prefs, "Apple", nil)
 	if prefs["webgl.force-enabled"] != true {
 		t.Fatalf("an identity naming a GPU: webgl.force-enabled = %v, want true", prefs["webgl.force-enabled"])
 	}
 	prefs = map[string]any{}
-	setWebGL(prefs, "")
+	setWebGL(prefs, "", nil)
 	if _, set := prefs["webgl.force-enabled"]; set {
 		t.Fatalf("no WebGL identity: webgl.force-enabled set to %v", prefs["webgl.force-enabled"])
 	}
 	prefs = map[string]any{"webgl.force-enabled": false}
-	setWebGL(prefs, "Apple")
+	setWebGL(prefs, "Apple", nil)
 	if prefs["webgl.force-enabled"] != false {
 		t.Fatalf("the caller's pref was overwritten: %v", prefs["webgl.force-enabled"])
+	}
+}
+
+// #553: WebGL2 is on exactly when the identity's device has it, as
+// launch_options merges webGl2Enabled into the prefs; a caller's pref is kept.
+func TestWebGL2FollowsTheIdentitysDevice(t *testing.T) {
+	for _, has := range []bool{true, false} {
+		prefs := map[string]any{}
+		setWebGL(prefs, "Apple", &has)
+		if prefs["webgl.enable-webgl2"] != has {
+			t.Errorf("a device with WebGL2 %v: webgl.enable-webgl2 = %v", has, prefs["webgl.enable-webgl2"])
+		}
+	}
+	prefs := map[string]any{"webgl.enable-webgl2": true}
+	off := false
+	setWebGL(prefs, "Apple", &off)
+	if prefs["webgl.enable-webgl2"] != true {
+		t.Errorf("the caller's webgl.enable-webgl2 was overwritten: %v", prefs["webgl.enable-webgl2"])
 	}
 }
 

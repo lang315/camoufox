@@ -5,23 +5,6 @@
 # scenarios covers every scenario the gate compares, and must differ in each.
 # Remove an entry once its difference is gone: the gate fails on a stale one.
 
-# #553: WebGL parameters per renderer
-- key: "config:webGl2:parameters"
-  issue: 553
-- key: "config:webGl2:shaderPrecisionFormats"
-  issue: 553
-- key: "config:webGl2:supportedExtensions"
-  issue: 553
-- key: "config:webGl:parameters"
-  issue: 553
-- key: "config:webGl:shaderPrecisionFormats"
-  issue: 553
-- key: "config:webGl:supportedExtensions"
-  issue: 553
-- key: error
-  issue: 553
-  scenarios: [config_webgl_unknown_pair, preset_windows_unknown_gpu]
-
 # #589: default addons
 - key: "config:addons"
   issue: 589
@@ -35,7 +18,7 @@
   issue: 590
   scenarios: [generate_screen]
 
-# #597, #580, #587: the draws seeded by the identity
+# #597, #580, #587, #553: the draws seeded by the identity
 - key: "config:fonts"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
@@ -105,6 +88,24 @@
 - key: "config:webGl:vendor"
   issue: 611
   scenarios: [headful_display_clamp]
+- key: "config:webGl2:parameters"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl2:supportedExtensions"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl:parameters"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl:supportedExtensions"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl2:parameters"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
+- key: "config:webGl:parameters"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
 
 # #609: the fpgen Accept-Encoding header
 - key: "config:headers.Accept-Encoding"
@@ -185,8 +186,6 @@
 - key: "pref:ui.font.small-caption"
   issue: 612
 - key: "pref:ui.font.status-bar"
-  issue: 612
-- key: "pref:webgl.enable-webgl2"
   issue: 612
 
 # #613: input validation
