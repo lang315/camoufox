@@ -202,52 +202,92 @@ func fileSHA256(path string) (string, error) {
 
 // ensureValues returns the path of a values.dat in dir whose hash is the
 // pinned one, writing it from the embedded copy when the file is missing or
-// differs.
+// differs. Beside it, dir holds the install fpgen-js leaves: the archive's
+// members, then the .pinned-model stamp naming the archive. The TypeScript
+// launcher shares the directory, and without them it downloads the model and
+// deletes values.dat to reinstall, under any goapi process reading it.
 func ensureValues(dir string) (string, error) {
 	var pin struct {
+		SHA256       string            `json:"sha256"`
+		Files        map[string]string `json:"file_sha256"`
 		Decompressed map[string]string `json:"decompressed_sha256"`
 	}
 	if err := json.Unmarshal(pinJSON, &pin); err != nil {
 		return "", fmt.Errorf("fpgen: fpgen-model.json: %w", err)
 	}
-	want := pin.Decompressed["values.dat"]
-	path := filepath.Join(dir, "values.dat")
-	if got, err := fileSHA256(path); err == nil && got == want {
-		return path, nil
-	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("fpgen: %w", err)
 	}
-	// Rename into place so a launcher starting beside us never reads a partial file.
-	tmp, err := os.CreateTemp(dir, "values-*.tmp")
+	err := place(dir, "values.dat", pin.Decompressed["values.dat"], func(w io.Writer) error {
+		dec, err := zstd.NewReader(bytes.NewReader(valuesDatZst))
+		if err != nil {
+			return err
+		}
+		defer dec.Close()
+		_, err = io.Copy(w, dec)
+		return err
+	})
 	if err != nil {
-		return "", fmt.Errorf("fpgen: %w", err)
+		return "", err
+	}
+	members := map[string][]byte{
+		"fingerprint-network.json.zst": networkZst, "values.json.zst": valuesJSONZst, "values.dat.zst": valuesDatZst,
+	}
+	for name, data := range members {
+		if err := place(dir, name, pin.Files[name], bytesWriter(data)); err != nil {
+			return "", err
+		}
+	}
+	stamp := []byte(pin.SHA256 + "\n")
+	sum := sha256.Sum256(stamp)
+	if err := place(dir, ".pinned-model", hex.EncodeToString(sum[:]), bytesWriter(stamp)); err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "values.dat"), nil
+}
+
+func bytesWriter(data []byte) func(io.Writer) error {
+	return func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	}
+}
+
+// place leaves dir/name with the sha256 want, writing it with write when the
+// file is missing or differs. The file is renamed into place, so a launcher
+// starting beside us never reads a partial one.
+func place(dir, name, want string, write func(io.Writer) error) error {
+	path := filepath.Join(dir, name)
+	if got, err := fileSHA256(path); err == nil && got == want {
+		return nil
+	}
+	tmp, err := os.CreateTemp(dir, name+"-*.tmp")
+	if err != nil {
+		return fmt.Errorf("fpgen: %w", err)
 	}
 	defer os.Remove(tmp.Name())
-	dec, err := zstd.NewReader(bytes.NewReader(valuesDatZst))
-	if err != nil {
-		tmp.Close()
-		return "", fmt.Errorf("fpgen: %w", err)
-	}
-	defer dec.Close()
+	// As the other launchers write it: an image built as one user runs as another.
+	err = tmp.Chmod(0o644)
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(tmp, h), dec)
+	if err == nil {
+		err = write(io.MultiWriter(tmp, h))
+	}
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		return "", fmt.Errorf("fpgen: write values.dat: %w", err)
+		return fmt.Errorf("fpgen: write %s: %w", name, err)
 	}
 	if got := hex.EncodeToString(h.Sum(nil)); got != want {
-		return "", fmt.Errorf("fpgen: embedded values.dat hashes to %s, the pin says %s", got, want)
+		return fmt.Errorf("fpgen: embedded %s hashes to %s, the pin says %s", name, got, want)
 	}
 	if err := rename(tmp.Name(), path); err != nil {
 		// Windows refuses to replace a file another process has open: one that
 		// raced us here put the same file in place and is reading it.
 		if got, herr := fileSHA256(path); herr == nil && got == want {
-			return path, nil
+			return nil
 		}
-		return "", fmt.Errorf("fpgen: %w", err)
+		return fmt.Errorf("fpgen: %w", err)
 	}
-	return path, nil
+	return nil
 }

@@ -1619,6 +1619,9 @@ rules:
       caller asks for them. The model files are embedded
       (go:embed) rather than downloaded, so goapi has no downloader and needs
       no network to draw; values.dat (211 MB) is written once to the cache
-      directory the TypeScript launcher shares and checked against the pin.
+      directory the TypeScript launcher shares and checked against the pin,
+      beside the archive members and .pinned-model stamp fpgen-js writes:
+      without them fpgen-js downloads the model and deletes values.dat to
+      reinstall it.
       zstd comes from github.com/klauspost/compress, since Go's standard
       library has no decoder.
