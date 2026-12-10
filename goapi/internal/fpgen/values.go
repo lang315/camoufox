@@ -202,8 +202,9 @@ func fileSHA256(path string) (string, error) {
 
 // ensureValues returns the path of a values.dat in dir whose hash is the
 // pinned one, writing it from the embedded copy when the file is missing or
-// differs. Beside it, dir holds the install fpgen-js leaves: the archive's
-// members, then the .pinned-model stamp naming the archive. The TypeScript
+// differs. Before it go the install fpgen-js leaves: the archive's members,
+// then the .pinned-model stamp naming the archive, which vouches for the
+// members only (fpgen-js checks values.dat by its size). The TypeScript
 // launcher shares the directory, and without them it downloads the model and
 // deletes values.dat to reinstall, under any goapi process reading it.
 func ensureValues(dir string) (string, error) {
@@ -218,18 +219,6 @@ func ensureValues(dir string) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("fpgen: %w", err)
 	}
-	err := place(dir, "values.dat", pin.Decompressed["values.dat"], func(w io.Writer) error {
-		dec, err := zstd.NewReader(bytes.NewReader(valuesDatZst))
-		if err != nil {
-			return err
-		}
-		defer dec.Close()
-		_, err = io.Copy(w, dec)
-		return err
-	})
-	if err != nil {
-		return "", err
-	}
 	members := map[string][]byte{
 		"fingerprint-network.json.zst": networkZst, "values.json.zst": valuesJSONZst, "values.dat.zst": valuesDatZst,
 	}
@@ -241,6 +230,18 @@ func ensureValues(dir string) (string, error) {
 	stamp := []byte(pin.SHA256 + "\n")
 	sum := sha256.Sum256(stamp)
 	if err := place(dir, ".pinned-model", hex.EncodeToString(sum[:]), bytesWriter(stamp)); err != nil {
+		return "", err
+	}
+	err := place(dir, "values.dat", pin.Decompressed["values.dat"], func(w io.Writer) error {
+		dec, err := zstd.NewReader(bytes.NewReader(valuesDatZst))
+		if err != nil {
+			return err
+		}
+		defer dec.Close()
+		_, err = io.Copy(w, dec)
+		return err
+	})
+	if err != nil {
 		return "", err
 	}
 	return filepath.Join(dir, "values.dat"), nil

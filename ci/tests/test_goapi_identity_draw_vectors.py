@@ -25,7 +25,9 @@ COPY = "goapi/testdata/identity-draw-vectors.json"
 SCREENS = [(1920, 1080), (1024, 600), (1366, 768), (2560, 1600), (None, None)]
 CORES = [None, 4, 6, 8, 12]
 CPUS = [None, {"cpu:arch": "arm"}, {"cpu:arch": "x86", "cpu:manufacturer": "amd"},
-        {"cpu:arch": "x86", "cpu:manufacturer": "intel"}]
+        {"cpu:arch": "x86", "cpu:manufacturer": "intel"},
+        # A maker no recorded integrated GPU names: a netbook panel then has no GPU.
+        {"cpu:arch": "x86", "cpu:manufacturer": "via"}]
 
 
 def _generate_cases():

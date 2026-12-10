@@ -360,6 +360,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Fingerprint:    lc.fingerprint,
 			Generator:      fingerprintGenerator,
 		}
+		if display != nil {
+			fpOpts.Bound = &fingerprint.Display{MaxWidth: lc.display.Width, MaxHeight: lc.display.Height}
+		}
 		if fpOpts.FreshSalt == nil {
 			s := rand.Uint64()
 			if lc.rand != nil {

@@ -53,10 +53,15 @@ type Options struct {
 	// RandomPreset draws a bundled preset of OS instead of generating the
 	// identity from the fpgen model, as Python's fingerprint_preset=True.
 	RandomPreset bool
+	// Bound is the screen a fingerprint generated from the fpgen model may
+	// claim, as generate_fingerprint's screen (nil: any): launch_options passes
+	// the monitor of a headful launch in its own pixels, unscaled. A model with
+	// nothing inside it draws unbounded, and Display still clamps the result.
+	Bound *Display
 	// Generator, if set, draws the fingerprint of an identity no source
 	// describes (no Fingerprint, Preset or RandomPreset) in place of a draw from
-	// the fpgen model. d bounds the screen it may claim (nil: none).
-	Generator func(targetOS string, d *Display) (Fingerprint, error)
+	// the fpgen model, within Bound.
+	Generator func(targetOS string, bound *Display) (Fingerprint, error)
 	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
 	// agent's, whatever OS says.
@@ -131,10 +136,6 @@ func Generate(cfg *config.Config, opts Options) error {
 	if opts.Fingerprint == nil && opts.Preset == nil && !opts.RandomPreset {
 		// launch_options' default: a fingerprint generated from fpgen, bounded
 		// by the display, then taken as a caller's fingerprint is.
-		var d *Display
-		if opts.Display != nil {
-			d = opts.Display(nil)
-		}
 		gen := opts.Generator
 		if gen == nil {
 			gen = func(targetOS string, d *Display) (Fingerprint, error) {
@@ -145,7 +146,7 @@ func Generate(cfg *config.Config, opts Options) error {
 				return generateFingerprint(pyrandom.New(rng.Uint64()), targetOS, bound)
 			}
 		}
-		if opts.Fingerprint, err = gen(opts.OS, d); err != nil {
+		if opts.Fingerprint, err = gen(opts.OS, opts.Bound); err != nil {
 			return err
 		}
 	}

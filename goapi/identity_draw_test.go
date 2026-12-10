@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"math/rand/v2"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -148,5 +149,35 @@ func TestANamedGPUIsNotReplacedByTheHosts(t *testing.T) {
 	}
 	if p.cfg.WebGLRenderer != "Radeon R9 200 Series, or similar" || lc.claimedHostGPU != nil {
 		t.Errorf("renderer %q, claimed host GPU %v: want the named Radeon and no claim", p.cfg.WebGLRenderer, lc.claimedHostGPU)
+	}
+}
+
+// #587: the generated screen is bounded by the monitor as it is, in its own
+// pixels, as launch_options passes get_screen_cons to generate_fingerprint;
+// the window's scale applies only when the drawn screen is clamped after.
+func TestTheGenerationBoundIsTheMonitorUnscaled(t *testing.T) {
+	exe, _ := fakeBundle(t)
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(SetHostGPU("", ""))
+	var asked []*fingerprint.Display
+	fingerprintGenerator = func(_ string, d *fingerprint.Display) (fingerprint.Fingerprint, error) {
+		asked = append(asked, d)
+		return fingerprint.Fingerprint{"navigator": map[string]any{
+			"userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0", "platform": "Linux x86_64"}}, nil
+	}
+	t.Cleanup(func() { fingerprintGenerator = nil })
+	lc := &launchConfig{geoIPTimeout: time.Second}
+	for _, o := range []Option{WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS("linux"), WithHeadless(false),
+		WithDisplay(Display{Width: 3840, Height: 2160}), WithFirefoxUserPref("layout.css.devPixelsPerPx", "2"),
+		WithRand(rand.New(rand.NewPCG(1, 2)))} {
+		o(lc)
+	}
+	if _, err := planLaunch(context.Background(), lc, "linux", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if len(asked) != 1 || asked[0] == nil || asked[0].MaxWidth != 3840 || asked[0].MaxHeight != 2160 {
+		t.Errorf("generated within %+v, want the 3840x2160 monitor unscaled", asked)
 	}
 }

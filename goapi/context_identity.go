@@ -131,8 +131,9 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	}
 	if hostGPU != nil {
 		cfg.WebGLVendor, cfg.WebGLRenderer = hostGPU[0], hostGPU[1]
-	} else if cfg.WebGLVendor == "" || cfg.WebGLRenderer == "" {
-		// A drawn identity's GPU, as generate_context_fingerprint draws it: unseeded.
+	} else if co.preset == nil && (cfg.WebGLVendor == "" || cfg.WebGLRenderer == "") {
+		// A drawn identity's GPU, as generate_context_fingerprint draws it; a
+		// preset's is the preset's own.
 		if targetOS == "" {
 			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
 		}
