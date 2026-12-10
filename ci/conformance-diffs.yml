@@ -18,7 +18,7 @@
   issue: 590
   scenarios: [generate_screen]
 
-# #597, #580, #587: the draws seeded by the identity
+# #597, #580, #587, #553: the draws seeded by the identity
 - key: "config:fonts"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
@@ -88,6 +88,24 @@
 - key: "config:webGl:vendor"
   issue: 611
   scenarios: [headful_display_clamp]
+- key: "config:webGl2:parameters"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl2:supportedExtensions"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl:parameters"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl:supportedExtensions"
+  issue: 614
+  scenarios: [config_float_int]
+- key: "config:webGl2:parameters"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
+- key: "config:webGl:parameters"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
 
 # #609: the fpgen Accept-Encoding header
 - key: "config:headers.Accept-Encoding"
