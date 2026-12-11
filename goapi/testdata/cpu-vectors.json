@@ -1,4 +1,2136 @@
 {
+ "claimed": [
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "win"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "mac"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "x86",
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  },
+  {
+   "arch": "arm",
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "os": "lin"
+  }
+ ],
  "default": [
   {
    "config": {
@@ -4510,6 +6642,22 @@
    "pref": 3,
    "realtimeOnly": true,
    "salt": 239
+  }
+ ],
+ "osDraw": [
+  {
+   "arch": "x86",
+   "oses": [
+    "linux",
+    "macos",
+    "windows"
+   ]
+  },
+  {
+   "arch": "arm",
+   "oses": [
+    "macos"
+   ]
   }
  ],
  "osFor": [

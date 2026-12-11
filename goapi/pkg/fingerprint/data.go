@@ -109,6 +109,10 @@ func loadFonts() (map[string][]string, error) {
 
 // osKey converts long OS names to the short keys used in fonts.json
 // and voices.json ("mac"/"win"/"lin").
+// OSKey is the short name ("mac", "win", "lin") fpgen's GPU records and
+// Python's OS_KEYS use for an OS.
+func OSKey(targetOS string) string { return osKey(targetOS) }
+
 func osKey(targetOS string) string {
 	switch targetOS {
 	case "macos", "mac":
