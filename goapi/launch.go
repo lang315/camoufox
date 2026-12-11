@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/geoip"
@@ -94,7 +95,7 @@ func newLaunchConfig(opts ...Option) *launchConfig {
 func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc := newLaunchConfig(opts...)
 	if lc.executablePath == "" {
-		return nil, errors.New("camoufox: WithExecutablePath or CAMOUFOX_EXECUTABLE_PATH is required")
+		return nil, errs.Tag(errs.CamoufoxNotInstalled, errors.New("camoufox: WithExecutablePath or CAMOUFOX_EXECUTABLE_PATH is required"))
 	}
 	hum, err := newHumanizeSetup(lc.humanize)
 	if err != nil {

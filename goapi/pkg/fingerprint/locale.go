@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+
+	"github.com/lang315/camoufox/goapi/internal/errs"
 )
 
 // territory-locales.json is generated from pythonlib's own from_region by
@@ -41,7 +43,7 @@ func TerritoryLocale(country string, r float64) (language, script, region string
 	}
 	entries := table[country]
 	if len(entries) == 0 {
-		return "", "", "", fmt.Errorf("fingerprint: no locale data for country %q", country)
+		return "", "", "", errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
 	}
 	// numpy.random.choice: the cumulative weights scaled to end at 1, and the
 	// first entry whose bound exceeds r.

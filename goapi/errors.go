@@ -1,0 +1,20 @@
+package camoufox
+
+import "github.com/lang315/camoufox/goapi/internal/errs"
+
+// Python's exceptions (python/src/camoufox/exceptions.py) that a launch or a
+// context can raise here, for errors.Is. An error keeps its own message and
+// matches its exception and the ones it descends from, as Python's
+// except LocaleError catches UnknownIPLocation.
+var (
+	ErrInvalidIP             error = errs.InvalidIP
+	ErrInvalidProxy          error = errs.InvalidProxy
+	ErrInvalidOS             error = errs.InvalidOS
+	ErrNonFirefoxFingerprint error = errs.NonFirefoxFingerprint
+	ErrCamoufoxNotInstalled  error = errs.CamoufoxNotInstalled
+
+	ErrLocale            error = errs.Locale
+	ErrUnknownIPLocation error = errs.UnknownIPLocation
+	ErrInvalidLocale     error = errs.InvalidLocale
+	ErrUnknownTerritory  error = errs.UnknownTerritory
+)

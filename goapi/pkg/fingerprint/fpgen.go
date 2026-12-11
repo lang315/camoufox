@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
@@ -36,8 +37,8 @@ func (fp Fingerprint) CheckFirefox() error {
 	nav, _ := fp["navigator"].(map[string]any)
 	ua, _ := nav["userAgent"].(string)
 	if !desktopFirefoxUA.MatchString(ua) || strings.Contains(ua, "Android") || strings.Contains(ua, "Mobile") {
-		return fmt.Errorf("fingerprint: user agent %q is not desktop Firefox; a fingerprint from another "+
-			"browser WILL lead to detection. If this is intentional, pass WithIKnowWhatImDoing", ua)
+		return errs.Tag(errs.NonFirefoxFingerprint, fmt.Errorf("fingerprint: user agent %q is not desktop Firefox; a fingerprint from another "+
+			"browser WILL lead to detection. If this is intentional, pass WithIKnowWhatImDoing", ua))
 	}
 	return nil
 }

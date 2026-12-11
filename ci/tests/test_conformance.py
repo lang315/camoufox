@@ -57,7 +57,24 @@ def test_an_unexpressible_input_is_compared_no_further():
 def test_an_error_on_one_side_only_differs():
     assert compare({"error": {"type": "InvalidOS"}}, {"config": {}}) == ({"error"}, 0)
     assert compare(golden(), {"error": "camoufox: no"}) == ({"error"}, 0)
-    assert compare({"error": {"type": "InvalidOS"}}, {"error": "camoufox: bad OS"}) == (set(), 1)
+    assert compare({"error": {"type": "InvalidOS"}}, {"error": "camoufox: bad OS", "error_type": "InvalidOS"}) == (set(), 1)
+
+
+def test_an_error_of_another_type_differs():
+    python = {"error": {"type": "InvalidOS"}}
+    assert compare(python, {"error": "camoufox: no", "error_type": "InvalidIP"}) == ({"error:type"}, 0)
+    assert compare(python, {"error": "camoufox: no"}) == ({"error:type"}, 0)
+
+
+def test_a_builtin_exception_is_not_compared_by_type():
+    # ValueError is no class of camoufox.exceptions: a caller cannot tell it apart by type either.
+    python = {"error": {"type": "ValueError"}}
+    assert compare(python, {"error": "camoufox: no"}) == (set(), 1)
+    assert compare(python, {"error": "camoufox: no", "error_type": "InvalidIP"}) == (set(), 1)
+
+
+def test_a_call_goapis_types_refuse_matches_any_error_type():
+    assert compare({"error": {"type": "InvalidOS"}}, {"error": "goapi's types refuse os", "error_type": "refused"}) == (set(), 1)
 
 
 def test_an_unlisted_difference_is_reported():

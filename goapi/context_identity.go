@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf16"
 
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
@@ -88,7 +89,7 @@ var contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(rand.Uint64(),
 // planContext draws the identity of a context of b, as Python's NewContext.
 func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPlan, error) {
 	if co.webrtcIP != "" && net.ParseIP(co.webrtcIP) == nil {
-		return nil, fmt.Errorf("camoufox: WithContextWebRTCIP: %q is not an IPv4 or IPv6 address", co.webrtcIP)
+		return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("camoufox: WithContextWebRTCIP: %q is not an IPv4 or IPv6 address", co.webrtcIP))
 	}
 	// The drawn user agent claims the Firefox version the page talks to.
 	ffVersion, _, _ := strings.Cut(strings.TrimPrefix(b.info.Version, "Firefox/"), ".")

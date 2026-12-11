@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/lang315/camoufox/goapi/internal/cachedir"
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/oschwald/maxminddb-golang"
 )
 
@@ -63,7 +64,7 @@ var catalog = func() Catalog {
 }()
 
 // ErrUnknownLocation is the database holding no record for the address.
-var ErrUnknownLocation = errors.New("geoip: IP not found in database")
+var ErrUnknownLocation = errs.Tag(errs.UnknownIPLocation, errors.New("geoip: IP not found in database"))
 
 // Place is where an address is.
 type Place struct {
@@ -180,7 +181,7 @@ func needsUpdate(dir string, s Source) bool {
 func Locate(ctx context.Context, ip string) (*Place, []Warning, error) {
 	addr := net.ParseIP(ip)
 	if addr == nil {
-		return nil, nil, fmt.Errorf("geoip: %q is not an IP address", ip)
+		return nil, nil, errs.Tag(errs.InvalidIP, fmt.Errorf("geoip: %q is not an IP address", ip))
 	}
 	ipVersion := "ipv6"
 	if addr.To4() != nil {

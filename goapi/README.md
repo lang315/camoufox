@@ -302,6 +302,29 @@ seed 1234) is pinned against the Python and TypeScript launchers. Their other sh
 `sequence.json`, is not, because it needs caller-replaced parts, `fill`, `position=` and `trial=`,
 which goapi does not have.
 
+## Errors
+
+A launch or context failure that Python raises as a named exception matches the same name with `errors.Is`. The error keeps its own message, and matches the exceptions it descends from too, as Python's `except LocaleError` catches `UnknownIPLocation`.
+
+```go
+_, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithOS("beos"))
+if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
+```
+
+| Go | Python | Returned when |
+|---|---|---|
+| `ErrInvalidIP` | `InvalidIP` | a string is not an IPv4 or IPv6 address, or the public or proxy exit IP lookup fails, ip-api refusing it included (`proxy.ErrUnknownLocation` matches it) |
+| `ErrInvalidProxy` | `InvalidProxy` | a proxy `Server` does not parse |
+| `ErrInvalidOS` | `InvalidOS` | an identity is drawn for an OS that is not `windows`, `macos` or `linux` |
+| `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
+| `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
+| `ErrLocale` | `LocaleError` | any of the three below |
+| `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | the GeoIP database has no entry for an IP; `geoip.ErrUnknownLocation` matches it too |
+| `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid; `ErrUnknownTerritory` is one |
+| `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
+
+The rest of Python's exceptions have no goapi counterpart yet.
+
 ## Licence
 
 Camoufox is MPL-2.0, but `pkg/myuri` is a port of [myuri](https://github.com/JWriter20/Myuri) and
