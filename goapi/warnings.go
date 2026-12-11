@@ -57,6 +57,7 @@ var goapiNames = strings.NewReplacer(
 	"`geoip=False`", "`WithGeoIP(false)`",
 	"`canvas_noise=False`", "`WithCanvasPlaceholder(false)`",
 	"`os`", "`WithOS`",
+	"exclude_addons", "`WithExcludeAddons`",
 )
 
 // goapiTexts replace the warnings.yml texts whose advice names an option

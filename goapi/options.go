@@ -47,6 +47,7 @@ type launchConfig struct {
 	geoIPTimeout time.Duration
 
 	addons []string
+	excludeAddons []DefaultAddon
 
 	humanize *Humanize
 }
@@ -228,6 +229,11 @@ func WithVirtualDisplay(display string) Option {
 // expect to be independent -- see issue #50.
 func WithUserDataDir(dir string) Option {
 	return func(c *launchConfig) { c.userDataDir = dir }
+}
+
+// WithExcludeAddons leaves the named default addons out of the launch.
+func WithExcludeAddons(addons ...DefaultAddon) Option {
+	return func(c *launchConfig) { c.excludeAddons = append(c.excludeAddons, addons...) }
 }
 
 // WithAddons supplies a list of paths to unpacked Firefox extensions.

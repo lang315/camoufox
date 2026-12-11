@@ -107,6 +107,11 @@ the input of every scenario `ci/golden/launch_golden.py` records from Python's `
 (`TestEmitConformancePlans` writes the plan `Launch` would start), and compares the two key by key.
 What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diffs.yml` with its issue.
 
+A launch loads the default addons its build bundles under `addons/` (uBlock Origin, `camoufox.UBO`) after the
+ones `WithAddons` names, as Python does. `WithExcludeAddons(camoufox.UBO)` leaves one out, which also
+removes the wait for its filter lists on every launch. A build that bundles one still launches, with a
+`RuntimeWarning` naming the path.
+
 ## Features
 
 - **Phase 1** — dialog, navigation (Goto/NavigateGuarded), console/pageerror/crash events, keyboard, mouse (move/click/wheel), permissions, hover, scroll-into-view, bounding-box, element screenshot, wait state machine

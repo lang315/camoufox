@@ -121,6 +121,7 @@ func plannedBuild(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(dir, "application.ini"), []byte("[App]\nVersion=159.0\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	writeFile(t, filepath.Join(dir, "addons", "UBO", "manifest.json"), "{}") // a current build bundles it
 	return exe
 }
 
