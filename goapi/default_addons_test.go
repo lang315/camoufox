@@ -26,6 +26,7 @@ func planWithBundle(t *testing.T, bundled bool, opts ...Option) (addons []string
 		t.Fatal(err)
 	}
 	ubo = filepath.Join(dir, "addons", "UBO")
+	copyProperties(t, dir)
 	if bundled {
 		writeFile(t, filepath.Join(ubo, "manifest.json"), "{}")
 	}

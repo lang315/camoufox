@@ -34,6 +34,7 @@ func fakeBuildIn(t *testing.T, dir, version string) string {
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
+	camoufox.CopyProperties(t, dir)
 	if version != "" {
 		writeAppIni(t, dir, "[App]\r\nVendor=Mozilla\r\nName=Firefox\r\nVersion="+version+"\r\nBuildID=20261201000000\r\n")
 	}
@@ -73,6 +74,7 @@ func TestIdentityClaimsTheBuildsFirefoxVersion(t *testing.T) {
 	app := filepath.Join(t.TempDir(), "Camoufox.app", "Contents")
 	macExe := fakeBuildIn(t, filepath.Join(app, "MacOS"), "")
 	writeAppIni(t, filepath.Join(app, "Resources"), "[App]\nVersion=159.0b35\n")
+	camoufox.CopyProperties(t, filepath.Join(app, "Resources"))
 	for name, exe := range map[string]string{
 		"beside the executable": fakeBuild(t, "159.0"),
 		"macOS app bundle":      macExe, // Contents/MacOS reads Contents/Resources

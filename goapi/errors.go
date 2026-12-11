@@ -11,6 +11,7 @@ var (
 	ErrInvalidProxy          error = errs.InvalidProxy
 	ErrInvalidOS             error = errs.InvalidOS
 	ErrInvalidAddonPath      error = errs.InvalidAddonPath
+	ErrInvalidPropertyType   error = errs.InvalidPropertyType
 	ErrNonFirefoxFingerprint error = errs.NonFirefoxFingerprint
 	ErrCamoufoxNotInstalled  error = errs.CamoufoxNotInstalled
 

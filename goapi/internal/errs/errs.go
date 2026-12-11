@@ -20,6 +20,7 @@ var (
 	InvalidProxy          = &Kind{name: "InvalidProxy"}
 	InvalidOS             = &Kind{name: "InvalidOS"}
 	InvalidAddonPath      = &Kind{name: "InvalidAddonPath"}
+	InvalidPropertyType   = &Kind{name: "InvalidPropertyType"}
 	NonFirefoxFingerprint = &Kind{name: "NonFirefoxFingerprint"}
 	CamoufoxNotInstalled  = &Kind{name: "CamoufoxNotInstalled"}
 )

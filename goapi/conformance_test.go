@@ -187,7 +187,7 @@ type conformancePlan struct {
 func pythonException(err error) string {
 	for _, k := range []*errs.Kind{
 		errs.UnknownTerritory, errs.InvalidLocale, errs.UnknownIPLocation, errs.Locale,
-		errs.InvalidIP, errs.InvalidProxy, errs.InvalidOS, errs.InvalidAddonPath, errs.NonFirefoxFingerprint, errs.CamoufoxNotInstalled,
+		errs.InvalidIP, errs.InvalidProxy, errs.InvalidOS, errs.InvalidAddonPath, errs.InvalidPropertyType, errs.NonFirefoxFingerprint, errs.CamoufoxNotInstalled,
 	} {
 		if errors.Is(err, k) {
 			return k.Name()
@@ -328,10 +328,9 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			ok = isBool
 			opts = append(opts, WithGeoIP(b))
 		case "config":
+			// Whatever the value, a decoded Config holds it: a mistyped one fails the launch.
 			cfg := &config.Config{}
-			if remarshal(v, cfg) != nil || voicesMissField(v) {
-				refused = append(refused, k)
-			}
+			ok = remarshal(v, cfg) == nil
 			opts = append(opts, WithConfig(cfg))
 		case "humanize":
 			// Humanizing runs in the driver in both launchers, so it changes no launch plan.
@@ -371,26 +370,6 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 		}
 	}
 	return append(opts, last...), unmapped, refused
-}
-
-// voicesMissField reports a voices entry that lacks a field. config.Voice always
-// holds all five, so Python's InvalidPropertyType for it cannot be raised from Go
-// code: the types refuse the call.
-func voicesMissField(cfg any) bool {
-	voices, _ := cfg.(map[string]any)["voices"].([]any)
-	var all map[string]any
-	if err := remarshal(config.Voice{}, &all); err != nil {
-		panic(err)
-	}
-	for _, v := range voices {
-		entry, _ := v.(map[string]any)
-		for field := range all {
-			if _, ok := entry[field]; !ok {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 func remarshal(from, to any) error {
