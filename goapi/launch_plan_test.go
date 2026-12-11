@@ -435,3 +435,32 @@ func TestPlanLaunchClaimsACPU(t *testing.T) {
 		}
 	}
 }
+
+// #609: the fingerprint's Accept-Encoding is dropped unless the caller set it,
+// as launch_options does: Firefox's own value is what the identity claims, and
+// a forced header sends br and zstd over plain http, which stock Firefox does not.
+func TestPlanLaunchDropsTheDrawnAcceptEncoding(t *testing.T) {
+	exe := plannedBuild(t)
+	fp := fingerprint.Fingerprint{
+		"navigator": map[string]any{"userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0", "platform": "Linux x86_64"},
+		"headers":   map[string]any{"accept-encoding": "gzip, deflate, br, zstd"},
+	}
+	plan := func(opts ...Option) *launchPlan {
+		lc := &launchConfig{}
+		for _, o := range append([]Option{WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"), WithIKnowWhatImDoing()}, opts...) {
+			o(lc)
+		}
+		p, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	if got := plan(WithFingerprint(fp)).cfg.HeadersAcceptEncoding; got != "" {
+		t.Errorf("drawn Accept-Encoding %q kept, want it dropped", got)
+	}
+	if got := plan(WithFingerprint(fp), WithConfig(&config.Config{HeadersAcceptEncoding: "gzip"})).cfg.HeadersAcceptEncoding; got != "gzip" {
+		t.Errorf("caller's Accept-Encoding %q, want %q kept", got, "gzip")
+	}
+}

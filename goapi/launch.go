@@ -346,6 +346,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	var salt uint64
+	userSetAcceptEncoding := cfg.HeadersAcceptEncoding != ""
 
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
@@ -427,6 +428,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	} else if lc.cpu != nil {
 		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
+	}
+	// Firefox's own Accept-Encoding is already what the identity claims, and a
+	// forced one sends br and zstd over plain http (utils.py, #609).
+	if !userSetAcceptEncoding {
+		cfg.HeadersAcceptEncoding = ""
 	}
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
