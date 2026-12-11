@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #624: goapi passed WAYLAND_DISPLAY to a virtual-display browser
+
+**Resolved by:** #624. **Found by:** the conformance gate (`env:WAYLAND_DISPLAY`, scenario `virtual_display`).
+
+**Symptom.** A goapi launch with `WithVirtualDisplay` on a host session that sets `WAYLAND_DISPLAY` started a browser that connected to Wayland and ignored the Xvfb `DISPLAY`. Python removes the variable.
+
+**Root cause.** `launchEnv` (`goapi/launch.go`) and `probeEnv` (`goapi/hostgpu.go`) appended `DISPLAY`, `GDK_BACKEND=x11` and `MOZ_ENABLE_WAYLAND=0` but never dropped `WAYLAND_DISPLAY`, from the process environment or from `WithEnv`. Python's `env.pop('WAYLAND_DISPLAY', None)` runs after it has merged the caller's `env`, so it drops both.
+
+**Fix.** Both builders drop `WAYLAND_DISPLAY=` entries from the merged environment when a virtual display is set (`withoutWayland`).
+
+**Evidence.** `TestPlanLaunchVirtualDisplayDropsWaylandDisplay` fails on the unfixed code (`env keeps "WAYLAND_DISPLAY=wayland-0"` and `...wayland-1` for `WithEnv`) and passes after. Removing the `withoutWayland` call in `launchEnv` turns it red again.
+
+**What misled.** The test must plan for a non-Linux host: a pinned `linux` host needs the bundle's fontconfig, and an unpinned host GPU probe launches the (fake) browser.
+
 ## #645: a Python launch given a list of OSes and no fingerprint raised InvalidConstraints
 
 **Resolved by:** #645. **Found by:** porting fpgen's draw to goapi (#587), whose vectors pass predicates the casefolded values fpgen hands them.

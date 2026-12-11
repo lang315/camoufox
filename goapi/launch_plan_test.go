@@ -283,3 +283,34 @@ func TestPlanLaunchPlacesAProxyAtItsExit(t *testing.T) {
 		t.Errorf("a caller's position: looked up %q, latitude %v; want no lookup and theirs", looked, *p.cfg.GeolocationLatitude)
 	}
 }
+
+// #624: a virtual display is X11, so the planned environment carries no
+// WAYLAND_DISPLAY, whether the process or WithEnv supplied it, as pythonlib's
+// env.pop does after it has merged the caller's env.
+func TestPlanLaunchVirtualDisplayDropsWaylandDisplay(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("Mesa", "llvmpipe"))
+	t.Setenv("WAYLAND_DISPLAY", "wayland-0")
+	plan := func(opts ...Option) []string {
+		lc := &launchConfig{}
+		for _, o := range append([]Option{WithExecutablePath(exe), WithHeadless(true), WithVirtualDisplay(":99")}, opts...) {
+			o(lc)
+		}
+		p, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.env
+	}
+	for name, env := range map[string][]string{
+		"process env": plan(),
+		"WithEnv":     plan(WithEnv("PATH=/usr/bin", "WAYLAND_DISPLAY=wayland-1")),
+	} {
+		if i := slices.IndexFunc(env, func(e string) bool { return strings.HasPrefix(e, "WAYLAND_DISPLAY=") }); i >= 0 {
+			t.Errorf("%s: env keeps %q under a virtual display", name, env[i])
+		}
+		if !slices.Contains(env, "DISPLAY=:99") {
+			t.Errorf("%s: env lost DISPLAY=:99", name)
+		}
+	}
+}
