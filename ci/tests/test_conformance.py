@@ -66,6 +66,13 @@ def test_an_error_of_another_type_differs():
     assert compare(python, {"error": "camoufox: no"}) == ({"error:type"}, 0)
 
 
+def test_a_builtin_exception_is_not_compared_by_type():
+    # ValueError is no class of camoufox.exceptions: a caller cannot tell it apart by type either.
+    python = {"error": {"type": "ValueError"}}
+    assert compare(python, {"error": "camoufox: no"}) == (set(), 1)
+    assert compare(python, {"error": "camoufox: no", "error_type": "InvalidIP"}) == (set(), 1)
+
+
 def test_a_call_goapis_types_refuse_matches_any_error_type():
     assert compare({"error": {"type": "InvalidOS"}}, {"error": "goapi's types refuse os", "error_type": "refused"}) == (set(), 1)
 

@@ -44,6 +44,7 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 		opts   []Option
 		lookup func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error)
 		want   []error
+		not    []error
 	}{
 		"an unknown OS":            {opts: []Option{WithOS("beos")}, want: []error{ErrInvalidOS}},
 		"a Chrome fingerprint":     {opts: []Option{WithFingerprint(chrome)}, want: []error{ErrNonFirefoxFingerprint}},
@@ -54,10 +55,11 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 			lookup: failing(fmt.Errorf("lookup: %w", geoip.ErrUnknownLocation)),
 			want:   []error{ErrUnknownIPLocation, ErrLocale, geoip.ErrUnknownLocation},
 		},
-		"an IP ip-api cannot place": {
+		"an IP ip-api refuses": {
 			opts:   []Option{WithGeoIP(true)},
 			lookup: failing(fmt.Errorf("lookup: %w", proxy.ErrUnknownLocation)),
-			want:   []error{ErrUnknownIPLocation, ErrLocale, proxy.ErrUnknownLocation},
+			want:   []error{ErrInvalidIP, proxy.ErrUnknownLocation},
+			not:    []error{ErrUnknownIPLocation, ErrLocale},
 		},
 		"a country with no locale": {
 			opts:   []Option{WithGeoIP(true)},
@@ -81,6 +83,11 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 			for _, want := range tc.want {
 				if !errors.Is(err, want) {
 					t.Errorf("error %q does not match %q", err, want)
+				}
+			}
+			for _, not := range tc.not {
+				if errors.Is(err, not) {
+					t.Errorf("error %q matches %q", err, not)
 				}
 			}
 		})

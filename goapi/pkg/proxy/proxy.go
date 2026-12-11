@@ -86,7 +86,7 @@ type GeoInfo struct {
 
 // ErrUnknownLocation is ip-api.com answering that it cannot place the address
 // (a reserved range, an invalid query).
-var ErrUnknownLocation = errs.Tag(errs.UnknownIPLocation, errors.New("proxy: ip-api error"))
+var ErrUnknownLocation = errs.Tag(errs.InvalidIP, errors.New("proxy: ip-api error"))
 
 const ipAPIFields = "?fields=status,message,country,countryCode,regionName,city,lat,lon,timezone,isp,query"
 
