@@ -78,10 +78,12 @@ func TestResolveCPUMatchesPythonlib(t *testing.T) {
 func TestOSForCPUMatchesPythonlib(t *testing.T) {
 	for _, c := range readCPUVectors(t).OSFor {
 		var osName string
+		var oses []string
 		if c.OS != nil {
 			osName = *c.OS
+			oses = []string{osName}
 		}
-		got, err := OSForCPU(CPU{c.CPU["arch"], c.CPU["manufacturer"]}, osName)
+		got, err := OSForCPU(CPU{c.CPU["arch"], c.CPU["manufacturer"]}, oses)
 		if kind := pythonKind(err); kind != c.Error {
 			t.Errorf("cpu %v on %q: error %v, want %q", c.CPU, osName, err, c.Error)
 			continue
