@@ -91,7 +91,8 @@ the GPU decides where it can, then a core count only Intel ships, and any other 
 at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "amd"})`
 names it, as Python's `cpu=`; either side may be left empty, and a manufacturer alone implies its architecture.
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
-contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU, and an x86 Mac draws the screen
+contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
+`os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. An x86 Mac draws the screen
 and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
 counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 

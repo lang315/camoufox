@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"math/rand/v2"
 	"os"
@@ -183,5 +184,51 @@ func TestTheGenerationBoundIsTheMonitorUnscaled(t *testing.T) {
 	}
 	if len(asked) != 1 || asked[0] == nil || asked[0].MaxWidth != 3840 || asked[0].MaxHeight != 2160 {
 		t.Errorf("generated within %+v, want the 3840x2160 monitor unscaled", asked)
+	}
+}
+
+// #619: an OS list draws one of its OSes, as launch_options(os=[...]), checks
+// each item, and narrows to the OSes a WithCPU machine can run.
+func TestAnOSListDrawsOneOfItsOSes(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
+	plan := func(i uint64, opts ...Option) (*launchPlan, error) {
+		lc := &launchConfig{geoIPTimeout: time.Second}
+		for _, o := range append([]Option{WithExecutablePath(exe), WithHeadless(true), WithRand(rand.New(rand.NewPCG(i, 619)))}, opts...) {
+			o(lc)
+		}
+		return planLaunch(context.Background(), lc, "macos", io.Discard)
+	}
+	drawn := func(oses []string, opts ...Option) map[string]int {
+		seen := map[string]int{}
+		for i := range uint64(40) {
+			p, err := plan(i, append([]Option{WithOS(oses...)}, opts...)...)
+			if err != nil {
+				t.Fatalf("WithOS(%v), draw %d: %v", oses, i, err)
+			}
+			seen[uaOSDir(p.cfg.NavigatorUserAgent, "")]++
+		}
+		return seen
+	}
+
+	seen := drawn([]string{"macos", "linux"})
+	if len(seen) != 2 || seen["macos"] == 0 || seen["linux"] == 0 {
+		t.Errorf("WithOS(macos, linux) drew %v, want both and no other OS", seen)
+	}
+	// An x86 machine runs both OSes here, and the list still decides.
+	seen = drawn([]string{"windows", "linux"}, WithCPU(fingerprint.CPU{Arch: "x86"}))
+	if len(seen) != 2 || seen["windows"] == 0 || seen["linux"] == 0 {
+		t.Errorf("WithOS(windows, linux) with an x86 CPU drew %v, want both and no other OS", seen)
+	}
+	// An Apple CPU narrows the list to the one OS that has it.
+	seen = drawn([]string{"macos", "windows"}, WithCPU(fingerprint.CPU{Manufacturer: "apple"}))
+	if len(seen) != 1 || seen["macos"] != 40 {
+		t.Errorf("WithOS(macos, windows) with an Apple CPU drew %v, want only macos", seen)
+	}
+	if _, err := plan(1, WithOS("macos", "Linux")); !errors.Is(err, ErrInvalidOS) {
+		t.Errorf("WithOS(macos, Linux) = %v, want ErrInvalidOS", err)
+	}
+	if _, err := plan(1, WithOS("macos", "beos")); !errors.Is(err, ErrInvalidOS) {
+		t.Errorf("WithOS(macos, beos) = %v, want ErrInvalidOS", err)
 	}
 }

@@ -275,9 +275,20 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 				opts = append(opts, WithEnv(name+"="+ph.fill(fmt.Sprint(val))))
 			}
 		case "os":
-			s, isString := v.(string)
-			ok = isString
-			opts = append(opts, WithOS(s))
+			switch o := v.(type) {
+			case string:
+				opts = append(opts, WithOS(o))
+			case []any:
+				var oses []string
+				for _, item := range o {
+					s, isString := item.(string)
+					ok = ok && isString
+					oses = append(oses, s)
+				}
+				opts = append(opts, WithOS(oses...))
+			default:
+				ok = false
+			}
 		case "cpu":
 			// Python's dict, where a key besides arch and manufacturer, or anything
 			// that is not a dict, is a ValueError WithCPU's type cannot express.

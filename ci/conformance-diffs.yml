@@ -210,11 +210,6 @@
   issue: 618
   scenarios: [generate_window]
 
-# #619: OS from a list
-- key: "kwarg:os"
-  issue: 619
-  scenarios: [cpu_x86_os_list, fpgen_os_list]
-
 # #620: pinned GPU
 - key: "kwarg:webgl_config"
   issue: 620
