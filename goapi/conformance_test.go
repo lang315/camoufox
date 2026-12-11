@@ -35,10 +35,11 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	var host struct {
 		Host struct {
-			PublicIP  string   `json:"public_ip"`
-			CPUCount  int      `json:"cpu_count"`
-			FreshSalt uint64   `json:"fresh_salt"`
-			HostGPU   []string `json:"host_gpu"`
+			PublicIP   string   `json:"public_ip"`
+			PublicIPv6 *string  `json:"public_ipv6"`
+			CPUCount   int      `json:"cpu_count"`
+			FreshSalt  uint64   `json:"fresh_salt"`
+			HostGPU    []string `json:"host_gpu"`
 		} `json:"host"`
 		GeoTable   map[string]goldenGeo `json:"geo_table"`
 		ModuleSeed uint64               `json:"module_seed"`
@@ -61,7 +62,17 @@ func TestEmitConformancePlans(t *testing.T) {
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
 	freshSalt = &host.Host.FreshSalt
 	t.Cleanup(func() { freshSalt = nil })
-	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
+	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+		if host.Host.PublicIPv6 == nil {
+			return nil, nil
+		}
+		g, ok := host.GeoTable[*host.Host.PublicIPv6]
+		if !ok {
+			return nil, geoip.ErrUnknownLocation
+		}
+		return &proxy.GeoInfo{IP: *host.Host.PublicIPv6, Timezone: g.Timezone, CountryISO: g.CountryCode,
+			Latitude: g.Latitude, Longitude: g.Longitude}, nil
+	}))
 
 	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.
 	cache := os.Getenv("XDG_CACHE_HOME")

@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #625: the launch golden depended on the recording host's public IPv6
+
+**Resolved by:** #625. **Part of:** #596.
+
+**Symptom.** `ci/golden/launch_golden.py` pinned every host probe `launch_options()` makes except one. Recorded on a machine with a public IPv6 address, scenario `geoip_true_no_proxy` differed from the record CI makes: a different warning (`ipv6_elsewhere`) and a different config.
+
+**Root cause.** `_keeps_ipv6` (`python/src/camoufox/utils.py`) calls `public_ipv6()`, which asks api6.ipify.org and v6.ident.me. The golden patched `utils.public_ip` but not `utils.public_ipv6`, so the answer came from the network. GitHub's runners have no IPv6, so CI always recorded the no-IPv6 case. The TypeScript replay did not pin `utilsDeps.publicIpv6` either, and goapi's conformance emitter answered "no IPv6" with a literal rather than the golden's `host.json`.
+
+**Fix.** `HOST` carries `public_ipv6` (`None`, the value CI already recorded, so the goldens do not change). The golden, the TypeScript replay and goapi's conformance emitter all answer from it.
+
+**Evidence.** `ci/tests/test_launch_golden_host_ipv6.py` records `geoip_true_no_proxy` twice, once with a network that has no IPv6 and once with one that answers `2001:db8::1`, and requires the same record. Red on `origin/main` (the second record carries `ipv6_elsewhere`), green with the pin; deleting the `utils.public_ipv6` line turns it red again.
+
+**What misled.** My first stub answered every URL, so the run failed in fpgen's model download instead and the red and the mutation both looked right for the wrong reason; the stub answers only the two IPv6 hosts.
+
 ## #624: goapi passed WAYLAND_DISPLAY to a virtual-display browser
 
 **Resolved by:** #624. **Found by:** the conformance gate (`env:WAYLAND_DISPLAY`, scenario `virtual_display`).
