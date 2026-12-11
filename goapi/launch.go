@@ -247,6 +247,9 @@ type launchPlan struct {
 // hostOS is linux, the bundle's fontconfig and fonts directories, with the
 // generated conf written to the user cache dir.
 func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Writer) (*launchPlan, error) {
+	if err := checkValidOS(lc.os); err != nil {
+		return nil, err
+	}
 	// Firefox locates libxul from the path it is started with: a ".." component
 	// or a symlink to the binary makes the macOS app exit with
 	// "Couldn't load XPCOM." (#362).
@@ -261,6 +264,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
 	}
 	lc.executablePath = exe
+	if err := confirmAddonPaths(lc.addons); err != nil {
+		return nil, err
+	}
 
 	cfg := lc.cfg
 	if cfg == nil {
@@ -1138,4 +1144,32 @@ func systemUIFont(platform string) string {
 		return "Cantarell"
 	}
 	return ""
+}
+
+// checkValidOS is Python's check_valid_os: lowercase first, then supported.
+func checkValidOS(name string) error {
+	if name == "" {
+		return nil
+	}
+	if strings.ToLower(name) != name {
+		return errs.Tag(errs.InvalidOS, fmt.Errorf("camoufox: OS values must be lowercase: %q", name))
+	}
+	switch name {
+	case "windows", "macos", "linux":
+		return nil
+	}
+	return errs.Tag(errs.InvalidOS, fmt.Errorf("camoufox: Camoufox does not support the OS: %q", name))
+}
+
+// confirmAddonPaths is Python's confirm_paths: each is an extracted addon.
+func confirmAddonPaths(paths []string) error {
+	for _, p := range paths {
+		if fi, err := os.Stat(p); err != nil || !fi.IsDir() {
+			return errs.Tag(errs.InvalidAddonPath, fmt.Errorf("camoufox: addon path %q is not a directory", p))
+		}
+		if _, err := os.Stat(filepath.Join(p, "manifest.json")); err != nil {
+			return errs.Tag(errs.InvalidAddonPath, fmt.Errorf("camoufox: manifest.json is missing in %q: addon path must be a path to an extracted addon", p))
+		}
+	}
+	return nil
 }

@@ -10,6 +10,7 @@ var (
 	ErrInvalidIP             error = errs.InvalidIP
 	ErrInvalidProxy          error = errs.InvalidProxy
 	ErrInvalidOS             error = errs.InvalidOS
+	ErrInvalidAddonPath      error = errs.InvalidAddonPath
 	ErrNonFirefoxFingerprint error = errs.NonFirefoxFingerprint
 	ErrCamoufoxNotInstalled  error = errs.CamoufoxNotInstalled
 

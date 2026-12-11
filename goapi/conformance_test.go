@@ -35,10 +35,11 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	var host struct {
 		Host struct {
-			PublicIP  string   `json:"public_ip"`
-			CPUCount  int      `json:"cpu_count"`
-			FreshSalt uint64   `json:"fresh_salt"`
-			HostGPU   []string `json:"host_gpu"`
+			PublicIP   string   `json:"public_ip"`
+			PublicIPv6 *string  `json:"public_ipv6"`
+			CPUCount   int      `json:"cpu_count"`
+			FreshSalt  uint64   `json:"fresh_salt"`
+			HostGPU    []string `json:"host_gpu"`
 		} `json:"host"`
 		GeoTable   map[string]goldenGeo `json:"geo_table"`
 		ModuleSeed uint64               `json:"module_seed"`
@@ -61,7 +62,17 @@ func TestEmitConformancePlans(t *testing.T) {
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
 	freshSalt = &host.Host.FreshSalt
 	t.Cleanup(func() { freshSalt = nil })
-	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return nil, nil }))
+	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+		if host.Host.PublicIPv6 == nil {
+			return nil, nil
+		}
+		g, ok := host.GeoTable[*host.Host.PublicIPv6]
+		if !ok {
+			return nil, geoip.ErrUnknownLocation
+		}
+		return &proxy.GeoInfo{IP: *host.Host.PublicIPv6, Timezone: g.Timezone, CountryISO: g.CountryCode,
+			Latitude: g.Latitude, Longitude: g.Longitude}, nil
+	}))
 
 	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.
 	cache := os.Getenv("XDG_CACHE_HOME")
@@ -176,7 +187,7 @@ type conformancePlan struct {
 func pythonException(err error) string {
 	for _, k := range []*errs.Kind{
 		errs.UnknownTerritory, errs.InvalidLocale, errs.UnknownIPLocation, errs.Locale,
-		errs.InvalidIP, errs.InvalidProxy, errs.InvalidOS, errs.NonFirefoxFingerprint, errs.CamoufoxNotInstalled,
+		errs.InvalidIP, errs.InvalidProxy, errs.InvalidOS, errs.InvalidAddonPath, errs.NonFirefoxFingerprint, errs.CamoufoxNotInstalled,
 	} {
 		if errors.Is(err, k) {
 			return k.Name()
@@ -318,7 +329,7 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			opts = append(opts, WithGeoIP(b))
 		case "config":
 			cfg := &config.Config{}
-			if remarshal(v, cfg) != nil {
+			if remarshal(v, cfg) != nil || voicesMissField(v) {
 				refused = append(refused, k)
 			}
 			opts = append(opts, WithConfig(cfg))
@@ -360,6 +371,26 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 		}
 	}
 	return append(opts, last...), unmapped, refused
+}
+
+// voicesMissField reports a voices entry that lacks a field. config.Voice always
+// holds all five, so Python's InvalidPropertyType for it cannot be raised from Go
+// code: the types refuse the call.
+func voicesMissField(cfg any) bool {
+	voices, _ := cfg.(map[string]any)["voices"].([]any)
+	var all map[string]any
+	if err := remarshal(config.Voice{}, &all); err != nil {
+		panic(err)
+	}
+	for _, v := range voices {
+		entry, _ := v.(map[string]any)
+		for field := range all {
+			if _, ok := entry[field]; !ok {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func remarshal(from, to any) error {
