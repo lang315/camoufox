@@ -63,7 +63,7 @@ def test_an_error_on_one_side_only_differs():
 def test_an_error_of_another_type_differs():
     python = {"error": {"type": "InvalidOS"}}
     assert compare(python, {"error": "camoufox: no", "error_type": "InvalidIP"}) == ({"error:type"}, 0)
-    assert compare(python, {"error": "camoufox: no", "error_type": ""}) == ({"error:type"}, 0)
+    assert compare(python, {"error": "camoufox: no"}) == ({"error:type"}, 0)
 
 
 def test_a_call_goapis_types_refuse_matches_any_error_type():

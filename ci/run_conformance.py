@@ -50,7 +50,7 @@ def compare(golden: Dict[str, Any], plan: Dict[str, Any]) -> Tuple[Set[str], int
         return {"error"}, 0
     if "error" in golden:
         # goapi's types refuse some calls at compile time, so they carry no Python type.
-        if plan["error_type"] not in ("refused", golden["error"]["type"]):
+        if plan.get("error_type", "") not in ("refused", golden["error"]["type"]):
             return {"error:type"}, 0
         return set(), 1
     result = golden["result"]

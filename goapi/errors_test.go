@@ -47,7 +47,6 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 	}{
 		"an unknown OS":            {opts: []Option{WithOS("beos")}, want: []error{ErrInvalidOS}},
 		"a Chrome fingerprint":     {opts: []Option{WithFingerprint(chrome)}, want: []error{ErrNonFirefoxFingerprint}},
-		"no browser":               {opts: []Option{WithExecutablePath(exe + ".gone")}, want: []error{ErrCamoufoxNotInstalled}},
 		"a malformed proxy":        {opts: []Option{WithProxy(proxy.Proxy{Server: "http://[::1"}), WithGeoIP(true)}, want: []error{ErrInvalidProxy}},
 		"an IP that is no address": {opts: []Option{WithGeoIP(true)}, lookup: locating("not-an-ip"), want: []error{ErrInvalidIP}},
 		"an IP geoip cannot place": {
@@ -102,5 +101,15 @@ func TestPythonsExceptionsAreDistinct(t *testing.T) {
 	if errors.Is(ErrUnknownIPLocation, ErrInvalidLocale) || errors.Is(ErrInvalidLocale, ErrUnknownIPLocation) ||
 		errors.Is(ErrLocale, ErrUnknownIPLocation) || errors.Is(ErrInvalidIP, ErrInvalidProxy) {
 		t.Error("an exception matched one that is not its ancestor")
+	}
+}
+
+// Python raises CamoufoxNotInstalled when there is no browser to start; goapi has
+// no installed one, so a launch with no executable path is that failure.
+func TestLaunchWithoutABrowserMatchesPythonsException(t *testing.T) {
+	t.Setenv("CAMOUFOX_EXECUTABLE_PATH", "")
+	_, err := launch(context.Background())
+	if !errors.Is(err, ErrCamoufoxNotInstalled) {
+		t.Errorf("launch with no executable path: error %v, want ErrCamoufoxNotInstalled", err)
 	}
 }

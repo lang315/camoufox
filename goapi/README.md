@@ -313,14 +313,14 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 
 | Go | Python | Returned when |
 |---|---|---|
-| `ErrInvalidIP` | `InvalidIP` | an address is none, or the public or proxy exit IP lookup fails |
+| `ErrInvalidIP` | `InvalidIP` | a string is not an IPv4 or IPv6 address, or the public or proxy exit IP lookup fails |
 | `ErrInvalidProxy` | `InvalidProxy` | a proxy `Server` does not parse |
 | `ErrInvalidOS` | `InvalidOS` | an identity is drawn for an OS that is not `windows`, `macos` or `linux` |
 | `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
-| `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | the executable is not set or not found |
+| `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
 | `ErrLocale` | `LocaleError` | any of the three below |
 | `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | geoip cannot place an IP; `geoip.ErrUnknownLocation` and `proxy.ErrUnknownLocation` match it too |
-| `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | `ErrUnknownTerritory` |
+| `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid; `ErrUnknownTerritory` is one |
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
 
 The rest of Python's exceptions have no goapi counterpart yet.

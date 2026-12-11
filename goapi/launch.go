@@ -258,7 +258,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		exe, err = filepath.EvalSymlinks(exe)
 	}
 	if err != nil {
-		return nil, errs.Tag(errs.CamoufoxNotInstalled, fmt.Errorf("camoufox: resolve executable path: %w", err))
+		return nil, fmt.Errorf("camoufox: resolve executable path: %w", err)
 	}
 	lc.executablePath = exe
 
