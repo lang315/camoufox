@@ -11,6 +11,9 @@
   scenarios: [generate_screen]
 
 # #597, #580, #587, #553: the draws seeded by the identity
+- key: "config:cpu:manufacturer"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:fonts"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
@@ -96,6 +99,9 @@
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:webGl:parameters"
+  issue: 611
+  scenarios: [generate_headful_display, headful_display_clamp]
+- key: "pref:general.cpu_identity"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
 
