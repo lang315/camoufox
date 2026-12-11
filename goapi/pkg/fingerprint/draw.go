@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/internal/fpgen"
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 )
@@ -55,7 +56,7 @@ func generateFingerprint(rng *pyrandom.Random, targetOS string, bound screenBoun
 	if targetOS != "" {
 		name, ok := fpgenOS[strings.ToLower(targetOS)]
 		if !ok {
-			return nil, fmt.Errorf("fingerprint: unknown OS for fingerprint generation: %s", PyRepr(targetOS))
+			return nil, errs.Tag(errs.InvalidOS, fmt.Errorf("fingerprint: unknown OS for fingerprint generation: %s", PyRepr(targetOS)))
 		}
 		conds = append(conds, fpgen.Is("os", name))
 	}

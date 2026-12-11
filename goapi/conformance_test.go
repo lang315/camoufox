@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -15,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
@@ -156,15 +158,31 @@ func (p placeholders) mask(s string) string {
 type conformancePlan struct {
 	// Unmapped names each input goapi cannot express; the plan is then not
 	// for the scenario's input, so nothing else is recorded.
-	Unmapped []string          `json:"unmapped,omitempty"`
-	Error    string            `json:"error,omitempty"`
-	Config   map[string]any    `json:"config,omitempty"`
-	Prefs    map[string]any    `json:"prefs,omitempty"`
-	Args     []string          `json:"args,omitempty"`
-	Env      map[string]string `json:"env,omitempty"`
+	Unmapped []string `json:"unmapped,omitempty"`
+	Error    string   `json:"error,omitempty"`
+	// ErrorType is the Python exception the error matches, or "refused" for a
+	// call goapi's types refuse, or "" for an error that is none of them.
+	ErrorType string            `json:"error_type,omitempty"`
+	Config    map[string]any    `json:"config,omitempty"`
+	Prefs     map[string]any    `json:"prefs,omitempty"`
+	Args      []string          `json:"args,omitempty"`
+	Env       map[string]string `json:"env,omitempty"`
 	// Fontconfig is the runtime fonts.conf FONTCONFIG_FILE names, as launch_golden.py records it.
 	Fontconfig map[string]string `json:"fontconfig,omitempty"`
 	Warnings   int               `json:"warnings"`
+}
+
+// pythonException names the Python exception err matches, the most specific first.
+func pythonException(err error) string {
+	for _, k := range []*errs.Kind{
+		errs.UnknownTerritory, errs.InvalidLocale, errs.UnknownIPLocation, errs.Locale,
+		errs.InvalidIP, errs.InvalidProxy, errs.InvalidOS, errs.NonFirefoxFingerprint, errs.CamoufoxNotInstalled,
+	} {
+		if errors.Is(err, k) {
+			return k.Name()
+		}
+	}
+	return ""
 }
 
 func planScenario(kwargs, special map[string]any, ph placeholders) conformancePlan {
@@ -181,6 +199,7 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 	if len(refused) > 0 {
 		// A Go caller cannot make this call: goapi's types refuse it at compile time.
 		out.Error = "goapi's types refuse " + strings.Join(refused, ", ")
+		out.ErrorType = "refused"
 		return out
 	}
 	// A fixed draw, so a drawn value cannot match Python's by chance in one run and not the next.
@@ -190,6 +209,7 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 	out.Warnings = strings.Count(warn.String(), leakPrefix)
 	if err != nil {
 		out.Error = ph.mask(err.Error())
+		out.ErrorType = pythonException(err)
 		return out
 	}
 	raw, err := plan.cfg.Marshal()

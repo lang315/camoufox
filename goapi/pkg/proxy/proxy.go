@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/lang315/camoufox/goapi/internal/errs"
 )
 
 // Proxy describes an outbound HTTP/SOCKS proxy. Server is the only
@@ -31,7 +33,7 @@ type Proxy struct {
 // suitable for net/url and net/http.
 func (p Proxy) URL() (*url.URL, error) {
 	if p.Server == "" {
-		return nil, errors.New("proxy: empty server")
+		return nil, errs.Tag(errs.InvalidProxy, errors.New("proxy: empty server"))
 	}
 	raw := p.Server
 	if !strings.Contains(raw, "://") {
@@ -39,7 +41,7 @@ func (p Proxy) URL() (*url.URL, error) {
 	}
 	u, err := url.Parse(raw)
 	if err != nil {
-		return nil, fmt.Errorf("proxy: parse %q: %w", p.Server, err)
+		return nil, errs.Tag(errs.InvalidProxy, fmt.Errorf("proxy: parse %q: %w", p.Server, err))
 	}
 	if p.Username != "" {
 		if p.Password != "" {
@@ -84,7 +86,7 @@ type GeoInfo struct {
 
 // ErrUnknownLocation is ip-api.com answering that it cannot place the address
 // (a reserved range, an invalid query).
-var ErrUnknownLocation = errors.New("proxy: ip-api error")
+var ErrUnknownLocation = errs.Tag(errs.UnknownIPLocation, errors.New("proxy: ip-api error"))
 
 const ipAPIFields = "?fields=status,message,country,countryCode,regionName,city,lat,lon,timezone,isp,query"
 
@@ -112,15 +114,15 @@ func lookup(ctx context.Context, client *http.Client, endpoint string) (*GeoInfo
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("proxy: resolve: %w", err)
+		return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("proxy: resolve: %w", err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("proxy: resolve: status %d", resp.StatusCode)
+		return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("proxy: resolve: status %d", resp.StatusCode))
 	}
 	var info GeoInfo
 	if err := json.NewDecoder(resp.Body).Decode(&info); err != nil {
-		return nil, fmt.Errorf("proxy: decode: %w", err)
+		return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("proxy: decode: %w", err))
 	}
 	if info.Status != "success" {
 		return nil, fmt.Errorf("%w: %s", ErrUnknownLocation, info.Message)
@@ -159,11 +161,11 @@ func PublicIPv6(ctx context.Context, timeout time.Duration) string {
 func SplitHostPort(u *url.URL) (host string, port int, err error) {
 	h, ps, err := net.SplitHostPort(u.Host)
 	if err != nil {
-		return "", 0, err
+		return "", 0, errs.Tag(errs.InvalidProxy, err)
 	}
 	var p int
 	if _, err := fmt.Sscanf(ps, "%d", &p); err != nil {
-		return "", 0, fmt.Errorf("proxy: bad port %q: %w", ps, err)
+		return "", 0, errs.Tag(errs.InvalidProxy, fmt.Errorf("proxy: bad port %q: %w", ps, err))
 	}
 	return h, p, nil
 }
@@ -225,7 +227,7 @@ func PublicIP(ctx context.Context, p *Proxy, timeout time.Duration) (string, err
 		}
 		last = err
 	}
-	return "", fmt.Errorf("proxy: failed to get IP address: %w", last)
+	return "", errs.Tag(errs.InvalidIP, fmt.Errorf("proxy: failed to get IP address: %w", last))
 }
 
 func fetchIP(ctx context.Context, client *http.Client, endpoint string) (string, error) {

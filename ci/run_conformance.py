@@ -42,12 +42,16 @@ def _by_key(prefix: str, python: Dict[str, Any], goapi: Dict[str, Any]) -> Tuple
 def compare(golden: Dict[str, Any], plan: Dict[str, Any]) -> Tuple[Set[str], int]:
     """The keys on which goapi's plan differs from Python's golden, and how
     many it matches. An input goapi cannot express is its own difference, and
-    nothing else of that scenario is compared."""
+    nothing else of that scenario is compared. An error matches when it is the
+    exception Python raised."""
     if plan.get("unmapped"):
         return set(plan["unmapped"]), 0
     if ("error" in golden) != bool(plan.get("error")):
         return {"error"}, 0
     if "error" in golden:
+        # goapi's types refuse some calls at compile time, so they carry no Python type.
+        if plan["error_type"] not in ("refused", golden["error"]["type"]):
+            return {"error:type"}, 0
         return set(), 1
     result = golden["result"]
     options = result["options"]
