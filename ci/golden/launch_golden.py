@@ -16,7 +16,7 @@ the goldens are a function of the code alone:
     the fresh salt, generate_fingerprint and get_random_preset.
   * host: the cache variables point the camoufox cache at a scratch dir; the stock
     profile disk capacity, the host OS key, the host CPU count, the monitor
-    probe, the host GPU probe and the public-IP lookup are patched; the GeoIP
+    probe, the host GPU probe and the public-IP and public-IPv6 lookups are patched; the GeoIP
     reader is a fake maxminddb module over a fixed table; numpy's weighted
     locale choice uses a fixed uniform draw (same algorithm as numpy, so the
     TS port can mirror it).
@@ -119,6 +119,8 @@ HOST = {
     'host_gpu': None,
     'display': [1600, 900],
     'public_ip': '81.2.69.160',
+    # No public IPv6, as on the CI runners; the answer never comes from the recording host.
+    'public_ipv6': None,
     'locale_uniform': 0.5,
     'fresh_salt': 1234567890123456789,
 }
@@ -135,6 +137,7 @@ def _display():
 
 utils.largest_display = _display
 utils.public_ip = lambda proxy=None: HOST['public_ip']
+utils.public_ipv6 = lambda: HOST['public_ipv6']
 
 _real_salt = utils.identity_salt
 utils.identity_salt = lambda pinned=None: _real_salt(pinned) if pinned is not None else HOST['fresh_salt']
