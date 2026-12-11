@@ -84,13 +84,17 @@ func newLaunchConfig(opts ...Option) *launchConfig {
 	for _, opt := range opts {
 		opt(lc)
 	}
+	// Python and TypeScript read the same variable the same way (#622).
+	if lc.executablePath == "" {
+		lc.executablePath = strings.TrimSpace(os.Getenv("CAMOUFOX_EXECUTABLE_PATH"))
+	}
 	return lc
 }
 
 func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc := newLaunchConfig(opts...)
 	if lc.executablePath == "" {
-		return nil, errors.New("camoufox: WithExecutablePath is required")
+		return nil, errors.New("camoufox: WithExecutablePath or CAMOUFOX_EXECUTABLE_PATH is required")
 	}
 	hum, err := newHumanizeSetup(lc.humanize)
 	if err != nil {

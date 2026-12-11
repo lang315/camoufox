@@ -99,6 +99,13 @@ func TestEmitConformancePlans(t *testing.T) {
 				return fp, json.Unmarshal(inputs.Fingerprints[name], &fp)
 			}
 		}
+		// The scenario sets variables in the process, as launch_golden.py does.
+		if env, ok := sc.Special["process_env"].(map[string]any); ok {
+			delete(sc.Special, "process_env")
+			for k, v := range env {
+				t.Setenv(k, ph.fill(v.(string)))
+			}
+		}
 		undoGPU := SetHostGPU("", "")
 		if len(probed) == 2 {
 			undoGPU = SetHostGPU(probed[0], probed[1])
@@ -226,6 +233,9 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 		ok := true
 		switch k {
 		case "executable_path":
+			if v == nil { // Python's default: the launch looks for CAMOUFOX_EXECUTABLE_PATH
+				break
+			}
 			s, isString := v.(string)
 			ok = isString
 			opts = append(opts, WithExecutablePath(ph.fill(s)))

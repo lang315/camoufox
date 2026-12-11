@@ -263,14 +263,6 @@
   issue: 621
   scenarios: [geoip_db_named]
 
-# #622: CAMOUFOX_EXECUTABLE_PATH
-- key: "kwarg:executable_path"
-  issue: 622
-  scenarios: [executable_from_env]
-- key: "special:process_env"
-  issue: 622
-  scenarios: [executable_from_env]
-
 # #623: slow_mo and timeout
 - key: "kwarg:slow_mo"
   issue: 623

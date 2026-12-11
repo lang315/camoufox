@@ -11,6 +11,11 @@ macOS arm64. v0.1 adds the WebRTC + canvas patch-companion options
 options live in `browser/patches/canvas-spoofing.patch` and `browser/patches/webrtc-ip-spoofing2.patch`
 and require a Firefox source rebuild via `make -C browser dir && make -C browser build`.
 
+Without `WithExecutablePath`, `Launch` uses the binary that the
+`CAMOUFOX_EXECUTABLE_PATH` environment variable names (when it is set and not
+blank), as the Python and TypeScript launchers do; the option wins when both
+are given.
+
 The bare `WithExecutablePath(...)` flow still works against the stock
 Camoufox release; the new keys are silently ignored by a binary that
 doesn't have the matching patches applied.
