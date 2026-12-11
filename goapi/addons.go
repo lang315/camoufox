@@ -19,7 +19,7 @@ var allDefaultAddons = []DefaultAddon{UBO}
 
 // defaultAddons is addons.py add_default_addons: the extracted default addons
 // the build at exe bundles under addons/, minus exclude. A build that bundles
-// one still launches, with a warning, as it does in Python.
+// none still launches, with a warning, as it does in Python.
 func defaultAddons(exe string, exclude []DefaultAddon, warn io.Writer) []string {
 	var paths []string
 	for _, a := range allDefaultAddons {

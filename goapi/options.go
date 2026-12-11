@@ -46,7 +46,7 @@ type launchConfig struct {
 	geoIP        *bool // nil: on for a proxy, as planLaunch decides
 	geoIPTimeout time.Duration
 
-	addons []string
+	addons        []string
 	excludeAddons []DefaultAddon
 
 	humanize *Humanize

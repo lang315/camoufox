@@ -114,7 +114,7 @@ What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diff
 
 A launch loads the default addons its build bundles under `addons/` (uBlock Origin, `camoufox.UBO`) after the
 ones `WithAddons` names, as Python does. `WithExcludeAddons(camoufox.UBO)` leaves one out, which also
-removes the wait for its filter lists on every launch. A build that bundles one still launches, with a
+removes the wait for its filter lists on every launch. A build that bundles none still launches, with a
 `RuntimeWarning` naming the path.
 
 ## Features
