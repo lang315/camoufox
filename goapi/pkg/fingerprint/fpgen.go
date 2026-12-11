@@ -71,7 +71,7 @@ func applyFingerprint(cfg *config.Config, fp Fingerprint, ffVersion string, rng 
 		return err
 	}
 	// Unmarshalling into cfg writes only the keys present, so the rest stays.
-	if err := json.Unmarshal(add, cfg); err != nil {
+	if err := config.Overlay(add, cfg); err != nil {
 		return fmt.Errorf("fingerprint: fpgen fingerprint: %w", err)
 	}
 	return nil

@@ -209,7 +209,7 @@ func edit(cfg *config.Config, f func(identity) []Violation) ([]Violation, error)
 	}
 	raw, err := json.Marshal(changed)
 	if err == nil {
-		err = json.Unmarshal(raw, cfg)
+		err = config.Overlay(raw, cfg)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("fingerprint: write the coherent identity back: %w", err)

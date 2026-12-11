@@ -66,3 +66,11 @@ func integral(raw json.RawMessage) json.RawMessage {
 	}
 	return json.RawMessage(strconv.FormatFloat(f, 'f', 0, 64))
 }
+
+// plain is Config without UnmarshalJSON.
+type plain Config
+
+// Overlay writes the keys of data into c as encoding/json does by default, for
+// values the launch draws: a null clears a field, and a value a field cannot
+// hold is an error, never a key passed on to the browser.
+func Overlay(data []byte, c *Config) error { return json.Unmarshal(data, (*plain)(c)) }
