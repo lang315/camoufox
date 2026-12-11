@@ -270,8 +270,3 @@
 - key: "kwarg:timeout"
   issue: 623
   scenarios: [persistent_passthrough]
-
-# #624: WAYLAND_DISPLAY under a virtual display
-- key: "env:WAYLAND_DISPLAY"
-  issue: 624
-  scenarios: [virtual_display]
