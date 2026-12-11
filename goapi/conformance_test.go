@@ -267,6 +267,27 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			s, isString := v.(string)
 			ok = isString
 			opts = append(opts, WithOS(s))
+		case "cpu":
+			// Python's dict, where a key besides arch and manufacturer, or anything
+			// that is not a dict, is a ValueError WithCPU's type cannot express.
+			m, isMap := v.(map[string]any)
+			var cpu fingerprint.CPU
+			for key, val := range m {
+				s, isString := val.(string)
+				switch {
+				case key == "arch" && isString:
+					cpu.Arch = s
+				case key == "manufacturer" && isString:
+					cpu.Manufacturer = s
+				default:
+					isMap = false
+				}
+			}
+			if !isMap {
+				refused = append(refused, k)
+				break
+			}
+			opts = append(opts, WithCPU(cpu))
 		case "fingerprint":
 			opts = append(opts, WithFingerprint(fingerprint.Fingerprint(v.(map[string]any))))
 		case "fingerprint_preset":

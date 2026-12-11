@@ -25,46 +25,80 @@ var fpgenOS = map[string]string{
 type screenBound struct{ MinWidth, MaxWidth, MinHeight, MaxHeight uint32 }
 
 // conditions is Screen.as_conditions. Both name fpgen's screen node, so the
-// height bound replaces the width's, as it does in Python (#463).
-func (b screenBound) conditions() []fpgen.Condition {
+// height bound replaces the width's, as it does in Python (#463). An Intel Mac's
+// screen is one no Apple Silicon panel has (coherence.intel_mac_conditions), and
+// fpgen ignores a predicate on the screen node beside ones on its fields, so
+// the bound joins that predicate (#463).
+func (b screenBound) conditions(intelMac bool) []fpgen.Condition {
 	within := func(lo, hi uint32) func(any) bool {
 		return func(v any) bool {
 			n, ok := v.(int64)
 			return ok && (lo == 0 || n >= int64(lo)) && (hi == 0 || n <= int64(hi))
 		}
 	}
+	width, height := within(b.MinWidth, b.MaxWidth), within(b.MinHeight, b.MaxHeight)
+	if intelMac {
+		return []fpgen.Condition{fpgen.Where("screen", func(v any) bool {
+			s, _ := v.(map[string]any)
+			w, _ := s["width"].(int64)
+			h, _ := s["height"].(int64)
+			return !slices.Contains(appleSiliconPanels, [2]float64{float64(w), float64(h)}) &&
+				(b.MinWidth == 0 && b.MaxWidth == 0 || width(s["width"])) &&
+				(b.MinHeight == 0 && b.MaxHeight == 0 || height(s["height"]))
+		})}
+	}
 	var out []fpgen.Condition
 	if b.MinWidth != 0 || b.MaxWidth != 0 {
-		out = append(out, fpgen.Where("screen.width", within(b.MinWidth, b.MaxWidth)))
+		out = append(out, fpgen.Where("screen.width", width))
 	}
 	if b.MinHeight != 0 || b.MaxHeight != 0 {
-		out = append(out, fpgen.Where("screen.height", within(b.MinHeight, b.MaxHeight)))
+		out = append(out, fpgen.Where("screen.height", height))
 	}
 	return out
 }
 
-// generateFingerprint is fingerprints.py generate_fingerprint for one OS ("":
-// any) and a screen bound, drawn with rng as fpgen draws with Python's module
-// generator. The bound is dropped when the model has nothing inside it, as a
-// small display must not stop generation.
-func generateFingerprint(rng *pyrandom.Random, targetOS string, bound screenBound) (Fingerprint, error) {
+// generateFingerprint is fingerprints.py generate_fingerprint for the OSes it
+// may claim (none: any), a screen bound, and a machine with an Intel Mac's
+// screen and core count (coherence.intel_mac_conditions) when intelMac, drawn
+// with rng as fpgen draws with Python's module generator. The bound is dropped
+// when the model has nothing inside it, as a small display must not stop
+// generation.
+func generateFingerprint(rng *pyrandom.Random, oses []string, bound screenBound, intelMac bool) (Fingerprint, error) {
 	m, err := fpgen.Load()
 	if err != nil {
 		return nil, fmt.Errorf("fingerprint: %w", err)
 	}
 	conds := []fpgen.Condition{fpgen.Is("browser", "Firefox")}
-	if targetOS != "" {
+	var names []string
+	for _, targetOS := range oses {
 		name, ok := fpgenOS[strings.ToLower(targetOS)]
 		if !ok {
 			return nil, errs.Tag(errs.InvalidOS, fmt.Errorf("fingerprint: unknown OS for fingerprint generation: %s", PyRepr(targetOS)))
 		}
-		conds = append(conds, fpgen.Is("os", name))
+		names = append(names, name)
 	}
-	bounded := append(slices.Clip(conds), bound.conditions()...)
+	switch len(names) {
+	case 0:
+	case 1:
+		conds = append(conds, fpgen.Is("os", names[0]))
+	default:
+		// fpgen takes one value or a predicate, and hands a predicate the casefolded value.
+		conds = append(conds, fpgen.Where("os", func(v any) bool {
+			s, _ := v.(string)
+			return slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, s) })
+		}))
+	}
+	if intelMac {
+		conds = append(conds, fpgen.Where("navigator.hardwareConcurrency", func(v any) bool {
+			n, ok := v.(int64)
+			return ok && slices.Contains(intelMacDgpuCores, float64(n))
+		}))
+	}
+	bounded := append(slices.Clip(conds), bound.conditions(intelMac)...)
 	sample, err := m.Generate(rng, bounded, "")
 	var invalid *fpgen.InvalidConstraints
-	if len(bounded) > len(conds) && errors.As(err, &invalid) {
-		sample, err = m.Generate(rng, conds, "")
+	if bound != (screenBound{}) && errors.As(err, &invalid) {
+		sample, err = m.Generate(rng, append(slices.Clip(conds), screenBound{}.conditions(intelMac)...), "")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("fingerprint: %w", err)

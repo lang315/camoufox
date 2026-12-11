@@ -24,6 +24,7 @@ type launchConfig struct {
 	userDataDir     string
 
 	os             string
+	cpu            *fingerprint.CPU
 	firefoxVersion string
 	preset         *fingerprint.Preset
 	randomPreset   bool
@@ -88,6 +89,14 @@ func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b
 // any: weighted as the fpgen model records Firefox's OSes, or among all bundled
 // presets WithRandomPreset.
 func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
+
+// WithCPU is the CPU the identity computes as, Python's cpu=: an Arch ("x86" or
+// "arm") and a Manufacturer ("intel", "amd", "apple", "qualcomm", ...), either of
+// which may be left empty. A manufacturer alone implies its architecture. The
+// launch fails for a CPU no real machine of the identity's OS has, and for one
+// the identity's GPU or core count contradicts. Without WithOS, the OS is drawn
+// among those that can have it.
+func WithCPU(c fingerprint.CPU) Option { return func(lc *launchConfig) { lc.cpu = &c } }
 
 // WithFirefoxVersion patches Firefox/<n>.0 and rv:<n>.0 in the
 // preset's UA. Without it the version is the launched build's own, read
