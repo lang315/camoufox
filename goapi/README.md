@@ -315,7 +315,8 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 |---|---|---|
 | `ErrInvalidIP` | `InvalidIP` | a string is not an IPv4 or IPv6 address, or the public or proxy exit IP lookup fails, ip-api refusing it included (`proxy.ErrUnknownLocation` matches it) |
 | `ErrInvalidProxy` | `InvalidProxy` | a proxy `Server` does not parse |
-| `ErrInvalidOS` | `InvalidOS` | an identity is drawn for an OS that is not `windows`, `macos` or `linux` |
+| `ErrInvalidOS` | `InvalidOS` | `WithOS` names an OS that is not lowercase, or not `windows`, `macos` or `linux` |
+| `ErrInvalidAddonPath` | `InvalidAddonPath` (a `FileNotFoundError`) | a `WithAddons` path is not a directory, or has no `manifest.json` |
 | `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
 | `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
 | `ErrLocale` | `LocaleError` | any of the three below |
@@ -323,7 +324,8 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid; `ErrUnknownTerritory` is one |
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
 
-The rest of Python's exceptions have no goapi counterpart yet.
+The rest of Python's exceptions have no goapi counterpart yet. `InvalidPropertyType` has none for `voices`: a
+`config.Voice` always holds its five fields, so an incomplete voice is a compile-time impossibility.
 
 ## Licence
 

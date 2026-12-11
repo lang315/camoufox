@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -46,10 +47,14 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 		want   []error
 		not    []error
 	}{
-		"an unknown OS":            {opts: []Option{WithOS("beos")}, want: []error{ErrInvalidOS}},
-		"a Chrome fingerprint":     {opts: []Option{WithFingerprint(chrome)}, want: []error{ErrNonFirefoxFingerprint}},
-		"a malformed proxy":        {opts: []Option{WithProxy(proxy.Proxy{Server: "http://[::1"}), WithGeoIP(true)}, want: []error{ErrInvalidProxy}},
-		"an IP that is no address": {opts: []Option{WithGeoIP(true)}, lookup: locating("not-an-ip"), want: []error{ErrInvalidIP}},
+		"an unknown OS":             {opts: []Option{WithOS("beos")}, want: []error{ErrInvalidOS}},
+		"an OS not lowercase":       {opts: []Option{WithOS("Linux"), WithNoFingerprint()}, want: []error{ErrInvalidOS}},
+		"an unknown OS, no draw":    {opts: []Option{WithOS("beos"), WithNoFingerprint()}, want: []error{ErrInvalidOS}},
+		"an addon that is no dir":   {opts: []Option{WithAddons(filepath.Join(t.TempDir(), "absent"))}, want: []error{ErrInvalidAddonPath}},
+		"an addon with no manifest": {opts: []Option{WithAddons(t.TempDir())}, want: []error{ErrInvalidAddonPath}},
+		"a Chrome fingerprint":      {opts: []Option{WithFingerprint(chrome)}, want: []error{ErrNonFirefoxFingerprint}},
+		"a malformed proxy":         {opts: []Option{WithProxy(proxy.Proxy{Server: "http://[::1"}), WithGeoIP(true)}, want: []error{ErrInvalidProxy}},
+		"an IP that is no address":  {opts: []Option{WithGeoIP(true)}, lookup: locating("not-an-ip"), want: []error{ErrInvalidIP}},
 		"an IP geoip cannot place": {
 			opts:   []Option{WithGeoIP(true)},
 			lookup: failing(fmt.Errorf("lookup: %w", geoip.ErrUnknownLocation)),
