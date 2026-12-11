@@ -274,6 +274,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if cfg == nil {
 		cfg = &config.Config{}
 	}
+	// The caller's values only: what the launch draws is typed by Config. Checked
+	// before the draw, which a value in Extra for a key Config has a field for
+	// would lose to.
+	schema, err := config.ReadSchema(buildFile(exe, "properties.json"))
+	if err != nil {
+		return nil, fmt.Errorf("camoufox: read the browser's property schema: %w", err)
+	}
+	if err := schema.Validate(cfg); err != nil {
+		return nil, err
+	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
 	if lc.iKnow {

@@ -106,6 +106,15 @@ value coherence keeps as the caller set it. The texts name goapi's options. An `
 options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `custom_fonts_only`,
 `is_mobile`) are not raised.
 
+**Config passthrough.** A `config.Config` decoded from JSON keeps every key: one `Config` has no field for,
+and a value of another type than its field holds, go to `Config.Extra`, as `launch_options()` passes the keys of its
+`config` dict. A float with no fraction (`1920.0`) is an integer. The launch checks the caller's config against the
+build's `properties.json`, as `validate_config` does, and returns `ErrInvalidPropertyType` for a value of another type
+than the property declares, a `voices` entry that lacks a field, or a malformed `voices:speechd`. A key the build does
+not know, or has removed, passes unchecked. A build with no
+`properties.json` fails the launch. A key in `Extra` that `Config` has a field for loses to the field a launch draws.
+`ci/tests/test_goapi_config_validation_vectors.py` holds the type rules to pythonlib's.
+
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,
 ported rule for rule in `pkg/fingerprint/coherence.go`, whatever built it. A value the rest of the
 identity rules out is repaired where the right value is determined: an Apple Silicon Mac reports a
@@ -328,6 +337,7 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrInvalidProxy` | `InvalidProxy` | a proxy `Server` does not parse |
 | `ErrInvalidOS` | `InvalidOS` | `WithOS` names an OS that is not lowercase, or not `windows`, `macos` or `linux` |
 | `ErrInvalidAddonPath` | `InvalidAddonPath` (a `FileNotFoundError`) | a `WithAddons` path is not a directory, or has no `manifest.json` |
+| `ErrInvalidPropertyType` | `InvalidPropertyType` | a `WithConfig` value is not of the type `properties.json` declares |
 | `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
 | `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
 | `ErrLocale` | `LocaleError` | any of the three below |

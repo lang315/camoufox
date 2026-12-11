@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #614: goapi dropped the config keys and values its types cannot hold
+
+**Resolved by:** #614. **Found by:** the conformance gate (`config:also.unknown`, `config:not.a.real.property`, and `error` in `config_bad_type`).
+
+**Symptom.** A config decoded from JSON lost every key `config.Config` has no field for, and refused a value of another type than its field (`"navigator.buildID": 5`). Python passes an unknown key and a `removed` key through to the browser, and raises `InvalidPropertyType` only for a live key of the wrong type.
+
+**Root cause.** `Config.Extra` was tagged `json:"-"`, so decoding never filled it, and encoding/json fails a field of the wrong type at decode time. `planLaunch` never ran `validate_config`.
+
+**Fix.** `Config.UnmarshalJSON` (`pkg/config/decode.go`) puts what a field cannot hold into `Extra`; `planLaunch` checks the caller's config against the build's `properties.json` before the identity is drawn (`pkg/config/schema.go`) and returns `ErrInvalidPropertyType`. The check runs before the draw because a drawn field would otherwise shadow a mistyped `Extra` value silently (`{"fonts": "Arial"}`).
+
+**Evidence.** `TestPlanLaunchPassesUnknownConfigKeysThrough` and `TestPlanLaunchChecksConfigValueTypes` fail on `origin/main` (unknown keys absent from the plan; no error for a mistyped value) and pass with the fix; breaking the validation call in `planLaunch`, or the `Extra` fallback in `UnmarshalJSON`, turns each red again. `ci/tests/test_goapi_config_validation_vectors.py` records pythonlib's `validate_type`, `validate_voices` and `validate_speechd_voices` for `TestValidationMatchesPythonlib`.
+
+**What misled.** The `config_float_int` entries looked like part of this bug. They are Python's: `identity_seed` hashes `str(config['screen.width'])`, so `1920.0` and `1920` draw different fonts; that is #666.
+
 ## #609: goapi forced the fpgen Accept-Encoding header
 
 **Resolved by:** #609. **Part of:** #596.

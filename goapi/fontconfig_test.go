@@ -50,6 +50,7 @@ func fakeBundle(t *testing.T) (exe, cache string) {
 		}
 	}
 	writeFile(t, filepath.Join(bin, "fonts", "groups.json"), groupsJSON)
+	copyProperties(t, bin)
 	cache = t.TempDir()
 	t.Setenv("XDG_CACHE_HOME", cache)
 	return filepath.Join(bin, "camoufox-bin"), cache

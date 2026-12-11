@@ -1,0 +1,738 @@
+{
+ "speechd": [
+  {
+   "ok": true,
+   "value": {
+    "languages": [
+     [
+      "Afrikaans",
+      "af"
+     ]
+    ],
+    "variants": [
+     "Adam"
+    ]
+   }
+  },
+  {
+   "ok": true,
+   "value": {
+    "languages": [],
+    "variants": []
+   }
+  },
+  {
+   "ok": false,
+   "value": {
+    "languages": [
+     [
+      "Afrikaans"
+     ]
+    ],
+    "variants": []
+   }
+  },
+  {
+   "ok": false,
+   "value": {
+    "languages": [
+     [
+      "a",
+      "b",
+      "c"
+     ]
+    ],
+    "variants": []
+   }
+  },
+  {
+   "ok": false,
+   "value": {
+    "languages": [
+     [
+      "a",
+      1
+     ]
+    ],
+    "variants": []
+   }
+  },
+  {
+   "ok": false,
+   "value": {
+    "languages": [],
+    "variants": [
+     1
+    ]
+   }
+  },
+  {
+   "ok": false,
+   "value": {
+    "languages": []
+   }
+  },
+  {
+   "ok": false,
+   "value": []
+  }
+ ],
+ "types": [
+  {
+   "ok": true,
+   "type": "str",
+   "value": "\"x\""
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "-5"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "0"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "-1.0"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "1e3"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "true"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "str",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "\"x\""
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "5"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "-5"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "0"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "1920.5"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "-1.0"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "1e3"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "true"
+  },
+  {
+   "ok": true,
+   "type": "int",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "int",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "\"x\""
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "-5"
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "0"
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "-1.0"
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "1e3"
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "true"
+  },
+  {
+   "ok": true,
+   "type": "uint",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "uint",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "\"x\""
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "5"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "-5"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "0"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "1920.0"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "1920.5"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "-1.0"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "1e3"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "true"
+  },
+  {
+   "ok": true,
+   "type": "double",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "double",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "\"x\""
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "-5"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "0"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "-1.0"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "1e3"
+  },
+  {
+   "ok": true,
+   "type": "bool",
+   "value": "true"
+  },
+  {
+   "ok": true,
+   "type": "bool",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "bool",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "\"x\""
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "-5"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "0"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "-1.0"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "1e3"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "true"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "null"
+  },
+  {
+   "ok": true,
+   "type": "array",
+   "value": "[]"
+  },
+  {
+   "ok": true,
+   "type": "array",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "array",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "\"x\""
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "-5"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "0"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "-1.0"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "1e3"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "true"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "dict",
+   "value": "[1]"
+  },
+  {
+   "ok": true,
+   "type": "dict",
+   "value": "{}"
+  },
+  {
+   "ok": true,
+   "type": "dict",
+   "value": "{\"a\": 1}"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "\"x\""
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "5"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "-5"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "0"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "1920.0"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "1920.5"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "-1.0"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "1e3"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "true"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "false"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "null"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "[]"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "[1]"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "{}"
+  },
+  {
+   "ok": false,
+   "type": "nope",
+   "value": "{\"a\": 1}"
+  }
+ ],
+ "voices": [
+  {
+   "ok": true,
+   "value": [
+    {
+     "isDefault": false,
+     "isLocalService": true,
+     "lang": "en-US",
+     "name": "n",
+     "voiceUri": "u"
+    }
+   ]
+  },
+  {
+   "ok": true,
+   "value": []
+  },
+  {
+   "ok": false,
+   "value": [
+    "Samantha:en-US:local"
+   ]
+  },
+  {
+   "ok": false,
+   "value": [
+    {
+     "lang": "en-US"
+    }
+   ]
+  },
+  {
+   "ok": false,
+   "value": [
+    {
+     "isDefault": false,
+     "isLocalService": true,
+     "lang": "en-US",
+     "voiceUri": "u"
+    }
+   ]
+  },
+  {
+   "ok": false,
+   "value": [
+    {
+     "isDefault": false,
+     "isLocalService": true,
+     "lang": "en-US",
+     "name": "n",
+     "voiceUri": "u"
+    },
+    5
+   ]
+  }
+ ]
+}

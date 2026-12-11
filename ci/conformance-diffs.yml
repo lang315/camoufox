@@ -17,60 +17,27 @@
 - key: "config:fonts"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:fonts"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:locale:language"
   issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "config:mediaDevices:microphoneGroups"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:mediaDevices:microphoneLabels"
   issue: 611
   scenarios: [headful_display_clamp]
-- key: "config:mediaDevices:microphoneLabels"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:mediaDevices:speakerGroups"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:mediaDevices:speakerLabels"
   issue: 611
   scenarios: [headful_display_clamp]
-- key: "config:mediaDevices:speakerLabels"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:mediaDevices:webcamGroups"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:mediaDevices:webcamLabels"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:mediaDevices:webcamLabels"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:mediaDevices:webcams"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:voices"
   issue: 611
   scenarios: [headful_display_clamp]
-- key: "config:voices:speechd"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "pref:intl.locale.requested"
   issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]
-- key: "config:webGl:renderer"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:webGl:vendor"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:mediaDevices:webcamGroups"
   issue: 611
   scenarios: [generate_headful_display]
@@ -83,18 +50,6 @@
 - key: "config:webGl:vendor"
   issue: 611
   scenarios: [headful_display_clamp]
-- key: "config:webGl2:parameters"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:webGl2:supportedExtensions"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:webGl:parameters"
-  issue: 614
-  scenarios: [config_float_int]
-- key: "config:webGl:supportedExtensions"
-  issue: 614
-  scenarios: [config_float_int]
 - key: "config:webGl2:parameters"
   issue: 611
   scenarios: [generate_headful_display, headful_display_clamp]
@@ -167,16 +122,52 @@
 - key: "pref:ui.font.status-bar"
   issue: 612
 
-# #614: config keys and values WithConfig drops
-- key: "config:also.unknown"
-  issue: 614
-  scenarios: [config_unknown_key]
-- key: "config:not.a.real.property"
-  issue: 614
-  scenarios: [config_unknown_key]
-- key: error
-  issue: 614
-  scenarios: [config_bad_type]
+# #666: identity_seed reads a float spelling (1920.0) differently from an int, so Python draws other values
+- key: "config:fonts"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:microphoneGroups"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:microphoneLabels"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:speakerGroups"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:speakerLabels"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcamGroups"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcamLabels"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:mediaDevices:webcams"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:voices:speechd"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl2:parameters"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl2:supportedExtensions"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl:parameters"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl:renderer"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl:supportedExtensions"
+  issue: 666
+  scenarios: [config_float_int]
+- key: "config:webGl:vendor"
+  issue: 666
+  scenarios: [config_float_int]
 
 # #615: locale
 - key: "kwarg:locale"

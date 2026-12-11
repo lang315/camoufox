@@ -122,6 +122,7 @@ func plannedBuild(t *testing.T) string {
 		t.Fatal(err)
 	}
 	writeFile(t, filepath.Join(dir, "addons", "UBO", "manifest.json"), "{}") // a current build bundles it
+	copyProperties(t, dir)
 	return exe
 }
 

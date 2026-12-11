@@ -25,6 +25,9 @@ func init() {
 	}
 }
 
+// CopyProperties gives a fake build the properties.json a launch checks the config against.
+var CopyProperties = copyProperties
+
 // SetDefaultOS pins the identity OS for Launch calls that pass no WithOS and returns the undo.
 func SetDefaultOS(name string) func() {
 	old := defaultOS
