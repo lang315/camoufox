@@ -86,8 +86,10 @@ func TestPlanLaunchChecksConfigValueTypes(t *testing.T) {
 		`{"screen.width": 1920.5}`:            true,
 		`{"screen.width": -1}`:                true,
 		`{"timezone": 5}`:                     true,
+		`{"timezone": null}`:                  true,
 		`{"fonts": "Arial"}`:                  true,
 		`{"screen.width": 1920.0}`:            false,
+		`{"screen.width": true}`:              false, // Python's bool is an int
 		`{"window.devicePixelRatio": 2}`:      false,
 		`{"navigator.buildID": 5}`:            false, // removed in the build
 		`{"not.a.real.property": {"a": [1]}}`: false,

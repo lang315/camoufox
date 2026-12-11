@@ -40,9 +40,9 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 		if err := dec.Decode(&val); err != nil {
 			return err
 		}
-		// A voices value of the wrong shape is no Voice list, whatever the
-		// fields make of it: they would fill its gaps with zero values.
-		if f, ok := fieldsByKey()[key]; ok && shapeError(key, val) == nil {
+		// A null is no value for a key the build reads, and a voices value of the
+		// wrong shape is no Voice list: the fields would take both for the zero value.
+		if f, ok := fieldsByKey()[key]; ok && val != nil && shapeError(key, val) == nil {
 			p := reflect.New(f.Type)
 			if json.Unmarshal(raw, p.Interface()) == nil || json.Unmarshal(integral(raw), p.Interface()) == nil {
 				v.FieldByIndex(f.Index).Set(p.Elem())

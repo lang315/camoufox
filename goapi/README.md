@@ -110,7 +110,7 @@ and a value of another type than its field holds, go to `Config.Extra`, as `laun
 `config` dict. A float with no fraction (`1920.0`) is an integer. The launch checks the caller's config against the
 build's `properties.json`, as `validate_config` does, and returns `ErrInvalidPropertyType` for a value of another type
 than the property declares, a `voices` entry that lacks a field, or a malformed `voices:speechd`. A key the build does
-not know, or has removed, passes unchecked. Unlike Python, goapi refuses `true` for a number. A build with no
+not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A key in `Extra` that `Config` has a field for loses to the field a launch draws.
 `ci/tests/test_goapi_config_validation_vectors.py` holds the type rules to pythonlib's.
 

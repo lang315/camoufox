@@ -36,10 +36,6 @@ func TestValidationMatchesPythonlib(t *testing.T) {
 		return v
 	}
 	for _, c := range vectors.Types {
-		// Python's bool is an int, so it takes true for a number; Go refuses it.
-		if _, isBool := decode(c.Value).(bool); isBool && (c.Type == "int" || c.Type == "uint" || c.Type == "double") {
-			continue
-		}
 		if got := hasType(decode(c.Value), c.Type); got != c.OK {
 			t.Errorf("hasType(%s, %s) = %v, Python says %v", c.Value, c.Type, got, c.OK)
 		}

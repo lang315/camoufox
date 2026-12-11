@@ -79,8 +79,12 @@ func (s Schema) Validate(c *Config) error {
 	return nil
 }
 
-// hasType is utils.py validate_type: an integer key takes a float with no fraction.
+// hasType is utils.py validate_type: an integer key takes a float with no
+// fraction, and a bool, which Python's is an int (the TypeScript port keeps this too).
 func hasType(v any, typ string) bool {
+	if _, isBool := v.(bool); isBool && (typ == "int" || typ == "uint" || typ == "double") {
+		return true
+	}
 	switch typ {
 	case "str":
 		_, ok := v.(string)
