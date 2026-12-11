@@ -201,7 +201,7 @@ func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Ra
 		preset := opts.Preset
 		if preset == nil {
 			var err error
-			if preset, err = pickPreset(pf, opts.OS, rng); err != nil {
+			if preset, err = pickPreset(pf, opts.OS, rng, opts.OneOf); err != nil {
 				return "", 0, err
 			}
 		}

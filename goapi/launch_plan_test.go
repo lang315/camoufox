@@ -327,3 +327,110 @@ func TestProbeEnvVirtualDisplayDropsWaylandDisplay(t *testing.T) {
 		t.Errorf("probe env lost DISPLAY=:99: %v", env)
 	}
 }
+
+// #610: every identity claims the CPU its page computes as (cpu:arch,
+// cpu:manufacturer), and the launch tells the browser through
+// general.cpu_identity, as launch_options does. A CPU the caller names is
+// checked against the OS, the GPU and the core count.
+func TestPlanLaunchClaimsACPU(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
+	t.Cleanup(SetHostCPUCount(func() int { return 16 }))
+	plan := func(opts ...Option) (*launchPlan, error) {
+		lc := &launchConfig{}
+		for _, o := range append([]Option{
+			WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"), WithRand(rand.New(rand.NewPCG(1, 2))),
+		}, opts...) {
+			o(lc)
+		}
+		return planLaunch(context.Background(), lc, "windows", io.Discard)
+	}
+	for _, c := range []struct {
+		name         string
+		opts         []Option
+		arch, maker  string
+		pref         int
+		realtimeOnly bool
+	}{
+		{"AMD on Windows", []Option{WithOS("windows"), WithCPU(fingerprint.CPU{Manufacturer: "amd"})}, "x86", "amd", 2, false},
+		{"Intel on Windows", []Option{WithOS("windows"), WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "intel"})}, "x86", "intel", 1, false},
+		{"Apple on macOS", []Option{WithOS("macos"), WithCPU(fingerprint.CPU{Manufacturer: "apple"})}, "arm", "apple", 3, false},
+		{"Intel on macOS", []Option{WithOS("macos"), WithCPU(fingerprint.CPU{Arch: "x86"})}, "x86", "intel", 1, false},
+		{"ARM on Linux", []Option{WithOS("linux"), WithCPU(fingerprint.CPU{Arch: "arm"})}, "arm", "", 3, true},
+	} {
+		p, err := plan(c.opts...)
+		if err != nil {
+			t.Errorf("%s: %v", c.name, err)
+			continue
+		}
+		if p.cfg.CPUArch != c.arch || p.cfg.CPUManufacturer != c.maker {
+			t.Errorf("%s: cpu:arch %q cpu:manufacturer %q, want %q %q", c.name, p.cfg.CPUArch, p.cfg.CPUManufacturer, c.arch, c.maker)
+		}
+		if got := p.prefs["general.cpu_identity"]; got != c.pref {
+			t.Errorf("%s: general.cpu_identity %v, want %d", c.name, got, c.pref)
+		}
+		if got, _ := p.prefs["media.libvpx.realtime_only"].(bool); got != c.realtimeOnly {
+			t.Errorf("%s: media.libvpx.realtime_only %v, want %v", c.name, got, c.realtimeOnly)
+		}
+	}
+
+	// A drawn identity claims a CPU too: the GPU decides where it can, and
+	// Firefox's own x86 split draws the rest.
+	for _, osName := range []string{"windows", "macos", "linux"} {
+		p, err := plan(WithOS(osName))
+		if err != nil {
+			t.Fatalf("%s: %v", osName, err)
+		}
+		if p.cfg.CPUArch == "" {
+			t.Errorf("drawn %s identity: no cpu:arch", osName)
+		}
+		if p.cfg.CPUArch == "x86" && p.cfg.CPUManufacturer == "" {
+			t.Errorf("drawn x86 %s identity: no cpu:manufacturer", osName)
+		}
+		if p.prefs["general.cpu_identity"] == nil {
+			t.Errorf("drawn %s identity (%s %s): no general.cpu_identity", osName, p.cfg.CPUArch, p.cfg.CPUManufacturer)
+		}
+	}
+
+	// No machine of the OS has the CPU, the GPU fpgen recorded for it sits beside
+	// another, or none fits.
+	amdIGPU := &config.Config{
+		WebGLVendor:   "Google Inc. (AMD)",
+		WebGLRenderer: "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar",
+	}
+	for _, c := range []struct {
+		name, want string
+		opts       []Option
+	}{
+		{"AMD Mac", "no mac machine has a CPU made by 'amd'", []Option{WithOS("macos"), WithCPU(fingerprint.CPU{Manufacturer: "amd"})}},
+		{"Apple x86", "no mac machine has an x86 CPU made by 'apple'", []Option{WithOS("macos"), WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "apple"})}},
+		{"unknown architecture", "cpu arch must be one of", []Option{WithOS("linux"), WithCPU(fingerprint.CPU{Arch: "mips"})}},
+		{"Snapdragon with no GPU", "sits beside a qualcomm arm CPU", []Option{WithOS("windows"), WithCPU(fingerprint.CPU{Arch: "arm", Manufacturer: "qualcomm"})}},
+		{"WithNoFingerprint", "cannot combine with WithNoFingerprint", []Option{WithNoFingerprint(), WithCPU(fingerprint.CPU{Arch: "x86"})}},
+		{"an Intel CPU beside an AMD GPU", "beside", []Option{WithOS("windows"), WithCPU(fingerprint.CPU{Manufacturer: "intel"}), WithConfig(amdIGPU)}},
+	} {
+		if _, err := plan(c.opts...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error %v, want one containing %q", c.name, err, c.want)
+		}
+	}
+
+	// With no OS, the CPU picks among those that can have it: no Windows ARM,
+	// and no Mac with AMD.
+	for _, c := range []struct {
+		cpu  fingerprint.CPU
+		want []string
+	}{
+		{fingerprint.CPU{Arch: "arm"}, []string{"Macintosh", "X11"}},
+		{fingerprint.CPU{Manufacturer: "amd"}, []string{"Windows", "X11"}},
+	} {
+		for seed := uint64(0); seed < 12; seed++ {
+			p, err := plan(WithRand(rand.New(rand.NewPCG(seed, 610))), WithCPU(c.cpu))
+			if err != nil {
+				t.Fatalf("%+v seed %d: %v", c.cpu, seed, err)
+			}
+			if !slices.ContainsFunc(c.want, func(m string) bool { return strings.Contains(p.cfg.NavigatorUserAgent, m) }) {
+				t.Errorf("%+v seed %d: user agent %q, want one of %v", c.cpu, seed, p.cfg.NavigatorUserAgent, c.want)
+			}
+		}
+	}
+}

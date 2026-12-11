@@ -65,6 +65,8 @@ var (
 		PlausibleDpr             map[string][]float64           `json:"plausibleDpr"`
 		CPUManufacturers         map[string]map[string][]string `json:"cpuManufacturers"`
 		IntelOnlyCoreCounts      []float64                      `json:"intelOnlyCoreCounts"`
+		X86IntelShare            float64                        `json:"x86IntelShare"`
+		CPUIdentityPref          map[string]uint32              `json:"cpuIdentityPref"`
 	}](rawLauncherConstants)
 )
 

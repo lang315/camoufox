@@ -356,8 +356,30 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			}
 			emitLeakWarnings(warn, leakWarning("custom_fingerprint"))
 		}
+		// Python's _os_for_cpu: the OS a machine with the named CPU can run.
+		osName, oneOf, intelMac := lc.os, []string(nil), false
+		if lc.cpu != nil {
+			fits, err := fingerprint.OSForCPU(*lc.cpu, lc.os)
+			if err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+			if len(fits) == 1 {
+				osName = fits[0]
+			} else {
+				oneOf = fits
+			}
+			if osName == "macos" {
+				resolved, err := fingerprint.ResolveCPU(*lc.cpu, osName)
+				if err != nil {
+					return nil, fmt.Errorf("camoufox: %w", err)
+				}
+				intelMac = resolved.Arch == "x86"
+			}
+		}
 		fpOpts := fingerprint.Options{
-			OS:             lc.os,
+			OS:             osName,
+			OneOf:          oneOf,
+			IntelMac:       intelMac,
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
 			Headless:       lc.headless,
@@ -388,6 +410,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
 		}
+		if lc.cpu != nil {
+			if err := fingerprint.WriteCPU(cfg, *lc.cpu, uaOSDir(cfg.NavigatorUserAgent, hostOS)); err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+		}
+	} else if lc.cpu != nil {
+		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
 	}
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
@@ -432,6 +461,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 			lc.webgl2Enabled = &webgl2
+		}
+		// The CPU follows the GPU, so it is drawn once the GPU is final. A CPU the
+		// caller named that the GPU contradicts is no machine at all.
+		if lc.cpu != nil {
+			if err := fingerprint.CheckCPU(cfg, *lc.cpu, targetOS); err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+		}
+		if err := fingerprint.SetCPUDefault(cfg, targetOS, fingerprint.IdentitySeed(cfg, salt)); err != nil {
+			return nil, err
 		}
 	}
 	// Every identity passes the whole-identity checks, whatever built it: a
@@ -529,6 +568,14 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	}
 	for k, v := range lc.firefoxUserPrefs {
 		prefs[k] = v
+	}
+	// The browser computes canvas, audio, Opus, wasm and NaNs as the claimed CPU
+	// does (cpu-identity.patch); a build without the patch ignores the pref.
+	if pref := fingerprint.CPUIdentityPref(cfg); pref != 0 {
+		setDefault(prefs, "general.cpu_identity", pref)
+	}
+	if fingerprint.VPXRealtimeOnly(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS)) {
+		setDefault(prefs, "media.libvpx.realtime_only", true)
 	}
 	if lc.canvasCovered {
 		addCanvasPlaceholder(prefs)

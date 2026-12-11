@@ -85,6 +85,16 @@ and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first an
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
 
+Every identity claims the CPU its page computes as, `cpu:arch` and `cpu:manufacturer`, and the launch sets
+`general.cpu_identity` to match (and `media.libvpx.realtime_only` for ARM Windows and Linux), as Python does:
+the GPU decides where it can, then a core count only Intel ships, and any other x86 identity draws its vendor
+at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "amd"})`
+names it, as Python's `cpu=`; either side may be left empty, and a manufacturer alone implies its architecture.
+The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
+contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU, and an x86 Mac draws the screen
+and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
+counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
+
 **Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,

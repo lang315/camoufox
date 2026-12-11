@@ -15,9 +15,12 @@ import (
 // draw for each seed.
 type identityDrawVectors struct {
 	Generate []struct {
-		Seed   uint64 `json:"seed"`
-		OS     string `json:"os"`
-		Screen *struct {
+		Seed uint64 `json:"seed"`
+		// OS is one OS, or a list of those the identity may claim; Machine names
+		// the conditions it is drawn under.
+		OS      any    `json:"os"`
+		Machine string `json:"machine"`
+		Screen  *struct {
 			MinWidth  uint32 `json:"min_width"`
 			MaxWidth  uint32 `json:"max_width"`
 			MinHeight uint32 `json:"min_height"`
@@ -58,7 +61,16 @@ func TestGenerateMatchesPythonlib(t *testing.T) {
 		if s := c.Screen; s != nil {
 			bound = screenBound(*s)
 		}
-		fp, err := generateFingerprint(pyrandom.New(c.Seed), c.OS, bound)
+		var drawn []string
+		switch os := c.OS.(type) {
+		case string:
+			drawn = []string{os}
+		case []any:
+			for _, name := range os {
+				drawn = append(drawn, name.(string))
+			}
+		}
+		fp, err := generateFingerprint(pyrandom.New(c.Seed), drawn, bound, c.Machine == "intel_mac")
 		if err != nil {
 			t.Fatalf("seed %d: %v", c.Seed, err)
 		}

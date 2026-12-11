@@ -1,0 +1,6122 @@
+{
+ "default": [
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 0
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 1
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 2
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 3
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 4
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 5
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 6
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 7
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 8
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 9
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 10
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 11
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 12
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 13
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 14
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 15
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 16
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 17
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 18
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 19
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 20
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 21
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 22
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 23
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 24
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 25
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 26
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 27
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 28
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 29
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 30
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 31
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 32
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 33
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 34
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 35
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 36
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 37
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 38
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 39
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 40
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 41
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 42
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 43
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 44
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 45
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 46
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 47
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 48
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 49
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 50
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 51
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 52
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 53
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 54
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 55
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 56
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 57
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 58
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 59
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 60
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 61
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 62
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 63
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 64
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 65
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 66
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 67
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 68
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 69
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 70
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 71
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 72
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 73
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 74
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 75
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 76
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "win",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 77
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "win",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 78
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Win32",
+    "navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "win",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 79
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 80
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 81
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 82
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 83
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 84
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 85
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 86
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 87
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 88
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 89
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 90
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 91
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 92
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 93
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 94
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 95
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 96
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 97
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 98
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 99
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 100
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 101
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 102
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 103
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 104
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 105
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 106
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 107
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 108
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 109
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 110
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 111
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 112
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 113
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 114
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 115
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 116
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 117
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 118
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 119
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 120
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 121
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 122
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 123
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 124
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 125
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 126
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "mac",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 127
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 128
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 129
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 130
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 131
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 132
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 133
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 134
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 135
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 136
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 137
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 138
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 139
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 140
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 141
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 142
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 143
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 144
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 145
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 146
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 147
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 148
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 149
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 150
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 151
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 152
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 153
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 154
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 155
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 156
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "mac",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 157
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "mac",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 158
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "mac",
+   "pref": 3,
+   "realtimeOnly": false,
+   "salt": 159
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 160
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 161
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 162
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 163
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 164
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 165
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 166
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 167
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 168
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 169
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 170
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 171
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 172
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 173
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 174
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 175
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 176
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 177
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 178
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Intel(R) HD Graphics 400, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 179
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 180
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 181
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 182
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 183
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 184
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 185
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 186
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 187
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 188
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Radeon HD 3200 Graphics, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 189
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 190
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 191
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 192
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 193
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 194
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 195
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 196
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 197
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 198
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Apple M1, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 199
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 200
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 201
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 202
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 203
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 204
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 205
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 206
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "pref": 0,
+   "realtimeOnly": false,
+   "salt": 207
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 208
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Adreno (TM) 740"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 209
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 210
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 211
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 212
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 213
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 214
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 215
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 216
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 217
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 218
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "Mali-G610, or similar"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 219
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 220
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 221
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 222
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 223
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 224
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 225
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 226
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 227
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 228
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "NVIDIA GeForce RTX 3060"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 229
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 230
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 231
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 232
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 233
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 234
+  },
+  {
+   "config": {
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 235
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 236
+  },
+  {
+   "config": {
+    "cpu:arch": "x86",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   },
+   "os": "lin",
+   "pref": 1,
+   "realtimeOnly": false,
+   "salt": 237
+  },
+  {
+   "config": {
+    "cpu:manufacturer": "amd",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   },
+   "os": "lin",
+   "pref": 2,
+   "realtimeOnly": false,
+   "salt": 238
+  },
+  {
+   "config": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple",
+    "navigator.hardwareConcurrency": 14,
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.height": 1080,
+    "screen.width": 1920,
+    "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
+   },
+   "cpu": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   },
+   "os": "lin",
+   "pref": 3,
+   "realtimeOnly": true,
+   "salt": 239
+  }
+ ],
+ "osFor": [
+  {
+   "cpu": {},
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {},
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {},
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {},
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {},
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  }
+ ],
+ "resolve": [
+  {
+   "cpu": {},
+   "os": "win",
+   "result": {}
+  },
+  {
+   "cpu": {},
+   "os": "mac",
+   "result": {}
+  },
+  {
+   "cpu": {},
+   "os": "lin",
+   "result": {}
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   }
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "x86"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "x86"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "x86"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "intel"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "x86",
+    "cpu:manufacturer": "amd"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "arm"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "arm"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "arm"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "mac",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "apple"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "win",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "lin",
+   "result": {
+    "cpu:arch": "arm",
+    "cpu:manufacturer": "qualcomm"
+   }
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "win"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "mac"
+  },
+  {
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "lin"
+  }
+ ]
+}

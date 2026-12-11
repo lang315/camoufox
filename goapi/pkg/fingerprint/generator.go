@@ -19,6 +19,12 @@ type Options struct {
 	// Empty means any: weighted as fpgen records Firefox's OSes, or among all
 	// bundled presets with RandomPreset.
 	OS string
+	// OneOf, with OS empty, limits the OSes an identity drawn from the fpgen
+	// model or the bundled presets may claim, as Python's os list.
+	OneOf []string
+	// IntelMac draws an identity from the fpgen model with the screen and core
+	// count of an Intel Mac, so a GPU of one can be drawn beside them.
+	IntelMac bool
 	// FirefoxVersion, if non-empty, is patched into the preset UA
 	// (replaces Firefox/<n> and rv:<n>) — matches from_preset() in
 	// python/src/camoufox/fingerprints.py.
@@ -143,7 +149,7 @@ func Generate(cfg *config.Config, opts Options) error {
 				if d != nil {
 					bound = screenBound{MaxWidth: d.MaxWidth, MaxHeight: d.MaxHeight}
 				}
-				return generateFingerprint(pyrandom.New(rng.Uint64()), targetOS, bound)
+				return generateFingerprint(pyrandom.New(rng.Uint64()), oses(targetOS, opts.OneOf), bound, opts.IntelMac)
 			}
 		}
 		if opts.Fingerprint, err = gen(opts.OS, opts.Bound); err != nil {
@@ -319,20 +325,29 @@ func mediaCodecProfile(targetOS string) (map[string]string, map[string]config.Me
 	return canPlay, dec
 }
 
-func pickPreset(pf *presetsFile, targetOS string, rng *rand.Rand) (*Preset, error) {
+func pickPreset(pf *presetsFile, targetOS string, rng *rand.Rand, oneOf []string) (*Preset, error) {
 	var bucket []Preset
-	if targetOS == "" {
+	if targetOS == "" && len(oneOf) == 0 {
 		for _, ps := range pf.Presets {
 			bucket = append(bucket, ps...)
 		}
-	} else {
-		bucket = pf.Presets[presetKey(targetOS)]
+	}
+	for _, name := range oses(targetOS, oneOf) {
+		bucket = append(bucket, pf.Presets[presetKey(name)]...)
 	}
 	if len(bucket) == 0 {
 		return nil, fmt.Errorf("fingerprint: no presets for OS %q", targetOS)
 	}
 	p := bucket[rng.IntN(len(bucket))]
 	return &p, nil
+}
+
+// oses is the OSes an identity may claim: targetOS, or else oneOf (none: any).
+func oses(targetOS string, oneOf []string) []string {
+	if targetOS != "" {
+		return []string{targetOS}
+	}
+	return oneOf
 }
 
 // Display is the monitor a headful window opens on, as the bounds
