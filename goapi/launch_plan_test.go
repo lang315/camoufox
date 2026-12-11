@@ -314,3 +314,15 @@ func TestPlanLaunchVirtualDisplayDropsWaylandDisplay(t *testing.T) {
 		}
 	}
 }
+
+// #624: the host GPU probe launches the browser on the same virtual display, so
+// its environment drops WAYLAND_DISPLAY too.
+func TestProbeEnvVirtualDisplayDropsWaylandDisplay(t *testing.T) {
+	env := probeEnv(&launchConfig{virtualDisplay: ":99", env: []string{"PATH=/usr/bin", "WAYLAND_DISPLAY=w"}})
+	if i := slices.IndexFunc(env, func(e string) bool { return strings.HasPrefix(e, "WAYLAND_DISPLAY=") }); i >= 0 {
+		t.Errorf("probe env keeps %q under a virtual display", env[i])
+	}
+	if !slices.Contains(env, "DISPLAY=:99") {
+		t.Errorf("probe env lost DISPLAY=:99: %v", env)
+	}
+}

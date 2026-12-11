@@ -18,7 +18,7 @@ later change should read first.
 
 **Resolved by:** #624. **Found by:** the conformance gate (`env:WAYLAND_DISPLAY`, scenario `virtual_display`).
 
-**Symptom.** A goapi launch with `WithVirtualDisplay` on a host session that sets `WAYLAND_DISPLAY` started a browser that connected to Wayland and ignored the Xvfb `DISPLAY`. Python removes the variable.
+**Symptom.** The conformance gate reported `env:WAYLAND_DISPLAY` differing in scenario `virtual_display`: Python's planned environment had no `WAYLAND_DISPLAY`, goapi's kept it. Python's comment gives the reason: GTK may try Wayland and ignore `DISPLAY`, breaking Xvfb. Nobody observed a browser doing so.
 
 **Root cause.** `launchEnv` (`goapi/launch.go`) and `probeEnv` (`goapi/hostgpu.go`) appended `DISPLAY`, `GDK_BACKEND=x11` and `MOZ_ENABLE_WAYLAND=0` but never dropped `WAYLAND_DISPLAY`, from the process environment or from `WithEnv`. Python's `env.pop('WAYLAND_DISPLAY', None)` runs after it has merged the caller's `env`, so it drops both.
 
@@ -26,7 +26,7 @@ later change should read first.
 
 **Evidence.** `TestPlanLaunchVirtualDisplayDropsWaylandDisplay` fails on the unfixed code (`env keeps "WAYLAND_DISPLAY=wayland-0"` and `...wayland-1` for `WithEnv`) and passes after. Removing the `withoutWayland` call in `launchEnv` turns it red again.
 
-**What misled.** The test must plan for a non-Linux host: a pinned `linux` host needs the bundle's fontconfig, and an unpinned host GPU probe launches the (fake) browser.
+**What misled.** Nothing misled the investigation; the gate named the key.
 
 ## #645: a Python launch given a list of OSes and no fingerprint raised InvalidConstraints
 
