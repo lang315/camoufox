@@ -23,7 +23,7 @@ type launchConfig struct {
 	display         *Display
 	userDataDir     string
 
-	os             string
+	os             []string
 	cpu            *fingerprint.CPU
 	firefoxVersion string
 	preset         *fingerprint.Preset
@@ -85,10 +85,11 @@ func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = 
 // WithHeadless toggles --headless on the browser CLI.
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }
 
-// WithOS is the identity's OS ("windows" | "macos" | "linux"). Empty means
-// any: weighted as the fpgen model records Firefox's OSes, or among all bundled
-// presets WithRandomPreset.
-func WithOS(os string) Option { return func(c *launchConfig) { c.os = os } }
+// WithOS is the identity's OS ("windows" | "macos" | "linux"), as Python's os=.
+// Several draw one of them, with WithCPU only among those its CPU fits. None
+// means any: weighted as the fpgen model records Firefox's OSes, or among all
+// bundled presets WithRandomPreset.
+func WithOS(oses ...string) Option { return func(c *launchConfig) { c.os = oses } }
 
 // WithCPU is the CPU the identity computes as, Python's cpu=: an Arch ("x86" or
 // "arm") and a Manufacturer ("intel", "amd", "apple", "qualcomm", ...), either of
@@ -178,7 +179,10 @@ func WithGeoIPTimeout(d time.Duration) Option {
 // auto-generated fingerprint.
 func WithFingerprintOverride(o fingerprint.Options) Option {
 	return func(c *launchConfig) {
-		c.os = o.OS
+		c.os = nil
+		if o.OS != "" {
+			c.os = []string{o.OS}
+		}
 		c.firefoxVersion = o.FirefoxVersion
 		c.rand = o.Rand
 		c.customFingerprint = true

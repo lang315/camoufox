@@ -42,15 +42,17 @@ func ResolveCPU(cpu CPU, targetOS string) (CPU, error) {
 }
 
 // OSForCPU is utils.py _os_for_cpu: the OSes a machine with this CPU can run,
-// among osName (every OS when empty). With no OS asked for, only OSes with a GPU
+// among oses (every OS when empty). With no OS asked for, only OSes with a GPU
 // fpgen recorded beside such a CPU are drawn.
-func OSForCPU(cpu CPU, osName string) ([]string, error) {
+func OSForCPU(cpu CPU, oses []string) ([]string, error) {
 	asked := launcherOSes
-	if osName != "" {
-		if osName != strings.ToLower(osName) || !slices.Contains(launcherOSes, osName) {
-			return nil, errs.Tag(errs.InvalidOS, fmt.Errorf("Camoufox does not support the OS: %s", PyRepr(osName)))
+	if len(oses) > 0 {
+		for _, name := range oses {
+			if name != strings.ToLower(name) || !slices.Contains(launcherOSes, name) {
+				return nil, errs.Tag(errs.InvalidOS, fmt.Errorf("Camoufox does not support the OS: %s", PyRepr(name)))
+			}
 		}
-		asked = []string{osName}
+		asked = oses
 	}
 	var fits, reasons []string
 	for _, name := range asked {
@@ -59,7 +61,7 @@ func OSForCPU(cpu CPU, osName string) ([]string, error) {
 			reasons = append(reasons, err.Error())
 			continue
 		}
-		if osName == "" {
+		if len(oses) == 0 {
 			gpus, err := firefoxGPUs(osKey(name))
 			if err != nil {
 				return nil, err

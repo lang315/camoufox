@@ -247,8 +247,10 @@ type launchPlan struct {
 // hostOS is linux, the bundle's fontconfig and fonts directories, with the
 // generated conf written to the user cache dir.
 func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Writer) (*launchPlan, error) {
-	if err := checkValidOS(lc.os); err != nil {
-		return nil, err
+	for _, name := range lc.os {
+		if err := checkValidOS(name); err != nil {
+			return nil, err
+		}
 	}
 	// Firefox locates libxul from the path it is started with: a ".." component
 	// or a symlink to the binary makes the macOS app exit with
@@ -341,8 +343,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
 	if !lc.skipFingerprint {
-		if lc.os == "" {
-			lc.os = defaultOS
+		if len(lc.os) == 0 && defaultOS != "" {
+			lc.os = []string{defaultOS}
 		}
 		if lc.firefoxVersion == "" {
 			if lc.firefoxVersion, err = buildFirefoxVersion(lc.executablePath); err != nil {
@@ -358,24 +360,23 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			emitLeakWarnings(warn, leakWarning("custom_fingerprint"))
 		}
 		// Python's _os_for_cpu: the OS a machine with the named CPU can run.
-		osName, oneOf, intelMac := lc.os, []string(nil), false
+		fits, intelMac := lc.os, false
 		if lc.cpu != nil {
-			fits, err := fingerprint.OSForCPU(*lc.cpu, lc.os)
-			if err != nil {
+			var err error
+			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
-			if len(fits) == 1 {
-				osName = fits[0]
-			} else {
-				oneOf = fits
-			}
-			if osName == "macos" {
-				resolved, err := fingerprint.ResolveCPU(*lc.cpu, osName)
+			if len(fits) == 1 && fits[0] == "macos" {
+				resolved, err := fingerprint.ResolveCPU(*lc.cpu, "macos")
 				if err != nil {
 					return nil, fmt.Errorf("camoufox: %w", err)
 				}
 				intelMac = resolved.Arch == "x86"
 			}
+		}
+		osName, oneOf := "", fits
+		if len(fits) == 1 {
+			osName, oneOf = fits[0], nil
 		}
 		fpOpts := fingerprint.Options{
 			OS:             osName,
