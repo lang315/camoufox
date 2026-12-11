@@ -11,74 +11,15 @@
   scenarios: [generate_screen]
 
 # #597, #580, #587, #553: the draws seeded by the identity
-- key: "config:cpu:manufacturer"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:fonts"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
 - key: "config:locale:language"
   issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "config:mediaDevices:microphoneLabels"
-  issue: 611
-  scenarios: [headful_display_clamp]
-- key: "config:mediaDevices:speakerLabels"
-  issue: 611
-  scenarios: [headful_display_clamp]
-- key: "config:mediaDevices:webcamLabels"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:voices"
-  issue: 611
-  scenarios: [headful_display_clamp]
 - key: "pref:intl.locale.requested"
   issue: 628
   scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]
-- key: "config:mediaDevices:webcamGroups"
-  issue: 611
-  scenarios: [generate_headful_display]
-- key: "config:mediaDevices:webcams"
-  issue: 611
-  scenarios: [generate_headful_display]
-- key: "config:webGl:renderer"
-  issue: 611
-  scenarios: [headful_display_clamp]
-- key: "config:webGl:vendor"
-  issue: 611
-  scenarios: [headful_display_clamp]
-- key: "config:webGl2:parameters"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:webGl:parameters"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "pref:general.cpu_identity"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-
-# #611: the host display
-- key: "config:screen.availHeight"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:screen.availWidth"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:screen.height"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:screen.width"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp]
-- key: "config:window.outerHeight"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp, preset_linux, preset_macos, preset_windows]
-- key: "config:window.outerWidth"
-  issue: 611
-  scenarios: [generate_headful_display, headful_display_clamp, preset_linux, preset_macos, preset_windows]
 
 # #612: prefs and fixed keys
 - key: "config:cssMedia:colorGamut"

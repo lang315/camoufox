@@ -7,4 +7,7 @@ require (
 	github.com/oschwald/maxminddb-golang v1.13.1
 )
 
-require golang.org/x/sys v0.21.0 // indirect
+require (
+	github.com/ebitengine/purego v0.10.2
+	golang.org/x/sys v0.21.0
+)
