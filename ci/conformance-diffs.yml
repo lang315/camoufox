@@ -180,11 +180,6 @@
 - key: "pref:ui.font.status-bar"
   issue: 612
 
-# #613: input validation
-- key: error
-  issue: 613
-  scenarios: [addons_invalid, invalid_os_case, invalid_os_name, voices_config_missing_field]
-
 # #614: config keys and values WithConfig drops
 - key: "config:also.unknown"
   issue: 614

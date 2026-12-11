@@ -28,6 +28,20 @@ later change should read first.
 
 **What misled.** My first stub answered every URL, so the run failed in fpgen's model download instead and the red and the mutation both looked right for the wrong reason; the stub answers only the two IPv6 hosts.
 
+## #613: goapi launched with an OS or an addon Python refuses
+
+**Resolved by:** #613. **Found by:** the conformance gate (`error`, scenarios `invalid_os_case`, `invalid_os_name`, `addons_invalid`).
+
+**Symptom.** `WithOS("Linux")`, `WithOS("beos")` with a fingerprint given, and `WithAddons` of a directory with no `manifest.json` or of a path that is no directory planned a launch. Python raises `InvalidOS` and `InvalidAddonPath` before starting.
+
+**Root cause.** `planLaunch` (`goapi/launch.go`) never ran `check_valid_os` or `confirm_paths`. The OS was refused only inside the fingerprint draw, which a given fingerprint or `WithNoFingerprint` skips, and which never checked case; addon paths went to the config unread.
+
+**Fix.** `checkValidOS` runs first in `planLaunch`, as Python does it first; `confirmAddonPaths` runs after the executable path resolves, where Python confirms addons. Both errors carry their Python kind for `errors.Is` (`ErrInvalidAddonPath` is new). `voices_config_missing_field` has no Go fix: `config.Voice` cannot lack a field, so the gate treats that scenario as one goapi's types refuse.
+
+**Evidence.** The new cases of `TestLaunchErrorsMatchPythonsExceptions` failed on the unfixed code (`fonts.conf not found ... does not match "InvalidOS"`, `"InvalidAddonPath"`) and pass after. Removing the `checkValidOS` or `confirmAddonPaths` call turns them red.
+
+**What misled.** `WithOS("beos")` already matched `ErrInvalidOS` in an existing test, because that test drew a fingerprint; the gate's scenarios supply one, so the draw never ran.
+
 ## #624: goapi passed WAYLAND_DISPLAY to a virtual-display browser
 
 **Resolved by:** #624. **Found by:** the conformance gate (`env:WAYLAND_DISPLAY`, scenario `virtual_display`).
