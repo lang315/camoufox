@@ -2063,8 +2063,10 @@ def generate_fingerprint(
             resolved = [_FPGEN_OS[str(n).lower()] for n in names]
         except KeyError as exc:
             raise ValueError(f'Unknown OS for fingerprint generation: {exc.args[0]!r}') from None
-        # fpgen takes one value or a predicate, not a list of alternatives.
-        conditions['os'] = resolved[0] if len(resolved) == 1 else (lambda v: v in set(resolved))
+        # fpgen takes one value or a predicate, not a list of alternatives, and
+        # hands a predicate the casefolded value ('macos', not 'macOS').
+        allowed = {name.casefold() for name in resolved}
+        conditions['os'] = resolved[0] if len(resolved) == 1 else (lambda v: v in allowed)
     screen_conditions = screen.as_conditions() if screen is not None else {}
     machine_screen = conditions.get('screen')
     if machine_screen and screen_conditions:

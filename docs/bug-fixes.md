@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #645: a Python launch given a list of OSes and no fingerprint raised InvalidConstraints
+
+**Resolved by:** #645. **Found by:** porting fpgen's draw to goapi (#587), whose vectors pass predicates the casefolded values fpgen hands them.
+
+**Symptom.** `generate_fingerprint(os=['macos', 'linux'])`, and so `Camoufox(os=['macos', 'windows'])` without `fingerprint=` or `fingerprint_preset=`, raised `InvalidConstraints: The passed function (...) yielded no possible values for "os"` before the browser started.
+
+**Root cause.** `generate_fingerprint` (`python/src/camoufox/fingerprints.py`) mapped the names to fpgen's (`'macOS'`, `'Linux'`) and passed `lambda v: v in set(resolved)`. fpgen 1.3.0's `build_evidence` reads the possible values with `casefold=True`, so the predicate saw `'macos'` and never matched. A single OS is passed as a value, which fpgen casefolds on both sides, so only lists failed.
+
+**Fix.** The predicate compares the casefolded names. TypeScript already did; its test called the difference deliberate and no longer does.
+
+**Evidence.** `python/tests/test_generate_os_list.py` fails before the fix (both tests raise `InvalidConstraints`) and passes after: seeded draws over `['linux', 'windows']` claim one of them, and the predicate accepts `'linux'` and `'windows'` and refuses `'macos'`.
+
+**What misled.** The launch goldens replace `generate_fingerprint` with a fixed fingerprint (`fpgen_os_list` passes one), and the TypeScript test recorded Python's failure as a design difference rather than a bug.
+
 ## #646: goapi kept its cache in another directory than Python and TypeScript on Windows
 
 **Resolved by:** #646. **Found by:** reading `platformdirs` and `typescript/src/paths.ts` while #587 placed fpgen's `values.dat` in the shared cache.
