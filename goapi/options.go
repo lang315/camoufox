@@ -54,8 +54,10 @@ type launchConfig struct {
 // Option mutates a launchConfig. Pass to Launch.
 type Option func(*launchConfig)
 
-// WithExecutablePath sets the path to the Camoufox firefox binary.
-// Required.
+// WithExecutablePath sets the path to the Camoufox firefox binary. Required
+// unless CAMOUFOX_EXECUTABLE_PATH names one: a launch without this option
+// uses that variable when it is set and not blank, as the Python and
+// TypeScript launchers do.
 func WithExecutablePath(path string) Option {
 	return func(c *launchConfig) { c.executablePath = path }
 }
