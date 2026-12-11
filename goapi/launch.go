@@ -388,6 +388,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if len(lc.addons) > 0 {
 		cfg.Addons = append(cfg.Addons, lc.addons...)
 	}
+	cfg.Addons = append(cfg.Addons, defaultAddons(lc.executablePath, lc.excludeAddons, warn)...)
 
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
 	// after geo resolution + fingerprint so cfg reflects the final config.
