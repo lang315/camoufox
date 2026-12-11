@@ -672,6 +672,7 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS st
 		env = append(env, fontconfig)
 	}
 	if lc.virtualDisplay != "" {
+		env = withoutWayland(env)
 		env = append(env,
 			"DISPLAY="+lc.virtualDisplay,
 			"GDK_BACKEND=x11",
@@ -679,6 +680,12 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS st
 		)
 	}
 	return env, prefs, nil
+}
+
+// withoutWayland drops WAYLAND_DISPLAY: a virtual display is X11, and GTK
+// given a Wayland socket ignores DISPLAY (pythonlib's env.pop).
+func withoutWayland(env []string) []string {
+	return slices.DeleteFunc(env, func(e string) bool { return strings.HasPrefix(e, "WAYLAND_DISPLAY=") })
 }
 
 // applyBrowserProxy issues Browser.setBrowserProxy so the running

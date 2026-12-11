@@ -122,6 +122,7 @@ func probeEnv(lc *launchConfig) []string {
 		return slices.ContainsFunc(launcherEnv, func(p string) bool { return strings.HasPrefix(e, p) })
 	})
 	if lc.virtualDisplay != "" {
+		env = withoutWayland(env)
 		env = append(env, "DISPLAY="+lc.virtualDisplay, "GDK_BACKEND=x11", "MOZ_ENABLE_WAYLAND=0")
 	}
 	slices.Sort(env)
