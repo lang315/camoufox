@@ -96,6 +96,13 @@ contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU
 and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
 counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
+**GeoIP.** `WithGeoIP(true)` places the public IP (through the proxy, or the host's own connection); `WithGeoIPAddress("8.8.8.8")`
+places the given IPv4 or IPv6 address instead, as Python's `geoip="<ip>"` does, with no public-IP lookup and that address as
+the WebRTC IP. It fails with `ErrInvalidIP` for a string that is no address and `ErrUnknownIPLocation` for one the database lacks;
+an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` names the database every lookup of the launch reads
+(`geoip_db`; the names of `python/src/camoufox/repos.yml`, in any case), without making it the active one; an unknown name fails
+the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins.
+
 **Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,

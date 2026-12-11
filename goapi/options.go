@@ -45,6 +45,8 @@ type launchConfig struct {
 
 	proxy        *proxy.Proxy
 	geoIP        *bool // nil: on for a proxy, as planLaunch decides
+	geoIPAddr    string // the IP geoip places, in place of the public one
+	geoIPDB      string // the database that places it; empty: the active one
 	geoIPTimeout time.Duration
 
 	addons        []string
@@ -168,7 +170,29 @@ func WithProxy(p proxy.Proxy) Option {
 // host's public IPv6 address (asked once per process of api6.ipify.org, then
 // v6.ident.me) geolocates to the same timezone and country, with a leak warning
 // when it is elsewhere or cannot be placed.
-func WithGeoIP(enable bool) Option { return func(c *launchConfig) { c.geoIP = &enable } }
+func WithGeoIP(enable bool) Option {
+	return func(c *launchConfig) { c.geoIP, c.geoIPAddr = &enable, "" }
+}
+
+// WithGeoIPAddress is WithGeoIP(true) for the given IPv4 or IPv6 address in
+// place of the public one, as pythonlib's geoip="<ip>" is: no public-IP lookup,
+// no proxy hop, and the WebRTC IP is the given one. An address that is none
+// fails the launch with ErrInvalidIP, and one the database lacks with
+// ErrUnknownIPLocation. An empty address is WithGeoIP(false), as Python's
+// falsy geoip is.
+func WithGeoIPAddress(ip string) Option {
+	return func(c *launchConfig) {
+		on := ip != ""
+		c.geoIP, c.geoIPAddr = &on, ip
+	}
+}
+
+// WithGeoIPDatabase names the database every geoip lookup of the launch reads,
+// as pythonlib's geoip_db does, in place of the active one, which it leaves
+// unchanged. The names are those of pythonlib's repos.yml, in any case; an
+// unknown one fails the launch. A deprecated database is used as named, with a
+// warning.
+func WithGeoIPDatabase(name string) Option { return func(c *launchConfig) { c.geoIPDB = name } }
 
 // WithGeoIPTimeout caps each public-IP lookup (default 8s).
 func WithGeoIPTimeout(d time.Duration) Option {

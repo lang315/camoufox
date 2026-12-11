@@ -14,8 +14,8 @@ import (
 
 var berlin = proxy.GeoInfo{IP: "203.0.113.7", Timezone: "Europe/Berlin", CountryISO: "DE", Latitude: 52.52, Longitude: 13.405, Status: "success"}
 
-func geoLookupOf(ip string) func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-	return func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+func geoLookupOf(ip string) func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+	return func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 		g := berlin
 		g.IP = ip
 		return &g, nil
@@ -41,7 +41,7 @@ func TestGeoIPWithoutAProxyDropsIPv6ThatGeolocatesElsewhere(t *testing.T) {
 		{"IPv6 elsewhere", &elsewhere, true},
 	} {
 		lookups := 0
-		t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+		t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
 			lookups++
 			return c.v6, nil
 		}))
@@ -59,7 +59,7 @@ func TestGeoIPWithoutAProxyDropsIPv6ThatGeolocatesElsewhere(t *testing.T) {
 // nothing about where the address is.
 func TestGeoIPFailedIPv6LookupFailsTheLaunch(t *testing.T) {
 	t.Cleanup(camoufox.SetGeoLookup(geoLookupOf(berlin.IP)))
-	t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
 		return nil, errors.New("proxy: resolve: status 429")
 	}))
 	_, err := camoufox.Launch(context.Background(), camoufox.WithExecutablePath(fakeBuild(t, "159.0")), camoufox.WithGeoIP(true))
@@ -73,7 +73,7 @@ func TestGeoIPFailedIPv6LookupFailsTheLaunch(t *testing.T) {
 func TestGeoIPIPv6CheckOnlyWithoutAProxyAndForIPv4(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
 	lookups := 0
-	t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(camoufox.SetHostIPv6Location(func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
 		lookups++
 		return nil, nil
 	}))

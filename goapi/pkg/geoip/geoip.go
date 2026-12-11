@@ -179,6 +179,13 @@ func needsUpdate(dir string, s Source) bool {
 // Locate places ip with the active source's database, downloading it first
 // when it is missing or stale. The warnings are for the caller to print.
 func Locate(ctx context.Context, ip string) (*Place, []Warning, error) {
+	return LocateIn(ctx, ip, "")
+}
+
+// LocateIn is Locate with the database named db (any case) in place of the
+// active one, as get_geolocation's geoip_db does: it does not become the active
+// one, and a deprecated one is used as named. An empty db is the active one.
+func LocateIn(ctx context.Context, ip, db string) (*Place, []Warning, error) {
 	addr := net.ParseIP(ip)
 	if addr == nil {
 		return nil, nil, errs.Tag(errs.InvalidIP, fmt.Errorf("geoip: %q is not an IP address", ip))
@@ -191,7 +198,14 @@ func Locate(ctx context.Context, ip string) (*Place, []Warning, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("geoip: %w", err)
 	}
-	src, err := activeSource(dir)
+	var src Source
+	if db == "" {
+		src, err = activeSource(dir)
+	} else if named, ok := catalog.named(db); ok {
+		src = named
+	} else {
+		err = fmt.Errorf("geoip: database %q not found in the catalog", db)
+	}
 	if err != nil {
 		return nil, nil, err
 	}

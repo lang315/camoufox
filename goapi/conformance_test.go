@@ -51,27 +51,27 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	readJSON(t, filepath.Join(goldens, "inputs.json"), &inputs)
 
-	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		g, ok := host.GeoTable[host.Host.PublicIP]
+	// The golden's fake database places an address of its table and knows no other.
+	place := func(ip string) (*proxy.GeoInfo, error) {
+		g, ok := host.GeoTable[ip]
 		if !ok {
 			return nil, geoip.ErrUnknownLocation
 		}
-		return &proxy.GeoInfo{IP: host.Host.PublicIP, Timezone: g.Timezone, CountryISO: g.CountryCode,
+		return &proxy.GeoInfo{IP: ip, Timezone: g.Timezone, CountryISO: g.CountryCode,
 			Latitude: g.Latitude, Longitude: g.Longitude}, nil
+	}
+	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		return place(host.Host.PublicIP)
 	}))
+	t.Cleanup(SetLocate(func(_ context.Context, ip, _ string, _ io.Writer) (*proxy.GeoInfo, error) { return place(ip) }))
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
 	freshSalt = &host.Host.FreshSalt
 	t.Cleanup(func() { freshSalt = nil })
-	t.Cleanup(SetHostIPv6Location(func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetHostIPv6Location(func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
 		if host.Host.PublicIPv6 == nil {
 			return nil, nil
 		}
-		g, ok := host.GeoTable[*host.Host.PublicIPv6]
-		if !ok {
-			return nil, geoip.ErrUnknownLocation
-		}
-		return &proxy.GeoInfo{IP: *host.Host.PublicIPv6, Timezone: g.Timezone, CountryISO: g.CountryCode,
-			Latitude: g.Latitude, Longitude: g.Longitude}, nil
+		return place(*host.Host.PublicIPv6)
 	}))
 
 	// The runner sets it; goapi writes the runtime fonts.conf under it on a Linux host, as platformdirs does.
@@ -335,9 +335,16 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			ok = remarshal(v, &p) == nil
 			opts = append(opts, WithProxy(proxy.Proxy(p)))
 		case "geoip":
-			b, isBool := v.(bool)
-			ok = isBool
-			opts = append(opts, WithGeoIP(b))
+			switch g := v.(type) {
+			case bool:
+				opts = append(opts, WithGeoIP(g))
+			case string:
+				opts = append(opts, WithGeoIPAddress(g))
+			default:
+				ok = false
+			}
+		case "geoip_db":
+			opts = append(opts, WithGeoIPDatabase(v.(string)))
 		case "config":
 			// Whatever the value, a decoded Config holds it: a mistyped one fails the launch.
 			cfg := &config.Config{}
