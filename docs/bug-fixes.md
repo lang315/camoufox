@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #609: goapi forced the fpgen Accept-Encoding header
+
+**Resolved by:** #609. **Part of:** #596.
+
+**Symptom.** A goapi launch with a fingerprint advertised `gzip, deflate, br, zstd` on plain-http requests. Stock Firefox sends `gzip, deflate` there. The launch conformance gate listed `config:headers.Accept-Encoding` as a difference in 50 scenarios.
+
+**Root cause.** `launch_options()` pops `headers.Accept-Encoding` unless the caller put it in `config` (`python/src/camoufox/utils.py`, under "Accept-Encoding: stock Firefox advertises"). `planLaunch` kept the key that `WithFingerprint` (#607) writes from fpgen's `headers`, and a forced header is sent on both http and https.
+
+**Fix.** `planLaunch` notes whether the caller's config held the key before the identity is drawn, and clears it after the draw unless it did. No other approach was tried.
+
+**Evidence.** `TestPlanLaunchDropsTheDrawnAcceptEncoding` (`goapi/launch_plan_test.go`) plans a launch with a fingerprint that names `accept-encoding`, then again with the caller's own value. Red on `origin/main` (`drawn Accept-Encoding "gzip, deflate, br, zstd" kept`), green with the fix; disabling the drop turns it red again. The conformance gate no longer needs the `ci/conformance-diffs.yml` entry.
+
+**What misled.** The key is drawn, not set by the caller, so it looks like data the identity should carry. Only Python's comment (measured against a plain-http echo) shows why it must go.
+
 ## #625: the launch golden depended on the recording host's public IPv6
 
 **Resolved by:** #625. **Part of:** #596.
