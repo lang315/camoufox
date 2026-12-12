@@ -13,16 +13,16 @@ import (
 // options. Fields are populated by With* functions and consumed by
 // Launch.
 type launchConfig struct {
-	executablePath   string
-	headless         bool
-	debug            bool
-	args             []string
-	env              []string
+	executablePath  string
+	headless        bool
+	debug           bool
+	args            []string
+	env             []string
 	firefoxUserPrefs map[string]any
-	virtualDisplay   string
-	display          *Display
-	screen           *Screen
-	userDataDir      string
+	virtualDisplay  string
+	display         *Display
+	screen          *Screen
+	userDataDir     string
 
 	os             []string
 	cpu            *fingerprint.CPU
@@ -45,7 +45,7 @@ type launchConfig struct {
 	webgl2Enabled *bool
 
 	proxy        *proxy.Proxy
-	geoIP        *bool  // nil: on for a proxy, as planLaunch decides
+	geoIP        *bool // nil: on for a proxy, as planLaunch decides
 	geoIPAddr    string // the IP geoip places, in place of the public one
 	geoIPDB      string // the database that places it; empty: the active one
 	geoIPTimeout time.Duration
