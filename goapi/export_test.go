@@ -13,6 +13,9 @@ import (
 
 func init() {
 	defaultOS = os.Getenv("CAMOUFOX_TEST_OS")
+	// A headful launch measures the host's monitor; a test that leaves that to the
+	// machine it runs on draws a different identity on every machine.
+	hostDisplay = func() *Display { return nil }
 	// A launch with geoip and no proxy asks public hosts for this host's IPv6
 	// address; a test must say what it finds, never ask them.
 	hostIPv6Location = func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
@@ -106,4 +109,12 @@ func ProbeHostGPU(ctx context.Context, exe string, headless bool) (*[2]string, e
 	}
 	pair := [2]string(*g)
 	return &pair, err
+}
+
+// SetHostDisplay replaces the host display probe, which no test may leave to the
+// machine it runs on, and returns the undo. A nil fn is a host that cannot be probed.
+func SetHostDisplay(fn func() *Display) func() {
+	old := hostDisplay
+	hostDisplay = fn
+	return func() { hostDisplay = old }
 }

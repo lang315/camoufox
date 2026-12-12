@@ -35,11 +35,12 @@ func TestEmitConformancePlans(t *testing.T) {
 	}
 	var host struct {
 		Host struct {
-			PublicIP   string   `json:"public_ip"`
-			PublicIPv6 *string  `json:"public_ipv6"`
-			CPUCount   int      `json:"cpu_count"`
-			FreshSalt  uint64   `json:"fresh_salt"`
-			HostGPU    []string `json:"host_gpu"`
+			PublicIP   string    `json:"public_ip"`
+			PublicIPv6 *string   `json:"public_ipv6"`
+			CPUCount   int       `json:"cpu_count"`
+			FreshSalt  uint64    `json:"fresh_salt"`
+			HostGPU    []string  `json:"host_gpu"`
+			Display    [2]uint32 `json:"display"`
 		} `json:"host"`
 		GeoTable   map[string]goldenGeo `json:"geo_table"`
 		ModuleSeed uint64               `json:"module_seed"`
@@ -65,6 +66,7 @@ func TestEmitConformancePlans(t *testing.T) {
 	}))
 	t.Cleanup(SetLocate(func(_ context.Context, ip, _ string, _ io.Writer) (*proxy.GeoInfo, error) { return place(ip) }))
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
+	t.Cleanup(SetHostDisplay(func() *Display { return &Display{Width: host.Host.Display[0], Height: host.Host.Display[1]} }))
 	freshSalt = &host.Host.FreshSalt
 	t.Cleanup(func() { freshSalt = nil })
 	t.Cleanup(SetHostIPv6Location(func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {

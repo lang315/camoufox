@@ -358,10 +358,18 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 
 	// The monitor bounds a headful window only; headless has none to overflow.
 	// The scale is the one the window renders at for the identity's ratio.
+	// WithDisplay names the monitor; without it the host's is measured, as get_screen_cons
+	// does, and a host that cannot be probed leaves the window unbounded.
+	var monitor *Display
 	var display func(ratio *float64) *fingerprint.Display
-	if lc.display != nil && !lc.headless && lc.virtualDisplay == "" {
+	if !lc.headless && lc.virtualDisplay == "" {
+		if monitor = lc.display; monitor == nil && hasDisplay(hostOS, baseEnv(lc)) {
+			monitor = hostDisplay()
+		}
+	}
+	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
-			return displayBound(*lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
+			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
 		}
 	}
 
@@ -429,7 +437,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Generator:      fingerprintGenerator,
 		}
 		if display != nil {
-			fpOpts.Bound = &fingerprint.Display{MaxWidth: lc.display.Width, MaxHeight: lc.display.Height}
+			fpOpts.Bound = &fingerprint.Display{MaxWidth: monitor.Width, MaxHeight: monitor.Height}
 		}
 		if fpOpts.FreshSalt == nil {
 			s := rand.Uint64()
@@ -528,7 +536,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// The window as the identity finally claims it, after coherence's repairs,
 	// as utils.py measures the fit after coherence.apply.
 	if display != nil {
-		if err := checkWindowFits(cfg, *lc.display, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
+		if err := checkWindowFits(cfg, *monitor, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
 			return nil, err
 		}
 	}
@@ -753,10 +761,7 @@ func launchEnv(lc *launchConfig, cfg *config.Config, envVars []string, hostOS st
 	if err != nil {
 		return nil, nil, err
 	}
-	env := append([]string(nil), lc.env...)
-	if len(env) == 0 {
-		env = append(env, os.Environ()...)
-	}
+	env := baseEnv(lc)
 	env = append(env, envVars...)
 	env = append(env, prefsEnv...)
 	// A caller-supplied FONTCONFIG_FILE wins, as in pythonlib's `**env`.
@@ -844,6 +849,15 @@ func splitBypass(s string) []string {
 		}
 	}
 	return out
+}
+
+// baseEnv is the environment the browser starts with: the caller's, or this
+// process's when the caller gave none.
+func baseEnv(lc *launchConfig) []string {
+	if len(lc.env) == 0 {
+		return os.Environ()
+	}
+	return append([]string(nil), lc.env...)
 }
 
 // physicalScale is utils.py _physical_scale: monitor pixels per CSS pixel of

@@ -102,9 +102,10 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-go@v5
         with:
-          # 1.23 like every other workflow here: go1.22.x links binaries without
-          # LC_UUID, which dyld on macOS 26 refuses to load (e2e run 36078088130).
-          go-version: "1.23"
+          # 1.24 like every other workflow here: a binary that links runtime/cgo (goapi's
+          # purego, #611) gets no LC_UUID from go1.23.x on macOS and dyld refuses to load it;
+          # go1.22.x did the same for every binary (e2e run 36078088130).
+          go-version: "1.24"
           cache-dependency-path: goapi/go.sum
       - name: Linux runtime libraries
         if: runner.os == 'Linux'
