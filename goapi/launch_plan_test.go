@@ -25,7 +25,7 @@ func TestPlanLaunchReadsPinnedHostFacts(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
 	var looked []string
-	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ string, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
 		looked = append(looked, p.Server)
 		return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Chicago", CountryISO: "US", Latitude: 41.9, Longitude: -87.6}, nil
 	}))
@@ -224,7 +224,7 @@ func TestPlanLaunchPlacesAProxyAtItsExit(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
 	var looked []string
-	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+	t.Cleanup(SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ string, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
 		looked = append(looked, p.Server)
 		return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Chicago", CountryISO: "US", Latitude: 41.9, Longitude: -87.6}, nil
 	}))
@@ -265,7 +265,7 @@ func TestPlanLaunchPlacesAProxyAtItsExit(t *testing.T) {
 	}
 
 	t.Run("a failed lookup fails the launch", func(t *testing.T) {
-		t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 			return nil, errors.New("no exit")
 		}))
 		lc := newLaunchConfig(WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"), WithProxy(exit))

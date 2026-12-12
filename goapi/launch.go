@@ -327,7 +327,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		geoIP = true
 	}
 	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
-		info, err := geoLookup(ctx, lc.proxy, lc.geoIPTimeout, warn)
+		var info *proxy.GeoInfo
+		var err error
+		if lc.geoIPAddr != "" {
+			if net.ParseIP(lc.geoIPAddr) == nil {
+				return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("camoufox: WithGeoIPAddress: %q is not an IPv4 or IPv6 address", lc.geoIPAddr))
+			}
+			info, err = locate(ctx, lc.geoIPAddr, lc.geoIPDB, warn)
+		} else {
+			info, err = geoLookup(ctx, lc.proxy, lc.geoIPDB, lc.geoIPTimeout, warn)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
@@ -337,7 +346,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// Without a proxy, a site that has an IPv6 address sees this host's, not
 		// the IPv4 address the identity was drawn from.
 		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
-			keep, err := keepsIPv6(ctx, info, lc.geoIPTimeout, quiet)
+			keep, err := keepsIPv6(ctx, info, lc.geoIPDB, lc.geoIPTimeout, quiet)
 			if err != nil {
 				return nil, err
 			}
@@ -922,12 +931,12 @@ func checkWindowFits(cfg *config.Config, d Display, fit float64) error {
 // geoLookup finds the public IP, through the proxy when one is set, and places it
 // with the MaxMind database, as geolocation.py get_geolocation does; the
 // database's warnings go to warn. Tests replace it so they need no network.
-var geoLookup = func(ctx context.Context, p *proxy.Proxy, timeout time.Duration, warn io.Writer) (*proxy.GeoInfo, error) {
+var geoLookup = func(ctx context.Context, p *proxy.Proxy, db string, timeout time.Duration, warn io.Writer) (*proxy.GeoInfo, error) {
 	ip, err := proxy.PublicIP(ctx, p, timeout)
 	if err != nil {
 		return nil, err
 	}
-	return locate(ctx, ip, warn)
+	return locate(ctx, ip, db, warn)
 }
 
 // printGeoWarning prints a database warning as warnings.warn shows it.
@@ -941,9 +950,10 @@ func printGeoWarning(w io.Writer, g geoip.Warning) {
 	fmt.Fprint(w, "camoufox: ", class, ": ", text, "\n")
 }
 
-// locate places ip with the MaxMind database and prints what the lookup warns of.
-func locate(ctx context.Context, ip string, warn io.Writer) (*proxy.GeoInfo, error) {
-	place, warns, err := geoip.Locate(ctx, ip)
+// locate places ip with the MaxMind database named db (the active one when
+// empty) and prints what the lookup warns of. Tests replace it so they need no network.
+var locate = func(ctx context.Context, ip, db string, warn io.Writer) (*proxy.GeoInfo, error) {
+	place, warns, err := geoip.LocateIn(ctx, ip, db)
 	for _, w := range warns {
 		printGeoWarning(warn, w)
 	}
@@ -975,20 +985,20 @@ var hostIPv6 = sync.OnceValue(func() string { return proxy.PublicIPv6(context.Ba
 // hostIPv6Location is where this host's public IPv6 address is, or nil when it
 // has none, from the same database as the IPv4 address; the IPv4 lookup has
 // already printed its warnings. Tests replace it so they need no network.
-var hostIPv6Location = func(ctx context.Context, timeout time.Duration) (*proxy.GeoInfo, error) {
+var hostIPv6Location = func(ctx context.Context, db string, timeout time.Duration) (*proxy.GeoInfo, error) {
 	ip := hostIPv6()
 	if ip == "" {
 		return nil, nil
 	}
-	return locate(ctx, ip, io.Discard)
+	return locate(ctx, ip, db, io.Discard)
 }
 
 // keepsIPv6 is utils.py _keeps_ipv6: whether this host has a public IPv6
 // address that geolocates where the IPv4 identity does (same timezone and
 // country). It warns on w when the host has one elsewhere, or one the lookup
 // cannot place (Python's UnknownIPLocation); a failed lookup is an error.
-func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, timeout time.Duration, w io.Writer) (bool, error) {
-	v6, err := hostIPv6Location(ctx, timeout)
+func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, db string, timeout time.Duration, w io.Writer) (bool, error) {
+	v6, err := hostIPv6Location(ctx, db, timeout)
 	switch {
 	case errors.Is(err, geoip.ErrUnknownLocation):
 	case err != nil:

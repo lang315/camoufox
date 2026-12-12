@@ -276,3 +276,28 @@ func TestLocateWarnsOfAFrozenSource(t *testing.T) {
 		t.Errorf("warnings %+v, want one frozen Src of about 40 days", warns)
 	}
 }
+
+// A named database is read in place of the active one, without becoming it:
+// geolocation.py get_geolocation(ip, geoip_db=). A deprecated one is used, not
+// redirected to the default, and warned of; a name the catalog lacks fails.
+func TestLocateInReadsTheNamedDatabase(t *testing.T) {
+	dir := use(t, "Def",
+		Source{Name: "Def", URLs: map[string][]string{"combined": {"u"}}, Paths: paths},
+		Source{Name: "Old", Deprecated: true, URLs: map[string][]string{"combined": {"u"}}, Paths: paths})
+	writeDB(t, dir, "old-combined.mmdb", now(), 0) // the default's database is absent: reading it would download
+
+	p, warns, err := LocateIn(context.Background(), "1.2.3.4", "old")
+	if err != nil || p.Country != "US" {
+		t.Fatalf("named database: %+v, %v; want US", p, err)
+	}
+	if len(warns) != 1 || warns[0] != (Warning{Kind: Deprecated, Name: "Old", Default: "Def"}) {
+		t.Errorf("warnings %+v, want one deprecated Old -> Def", warns)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "geoip", "config.yml")); !os.IsNotExist(err) {
+		t.Errorf("a named database became the active one: %v", err)
+	}
+	const want = "GeoIP database 'Gone' not found. Available: ['Def', 'Old']" // _get_geoip_config_by_name's ValueError
+	if _, _, err := LocateIn(context.Background(), "1.2.3.4", "Gone"); err == nil || err.Error() != want {
+		t.Errorf("unknown database: %v, want %q", err, want)
+	}
+}

@@ -13,10 +13,13 @@
 # #597, #580, #587, #553: the draws seeded by the identity
 - key: "config:locale:language"
   issue: 628
-  scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
+  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
 - key: "pref:intl.locale.requested"
   issue: 628
-  scenarios: [geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
+  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
+- key: "config:voices"
+  issue: 628
+  scenarios: [geoip_ipv6]
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]
@@ -166,13 +169,13 @@
   issue: 620
   scenarios: [cpu_gpu_contradicts, host_os_pinned_gpu, webgl_config_macos, webgl_config_no_os, webgl_config_unknown, webgl_config_windows]
 
-# #621: geoip from a given IP
-- key: "kwarg:geoip"
-  issue: 621
-  scenarios: [geoip_block_webrtc, geoip_db_named, geoip_invalid_ip, geoip_ipv4, geoip_ipv6, geoip_manual_timezone, geoip_unknown_ip, geoip_with_locale]
-- key: "kwarg:geoip_db"
-  issue: 621
-  scenarios: [geoip_db_named]
+# #557: a caller's locale keeps the script geoip drew (goapi writes the locale whole)
+- key: "config:locale:script"
+  issue: 557
+  scenarios: [geoip_manual_timezone]
+- key: "pref:intl.locale.requested"
+  issue: 557
+  scenarios: [geoip_manual_timezone]
 
 # #623: slow_mo and timeout
 - key: "kwarg:slow_mo"

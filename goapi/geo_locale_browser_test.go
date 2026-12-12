@@ -40,7 +40,7 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	t.Cleanup(camoufox.SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+	t.Cleanup(camoufox.SetGeoLookup(func(_ context.Context, p *proxy.Proxy, _ string, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
 		if p == nil || p.Server != srv.URL {
 			return nil, fmt.Errorf("looked up through %v, want the proxy %s", p, srv.URL)
 		}
