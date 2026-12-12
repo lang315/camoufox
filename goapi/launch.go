@@ -360,12 +360,25 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// The scale is the one the window renders at for the identity's ratio.
 	// WithDisplay names the monitor; without it the host's is measured, as get_screen_cons
 	// does, and a host that cannot be probed leaves the window unbounded.
+	// WithScreen bounds the draw on every launch and takes the place of the
+	// monitor's size, not of its visible height (utils.py's screen_cons and
+	// host_visible_height).
+	bound := lc.screen
 	var monitor *Display
 	var display func(ratio *float64) *fingerprint.Display
 	if !lc.headless && lc.virtualDisplay == "" {
 		if monitor = lc.display; monitor == nil && hasDisplay(hostOS, baseEnv(lc)) {
 			monitor = hostDisplay()
 		}
+	}
+	if s := lc.screen; s != nil && !lc.headless && lc.virtualDisplay == "" {
+		capped := Display{Width: s.MaxWidth, Height: s.MaxHeight}
+		if monitor != nil {
+			capped.VisibleHeight = monitor.VisibleHeight
+		}
+		monitor = &capped
+	} else if monitor != nil {
+		bound = &fingerprint.Screen{MaxWidth: monitor.Width, MaxHeight: monitor.Height}
 	}
 	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
@@ -426,6 +439,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
 			Headless:       lc.headless,
+			Bound:          bound,
 			Display:        display,
 			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
 			HostOS:         hostOS,
@@ -435,9 +449,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			RandomPreset:   lc.randomPreset,
 			Fingerprint:    lc.fingerprint,
 			Generator:      fingerprintGenerator,
-		}
-		if display != nil {
-			fpOpts.Bound = &fingerprint.Display{MaxWidth: monitor.Width, MaxHeight: monitor.Height}
 		}
 		if fpOpts.FreshSalt == nil {
 			s := rand.Uint64()
@@ -971,7 +982,7 @@ var hostCPUCount = runtime.NumCPU
 // fingerprintGenerator, when set, stands in for the fpgen draw of an identity no
 // source describes; the conformance replay sets the golden's fixed fingerprint,
 // as launch_golden.py patches generate_fingerprint.
-var fingerprintGenerator func(string, *fingerprint.Display) (fingerprint.Fingerprint, error)
+var fingerprintGenerator func(string, *fingerprint.Screen) (fingerprint.Fingerprint, error)
 
 // freshSalt, when set, is the salt of an identity nothing pins, in place of one
 // drawn from the launch's Rand; the conformance replay sets the generator's.

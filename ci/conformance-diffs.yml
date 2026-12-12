@@ -5,11 +5,6 @@
 # scenarios covers every scenario the gate compares, and must differ in each.
 # Remove an entry once its difference is gone: the gate fails on a stale one.
 
-# #590: screen bounds
-- key: "kwarg:screen"
-  issue: 590
-  scenarios: [generate_screen]
-
 # #597, #580, #587, #553: the draws seeded by the identity
 - key: "config:locale:language"
   issue: 628

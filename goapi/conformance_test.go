@@ -109,7 +109,7 @@ func TestEmitConformancePlans(t *testing.T) {
 		// fingerprints, as this does the draw goapi makes in its place.
 		if name, ok := sc.Special["generate"].(string); ok {
 			delete(sc.Special, "generate")
-			fingerprintGenerator = func(string, *fingerprint.Display) (fingerprint.Fingerprint, error) {
+			fingerprintGenerator = func(string, *fingerprint.Screen) (fingerprint.Fingerprint, error) {
 				var fp fingerprint.Fingerprint
 				return fp, json.Unmarshal(inputs.Fingerprints[name], &fp)
 			}
@@ -326,6 +326,15 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			if v.(bool) {
 				opts = append(opts, WithIKnowWhatImDoing())
 			}
+		case "screen":
+			var sc struct {
+				MinWidth  uint32 `json:"min_width"`
+				MaxWidth  uint32 `json:"max_width"`
+				MinHeight uint32 `json:"min_height"`
+				MaxHeight uint32 `json:"max_height"`
+			}
+			ok = remarshal(v, &sc) == nil
+			opts = append(opts, WithScreen(Screen(sc)))
 		case "headless":
 			b, isBool := v.(bool)
 			ok = isBool

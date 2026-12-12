@@ -60,14 +60,15 @@ type Options struct {
 	// identity from the fpgen model, as Python's fingerprint_preset=True.
 	RandomPreset bool
 	// Bound is the screen a fingerprint generated from the fpgen model may
-	// claim, as generate_fingerprint's screen (nil: any): launch_options passes
-	// the monitor of a headful launch in its own pixels, unscaled. A model with
-	// nothing inside it draws unbounded, and Display still clamps the result.
-	Bound *Display
+	// claim, as launch_options' screen_cons (nil: any): the caller's screen, or
+	// else the monitor of a headful launch in its own pixels, unscaled. A model
+	// with nothing inside it draws unbounded, and Display still clamps the
+	// result. A headless launch with a Bound keeps its preset's screen.
+	Bound *Screen
 	// Generator, if set, draws the fingerprint of an identity no source
 	// describes (no Fingerprint, Preset or RandomPreset) in place of a draw from
 	// the fpgen model, within Bound.
-	Generator func(targetOS string, bound *Display) (Fingerprint, error)
+	Generator func(targetOS string, bound *Screen) (Fingerprint, error)
 	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
 	// agent's, whatever OS says.
@@ -144,10 +145,10 @@ func Generate(cfg *config.Config, opts Options) error {
 		// by the display, then taken as a caller's fingerprint is.
 		gen := opts.Generator
 		if gen == nil {
-			gen = func(targetOS string, d *Display) (Fingerprint, error) {
-				var bound screenBound
-				if d != nil {
-					bound = screenBound{MaxWidth: d.MaxWidth, MaxHeight: d.MaxHeight}
+			gen = func(targetOS string, b *Screen) (Fingerprint, error) {
+				var bound Screen
+				if b != nil {
+					bound = *b
 				}
 				return generateFingerprint(pyrandom.New(rng.Uint64()), oses(targetOS, opts.OneOf), bound, opts.IntelMac)
 			}
@@ -175,7 +176,8 @@ func Generate(cfg *config.Config, opts Options) error {
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
 	setAppVersion(cfg)
-	if opts.Headless && !callerScreen {
+	// launch_options resamples only when screen is None.
+	if opts.Headless && opts.Bound == nil && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
 	}
 	// A screen or window the caller set is theirs, as utils.py leaves it when

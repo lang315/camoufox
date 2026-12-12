@@ -13,15 +13,16 @@ import (
 // options. Fields are populated by With* functions and consumed by
 // Launch.
 type launchConfig struct {
-	executablePath  string
-	headless        bool
-	debug           bool
-	args            []string
-	env             []string
+	executablePath   string
+	headless         bool
+	debug            bool
+	args             []string
+	env              []string
 	firefoxUserPrefs map[string]any
-	virtualDisplay  string
-	display         *Display
-	userDataDir     string
+	virtualDisplay   string
+	display          *Display
+	screen           *Screen
+	userDataDir      string
 
 	os             []string
 	cpu            *fingerprint.CPU
@@ -44,7 +45,7 @@ type launchConfig struct {
 	webgl2Enabled *bool
 
 	proxy        *proxy.Proxy
-	geoIP        *bool // nil: on for a proxy, as planLaunch decides
+	geoIP        *bool  // nil: on for a proxy, as planLaunch decides
 	geoIPAddr    string // the IP geoip places, in place of the public one
 	geoIPDB      string // the database that places it; empty: the active one
 	geoIPTimeout time.Duration
@@ -84,8 +85,24 @@ type Display struct {
 // VisibleHeight, more height than it shows) fails the launch. On a Linux host
 // the window's scale (layout.css.devPixelsPerPx, else window.devicePixelRatio)
 // multiplies its size. Headless launches and WithVirtualDisplay ignore it and
-// measure nothing.
+// measure nothing. WithScreen takes the place of its width and height.
 func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = &d } }
+
+// Screen is a bound on the screen the identity claims, in CSS pixels as the
+// model records screens, inclusive on both ends. Zero leaves a side open.
+type Screen = fingerprint.Screen
+
+// WithScreen bounds the identity's screen, as Python's screen=Screen(...),
+// headless and headful, in place of the monitor's size. A screen drawn from the
+// fpgen model is drawn inside it; a model with nothing inside draws unbounded,
+// and when both axes are bounded the draw honours only the height, as Python's
+// does. A preset or WithFingerprint is not drawn to it. A headful launch also
+// shrinks the screen and window to MaxWidth and MaxHeight, divided by the
+// window's scale on a Linux host, and fails one whose window still needs more;
+// the monitor's own size no longer bounds it, though macOS's visible height
+// does. With WithScreen, a headless launch keeps a preset's scaled-display
+// screen. WithVirtualDisplay bounds the draw only.
+func WithScreen(s Screen) Option { return func(c *launchConfig) { c.screen = &s } }
 
 // WithHeadless toggles --headless on the browser CLI.
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }
