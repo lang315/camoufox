@@ -57,9 +57,9 @@ func readIdentityDrawVectors(t *testing.T) identityDrawVectors {
 // converted as a caller's fingerprint is, against from_fpgen(generate_fingerprint()).
 func TestGenerateMatchesPythonlib(t *testing.T) {
 	for _, c := range readIdentityDrawVectors(t).Generate {
-		var bound screenBound
+		var bound Screen
 		if s := c.Screen; s != nil {
-			bound = screenBound(*s)
+			bound = Screen(*s)
 		}
 		var drawn []string
 		switch os := c.OS.(type) {

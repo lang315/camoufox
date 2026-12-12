@@ -1560,6 +1560,8 @@ rules:
       (CGO_ENABLED=0 builds) and a host that cannot be probed (no xrandr, no X11
       session, a headless host) leaves the window unbounded, as Python's display
       probe returning None does. A headless or virtual-display launch never probes.
+      WithScreen takes the place of the monitor's size, not of macOS's visible
+      height, as Python's screen does (#590).
       Tests pin the probe with SetHostDisplay; none depends on the machine's monitor.
 
   # -------------------------------------------------------------------------
