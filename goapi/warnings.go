@@ -46,7 +46,7 @@ type leakWarning string
 // unsilenced are the warnings WithIKnowWhatImDoing does not silence. Every
 // other one ends with how to silence it: launch_options passes its
 // i_know_what_im_doing, False by default, and LeakWarning.warn then adds the hint.
-var unsilenced = map[leakWarning]bool{"proxy_without_geoip": true, "caller_value_incoherent": true}
+var unsilenced = map[leakWarning]bool{"proxy_without_geoip": true, "caller_value_incoherent": true, "no_region": true}
 
 // goapiNames turns the Python keyword arguments warnings.yml names into
 // goapi's options.
@@ -59,13 +59,12 @@ var goapiNames = strings.NewReplacer(
 	"`os`", "`WithOS`",
 	"`screen`", "`WithScreen`",
 	"exclude_addons", "`WithExcludeAddons`",
+	"the `locale` parameter in Camoufox", "`WithLocale`",
 )
 
-// goapiTexts replace the warnings.yml texts whose advice names an option
-// goapi does not have: a locale parameter.
+// goapiTexts replace the warnings.yml texts that goapiNames cannot turn into
+// goapi's options.
 var goapiTexts = map[leakWarning]string{
-	"locale": "Setting the locale in the config by hand is not recommended. A locale that does not " +
-		"match your IP can lead to detection; `WithGeoIP(true)` draws one from your IP's country.",
 	"geolocation": "Please use `WithGeoIP(true)` instead of setting your geolocation or timezone manually. " +
 		"This can lead to detection if your target geolocation does not match your IP. " +
 		"Pass `WithGeoIP(true)` or `WithGeoIPAddress(\"123.45.67.89\")` to let Camoufox populate this data for you.",

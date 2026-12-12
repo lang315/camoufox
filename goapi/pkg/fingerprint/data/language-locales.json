@@ -1,0 +1,9712 @@
+{
+ "aa": [
+  {
+   "language": "aa",
+   "region": "DJ",
+   "script": "",
+   "weight": 0.2607042683874173
+  },
+  {
+   "language": "aa",
+   "region": "ER",
+   "script": "",
+   "weight": 0.14457709810924282
+  },
+  {
+   "language": "aa",
+   "region": "ET",
+   "script": "",
+   "weight": 0.5947186335033399
+  }
+ ],
+ "ab": [
+  {
+   "language": "ab",
+   "region": "GE",
+   "script": "Cyrl",
+   "weight": 0.9658615784643959
+  },
+  {
+   "language": "ab",
+   "region": "TR",
+   "script": "Cyrl",
+   "weight": 0.03413842153560406
+  }
+ ],
+ "abr": [
+  {
+   "language": "abr",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ace": [
+  {
+   "language": "ace",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ach": [
+  {
+   "language": "ach",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ada": [
+  {
+   "language": "ada",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ady": [
+  {
+   "language": "ady",
+   "region": "RU",
+   "script": "",
+   "weight": 0.28582442314237055
+  },
+  {
+   "language": "ady",
+   "region": "TR",
+   "script": "",
+   "weight": 0.7141755768576294
+  }
+ ],
+ "aeb": [
+  {
+   "language": "aeb",
+   "region": "TN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "af": [
+  {
+   "language": "af",
+   "region": "BW",
+   "script": "Latn",
+   "weight": 0.0005452486931925872
+  },
+  {
+   "language": "af",
+   "region": "NA",
+   "script": "Latn",
+   "weight": 0.20340825399251897
+  },
+  {
+   "language": "af",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.7960464973142884
+  }
+ ],
+ "agq": [
+  {
+   "language": "agq",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ak": [
+  {
+   "language": "ak",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "aln": [
+  {
+   "language": "",
+   "region": "XK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "alt": [
+  {
+   "language": "alt",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "am": [
+  {
+   "language": "am",
+   "region": "ET",
+   "script": "Ethi",
+   "weight": 0.9964818898624379
+  },
+  {
+   "language": "am",
+   "region": "IL",
+   "script": "Ethi",
+   "weight": 0.0035181101375621306
+  }
+ ],
+ "amo": [
+  {
+   "language": "amo",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "an": [
+  {
+   "language": "an",
+   "region": "ES",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "aoz": [
+  {
+   "language": "aoz",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "apc": [
+  {
+   "language": "apc",
+   "region": "IL",
+   "script": "",
+   "weight": 0.039723633563643265
+  },
+  {
+   "language": "apc",
+   "region": "JO",
+   "script": "",
+   "weight": 0.18101023854182371
+  },
+  {
+   "language": "apc",
+   "region": "LB",
+   "script": "",
+   "weight": 0.12301769097389581
+  },
+  {
+   "language": "apc",
+   "region": "PS",
+   "script": "",
+   "weight": 0.11426957137581609
+  },
+  {
+   "language": "apc",
+   "region": "SY",
+   "script": "",
+   "weight": 0.4366320091315621
+  },
+  {
+   "language": "apc",
+   "region": "TR",
+   "script": "",
+   "weight": 0.10534685641325911
+  }
+ ],
+ "ar": [
+  {
+   "language": "ar",
+   "region": "AE",
+   "script": "Arab",
+   "weight": 0.024488729355907134
+  },
+  {
+   "language": "ar",
+   "region": "BH",
+   "script": "Arab",
+   "weight": 0.004484167799275457
+  },
+  {
+   "language": "ar",
+   "region": "CA",
+   "script": "Arab",
+   "weight": 0.0020032397475862355
+  },
+  {
+   "language": "ar",
+   "region": "CM",
+   "script": "Arab",
+   "weight": 0.0002994150364841724
+  },
+  {
+   "language": "ar",
+   "region": "CY",
+   "script": "Arab",
+   "weight": 4.441446735840814e-06
+  },
+  {
+   "language": "ar",
+   "region": "DJ",
+   "script": "Arab",
+   "weight": 0.0001714894171949059
+  },
+  {
+   "language": "ar",
+   "region": "DZ",
+   "script": "Arab",
+   "weight": 0.08784297047729332
+  },
+  {
+   "language": "ar",
+   "region": "EG",
+   "script": "Arab",
+   "weight": 0.2687160196981893
+  },
+  {
+   "language": "ar",
+   "region": "EH",
+   "script": "Arab",
+   "weight": 0.0011340469433230485
+  },
+  {
+   "language": "ar",
+   "region": "ER",
+   "script": "Arab",
+   "weight": 0.000744746885587238
+  },
+  {
+   "language": "ar",
+   "region": "GB",
+   "script": "Arab",
+   "weight": 0.0007070019188343842
+  },
+  {
+   "language": "ar",
+   "region": "IL",
+   "script": "Arab",
+   "weight": 0.006349376322780897
+  },
+  {
+   "language": "ar",
+   "region": "IQ",
+   "script": "Arab",
+   "weight": 0.07811282548410542
+  },
+  {
+   "language": "ar",
+   "region": "IR",
+   "script": "Arab",
+   "weight": 0.005224801330034907
+  },
+  {
+   "language": "ar",
+   "region": "JO",
+   "script": "Arab",
+   "weight": 0.03726149125857008
+  },
+  {
+   "language": "ar",
+   "region": "KE",
+   "script": "Arab",
+   "weight": 8.14275392334259e-05
+  },
+  {
+   "language": "ar",
+   "region": "KM",
+   "script": "Arab",
+   "weight": 0.001559675997094887
+  },
+  {
+   "language": "ar",
+   "region": "KW",
+   "script": "Arab",
+   "weight": 0.010247107915511915
+  },
+  {
+   "language": "ar",
+   "region": "LB",
+   "script": "Arab",
+   "weight": 0.014373649459260406
+  },
+  {
+   "language": "ar",
+   "region": "LY",
+   "script": "Arab",
+   "weight": 0.016952738780196337
+  },
+  {
+   "language": "ar",
+   "region": "MA",
+   "script": "Arab",
+   "weight": 0.05408474110029372
+  },
+  {
+   "language": "ar",
+   "region": "ML",
+   "script": "Arab",
+   "weight": 0.0002298576768606623
+  },
+  {
+   "language": "ar",
+   "region": "MR",
+   "script": "Arab",
+   "weight": 0.00749619310157294
+  },
+  {
+   "language": "ar",
+   "region": "NE",
+   "script": "Arab",
+   "weight": 5.5207246114122444e-05
+  },
+  {
+   "language": "ar",
+   "region": "NG",
+   "script": "Arab",
+   "weight": 0.00035829130221711885
+  },
+  {
+   "language": "ar",
+   "region": "OM",
+   "script": "Arab",
+   "weight": 0.009550451538124241
+  },
+  {
+   "language": "ar",
+   "region": "PS",
+   "script": "Arab",
+   "weight": 0.017844828257401104
+  },
+  {
+   "language": "ar",
+   "region": "QA",
+   "script": "Arab",
+   "weight": 0.007605805888604794
+  },
+  {
+   "language": "ar",
+   "region": "SA",
+   "script": "Arab",
+   "weight": 0.11080778627527894
+  },
+  {
+   "language": "ar",
+   "region": "SD",
+   "script": "Arab",
+   "weight": 0.07696650284351353
+  },
+  {
+   "language": "ar",
+   "region": "SO",
+   "script": "Arab",
+   "weight": 0.0058173418915267215
+  },
+  {
+   "language": "ar",
+   "region": "SS",
+   "script": "Arab",
+   "weight": 0.0032202583527975353
+  },
+  {
+   "language": "ar",
+   "region": "SY",
+   "script": "Arab",
+   "weight": 0.05583257505598492
+  },
+  {
+   "language": "ar",
+   "region": "TD",
+   "script": "Arab",
+   "weight": 0.003995516802037936
+  },
+  {
+   "language": "ar",
+   "region": "TJ",
+   "script": "Arab",
+   "weight": 3.459284173581098e-06
+  },
+  {
+   "language": "ar",
+   "region": "TN",
+   "script": "Arab",
+   "weight": 0.02982605032186002
+  },
+  {
+   "language": "ar",
+   "region": "TR",
+   "script": "Arab",
+   "weight": 0.0015413713801740976
+  },
+  {
+   "language": "ar",
+   "region": "YE",
+   "script": "Arab",
+   "weight": 0.05400439886826479
+  }
+ ],
+ "arn": [
+  {
+   "language": "arn",
+   "region": "CL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "aro": [
+  {
+   "language": "aro",
+   "region": "BO",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "arq": [
+  {
+   "language": "arq",
+   "region": "DZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ars": [
+  {
+   "language": "ars",
+   "region": "SA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ary": [
+  {
+   "language": "ary",
+   "region": "MA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "arz": [
+  {
+   "language": "arz",
+   "region": "EG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "as": [
+  {
+   "language": "as",
+   "region": "IN",
+   "script": "Beng",
+   "weight": 1.0
+  }
+ ],
+ "asa": [
+  {
+   "language": "asa",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ast": [
+  {
+   "language": "ast",
+   "region": "ES",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "atj": [
+  {
+   "language": "atj",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "av": [
+  {
+   "language": "av",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "awa": [
+  {
+   "language": "awa",
+   "region": "IN",
+   "script": "",
+   "weight": 0.9771593355732563
+  },
+  {
+   "language": "awa",
+   "region": "NP",
+   "script": "",
+   "weight": 0.022840664426743783
+  }
+ ],
+ "ay": [
+  {
+   "language": "ay",
+   "region": "BO",
+   "script": "Latn",
+   "weight": 0.8277385830521019
+  },
+  {
+   "language": "ay",
+   "region": "PE",
+   "script": "Latn",
+   "weight": 0.17226141694789815
+  }
+ ],
+ "az": [
+  {
+   "language": "az",
+   "region": "AZ",
+   "script": "",
+   "weight": 0.9416894144103855
+  },
+  {
+   "language": "az",
+   "region": "TR",
+   "script": "",
+   "weight": 0.05831058558961457
+  }
+ ],
+ "ba": [
+  {
+   "language": "ba",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bal": [
+  {
+   "language": "bal",
+   "region": "AE",
+   "script": "",
+   "weight": 0.03790477340481084
+  },
+  {
+   "language": "bal",
+   "region": "IR",
+   "script": "",
+   "weight": 0.27426109222849526
+  },
+  {
+   "language": "bal",
+   "region": "OM",
+   "script": "",
+   "weight": 0.030326995460352526
+  },
+  {
+   "language": "bal",
+   "region": "PK",
+   "script": "",
+   "weight": 0.6575071389063413
+  }
+ ],
+ "ban": [
+  {
+   "language": "ban",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bap": [
+  {
+   "language": "bap",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bar": [
+  {
+   "language": "bar",
+   "region": "AT",
+   "script": "",
+   "weight": 0.37096900439168684
+  },
+  {
+   "language": "bar",
+   "region": "DE",
+   "script": "",
+   "weight": 0.6290309956083131
+  }
+ ],
+ "bas": [
+  {
+   "language": "bas",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bax": [
+  {
+   "language": "bax",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bbc": [
+  {
+   "language": "bbc",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bbj": [
+  {
+   "language": "bbj",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bci": [
+  {
+   "language": "bci",
+   "region": "CI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "be": [
+  {
+   "language": "be",
+   "region": "BY",
+   "script": "Cyrl",
+   "weight": 0.9479935955834787
+  },
+  {
+   "language": "be",
+   "region": "PL",
+   "script": "Cyrl",
+   "weight": 0.02244448094435123
+  },
+  {
+   "language": "be",
+   "region": "UA",
+   "script": "Cyrl",
+   "weight": 0.029561923472170015
+  }
+ ],
+ "bej": [
+  {
+   "language": "bej",
+   "region": "SD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bem": [
+  {
+   "language": "bem",
+   "region": "ZM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bew": [
+  {
+   "language": "bew",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bez": [
+  {
+   "language": "bez",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bfd": [
+  {
+   "language": "bfd",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bfq": [
+  {
+   "language": "bfq",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bft": [
+  {
+   "language": "bft",
+   "region": "IN",
+   "script": "",
+   "weight": 0.18033040833501668
+  },
+  {
+   "language": "bft",
+   "region": "PK",
+   "script": "",
+   "weight": 0.8196695916649834
+  }
+ ],
+ "bfy": [
+  {
+   "language": "bfy",
+   "region": "IN",
+   "script": "",
+   "weight": 0.7724257796823167
+  },
+  {
+   "language": "bfy",
+   "region": "NP",
+   "script": "",
+   "weight": 0.22757422031768326
+  }
+ ],
+ "bg": [
+  {
+   "language": "bg",
+   "region": "BG",
+   "script": "Cyrl",
+   "weight": 0.8840118377789733
+  },
+  {
+   "language": "bg",
+   "region": "GR",
+   "script": "Cyrl",
+   "weight": 0.003640129992002944
+  },
+  {
+   "language": "bg",
+   "region": "MD",
+   "script": "Cyrl",
+   "weight": 0.04436819700236761
+  },
+  {
+   "language": "bg",
+   "region": "RO",
+   "script": "Cyrl",
+   "weight": 0.0008689459819682943
+  },
+  {
+   "language": "bg",
+   "region": "TR",
+   "script": "Cyrl",
+   "weight": 0.04403505380271651
+  },
+  {
+   "language": "bg",
+   "region": "UA",
+   "script": "Cyrl",
+   "weight": 0.023075835441971317
+  }
+ ],
+ "bgc": [
+  {
+   "language": "bgc",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bgn": [
+  {
+   "language": "bgn",
+   "region": "AF",
+   "script": "",
+   "weight": 0.05542633150599336
+  },
+  {
+   "language": "bgn",
+   "region": "IR",
+   "script": "",
+   "weight": 0.32831133466235934
+  },
+  {
+   "language": "bgn",
+   "region": "PK",
+   "script": "",
+   "weight": 0.6162623338316473
+  }
+ ],
+ "bgx": [
+  {
+   "language": "bgx",
+   "region": "TR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bhb": [
+  {
+   "language": "bhb",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bhi": [
+  {
+   "language": "bhi",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bho": [
+  {
+   "language": "bho",
+   "region": "IN",
+   "script": "",
+   "weight": 0.9301277925250592
+  },
+  {
+   "language": "bho",
+   "region": "MU",
+   "script": "",
+   "weight": 0.01435878973447667
+  },
+  {
+   "language": "bho",
+   "region": "NP",
+   "script": "",
+   "weight": 0.055513417740464054
+  }
+ ],
+ "bi": [
+  {
+   "language": "bi",
+   "region": "VU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bik": [
+  {
+   "language": "bik",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bin": [
+  {
+   "language": "bin",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bjj": [
+  {
+   "language": "bjj",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bjn": [
+  {
+   "language": "bjn",
+   "region": "ID",
+   "script": "",
+   "weight": 0.9988518475272328
+  },
+  {
+   "language": "bjn",
+   "region": "MY",
+   "script": "",
+   "weight": 0.0011481524727671218
+  }
+ ],
+ "bjt": [
+  {
+   "language": "bjt",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bkm": [
+  {
+   "language": "bkm",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bku": [
+  {
+   "language": "bku",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bla": [
+  {
+   "language": "bla",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "blo": [
+  {
+   "language": "blo",
+   "region": "BJ",
+   "script": "",
+   "weight": 0.6982305530634558
+  },
+  {
+   "language": "blo",
+   "region": "TG",
+   "script": "",
+   "weight": 0.3017694469365442
+  }
+ ],
+ "blt": [
+  {
+   "language": "blt",
+   "region": "VN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bm": [
+  {
+   "language": "bm",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bmq": [
+  {
+   "language": "bmq",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bn": [
+  {
+   "language": "bn",
+   "region": "BD",
+   "script": "Beng",
+   "weight": 0.5696672469373911
+  },
+  {
+   "language": "bn",
+   "region": "CA",
+   "script": "Beng",
+   "weight": 0.0005504678456135783
+  },
+  {
+   "language": "bn",
+   "region": "GB",
+   "script": "Beng",
+   "weight": 0.0016189684051146256
+  },
+  {
+   "language": "bn",
+   "region": "IN",
+   "script": "Beng",
+   "weight": 0.42806303438668025
+  },
+  {
+   "language": "bn",
+   "region": "NP",
+   "script": "Beng",
+   "weight": 0.00010028242520028842
+  }
+ ],
+ "bo": [
+  {
+   "language": "bo",
+   "region": "CN",
+   "script": "",
+   "weight": 0.9505150232634971
+  },
+  {
+   "language": "bo",
+   "region": "IN",
+   "script": "",
+   "weight": 0.0343539232746213
+  },
+  {
+   "language": "bo",
+   "region": "NP",
+   "script": "",
+   "weight": 0.01513105346188166
+  }
+ ],
+ "bpy": [
+  {
+   "language": "bpy",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bqi": [
+  {
+   "language": "bqi",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bqv": [
+  {
+   "language": "bqv",
+   "region": "CI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "br": [
+  {
+   "language": "br",
+   "region": "FR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bra": [
+  {
+   "language": "bra",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "brh": [
+  {
+   "language": "brh",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "brx": [
+  {
+   "language": "brx",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bs": [
+  {
+   "language": "bs",
+   "region": "BA",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "bsc": [
+  {
+   "language": "bsc",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bss": [
+  {
+   "language": "bss",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bto": [
+  {
+   "language": "bto",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "btv": [
+  {
+   "language": "btv",
+   "region": "IN",
+   "script": "",
+   "weight": 0.4663931143158762
+  },
+  {
+   "language": "btv",
+   "region": "PK",
+   "script": "",
+   "weight": 0.5336068856841237
+  }
+ ],
+ "bua": [
+  {
+   "language": "bua",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "buc": [
+  {
+   "language": "buc",
+   "region": "YT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bug": [
+  {
+   "language": "bug",
+   "region": "ID",
+   "script": "",
+   "weight": 0.9939558405861663
+  },
+  {
+   "language": "bug",
+   "region": "MY",
+   "script": "",
+   "weight": 0.006044159413833671
+  }
+ ],
+ "bum": [
+  {
+   "language": "bum",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bvb": [
+  {
+   "language": "bvb",
+   "region": "GQ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "byn": [
+  {
+   "language": "byn",
+   "region": "ER",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "byv": [
+  {
+   "language": "byv",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "bze": [
+  {
+   "language": "bze",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ca": [
+  {
+   "language": "ca",
+   "region": "AD",
+   "script": "Latn",
+   "weight": 0.005420291058523392
+  },
+  {
+   "language": "ca",
+   "region": "ES",
+   "script": "Latn",
+   "weight": 0.9776238264341531
+  },
+  {
+   "language": "ca",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.014326036885713656
+  },
+  {
+   "language": "ca",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.002629845621609792
+  }
+ ],
+ "cch": [
+  {
+   "language": "cch",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ccp": [
+  {
+   "language": "ccp",
+   "region": "BD",
+   "script": "",
+   "weight": 0.4635899562403574
+  },
+  {
+   "language": "ccp",
+   "region": "IN",
+   "script": "",
+   "weight": 0.5364100437596425
+  }
+ ],
+ "ce": [
+  {
+   "language": "ce",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ceb": [
+  {
+   "language": "ceb",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cgg": [
+  {
+   "language": "cgg",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ch": [
+  {
+   "language": "ch",
+   "region": "GU",
+   "script": "Latn",
+   "weight": 0.8053359991815269
+  },
+  {
+   "language": "ch",
+   "region": "MP",
+   "script": "Latn",
+   "weight": 0.1946640008184732
+  }
+ ],
+ "chk": [
+  {
+   "language": "chk",
+   "region": "FM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "chm": [
+  {
+   "language": "chm",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cho": [
+  {
+   "language": "cho",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "chp": [
+  {
+   "language": "chp",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "chr": [
+  {
+   "language": "chr",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cja": [
+  {
+   "language": "cja",
+   "region": "KH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cjm": [
+  {
+   "language": "cjm",
+   "region": "VN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ckb": [
+  {
+   "language": "ckb",
+   "region": "IQ",
+   "script": "",
+   "weight": 0.6927766581673656
+  },
+  {
+   "language": "ckb",
+   "region": "IR",
+   "script": "",
+   "weight": 0.30722334183263433
+  }
+ ],
+ "clc": [
+  {
+   "language": "clc",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "co": [
+  {
+   "language": "co",
+   "region": "FR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cps": [
+  {
+   "language": "cps",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cr": [
+  {
+   "language": "cr",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "crg": [
+  {
+   "language": "crg",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "crh": [
+  {
+   "language": "crh",
+   "region": "UA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "crk": [
+  {
+   "language": "crk",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "crl": [
+  {
+   "language": "crl",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "crs": [
+  {
+   "language": "crs",
+   "region": "SC",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cs": [
+  {
+   "language": "cs",
+   "region": "CZ",
+   "script": "Latn",
+   "weight": 0.8014803623417445
+  },
+  {
+   "language": "cs",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.19851963765825562
+  }
+ ],
+ "csb": [
+  {
+   "language": "csb",
+   "region": "PL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "csw": [
+  {
+   "language": "csw",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cv": [
+  {
+   "language": "cv",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "cy": [
+  {
+   "language": "cy",
+   "region": "AR",
+   "script": "Latn",
+   "weight": 0.03331560557831191
+  },
+  {
+   "language": "cy",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.9666843944216881
+  }
+ ],
+ "da": [
+  {
+   "language": "da",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.23212229332478834
+  },
+  {
+   "language": "da",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.7664395055876276
+  },
+  {
+   "language": "da",
+   "region": "GL",
+   "script": "Latn",
+   "weight": 0.0011267941649759597
+  },
+  {
+   "language": "da",
+   "region": "IS",
+   "script": "Latn",
+   "weight": 0.0003114069226080952
+  }
+ ],
+ "dak": [
+  {
+   "language": "dak",
+   "region": "CA",
+   "script": "",
+   "weight": 0.05625470853699359
+  },
+  {
+   "language": "dak",
+   "region": "US",
+   "script": "",
+   "weight": 0.9437452914630065
+  }
+ ],
+ "dar": [
+  {
+   "language": "dar",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dav": [
+  {
+   "language": "dav",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dcc": [
+  {
+   "language": "dcc",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "de": [
+  {
+   "language": "de",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.06095826456408569
+  },
+  {
+   "language": "de",
+   "region": "BE",
+   "script": "Latn",
+   "weight": 0.018653822259244154
+  },
+  {
+   "language": "de",
+   "region": "BG",
+   "script": "Latn",
+   "weight": 0.0038179064814322155
+  },
+  {
+   "language": "de",
+   "region": "BR",
+   "script": "Latn",
+   "weight": 0.011948494558330134
+  },
+  {
+   "language": "de",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.0021421183821568506
+  },
+  {
+   "language": "de",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.04578886400970502
+  },
+  {
+   "language": "de",
+   "region": "CZ",
+   "script": "Latn",
+   "weight": 0.011508315157809477
+  },
+  {
+   "language": "de",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.5418902760178479
+  },
+  {
+   "language": "de",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.01987357050892855
+  },
+  {
+   "language": "de",
+   "region": "FI",
+   "script": "Latn",
+   "weight": 0.00724175845170171
+  },
+  {
+   "language": "de",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.02420138112823702
+  },
+  {
+   "language": "de",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.043616322251727443
+  },
+  {
+   "language": "de",
+   "region": "GR",
+   "script": "Latn",
+   "weight": 0.0036391533083826077
+  },
+  {
+   "language": "de",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.012558493115815509
+  },
+  {
+   "language": "de",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.006905183060820161
+  },
+  {
+   "language": "de",
+   "region": "KZ",
+   "script": "Latn",
+   "weight": 0.009243889104911838
+  },
+  {
+   "language": "de",
+   "region": "LI",
+   "script": "Latn",
+   "weight": 0.0002879674175173979
+  },
+  {
+   "language": "de",
+   "region": "LT",
+   "script": "Latn",
+   "weight": 0.0026231317612670853
+  },
+  {
+   "language": "de",
+   "region": "LU",
+   "script": "Latn",
+   "weight": 0.0030239011460389538
+  },
+  {
+   "language": "de",
+   "region": "NA",
+   "script": "Latn",
+   "weight": 0.000160221566759442
+  },
+  {
+   "language": "de",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.08932638858116039
+  },
+  {
+   "language": "de",
+   "region": "PL",
+   "script": "Latn",
+   "weight": 0.05248306012530282
+  },
+  {
+   "language": "de",
+   "region": "PY",
+   "script": "Latn",
+   "weight": 0.0014647679429120395
+  },
+  {
+   "language": "de",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.000266248744561858
+  },
+  {
+   "language": "de",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 0.006281557144625701
+  },
+  {
+   "language": "de",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.008717299637757582
+  },
+  {
+   "language": "de",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.011377643570960555
+  }
+ ],
+ "den": [
+  {
+   "language": "den",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dgr": [
+  {
+   "language": "dgr",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dje": [
+  {
+   "language": "dje",
+   "region": "NE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dnj": [
+  {
+   "language": "dnj",
+   "region": "CI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "doi": [
+  {
+   "language": "doi",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dsb": [
+  {
+   "language": "dsb",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "dtm": [
+  {
+   "language": "dtm",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dtp": [
+  {
+   "language": "dtp",
+   "region": "MY",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dty": [
+  {
+   "language": "dty",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dua": [
+  {
+   "language": "dua",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dv": [
+  {
+   "language": "dv",
+   "region": "IN",
+   "script": "Thaa",
+   "weight": 0.0070300088370675844
+  },
+  {
+   "language": "dv",
+   "region": "MV",
+   "script": "Thaa",
+   "weight": 0.9929699911629324
+  }
+ ],
+ "dyo": [
+  {
+   "language": "dyo",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dyu": [
+  {
+   "language": "dyu",
+   "region": "BF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "dz": [
+  {
+   "language": "dz",
+   "region": "BT",
+   "script": "Tibt",
+   "weight": 0.9920016411021556
+  },
+  {
+   "language": "dz",
+   "region": "IN",
+   "script": "Tibt",
+   "weight": 0.007998358897844404
+  }
+ ],
+ "ebu": [
+  {
+   "language": "ebu",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ee": [
+  {
+   "language": "ee",
+   "region": "GH",
+   "script": "",
+   "weight": 0.7481666696144053
+  },
+  {
+   "language": "ee",
+   "region": "TG",
+   "script": "",
+   "weight": 0.2518333303855947
+  }
+ ],
+ "efi": [
+  {
+   "language": "efi",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "egl": [
+  {
+   "language": "egl",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "el": [
+  {
+   "language": "el",
+   "region": "AL",
+   "script": "Grek",
+   "weight": 0.004801494798031895
+  },
+  {
+   "language": "el",
+   "region": "CA",
+   "script": "Grek",
+   "weight": 0.01064914952966078
+  },
+  {
+   "language": "el",
+   "region": "CY",
+   "script": "Grek",
+   "weight": 0.10403543883848788
+  },
+  {
+   "language": "el",
+   "region": "DE",
+   "script": "Grek",
+   "weight": 0.026589225187957508
+  },
+  {
+   "language": "el",
+   "region": "EG",
+   "script": "Grek",
+   "weight": 0.0042136150354312365
+  },
+  {
+   "language": "el",
+   "region": "GR",
+   "script": "Grek",
+   "weight": 0.8466768043485563
+  },
+  {
+   "language": "el",
+   "region": "IT",
+   "script": "Grek",
+   "weight": 0.0017749060843852999
+  },
+  {
+   "language": "el",
+   "region": "RO",
+   "script": "Grek",
+   "weight": 0.00034264802262051053
+  },
+  {
+   "language": "el",
+   "region": "TR",
+   "script": "Grek",
+   "weight": 0.0003192418485260408
+  },
+  {
+   "language": "el",
+   "region": "UA",
+   "script": "Grek",
+   "weight": 0.000597476306342367
+  }
+ ],
+ "en": [
+  {
+   "language": "en",
+   "region": "AC",
+   "script": "Latn",
+   "weight": 6.61543040200488e-07
+  },
+  {
+   "language": "en",
+   "region": "AE",
+   "script": "Latn",
+   "weight": 0.003241668174930805
+  },
+  {
+   "language": "en",
+   "region": "AG",
+   "script": "Latn",
+   "weight": 6.274581475781831e-05
+  },
+  {
+   "language": "en",
+   "region": "AI",
+   "script": "Latn",
+   "weight": 1.2582497010564205e-05
+  },
+  {
+   "language": "en",
+   "region": "AR",
+   "script": "Latn",
+   "weight": 0.002312526418887676
+  },
+  {
+   "language": "en",
+   "region": "AS",
+   "script": "Latn",
+   "weight": 2.965639679971761e-05
+  },
+  {
+   "language": "en",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.004606843180099232
+  },
+  {
+   "language": "en",
+   "region": "AU",
+   "script": "Latn",
+   "weight": 0.01826803974304143
+  },
+  {
+   "language": "en",
+   "region": "AW",
+   "script": "Latn",
+   "weight": 2.0862930114822667e-06
+  },
+  {
+   "language": "en",
+   "region": "BA",
+   "script": "Latn",
+   "weight": 0.001202901366912852
+  },
+  {
+   "language": "en",
+   "region": "BB",
+   "script": "Latn",
+   "weight": 0.0002177344426289823
+  },
+  {
+   "language": "en",
+   "region": "BD",
+   "script": "Latn",
+   "weight": 0.012581010930935839
+  },
+  {
+   "language": "en",
+   "region": "BE",
+   "script": "Latn",
+   "weight": 0.0050236210743608055
+  },
+  {
+   "language": "en",
+   "region": "BG",
+   "script": "Latn",
+   "weight": 0.0011981053748242967
+  },
+  {
+   "language": "en",
+   "region": "BI",
+   "script": "Latn",
+   "weight": 3.016543685460591e-06
+  },
+  {
+   "language": "en",
+   "region": "BM",
+   "script": "Latn",
+   "weight": 4.71308361144852e-05
+  },
+  {
+   "language": "en",
+   "region": "BN",
+   "script": "Latn",
+   "weight": 5.391443295830214e-06
+  },
+  {
+   "language": "en",
+   "region": "BR",
+   "script": "Latn",
+   "weight": 0.011427299224812651
+  },
+  {
+   "language": "en",
+   "region": "BS",
+   "script": "Latn",
+   "weight": 0.00028204196394767295
+  },
+  {
+   "language": "en",
+   "region": "BT",
+   "script": "Latn",
+   "weight": 3.688985027815167e-05
+  },
+  {
+   "language": "en",
+   "region": "BW",
+   "script": "Latn",
+   "weight": 0.0012129957391078237
+  },
+  {
+   "language": "en",
+   "region": "BZ",
+   "script": "Latn",
+   "weight": 0.0002295932931508694
+  },
+  {
+   "language": "en",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.023717397103948108
+  },
+  {
+   "language": "en",
+   "region": "CC",
+   "script": "Latn",
+   "weight": 7.166360829852912e-08
+  },
+  {
+   "language": "en",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.0038422582565899805
+  },
+  {
+   "language": "en",
+   "region": "CK",
+   "script": "Latn",
+   "weight": 5.294209837734956e-06
+  },
+  {
+   "language": "en",
+   "region": "CL",
+   "script": "Latn",
+   "weight": 0.0012553978948763615
+  },
+  {
+   "language": "en",
+   "region": "CM",
+   "script": "Latn",
+   "weight": 0.0060244790767030425
+  },
+  {
+   "language": "en",
+   "region": "CN",
+   "script": "Latn",
+   "weight": 4.351394055252083e-05
+  },
+  {
+   "language": "en",
+   "region": "CQ",
+   "script": "Latn",
+   "weight": 3.4275692269833153e-07
+  },
+  {
+   "language": "en",
+   "region": "CX",
+   "script": "Latn",
+   "weight": 9.983285879389183e-07
+  },
+  {
+   "language": "en",
+   "region": "CY",
+   "script": "Latn",
+   "weight": 0.00068320045481728
+  },
+  {
+   "language": "en",
+   "region": "CZ",
+   "script": "Latn",
+   "weight": 0.0020801945789329407
+  },
+  {
+   "language": "en",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.03827098570586125
+  },
+  {
+   "language": "en",
+   "region": "DG",
+   "script": "Latn",
+   "weight": 3.518845958513234e-07
+  },
+  {
+   "language": "en",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.003651709335722226
+  },
+  {
+   "language": "en",
+   "region": "DM",
+   "script": "Latn",
+   "weight": 4.737065302412419e-05
+  },
+  {
+   "language": "en",
+   "region": "DO",
+   "script": "Latn",
+   "weight": 5.178202570641578e-06
+  },
+  {
+   "language": "en",
+   "region": "DZ",
+   "script": "Latn",
+   "weight": 0.0017159326497619553
+  },
+  {
+   "language": "en",
+   "region": "EE",
+   "script": "Latn",
+   "weight": 0.0004277483512478203
+  },
+  {
+   "language": "en",
+   "region": "EG",
+   "script": "Latn",
+   "weight": 0.02066144316377504
+  },
+  {
+   "language": "en",
+   "region": "ER",
+   "script": "Latn",
+   "weight": 0.0018517891345808022
+  },
+  {
+   "language": "en",
+   "region": "ES",
+   "script": "Latn",
+   "weight": 0.007960618462657151
+  },
+  {
+   "language": "en",
+   "region": "ET",
+   "script": "Latn",
+   "weight": 0.014275603691790319
+  },
+  {
+   "language": "en",
+   "region": "FI",
+   "script": "Latn",
+   "weight": 0.0028280642919308054
+  },
+  {
+   "language": "en",
+   "region": "FJ",
+   "script": "Latn",
+   "weight": 0.0006018479145846837
+  },
+  {
+   "language": "en",
+   "region": "FK",
+   "script": "Latn",
+   "weight": 2.0044910511228497e-06
+  },
+  {
+   "language": "en",
+   "region": "FM",
+   "script": "Latn",
+   "weight": 3.6282494966868506e-05
+  },
+  {
+   "language": "en",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.0189563388083301
+  },
+  {
+   "language": "en",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.04769274481036046
+  },
+  {
+   "language": "en",
+   "region": "GD",
+   "script": "Latn",
+   "weight": 7.585191001531742e-05
+  },
+  {
+   "language": "en",
+   "region": "GG",
+   "script": "Latn",
+   "weight": 4.8675035402456205e-05
+  },
+  {
+   "language": "en",
+   "region": "GH",
+   "script": "Latn",
+   "weight": 0.0037292754349052258
+  },
+  {
+   "language": "en",
+   "region": "GI",
+   "script": "Latn",
+   "weight": 1.3641044574102832e-05
+  },
+  {
+   "language": "en",
+   "region": "GM",
+   "script": "Latn",
+   "weight": 0.00037035209399408607
+  },
+  {
+   "language": "en",
+   "region": "GR",
+   "script": "Latn",
+   "weight": 0.0037275221427099286
+  },
+  {
+   "language": "en",
+   "region": "GU",
+   "script": "Latn",
+   "weight": 0.00010967007346771429
+  },
+  {
+   "language": "en",
+   "region": "GY",
+   "script": "Latn",
+   "weight": 0.0005234523963169125
+  },
+  {
+   "language": "en",
+   "region": "HK",
+   "script": "Latn",
+   "weight": 0.0024988189815975045
+  },
+  {
+   "language": "en",
+   "region": "HN",
+   "script": "Latn",
+   "weight": 2.5621118485489043e-05
+  },
+  {
+   "language": "en",
+   "region": "HR",
+   "script": "Latn",
+   "weight": 0.0014441519402033371
+  },
+  {
+   "language": "en",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.0014012471133582549
+  },
+  {
+   "language": "en",
+   "region": "IE",
+   "script": "Latn",
+   "weight": 0.0036459443997252238
+  },
+  {
+   "language": "en",
+   "region": "IL",
+   "script": "Latn",
+   "weight": 0.005572459264114827
+  },
+  {
+   "language": "en",
+   "region": "IM",
+   "script": "Latn",
+   "weight": 6.55919995446581e-05
+  },
+  {
+   "language": "en",
+   "region": "IN",
+   "script": "Latn",
+   "weight": 0.12073249278780065
+  },
+  {
+   "language": "en",
+   "region": "IO",
+   "script": "Latn",
+   "weight": 2.4880728999588527e-06
+  },
+  {
+   "language": "en",
+   "region": "IQ",
+   "script": "Latn",
+   "weight": 0.008302490419831391
+  },
+  {
+   "language": "en",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.014735125509473855
+  },
+  {
+   "language": "en",
+   "region": "JE",
+   "script": "Latn",
+   "weight": 6.982076378932675e-05
+  },
+  {
+   "language": "en",
+   "region": "JM",
+   "script": "Latn",
+   "weight": 0.0017287224904892011
+  },
+  {
+   "language": "en",
+   "region": "JO",
+   "script": "Latn",
+   "weight": 0.003462578674570191
+  },
+  {
+   "language": "en",
+   "region": "KE",
+   "script": "Latn",
+   "weight": 0.006945347564545085
+  },
+  {
+   "language": "en",
+   "region": "KI",
+   "script": "Latn",
+   "weight": 8.100817821924442e-05
+  },
+  {
+   "language": "en",
+   "region": "KN",
+   "script": "Latn",
+   "weight": 3.7943415118474e-05
+  },
+  {
+   "language": "en",
+   "region": "KY",
+   "script": "Latn",
+   "weight": 4.638760289840922e-05
+  },
+  {
+   "language": "en",
+   "region": "KZ",
+   "script": "Latn",
+   "weight": 0.0021756334148184783
+  },
+  {
+   "language": "en",
+   "region": "LB",
+   "script": "Latn",
+   "weight": 0.0013805606591737552
+  },
+  {
+   "language": "en",
+   "region": "LC",
+   "script": "Latn",
+   "weight": 9.784410528855075e-05
+  },
+  {
+   "language": "en",
+   "region": "LK",
+   "script": "Latn",
+   "weight": 0.0014395732159751674
+  },
+  {
+   "language": "en",
+   "region": "LR",
+   "script": "Latn",
+   "weight": 0.0019702477289327658
+  },
+  {
+   "language": "en",
+   "region": "LS",
+   "script": "Latn",
+   "weight": 0.00038695378303790605
+  },
+  {
+   "language": "en",
+   "region": "LT",
+   "script": "Latn",
+   "weight": 0.0007149824396534634
+  },
+  {
+   "language": "en",
+   "region": "LU",
+   "script": "Latn",
+   "weight": 0.00026991982002246137
+  },
+  {
+   "language": "en",
+   "region": "LV",
+   "script": "Latn",
+   "weight": 0.0005937754381175295
+  },
+  {
+   "language": "en",
+   "region": "MA",
+   "script": "Latn",
+   "weight": 0.002521958904722043
+  },
+  {
+   "language": "en",
+   "region": "MG",
+   "script": "Latn",
+   "weight": 0.002455371414644087
+  },
+  {
+   "language": "en",
+   "region": "MH",
+   "script": "Latn",
+   "weight": 5.1316202343267265e-05
+  },
+  {
+   "language": "en",
+   "region": "MO",
+   "script": "Latn",
+   "weight": 1.017463045293965e-05
+  },
+  {
+   "language": "en",
+   "region": "MP",
+   "script": "Latn",
+   "weight": 3.453640942266693e-05
+  },
+  {
+   "language": "en",
+   "region": "MS",
+   "script": "Latn",
+   "weight": 2.437474472905652e-06
+  },
+  {
+   "language": "en",
+   "region": "MT",
+   "script": "Latn",
+   "weight": 0.0002742602094138537
+  },
+  {
+   "language": "en",
+   "region": "MU",
+   "script": "Latn",
+   "weight": 0.0006016478228429539
+  },
+  {
+   "language": "en",
+   "region": "MV",
+   "script": "Latn",
+   "weight": 0.0002060664369923126
+  },
+  {
+   "language": "en",
+   "region": "MW",
+   "script": "Latn",
+   "weight": 0.007364220064339731
+  },
+  {
+   "language": "en",
+   "region": "MX",
+   "script": "Latn",
+   "weight": 0.011410989501250334
+  },
+  {
+   "language": "en",
+   "region": "MY",
+   "script": "Latn",
+   "weight": 0.004852470300763357
+  },
+  {
+   "language": "en",
+   "region": "NA",
+   "script": "Latn",
+   "weight": 0.0001251400180692604
+  },
+  {
+   "language": "en",
+   "region": "NF",
+   "script": "Latn",
+   "weight": 1.1929101062751289e-06
+  },
+  {
+   "language": "en",
+   "region": "NG",
+   "script": "Latn",
+   "weight": 0.05523071818403993
+  },
+  {
+   "language": "en",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.011370606893287383
+  },
+  {
+   "language": "en",
+   "region": "NP",
+   "script": "Latn",
+   "weight": 0.00038482749101683095
+  },
+  {
+   "language": "en",
+   "region": "NR",
+   "script": "Latn",
+   "weight": 6.680404648592377e-06
+  },
+  {
+   "language": "en",
+   "region": "NU",
+   "script": "Latn",
+   "weight": 7.640143046338295e-07
+  },
+  {
+   "language": "en",
+   "region": "NZ",
+   "script": "Latn",
+   "weight": 0.003595610684959056
+  },
+  {
+   "language": "en",
+   "region": "PA",
+   "script": "Latn",
+   "weight": 0.00042287144659772317
+  },
+  {
+   "language": "en",
+   "region": "PG",
+   "script": "Latn",
+   "weight": 0.002250693081062276
+  },
+  {
+   "language": "en",
+   "region": "PH",
+   "script": "Latn",
+   "weight": 0.05185474598096444
+  },
+  {
+   "language": "en",
+   "region": "PK",
+   "script": "Latn",
+   "weight": 0.04974272959589372
+  },
+  {
+   "language": "en",
+   "region": "PL",
+   "script": "Latn",
+   "weight": 0.009153753156825204
+  },
+  {
+   "language": "en",
+   "region": "PM",
+   "script": "Latn",
+   "weight": 1.349843527245105e-07
+  },
+  {
+   "language": "en",
+   "region": "PN",
+   "script": "Latn",
+   "weight": 3.270038668517349e-08
+  },
+  {
+   "language": "en",
+   "region": "PR",
+   "script": "Latn",
+   "weight": 0.0009593377508705487
+  },
+  {
+   "language": "en",
+   "region": "PT",
+   "script": "Latn",
+   "weight": 0.0018878984298744035
+  },
+  {
+   "language": "en",
+   "region": "PW",
+   "script": "Latn",
+   "weight": 1.2421549067813829e-06
+  },
+  {
+   "language": "en",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.00394684141094392
+  },
+  {
+   "language": "en",
+   "region": "RW",
+   "script": "Latn",
+   "weight": 0.001043285189416654
+  },
+  {
+   "language": "en",
+   "region": "SB",
+   "script": "Latn",
+   "weight": 0.0004389046468150246
+  },
+  {
+   "language": "en",
+   "region": "SC",
+   "script": "Latn",
+   "weight": 2.4594620779177536e-05
+  },
+  {
+   "language": "en",
+   "region": "SD",
+   "script": "Latn",
+   "weight": 0.015893833457701796
+  },
+  {
+   "language": "en",
+   "region": "SE",
+   "script": "Latn",
+   "weight": 0.006474127765870418
+  },
+  {
+   "language": "en",
+   "region": "SG",
+   "script": "Latn",
+   "weight": 0.003860715518951625
+  },
+  {
+   "language": "en",
+   "region": "SH",
+   "script": "Latn",
+   "weight": 3.762054402328583e-06
+  },
+  {
+   "language": "en",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 0.0008861142990858793
+  },
+  {
+   "language": "en",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.0010345520600003255
+  },
+  {
+   "language": "en",
+   "region": "SL",
+   "script": "Latn",
+   "weight": 0.0009925688445823714
+  },
+  {
+   "language": "en",
+   "region": "SS",
+   "script": "Latn",
+   "weight": 0.0006649938357495557
+  },
+  {
+   "language": "en",
+   "region": "SX",
+   "script": "Latn",
+   "weight": 2.2340193305339115e-05
+  },
+  {
+   "language": "en",
+   "region": "SZ",
+   "script": "Latn",
+   "weight": 0.0005740120008161713
+  },
+  {
+   "language": "en",
+   "region": "TA",
+   "script": "Latn",
+   "weight": 1.9353652771822788e-07
+  },
+  {
+   "language": "en",
+   "region": "TC",
+   "script": "Latn",
+   "weight": 4.168015097713963e-05
+  },
+  {
+   "language": "en",
+   "region": "TH",
+   "script": "Latn",
+   "weight": 0.012674851153055956
+  },
+  {
+   "language": "en",
+   "region": "TK",
+   "script": "Latn",
+   "weight": 9.187712613952364e-07
+  },
+  {
+   "language": "en",
+   "region": "TO",
+   "script": "Latn",
+   "weight": 2.0877718272302726e-05
+  },
+  {
+   "language": "en",
+   "region": "TR",
+   "script": "Latn",
+   "weight": 0.009662624203707055
+  },
+  {
+   "language": "en",
+   "region": "TT",
+   "script": "Latn",
+   "weight": 0.0008796324147222258
+  },
+  {
+   "language": "en",
+   "region": "TV",
+   "script": "Latn",
+   "weight": 7.283396116968337e-07
+  },
+  {
+   "language": "en",
+   "region": "TZ",
+   "script": "Latn",
+   "weight": 0.02266201395410038
+  },
+  {
+   "language": "en",
+   "region": "UG",
+   "script": "Latn",
+   "weight": 0.001010258903956748
+  },
+  {
+   "language": "en",
+   "region": "UM",
+   "script": "Latn",
+   "weight": 2.2463743896771352e-07
+  },
+  {
+   "language": "en",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.23337020519002397
+  },
+  {
+   "language": "en",
+   "region": "VC",
+   "script": "Latn",
+   "weight": 6.660443712157155e-05
+  },
+  {
+   "language": "en",
+   "region": "VG",
+   "script": "Latn",
+   "weight": 2.759883977075516e-05
+  },
+  {
+   "language": "en",
+   "region": "VI",
+   "script": "Latn",
+   "weight": 5.564948251692968e-05
+  },
+  {
+   "language": "en",
+   "region": "VU",
+   "script": "Latn",
+   "weight": 0.00015768775147946573
+  },
+  {
+   "language": "en",
+   "region": "WS",
+   "script": "Latn",
+   "weight": 3.111550251530939e-06
+  },
+  {
+   "language": "en",
+   "region": "YE",
+   "script": "Latn",
+   "weight": 0.001356334566927166
+  },
+  {
+   "language": "en",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.012512602325159642
+  },
+  {
+   "language": "en",
+   "region": "ZM",
+   "script": "Latn",
+   "weight": 0.001467211623012755
+  },
+  {
+   "language": "en",
+   "region": "ZW",
+   "script": "Latn",
+   "weight": 0.004324039806963369
+  }
+ ],
+ "eo": [
+  {
+   "language": "eo",
+   "region": "SM",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "es": [
+  {
+   "language": "es",
+   "region": "AD",
+   "script": "Latn",
+   "weight": 7.69342023571902e-05
+  },
+  {
+   "language": "es",
+   "region": "AR",
+   "script": "Latn",
+   "weight": 0.09642164120042142
+  },
+  {
+   "language": "es",
+   "region": "BO",
+   "script": "Latn",
+   "weight": 0.014354861234034464
+  },
+  {
+   "language": "es",
+   "region": "BR",
+   "script": "Latn",
+   "weight": 0.00015008661742188344
+  },
+  {
+   "language": "es",
+   "region": "BZ",
+   "script": "Latn",
+   "weight": 0.00018763034847374643
+  },
+  {
+   "language": "es",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.001287877076221713
+  },
+  {
+   "language": "es",
+   "region": "CL",
+   "script": "Latn",
+   "weight": 0.03779807852475549
+  },
+  {
+   "language": "es",
+   "region": "CO",
+   "script": "Latn",
+   "weight": 0.09046583820544125
+  },
+  {
+   "language": "es",
+   "region": "CR",
+   "script": "Latn",
+   "weight": 0.010095825285891199
+  },
+  {
+   "language": "es",
+   "region": "CU",
+   "script": "Latn",
+   "weight": 0.022936360251895303
+  },
+  {
+   "language": "es",
+   "region": "CW",
+   "script": "Latn",
+   "weight": 1.1767755275944128e-05
+  },
+  {
+   "language": "es",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.01047193121524037
+  },
+  {
+   "language": "es",
+   "region": "DO",
+   "script": "Latn",
+   "weight": 0.01593044015325296
+  },
+  {
+   "language": "es",
+   "region": "EA",
+   "script": "Latn",
+   "weight": 0.00030099384643963756
+  },
+  {
+   "language": "es",
+   "region": "EC",
+   "script": "Latn",
+   "weight": 0.03374432688308979
+  },
+  {
+   "language": "es",
+   "region": "ES",
+   "script": "Latn",
+   "weight": 0.09584216573219452
+  },
+  {
+   "language": "es",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.018442469080356433
+  },
+  {
+   "language": "es",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.011363237540697449
+  },
+  {
+   "language": "es",
+   "region": "GI",
+   "script": "Latn",
+   "weight": 2.4883616635313607e-05
+  },
+  {
+   "language": "es",
+   "region": "GQ",
+   "script": "Latn",
+   "weight": 0.003084473874960371
+  },
+  {
+   "language": "es",
+   "region": "GT",
+   "script": "Latn",
+   "weight": 0.027005799453331675
+  },
+  {
+   "language": "es",
+   "region": "HN",
+   "script": "Latn",
+   "weight": 0.013256408164453172
+  },
+  {
+   "language": "es",
+   "region": "IC",
+   "script": "Latn",
+   "weight": 0.004211084507998394
+  },
+  {
+   "language": "es",
+   "region": "MA",
+   "script": "Latn",
+   "weight": 3.417505190874387e-05
+  },
+  {
+   "language": "es",
+   "region": "MX",
+   "script": "Latn",
+   "weight": 0.21263948037505004
+  },
+  {
+   "language": "es",
+   "region": "NI",
+   "script": "Latn",
+   "weight": 0.008513596202731937
+  },
+  {
+   "language": "es",
+   "region": "PA",
+   "script": "Latn",
+   "weight": 0.006082964373868461
+  },
+  {
+   "language": "es",
+   "region": "PE",
+   "script": "Latn",
+   "weight": 0.04468861063225742
+  },
+  {
+   "language": "es",
+   "region": "PH",
+   "script": "Latn",
+   "weight": 0.07330879610020505
+  },
+  {
+   "language": "es",
+   "region": "PR",
+   "script": "Latn",
+   "weight": 0.0049714212433015405
+  },
+  {
+   "language": "es",
+   "region": "PT",
+   "script": "Latn",
+   "weight": 0.00204080127801144
+  },
+  {
+   "language": "es",
+   "region": "PY",
+   "script": "Latn",
+   "weight": 0.0004737250737471541
+  },
+  {
+   "language": "es",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.003715984029901925
+  },
+  {
+   "language": "es",
+   "region": "SV",
+   "script": "Latn",
+   "weight": 0.010447702519416669
+  },
+  {
+   "language": "es",
+   "region": "SX",
+   "script": "Latn",
+   "weight": 1.0547670529514443e-05
+  },
+  {
+   "language": "es",
+   "region": "TT",
+   "script": "Latn",
+   "weight": 8.46062423661698e-06
+  },
+  {
+   "language": "es",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.06811319691546376
+  },
+  {
+   "language": "es",
+   "region": "UY",
+   "script": "Latn",
+   "weight": 0.006197261416722121
+  },
+  {
+   "language": "es",
+   "region": "VE",
+   "script": "Latn",
+   "weight": 0.05128816172180804
+  }
+ ],
+ "esu": [
+  {
+   "language": "esu",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "et": [
+  {
+   "language": "et",
+   "region": "EE",
+   "script": "Latn",
+   "weight": 0.9927365783033409
+  },
+  {
+   "language": "et",
+   "region": "FI",
+   "script": "Latn",
+   "weight": 0.007263421696659052
+  }
+ ],
+ "eu": [
+  {
+   "language": "eu",
+   "region": "ES",
+   "script": "Latn",
+   "weight": 0.9130330676916075
+  },
+  {
+   "language": "eu",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.08696693230839254
+  }
+ ],
+ "ewo": [
+  {
+   "language": "ewo",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ext": [
+  {
+   "language": "ext",
+   "region": "ES",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fa": [
+  {
+   "language": "fa",
+   "region": "AE",
+   "script": "Arab",
+   "weight": 0.0026809056878609287
+  },
+  {
+   "language": "fa",
+   "region": "AF",
+   "script": "Arab",
+   "weight": 0.08809348927607716
+  },
+  {
+   "language": "fa",
+   "region": "CA",
+   "script": "Arab",
+   "weight": 0.003901317651126028
+  },
+  {
+   "language": "fa",
+   "region": "IQ",
+   "script": "Arab",
+   "weight": 0.0044914748641905495
+  },
+  {
+   "language": "fa",
+   "region": "IR",
+   "script": "Arab",
+   "weight": 0.8805567192107896
+  },
+  {
+   "language": "fa",
+   "region": "OM",
+   "script": "Arab",
+   "weight": 0.0004981074372520412
+  },
+  {
+   "language": "fa",
+   "region": "PK",
+   "script": "Arab",
+   "weight": 0.01429002295872363
+  },
+  {
+   "language": "fa",
+   "region": "QA",
+   "script": "Arab",
+   "weight": 0.004224781008620736
+  },
+  {
+   "language": "fa",
+   "region": "TJ",
+   "script": "Arab",
+   "weight": 0.0012631819053592732
+  }
+ ],
+ "fan": [
+  {
+   "language": "fan",
+   "region": "GQ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fbl": [
+  {
+   "language": "fbl",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ff": [
+  {
+   "language": "ff",
+   "region": "CM",
+   "script": "",
+   "weight": 0.18074990292209284
+  },
+  {
+   "language": "ff",
+   "region": "GN",
+   "script": "",
+   "weight": 0.3390443169337343
+  },
+  {
+   "language": "ff",
+   "region": "MR",
+   "script": "",
+   "weight": 0.03287481122920179
+  },
+  {
+   "language": "ff",
+   "region": "SN",
+   "script": "",
+   "weight": 0.447330968914971
+  }
+ ],
+ "ffm": [
+  {
+   "language": "ffm",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fi": [
+  {
+   "language": "fi",
+   "region": "EE",
+   "script": "Latn",
+   "weight": 0.04323752202190081
+  },
+  {
+   "language": "fi",
+   "region": "FI",
+   "script": "Latn",
+   "weight": 0.9139917032858692
+  },
+  {
+   "language": "fi",
+   "region": "RU",
+   "script": "Latn",
+   "weight": 0.0029115674260256157
+  },
+  {
+   "language": "fi",
+   "region": "SE",
+   "script": "Latn",
+   "weight": 0.0398592072662045
+  }
+ ],
+ "fia": [
+  {
+   "language": "fia",
+   "region": "SD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fil": [
+  {
+   "language": "fil",
+   "region": "CA",
+   "script": "",
+   "weight": 0.008265493991779903
+  },
+  {
+   "language": "fil",
+   "region": "PH",
+   "script": "",
+   "weight": 0.9713343989285319
+  },
+  {
+   "language": "fil",
+   "region": "US",
+   "script": "",
+   "weight": 0.020400107079688225
+  }
+ ],
+ "fit": [
+  {
+   "language": "fit",
+   "region": "SE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fj": [
+  {
+   "language": "fj",
+   "region": "FJ",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "fo": [
+  {
+   "language": "fo",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.31099753779861805
+  },
+  {
+   "language": "fo",
+   "region": "FO",
+   "script": "Latn",
+   "weight": 0.689002462201382
+  }
+ ],
+ "fon": [
+  {
+   "language": "fon",
+   "region": "BJ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fr": [
+  {
+   "language": "fr",
+   "region": "AD",
+   "script": "Latn",
+   "weight": 2.525612878131161e-05
+  },
+  {
+   "language": "fr",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.004205968164455563
+  },
+  {
+   "language": "fr",
+   "region": "BE",
+   "script": "Latn",
+   "weight": 0.019603841651883575
+  },
+  {
+   "language": "fr",
+   "region": "BF",
+   "script": "Latn",
+   "weight": 0.006329670585476228
+  },
+  {
+   "language": "fr",
+   "region": "BI",
+   "script": "Latn",
+   "weight": 0.023442100653370098
+  },
+  {
+   "language": "fr",
+   "region": "BJ",
+   "script": "Latn",
+   "weight": 0.009488949587310827
+  },
+  {
+   "language": "fr",
+   "region": "BL",
+   "script": "Latn",
+   "weight": 2.9604700108379852e-05
+  },
+  {
+   "language": "fr",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.05012825142787323
+  },
+  {
+   "language": "fr",
+   "region": "CD",
+   "script": "Latn",
+   "weight": 0.012744703819906163
+  },
+  {
+   "language": "fr",
+   "region": "CF",
+   "script": "Latn",
+   "weight": 0.006818476273857498
+  },
+  {
+   "language": "fr",
+   "region": "CG",
+   "script": "Latn",
+   "weight": 0.01867410562709712
+  },
+  {
+   "language": "fr",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.008014358020352972
+  },
+  {
+   "language": "fr",
+   "region": "CI",
+   "script": "Latn",
+   "weight": 0.03636793468750082
+  },
+  {
+   "language": "fr",
+   "region": "CM",
+   "script": "Latn",
+   "weight": 0.06531870166819678
+  },
+  {
+   "language": "fr",
+   "region": "CY",
+   "script": "Latn",
+   "weight": 0.00039693194655237
+  },
+  {
+   "language": "fr",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.06521611238650145
+  },
+  {
+   "language": "fr",
+   "region": "DJ",
+   "script": "Latn",
+   "weight": 6.172390447216115e-05
+  },
+  {
+   "language": "fr",
+   "region": "DZ",
+   "script": "Latn",
+   "weight": 0.029704682907604866
+  },
+  {
+   "language": "fr",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.2915531762572526
+  },
+  {
+   "language": "fr",
+   "region": "GA",
+   "script": "Latn",
+   "weight": 0.0059889970695231
+  },
+  {
+   "language": "fr",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.06781828533591794
+  },
+  {
+   "language": "fr",
+   "region": "GF",
+   "script": "Latn",
+   "weight": 0.0005547328679316881
+  },
+  {
+   "language": "fr",
+   "region": "GN",
+   "script": "Latn",
+   "weight": 0.007234927410811132
+  },
+  {
+   "language": "fr",
+   "region": "GP",
+   "script": "Latn",
+   "weight": 0.0015955889005161935
+  },
+  {
+   "language": "fr",
+   "region": "GQ",
+   "script": "Latn",
+   "weight": 0.0006476664289986016
+  },
+  {
+   "language": "fr",
+   "region": "GR",
+   "script": "Latn",
+   "weight": 0.003985522750743518
+  },
+  {
+   "language": "fr",
+   "region": "HT",
+   "script": "Latn",
+   "weight": 0.0011704729996348028
+  },
+  {
+   "language": "fr",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.0012734993195228784
+  },
+  {
+   "language": "fr",
+   "region": "IE",
+   "script": "Latn",
+   "weight": 0.0038320010054622407
+  },
+  {
+   "language": "fr",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.016542768758951745
+  },
+  {
+   "language": "fr",
+   "region": "KM",
+   "script": "Latn",
+   "weight": 0.0016557627632883096
+  },
+  {
+   "language": "fr",
+   "region": "LB",
+   "script": "Latn",
+   "weight": 7.737309215545465e-05
+  },
+  {
+   "language": "fr",
+   "region": "LU",
+   "script": "Latn",
+   "weight": 0.002540731245651174
+  },
+  {
+   "language": "fr",
+   "region": "MA",
+   "script": "Latn",
+   "weight": 0.021828942290121733
+  },
+  {
+   "language": "fr",
+   "region": "MC",
+   "script": "Latn",
+   "weight": 0.0001356524381315865
+  },
+  {
+   "language": "fr",
+   "region": "MF",
+   "script": "Latn",
+   "weight": 0.00014211799726716854
+  },
+  {
+   "language": "fr",
+   "region": "MG",
+   "script": "Latn",
+   "weight": 0.05702778562679108
+  },
+  {
+   "language": "fr",
+   "region": "ML",
+   "script": "Latn",
+   "weight": 0.014699209059845328
+  },
+  {
+   "language": "fr",
+   "region": "MQ",
+   "script": "Latn",
+   "weight": 0.0018223076479790276
+  },
+  {
+   "language": "fr",
+   "region": "MR",
+   "script": "Latn",
+   "weight": 0.001875816676462791
+  },
+  {
+   "language": "fr",
+   "region": "MT",
+   "script": "Latn",
+   "weight": 0.00020771389210553384
+  },
+  {
+   "language": "fr",
+   "region": "MU",
+   "script": "Latn",
+   "weight": 0.000151888129921844
+  },
+  {
+   "language": "fr",
+   "region": "NC",
+   "script": "Latn",
+   "weight": 0.0012221119442069194
+  },
+  {
+   "language": "fr",
+   "region": "NE",
+   "script": "Latn",
+   "weight": 0.009538814835928331
+  },
+  {
+   "language": "fr",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.02219892076139525
+  },
+  {
+   "language": "fr",
+   "region": "PF",
+   "script": "Latn",
+   "weight": 0.000789449637639786
+  },
+  {
+   "language": "fr",
+   "region": "PM",
+   "script": "Latn",
+   "weight": 2.2104181172721208e-05
+  },
+  {
+   "language": "fr",
+   "region": "PT",
+   "script": "Latn",
+   "weight": 0.006354755525495251
+  },
+  {
+   "language": "fr",
+   "region": "RE",
+   "script": "Latn",
+   "weight": 0.002683627000608894
+  },
+  {
+   "language": "fr",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.013113832464360205
+  },
+  {
+   "language": "fr",
+   "region": "RW",
+   "script": "Latn",
+   "weight": 7.163964609054718e-06
+  },
+  {
+   "language": "fr",
+   "region": "SC",
+   "script": "Latn",
+   "weight": 0.00023528839738632076
+  },
+  {
+   "language": "fr",
+   "region": "SN",
+   "script": "Latn",
+   "weight": 0.0158937851130881
+  },
+  {
+   "language": "fr",
+   "region": "SY",
+   "script": "Latn",
+   "weight": 0.00515192241889099
+  },
+  {
+   "language": "fr",
+   "region": "TD",
+   "script": "Latn",
+   "weight": 0.007645695881373514
+  },
+  {
+   "language": "fr",
+   "region": "TF",
+   "script": "Latn",
+   "weight": 6.029979275489027e-07
+  },
+  {
+   "language": "fr",
+   "region": "TG",
+   "script": "Latn",
+   "weight": 0.014295071894102118
+  },
+  {
+   "language": "fr",
+   "region": "TN",
+   "script": "Latn",
+   "weight": 0.030683478158116714
+  },
+  {
+   "language": "fr",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.008248119211936219
+  },
+  {
+   "language": "fr",
+   "region": "VU",
+   "script": "Latn",
+   "weight": 0.0005755493922767263
+  },
+  {
+   "language": "fr",
+   "region": "WF",
+   "script": "Latn",
+   "weight": 1.6668846606737115e-05
+  },
+  {
+   "language": "fr",
+   "region": "YT",
+   "script": "Latn",
+   "weight": 0.0003887232665895599
+  }
+ ],
+ "frc": [
+  {
+   "language": "frc",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "frp": [
+  {
+   "language": "frp",
+   "region": "FR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "frr": [
+  {
+   "language": "frr",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "frs": [
+  {
+   "language": "frs",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "fud": [
+  {
+   "language": "fud",
+   "region": "WF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fuq": [
+  {
+   "language": "fuq",
+   "region": "NE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fur": [
+  {
+   "language": "fur",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fuv": [
+  {
+   "language": "fuv",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fvr": [
+  {
+   "language": "fvr",
+   "region": "SD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "fy": [
+  {
+   "language": "fy",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "ga": [
+  {
+   "language": "ga",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.08188562041612621
+  },
+  {
+   "language": "ga",
+   "region": "IE",
+   "script": "Latn",
+   "weight": 0.9181143795838739
+  }
+ ],
+ "gaa": [
+  {
+   "language": "gaa",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gag": [
+  {
+   "language": "gag",
+   "region": "MD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gan": [
+  {
+   "language": "gan",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gay": [
+  {
+   "language": "gay",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gbm": [
+  {
+   "language": "gbm",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gbz": [
+  {
+   "language": "gbz",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gcr": [
+  {
+   "language": "gcr",
+   "region": "GF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gd": [
+  {
+   "language": "gd",
+   "region": "GB",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gil": [
+  {
+   "language": "gil",
+   "region": "KI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gjk": [
+  {
+   "language": "gjk",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gju": [
+  {
+   "language": "gju",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gl": [
+  {
+   "language": "gl",
+   "region": "ES",
+   "script": "Latn",
+   "weight": 0.9958016164097907
+  },
+  {
+   "language": "gl",
+   "region": "PT",
+   "script": "Latn",
+   "weight": 0.004198383590209262
+  }
+ ],
+ "glk": [
+  {
+   "language": "glk",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gn": [
+  {
+   "language": "gn",
+   "region": "AR",
+   "script": "Latn",
+   "weight": 0.003778295894109359
+  },
+  {
+   "language": "gn",
+   "region": "BO",
+   "script": "Latn",
+   "weight": 0.008828872932682407
+  },
+  {
+   "language": "gn",
+   "region": "PY",
+   "script": "Latn",
+   "weight": 0.9873928311732083
+  }
+ ],
+ "gon": [
+  {
+   "language": "gon",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gor": [
+  {
+   "language": "gor",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gos": [
+  {
+   "language": "gos",
+   "region": "NL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "grt": [
+  {
+   "language": "grt",
+   "region": "BD",
+   "script": "",
+   "weight": 0.13156931634736652
+  },
+  {
+   "language": "grt",
+   "region": "IN",
+   "script": "",
+   "weight": 0.8684306836526335
+  }
+ ],
+ "gsw": [
+  {
+   "language": "gsw",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.6896709952306027
+  },
+  {
+   "language": "gsw",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.23168045510229976
+  },
+  {
+   "language": "gsw",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.07450803932782216
+  },
+  {
+   "language": "gsw",
+   "region": "LI",
+   "script": "Latn",
+   "weight": 0.004140510339275357
+  }
+ ],
+ "gu": [
+  {
+   "language": "gu",
+   "region": "CA",
+   "script": "Gujr",
+   "weight": 0.0032975025168815817
+  },
+  {
+   "language": "gu",
+   "region": "GB",
+   "script": "Gujr",
+   "weight": 0.04687467837936175
+  },
+  {
+   "language": "gu",
+   "region": "IN",
+   "script": "Gujr",
+   "weight": 0.949723406507379
+  },
+  {
+   "language": "gu",
+   "region": "KE",
+   "script": "Gujr",
+   "weight": 0.00010441259637766038
+  }
+ ],
+ "gub": [
+  {
+   "language": "gub",
+   "region": "BR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "guc": [
+  {
+   "language": "guc",
+   "region": "CO",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gur": [
+  {
+   "language": "gur",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "guz": [
+  {
+   "language": "guz",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gv": [
+  {
+   "language": "gv",
+   "region": "IM",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "gvr": [
+  {
+   "language": "gvr",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "gwi": [
+  {
+   "language": "gwi",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ha": [
+  {
+   "language": "ha",
+   "region": "GH",
+   "script": "",
+   "weight": 0.009589709130280942
+  },
+  {
+   "language": "ha",
+   "region": "NE",
+   "script": "",
+   "weight": 0.1397620839668652
+  },
+  {
+   "language": "ha",
+   "region": "NG",
+   "script": "",
+   "weight": 0.8506482069028538
+  }
+ ],
+ "hak": [
+  {
+   "language": "hak",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "haw": [
+  {
+   "language": "haw",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "haz": [
+  {
+   "language": "haz",
+   "region": "AF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "he": [
+  {
+   "language": "he",
+   "region": "IL",
+   "script": "Hebr",
+   "weight": 1.0
+  }
+ ],
+ "hi": [
+  {
+   "language": "hi",
+   "region": "CA",
+   "script": "Deva",
+   "weight": 0.0005266868462380946
+  },
+  {
+   "language": "hi",
+   "region": "FJ",
+   "script": "Deva",
+   "weight": 0.0010760327183827482
+  },
+  {
+   "language": "hi",
+   "region": "IN",
+   "script": "Deva",
+   "weight": 0.9951036459455458
+  },
+  {
+   "language": "hi",
+   "region": "NP",
+   "script": "Deva",
+   "weight": 0.00020578230093974603
+  },
+  {
+   "language": "hi",
+   "region": "UG",
+   "script": "Deva",
+   "weight": 4.4524032136423335e-06
+  },
+  {
+   "language": "hi",
+   "region": "ZA",
+   "script": "Deva",
+   "weight": 0.003083399785679962
+  }
+ ],
+ "hif": [
+  {
+   "language": "hif",
+   "region": "FJ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hil": [
+  {
+   "language": "hil",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hnd": [
+  {
+   "language": "hnd",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hne": [
+  {
+   "language": "hne",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hnj": [
+  {
+   "language": "hnj",
+   "region": "AU",
+   "script": "",
+   "weight": 0.0029911019828697477
+  },
+  {
+   "language": "hnj",
+   "region": "CN",
+   "script": "",
+   "weight": 0.0741434081321627
+  },
+  {
+   "language": "hnj",
+   "region": "FR",
+   "script": "",
+   "weight": 0.17702724465853928
+  },
+  {
+   "language": "hnj",
+   "region": "GF",
+   "script": "",
+   "weight": 0.005470264695521759
+  },
+  {
+   "language": "hnj",
+   "region": "LA",
+   "script": "",
+   "weight": 0.2387666921761004
+  },
+  {
+   "language": "hnj",
+   "region": "MM",
+   "script": "",
+   "weight": 0.01614847114876938
+  },
+  {
+   "language": "hnj",
+   "region": "SR",
+   "script": "",
+   "weight": 0.0030349448578976235
+  },
+  {
+   "language": "hnj",
+   "region": "TH",
+   "script": "",
+   "weight": 0.0881864444972853
+  },
+  {
+   "language": "hnj",
+   "region": "US",
+   "script": "",
+   "weight": 0.16309433375928017
+  },
+  {
+   "language": "hnj",
+   "region": "VN",
+   "script": "",
+   "weight": 0.2311370940915737
+  }
+ ],
+ "hnn": [
+  {
+   "language": "hnn",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hno": [
+  {
+   "language": "hno",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ho": [
+  {
+   "language": "ho",
+   "region": "PG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hoc": [
+  {
+   "language": "hoc",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hoj": [
+  {
+   "language": "hoj",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hr": [
+  {
+   "language": "hr",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.015762550856365205
+  },
+  {
+   "language": "hr",
+   "region": "BA",
+   "script": "Latn",
+   "weight": 0.06676724196703027
+  },
+  {
+   "language": "hr",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.006888338901096372
+  },
+  {
+   "language": "hr",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.09832896126878272
+  },
+  {
+   "language": "hr",
+   "region": "HR",
+   "script": "Latn",
+   "weight": 0.6073187488352323
+  },
+  {
+   "language": "hr",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.004666587351877439
+  },
+  {
+   "language": "hr",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.0005141791524352204
+  },
+  {
+   "language": "hr",
+   "region": "RS",
+   "script": "Latn",
+   "weight": 0.009061488070331492
+  },
+  {
+   "language": "hr",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 0.190691903596849
+  }
+ ],
+ "hsb": [
+  {
+   "language": "hsb",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "hsn": [
+  {
+   "language": "hsn",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ht": [
+  {
+   "language": "ht",
+   "region": "HT",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "hu": [
+  {
+   "language": "hu",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.001879960131332281
+  },
+  {
+   "language": "hu",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.004107775011535342
+  },
+  {
+   "language": "hu",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.802748416915896
+  },
+  {
+   "language": "hu",
+   "region": "IL",
+   "script": "Latn",
+   "weight": 0.007511431293976983
+  },
+  {
+   "language": "hu",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.09627790698841442
+  },
+  {
+   "language": "hu",
+   "region": "RS",
+   "script": "Latn",
+   "weight": 0.02574470076581845
+  },
+  {
+   "language": "hu",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 0.0007571555883551783
+  },
+  {
+   "language": "hu",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.050149477150732966
+  },
+  {
+   "language": "hu",
+   "region": "UA",
+   "script": "Latn",
+   "weight": 0.01082317615393837
+  }
+ ],
+ "hur": [
+  {
+   "language": "hur",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "hy": [
+  {
+   "language": "hy",
+   "region": "AM",
+   "script": "Armn",
+   "weight": 0.5518075600194332
+  },
+  {
+   "language": "hy",
+   "region": "CY",
+   "script": "Armn",
+   "weight": 0.0005198064586225989
+  },
+  {
+   "language": "hy",
+   "region": "GE",
+   "script": "Armn",
+   "weight": 0.06495780006812936
+  },
+  {
+   "language": "hy",
+   "region": "IR",
+   "script": "Armn",
+   "weight": 0.03424325354383537
+  },
+  {
+   "language": "hy",
+   "region": "LB",
+   "script": "Armn",
+   "weight": 0.047467453725069005
+  },
+  {
+   "language": "hy",
+   "region": "RU",
+   "script": "Armn",
+   "weight": 0.22397462611555397
+  },
+  {
+   "language": "hy",
+   "region": "SY",
+   "script": "Armn",
+   "weight": 0.06861106658221501
+  },
+  {
+   "language": "hy",
+   "region": "TR",
+   "script": "Armn",
+   "weight": 0.008418433487141549
+  }
+ ],
+ "hz": [
+  {
+   "language": "hz",
+   "region": "NA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ia": [
+  {
+   "language": "ia",
+   "region": "FR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "iba": [
+  {
+   "language": "iba",
+   "region": "MY",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ibb": [
+  {
+   "language": "ibb",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "id": [
+  {
+   "language": "id",
+   "region": "ID",
+   "script": "Latn",
+   "weight": 0.9981097029140469
+  },
+  {
+   "language": "id",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.0018902970859530068
+  }
+ ],
+ "ie": [
+  {
+   "language": "ie",
+   "region": "EE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ife": [
+  {
+   "language": "ife",
+   "region": "TG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ig": [
+  {
+   "language": "ig",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ii": [
+  {
+   "language": "ii",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ik": [
+  {
+   "language": "ik",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ilo": [
+  {
+   "language": "ilo",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "inh": [
+  {
+   "language": "inh",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "is": [
+  {
+   "language": "is",
+   "region": "IS",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "it": [
+  {
+   "language": "it",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.011542715278376144
+  },
+  {
+   "language": "it",
+   "region": "AU",
+   "script": "Latn",
+   "weight": 0.007347832043577008
+  },
+  {
+   "language": "it",
+   "region": "BR",
+   "script": "Latn",
+   "weight": 0.008128240570758866
+  },
+  {
+   "language": "it",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.005100290006975707
+  },
+  {
+   "language": "it",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.0055044011646901226
+  },
+  {
+   "language": "it",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.0850692529620921
+  },
+  {
+   "language": "it",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.01679282188517601
+  },
+  {
+   "language": "it",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.001978067660005587
+  },
+  {
+   "language": "it",
+   "region": "HR",
+   "script": "Latn",
+   "weight": 0.0009583445902840928
+  },
+  {
+   "language": "it",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.836726324412685
+  },
+  {
+   "language": "it",
+   "region": "MT",
+   "script": "Latn",
+   "weight": 0.003546933638705878
+  },
+  {
+   "language": "it",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 5.7993088599895356e-05
+  },
+  {
+   "language": "it",
+   "region": "SM",
+   "script": "Latn",
+   "weight": 0.0004375737425160425
+  },
+  {
+   "language": "it",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.016797242690474078
+  },
+  {
+   "language": "it",
+   "region": "VA",
+   "script": "Latn",
+   "weight": 1.1966265083562474e-05
+  }
+ ],
+ "iu": [
+  {
+   "language": "iu",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "izh": [
+  {
+   "language": "izh",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ja": [
+  {
+   "language": "ja",
+   "region": "BR",
+   "script": "Jpan",
+   "weight": 0.003590647709447742
+  },
+  {
+   "language": "ja",
+   "region": "CA",
+   "script": "Jpan",
+   "weight": 0.0004621644107802544
+  },
+  {
+   "language": "ja",
+   "region": "JP",
+   "script": "Jpan",
+   "weight": 0.995947187879772
+  }
+ ],
+ "jam": [
+  {
+   "language": "jam",
+   "region": "JM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "jgo": [
+  {
+   "language": "jgo",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "jmc": [
+  {
+   "language": "jmc",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "jml": [
+  {
+   "language": "jml",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "jv": [
+  {
+   "language": "jv",
+   "region": "ID",
+   "script": "",
+   "weight": 0.9956720686358164
+  },
+  {
+   "language": "jv",
+   "region": "MY",
+   "script": "",
+   "weight": 0.004327931364183598
+  }
+ ],
+ "ka": [
+  {
+   "language": "ka",
+   "region": "GE",
+   "script": "Geor",
+   "weight": 0.9772854632913285
+  },
+  {
+   "language": "ka",
+   "region": "IR",
+   "script": "Geor",
+   "weight": 0.012405430726255096
+  },
+  {
+   "language": "ka",
+   "region": "TR",
+   "script": "Geor",
+   "weight": 0.010309105982416383
+  }
+ ],
+ "kaa": [
+  {
+   "language": "kaa",
+   "region": "AF",
+   "script": "",
+   "weight": 0.000697802626714386
+  },
+  {
+   "language": "kaa",
+   "region": "IR",
+   "script": "",
+   "weight": 0.37089448928056157
+  },
+  {
+   "language": "kaa",
+   "region": "KG",
+   "script": "",
+   "weight": 0.0008571700281915845
+  },
+  {
+   "language": "kaa",
+   "region": "KZ",
+   "script": "",
+   "weight": 0.002679019375452037
+  },
+  {
+   "language": "kaa",
+   "region": "RU",
+   "script": "",
+   "weight": 0.0006207011968912986
+  },
+  {
+   "language": "kaa",
+   "region": "TM",
+   "script": "",
+   "weight": 0.004215546273822237
+  },
+  {
+   "language": "kaa",
+   "region": "TR",
+   "script": "",
+   "weight": 0.05832504145718133
+  },
+  {
+   "language": "kaa",
+   "region": "UZ",
+   "script": "",
+   "weight": 0.5617102297611856
+  }
+ ],
+ "kab": [
+  {
+   "language": "kab",
+   "region": "DZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kac": [
+  {
+   "language": "kac",
+   "region": "MM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kaj": [
+  {
+   "language": "kaj",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kam": [
+  {
+   "language": "kam",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kao": [
+  {
+   "language": "kao",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kbd": [
+  {
+   "language": "kbd",
+   "region": "RU",
+   "script": "",
+   "weight": 0.4165968683799645
+  },
+  {
+   "language": "kbd",
+   "region": "TR",
+   "script": "",
+   "weight": 0.5834031316200354
+  }
+ ],
+ "kcg": [
+  {
+   "language": "kcg",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kck": [
+  {
+   "language": "kck",
+   "region": "ZW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kde": [
+  {
+   "language": "kde",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kdt": [
+  {
+   "language": "kdt",
+   "region": "KH",
+   "script": "",
+   "weight": 0.03619934225760314
+  },
+  {
+   "language": "kdt",
+   "region": "LA",
+   "script": "",
+   "weight": 0.1448630265204314
+  },
+  {
+   "language": "kdt",
+   "region": "TH",
+   "script": "",
+   "weight": 0.8189376312219655
+  }
+ ],
+ "kea": [
+  {
+   "language": "kea",
+   "region": "CV",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ken": [
+  {
+   "language": "ken",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kfo": [
+  {
+   "language": "kfo",
+   "region": "CI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kfr": [
+  {
+   "language": "kfr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kfy": [
+  {
+   "language": "kfy",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kg": [
+  {
+   "language": "kg",
+   "region": "CD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kge": [
+  {
+   "language": "kge",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kgp": [
+  {
+   "language": "kgp",
+   "region": "BR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kha": [
+  {
+   "language": "kha",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "khb": [
+  {
+   "language": "khb",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "khn": [
+  {
+   "language": "khn",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "khq": [
+  {
+   "language": "khq",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kht": [
+  {
+   "language": "kht",
+   "region": "IN",
+   "script": "",
+   "weight": 0.5736484734573797
+  },
+  {
+   "language": "kht",
+   "region": "MM",
+   "script": "",
+   "weight": 0.4263515265426203
+  }
+ ],
+ "khw": [
+  {
+   "language": "khw",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ki": [
+  {
+   "language": "ki",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kiu": [
+  {
+   "language": "kiu",
+   "region": "TR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kj": [
+  {
+   "language": "kj",
+   "region": "NA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kjg": [
+  {
+   "language": "kjg",
+   "region": "LA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kk": [
+  {
+   "language": "kk",
+   "region": "KZ",
+   "script": "Cyrl",
+   "weight": 0.9999571400994973
+  },
+  {
+   "language": "kk",
+   "region": "TR",
+   "script": "Cyrl",
+   "weight": 4.2859900502744655e-05
+  }
+ ],
+ "kkj": [
+  {
+   "language": "kkj",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kl": [
+  {
+   "language": "kl",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.12761161745782912
+  },
+  {
+   "language": "kl",
+   "region": "GL",
+   "script": "Latn",
+   "weight": 0.8723883825421708
+  }
+ ],
+ "kln": [
+  {
+   "language": "kln",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "km": [
+  {
+   "language": "km",
+   "region": "KH",
+   "script": "Khmr",
+   "weight": 1.0
+  }
+ ],
+ "kmb": [
+  {
+   "language": "kmb",
+   "region": "AO",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kn": [
+  {
+   "language": "kn",
+   "region": "IN",
+   "script": "Knda",
+   "weight": 1.0
+  }
+ ],
+ "knf": [
+  {
+   "language": "knf",
+   "region": "GW",
+   "script": "",
+   "weight": 0.6091551140921826
+  },
+  {
+   "language": "knf",
+   "region": "SN",
+   "script": "",
+   "weight": 0.39084488590781735
+  }
+ ],
+ "knn": [
+  {
+   "language": "knn",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ko": [
+  {
+   "language": "ko",
+   "region": "BR",
+   "script": "Kore",
+   "weight": 0.000535467001870462
+  },
+  {
+   "language": "ko",
+   "region": "CA",
+   "script": "Kore",
+   "weight": 0.0022153425698150575
+  },
+  {
+   "language": "ko",
+   "region": "CN",
+   "script": "Kore",
+   "weight": 0.0258920814583244
+  },
+  {
+   "language": "ko",
+   "region": "JP",
+   "script": "Kore",
+   "weight": 0.008129727028072745
+  },
+  {
+   "language": "ko",
+   "region": "KP",
+   "script": "Kore",
+   "weight": 0.2966447184065536
+  },
+  {
+   "language": "ko",
+   "region": "KR",
+   "script": "Kore",
+   "weight": 0.6535643347696242
+  },
+  {
+   "language": "ko",
+   "region": "US",
+   "script": "Kore",
+   "weight": 0.013018328765739502
+  }
+ ],
+ "koi": [
+  {
+   "language": "koi",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kok": [
+  {
+   "language": "kok",
+   "region": "IN",
+   "script": "Deva",
+   "weight": 1.0
+  }
+ ],
+ "kos": [
+  {
+   "language": "kos",
+   "region": "FM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kpe": [
+  {
+   "language": "kpe",
+   "region": "GN",
+   "script": "",
+   "weight": 0.3201078365249728
+  },
+  {
+   "language": "kpe",
+   "region": "LR",
+   "script": "",
+   "weight": 0.6798921634750272
+  }
+ ],
+ "krc": [
+  {
+   "language": "krc",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kri": [
+  {
+   "language": "kri",
+   "region": "SL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "krj": [
+  {
+   "language": "krj",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "krl": [
+  {
+   "language": "krl",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kru": [
+  {
+   "language": "kru",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ks": [
+  {
+   "language": "ks",
+   "region": "IN",
+   "script": "",
+   "weight": 0.9743280140867284
+  },
+  {
+   "language": "ks",
+   "region": "PK",
+   "script": "",
+   "weight": 0.025671985913271606
+  }
+ ],
+ "ksb": [
+  {
+   "language": "ksb",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ksf": [
+  {
+   "language": "ksf",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ksh": [
+  {
+   "language": "ksh",
+   "region": "DE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ku": [
+  {
+   "language": "ku",
+   "region": "AM",
+   "script": "",
+   "weight": 0.014606053136272928
+  },
+  {
+   "language": "ku",
+   "region": "AZ",
+   "script": "",
+   "weight": 0.0038081484010724837
+  },
+  {
+   "language": "ku",
+   "region": "DE",
+   "script": "",
+   "weight": 0.08205179104413378
+  },
+  {
+   "language": "ku",
+   "region": "GE",
+   "script": "",
+   "weight": 0.006492031832914987
+  },
+  {
+   "language": "ku",
+   "region": "SY",
+   "script": "",
+   "weight": 0.23970054328626006
+  },
+  {
+   "language": "ku",
+   "region": "TM",
+   "script": "",
+   "weight": 0.0034163268941889385
+  },
+  {
+   "language": "ku",
+   "region": "TR",
+   "script": "",
+   "weight": 0.6499251054051568
+  }
+ ],
+ "kum": [
+  {
+   "language": "kum",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kv": [
+  {
+   "language": "kv",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kvr": [
+  {
+   "language": "kvr",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kvx": [
+  {
+   "language": "kvx",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kw": [
+  {
+   "language": "kw",
+   "region": "GB",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kwk": [
+  {
+   "language": "kwk",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kxm": [
+  {
+   "language": "kxm",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kxp": [
+  {
+   "language": "kxp",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "kxv": [
+  {
+   "language": "kxv",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ky": [
+  {
+   "language": "ky",
+   "region": "KG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "la": [
+  {
+   "language": "la",
+   "region": "VA",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "lad": [
+  {
+   "language": "lad",
+   "region": "IL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lag": [
+  {
+   "language": "lag",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lah": [
+  {
+   "language": "lah",
+   "region": "IN",
+   "script": "",
+   "weight": 0.00039904110948116734
+  },
+  {
+   "language": "lah",
+   "region": "PK",
+   "script": "",
+   "weight": 0.9996009588905189
+  }
+ ],
+ "laj": [
+  {
+   "language": "laj",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lb": [
+  {
+   "language": "lb",
+   "region": "LU",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "lbe": [
+  {
+   "language": "lbe",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lbw": [
+  {
+   "language": "lbw",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lcp": [
+  {
+   "language": "lcp",
+   "region": "CN",
+   "script": "",
+   "weight": 0.9227630023979776
+  },
+  {
+   "language": "lcp",
+   "region": "TH",
+   "script": "",
+   "weight": 0.0772369976020223
+  }
+ ],
+ "lep": [
+  {
+   "language": "lep",
+   "region": "BT",
+   "script": "",
+   "weight": 0.3584635523552344
+  },
+  {
+   "language": "lep",
+   "region": "IN",
+   "script": "",
+   "weight": 0.6095436354412389
+  },
+  {
+   "language": "lep",
+   "region": "NP",
+   "script": "",
+   "weight": 0.03199281220352662
+  }
+ ],
+ "lez": [
+  {
+   "language": "lez",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lg": [
+  {
+   "language": "lg",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "li": [
+  {
+   "language": "li",
+   "region": "NL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lif": [
+  {
+   "language": "lif",
+   "region": "IN",
+   "script": "",
+   "weight": 0.10481408238582202
+  },
+  {
+   "language": "lif",
+   "region": "NP",
+   "script": "",
+   "weight": 0.895185917614178
+  }
+ ],
+ "lij": [
+  {
+   "language": "lij",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lil": [
+  {
+   "language": "lil",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lis": [
+  {
+   "language": "lis",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ljp": [
+  {
+   "language": "ljp",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lki": [
+  {
+   "language": "lki",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lkt": [
+  {
+   "language": "lkt",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lld": [
+  {
+   "language": "lld",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lmn": [
+  {
+   "language": "lmn",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lmo": [
+  {
+   "language": "lmo",
+   "region": "CH",
+   "script": "",
+   "weight": 0.09464737259697446
+  },
+  {
+   "language": "lmo",
+   "region": "IT",
+   "script": "",
+   "weight": 0.9053526274030255
+  }
+ ],
+ "ln": [
+  {
+   "language": "ln",
+   "region": "AO",
+   "script": "Latn",
+   "weight": 0.06509791452639539
+  },
+  {
+   "language": "ln",
+   "region": "CD",
+   "script": "Latn",
+   "weight": 0.8865585310560526
+  },
+  {
+   "language": "ln",
+   "region": "CF",
+   "script": "Latn",
+   "weight": 0.0028477513353433385
+  },
+  {
+   "language": "ln",
+   "region": "CG",
+   "script": "Latn",
+   "weight": 0.04549580308220861
+  }
+ ],
+ "lo": [
+  {
+   "language": "lo",
+   "region": "LA",
+   "script": "Laoo",
+   "weight": 1.0
+  }
+ ],
+ "lol": [
+  {
+   "language": "lol",
+   "region": "CD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "loz": [
+  {
+   "language": "loz",
+   "region": "ZM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lrc": [
+  {
+   "language": "lrc",
+   "region": "IQ",
+   "script": "",
+   "weight": 0.11326090917046207
+  },
+  {
+   "language": "lrc",
+   "region": "IR",
+   "script": "",
+   "weight": 0.886739090829538
+  }
+ ],
+ "lt": [
+  {
+   "language": "lt",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.056546519063811106
+  },
+  {
+   "language": "lt",
+   "region": "LT",
+   "script": "Latn",
+   "weight": 0.9400692952082647
+  },
+  {
+   "language": "lt",
+   "region": "PL",
+   "script": "Latn",
+   "weight": 0.003384185727924203
+  }
+ ],
+ "ltg": [
+  {
+   "language": "ltg",
+   "region": "LV",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lu": [
+  {
+   "language": "lu",
+   "region": "CD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lua": [
+  {
+   "language": "lua",
+   "region": "CD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "luo": [
+  {
+   "language": "luo",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "luy": [
+  {
+   "language": "luy",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "luz": [
+  {
+   "language": "luz",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lv": [
+  {
+   "language": "lv",
+   "region": "LV",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "lwl": [
+  {
+   "language": "lwl",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "lzz": [
+  {
+   "language": "lzz",
+   "region": "TR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mad": [
+  {
+   "language": "mad",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "maf": [
+  {
+   "language": "maf",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mag": [
+  {
+   "language": "mag",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mai": [
+  {
+   "language": "mai",
+   "region": "IN",
+   "script": "Deva",
+   "weight": 0.8438472774983284
+  },
+  {
+   "language": "mai",
+   "region": "NP",
+   "script": "Deva",
+   "weight": 0.15615272250167167
+  }
+ ],
+ "mak": [
+  {
+   "language": "mak",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "man": [
+  {
+   "language": "man",
+   "region": "GM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mas": [
+  {
+   "language": "mas",
+   "region": "KE",
+   "script": "",
+   "weight": 0.5427920442306529
+  },
+  {
+   "language": "mas",
+   "region": "TZ",
+   "script": "",
+   "weight": 0.45720795576934703
+  }
+ ],
+ "maz": [
+  {
+   "language": "maz",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mdf": [
+  {
+   "language": "mdf",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mdh": [
+  {
+   "language": "mdh",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mdr": [
+  {
+   "language": "mdr",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "men": [
+  {
+   "language": "men",
+   "region": "LR",
+   "script": "Latn",
+   "weight": 0.014662653293018248
+  },
+  {
+   "language": "men",
+   "region": "SL",
+   "script": "Latn",
+   "weight": 0.9853373467069817
+  }
+ ],
+ "mer": [
+  {
+   "language": "mer",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mey": [
+  {
+   "language": "mey",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mfa": [
+  {
+   "language": "mfa",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mfe": [
+  {
+   "language": "mfe",
+   "region": "MU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mfv": [
+  {
+   "language": "mfv",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mg": [
+  {
+   "language": "mg",
+   "region": "MG",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "mgh": [
+  {
+   "language": "mgh",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mgo": [
+  {
+   "language": "mgo",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mgp": [
+  {
+   "language": "mgp",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mgy": [
+  {
+   "language": "mgy",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mh": [
+  {
+   "language": "mh",
+   "region": "MH",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "mhn": [
+  {
+   "language": "mhn",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mi": [
+  {
+   "language": "mi",
+   "region": "NZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mic": [
+  {
+   "language": "mic",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "min": [
+  {
+   "language": "min",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mk": [
+  {
+   "language": "mk",
+   "region": "AL",
+   "script": "Cyrl",
+   "weight": 0.009000092866186542
+  },
+  {
+   "language": "mk",
+   "region": "GR",
+   "script": "Cyrl",
+   "weight": 0.10368805333825727
+  },
+  {
+   "language": "mk",
+   "region": "MK",
+   "script": "Cyrl",
+   "weight": 0.8873118537955562
+  }
+ ],
+ "ml": [
+  {
+   "language": "ml",
+   "region": "AE",
+   "script": "Mlym",
+   "weight": 0.021740994545994975
+  },
+  {
+   "language": "ml",
+   "region": "BH",
+   "script": "Mlym",
+   "weight": 0.0016826208309295273
+  },
+  {
+   "language": "ml",
+   "region": "IL",
+   "script": "Mlym",
+   "weight": 0.0002669498716868992
+  },
+  {
+   "language": "ml",
+   "region": "IN",
+   "script": "Mlym",
+   "weight": 0.9740995868000901
+  },
+  {
+   "language": "ml",
+   "region": "MY",
+   "script": "Mlym",
+   "weight": 0.001660418885550081
+  },
+  {
+   "language": "ml",
+   "region": "QA",
+   "script": "Mlym",
+   "weight": 0.0002113513166349017
+  },
+  {
+   "language": "ml",
+   "region": "SG",
+   "script": "Mlym",
+   "weight": 0.00033807774911359217
+  }
+ ],
+ "mls": [
+  {
+   "language": "mls",
+   "region": "SD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mn": [
+  {
+   "language": "mn",
+   "region": "MN",
+   "script": "",
+   "weight": 0.9992920409560941
+  },
+  {
+   "language": "mn",
+   "region": "RU",
+   "script": "",
+   "weight": 0.0007079590439059669
+  }
+ ],
+ "mni": [
+  {
+   "language": "mni",
+   "region": "BD",
+   "script": "",
+   "weight": 0.010879815539203168
+  },
+  {
+   "language": "mni",
+   "region": "IN",
+   "script": "",
+   "weight": 0.9891201844607967
+  }
+ ],
+ "mnw": [
+  {
+   "language": "mnw",
+   "region": "MM",
+   "script": "",
+   "weight": 0.8780100198368647
+  },
+  {
+   "language": "mnw",
+   "region": "TH",
+   "script": "",
+   "weight": 0.12198998016313539
+  }
+ ],
+ "moe": [
+  {
+   "language": "moe",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "moh": [
+  {
+   "language": "moh",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mos": [
+  {
+   "language": "mos",
+   "region": "BF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mr": [
+  {
+   "language": "mr",
+   "region": "IN",
+   "script": "Deva",
+   "weight": 1.0
+  }
+ ],
+ "mrd": [
+  {
+   "language": "mrd",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mrj": [
+  {
+   "language": "mrj",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mro": [
+  {
+   "language": "mro",
+   "region": "BD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ms": [
+  {
+   "language": "ms",
+   "region": "BN",
+   "script": "Latn",
+   "weight": 0.01273689265571506
+  },
+  {
+   "language": "ms",
+   "region": "ID",
+   "script": "Latn",
+   "weight": 0.25927239386577294
+  },
+  {
+   "language": "ms",
+   "region": "MY",
+   "script": "Latn",
+   "weight": 0.704369164699016
+  },
+  {
+   "language": "ms",
+   "region": "SG",
+   "script": "Latn",
+   "weight": 0.023621548779496026
+  }
+ ],
+ "mt": [
+  {
+   "language": "mt",
+   "region": "MT",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "mtr": [
+  {
+   "language": "mtr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mua": [
+  {
+   "language": "mua",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mus": [
+  {
+   "language": "mus",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mvy": [
+  {
+   "language": "mvy",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mwk": [
+  {
+   "language": "mwk",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mwr": [
+  {
+   "language": "mwr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mwv": [
+  {
+   "language": "mwv",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mxc": [
+  {
+   "language": "mxc",
+   "region": "ZW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "my": [
+  {
+   "language": "my",
+   "region": "BD",
+   "script": "Mymr",
+   "weight": 0.005953562961817775
+  },
+  {
+   "language": "my",
+   "region": "MM",
+   "script": "Mymr",
+   "weight": 0.9940464370381822
+  }
+ ],
+ "myv": [
+  {
+   "language": "myv",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "myx": [
+  {
+   "language": "myx",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "mzn": [
+  {
+   "language": "mzn",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "na": [
+  {
+   "language": "na",
+   "region": "NR",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "nan": [
+  {
+   "language": "nan",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nap": [
+  {
+   "language": "nap",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "naq": [
+  {
+   "language": "naq",
+   "region": "NA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nb": [
+  {
+   "language": "nb",
+   "region": "NO",
+   "script": "Latn",
+   "weight": 0.9997292324770077
+  },
+  {
+   "language": "nb",
+   "region": "SJ",
+   "script": "Latn",
+   "weight": 0.0002707675229922591
+  }
+ ],
+ "nch": [
+  {
+   "language": "nch",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nd": [
+  {
+   "language": "nd",
+   "region": "ZW",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "ndc": [
+  {
+   "language": "ndc",
+   "region": "MZ",
+   "script": "",
+   "weight": 0.6792668396696016
+  },
+  {
+   "language": "ndc",
+   "region": "ZW",
+   "script": "",
+   "weight": 0.32073316033039834
+  }
+ ],
+ "nds": [
+  {
+   "language": "nds",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.8377523060344971
+  },
+  {
+   "language": "nds",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.16224769396550293
+  }
+ ],
+ "ne": [
+  {
+   "language": "ne",
+   "region": "BT",
+   "script": "Deva",
+   "weight": 0.00615703843429094
+  },
+  {
+   "language": "ne",
+   "region": "IN",
+   "script": "Deva",
+   "weight": 0.38429729675699087
+  },
+  {
+   "language": "ne",
+   "region": "NP",
+   "script": "Deva",
+   "weight": 0.6095456648087181
+  }
+ ],
+ "new": [
+  {
+   "language": "new",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ng": [
+  {
+   "language": "ng",
+   "region": "NA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ngl": [
+  {
+   "language": "ngl",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nhe": [
+  {
+   "language": "nhe",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nhw": [
+  {
+   "language": "nhw",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nij": [
+  {
+   "language": "nij",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "niu": [
+  {
+   "language": "niu",
+   "region": "NU",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "njo": [
+  {
+   "language": "njo",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nl": [
+  {
+   "language": "nl",
+   "region": "AW",
+   "script": "Latn",
+   "weight": 0.0036197715220001106
+  },
+  {
+   "language": "nl",
+   "region": "BE",
+   "script": "Latn",
+   "weight": 0.20103557417225468
+  },
+  {
+   "language": "nl",
+   "region": "BQ",
+   "script": "Latn",
+   "weight": 4.8827040578110586e-05
+  },
+  {
+   "language": "nl",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.001775845569205954
+  },
+  {
+   "language": "nl",
+   "region": "CW",
+   "script": "Latn",
+   "weight": 0.00037423241115889963
+  },
+  {
+   "language": "nl",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.23103487738654546
+  },
+  {
+   "language": "nl",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.002712555112078565
+  },
+  {
+   "language": "nl",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.5423585599815077
+  },
+  {
+   "language": "nl",
+   "region": "SR",
+   "script": "Latn",
+   "weight": 0.016991805293963696
+  },
+  {
+   "language": "nl",
+   "region": "SX",
+   "script": "Latn",
+   "weight": 4.7951510706744326e-05
+  }
+ ],
+ "nmg": [
+  {
+   "language": "nmg",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nn": [
+  {
+   "language": "nn",
+   "region": "NO",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "nnh": [
+  {
+   "language": "nnh",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "no": [
+  {
+   "language": "no",
+   "region": "NO",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "nod": [
+  {
+   "language": "nod",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "noe": [
+  {
+   "language": "noe",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nqo": [
+  {
+   "language": "nqo",
+   "region": "GN",
+   "script": "Nkoo",
+   "weight": 1.0
+  }
+ ],
+ "nr": [
+  {
+   "language": "nr",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "nsk": [
+  {
+   "language": "nsk",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nso": [
+  {
+   "language": "nso",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "nus": [
+  {
+   "language": "nus",
+   "region": "SS",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nv": [
+  {
+   "language": "nv",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nxq": [
+  {
+   "language": "nxq",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ny": [
+  {
+   "language": "ny",
+   "region": "MW",
+   "script": "Latn",
+   "weight": 0.7931609845109469
+  },
+  {
+   "language": "ny",
+   "region": "MZ",
+   "script": "Latn",
+   "weight": 0.037621795356175165
+  },
+  {
+   "language": "ny",
+   "region": "ZM",
+   "script": "Latn",
+   "weight": 0.14814896450685447
+  },
+  {
+   "language": "ny",
+   "region": "ZW",
+   "script": "Latn",
+   "weight": 0.02106825562602348
+  }
+ ],
+ "nym": [
+  {
+   "language": "nym",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nyn": [
+  {
+   "language": "nyn",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "nzi": [
+  {
+   "language": "nzi",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "oc": [
+  {
+   "language": "oc",
+   "region": "ES",
+   "script": "",
+   "weight": 0.0022695392047683656
+  },
+  {
+   "language": "oc",
+   "region": "FR",
+   "script": "",
+   "weight": 0.9977304607952316
+  }
+ ],
+ "oj": [
+  {
+   "language": "oj",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ojs": [
+  {
+   "language": "ojs",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "oka": [
+  {
+   "language": "oka",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "om": [
+  {
+   "language": "om",
+   "region": "ET",
+   "script": "Latn",
+   "weight": 0.9827345512402503
+  },
+  {
+   "language": "om",
+   "region": "KE",
+   "script": "Latn",
+   "weight": 0.015892728366137997
+  },
+  {
+   "language": "om",
+   "region": "SO",
+   "script": "Latn",
+   "weight": 0.0013727203936116207
+  }
+ ],
+ "or": [
+  {
+   "language": "or",
+   "region": "IN",
+   "script": "Orya",
+   "weight": 1.0
+  }
+ ],
+ "os": [
+  {
+   "language": "os",
+   "region": "GE",
+   "script": "",
+   "weight": 0.19307269113102535
+  },
+  {
+   "language": "os",
+   "region": "RU",
+   "script": "",
+   "weight": 0.8069273088689746
+  }
+ ],
+ "pa": [
+  {
+   "language": "pa",
+   "region": "CA",
+   "script": "Guru",
+   "weight": 0.022064630642232495
+  },
+  {
+   "language": "pa",
+   "region": "GB",
+   "script": "Guru",
+   "weight": 0.08760660449594358
+  },
+  {
+   "language": "pa",
+   "region": "IN",
+   "script": "Guru",
+   "weight": 0.8896858909863555
+  },
+  {
+   "language": "pa",
+   "region": "KE",
+   "script": "Guru",
+   "weight": 0.0003107401776361078
+  },
+  {
+   "language": "pa",
+   "region": "SG",
+   "script": "Guru",
+   "weight": 0.00033213369783228406
+  }
+ ],
+ "pag": [
+  {
+   "language": "pag",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pam": [
+  {
+   "language": "pam",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pap": [
+  {
+   "language": "pap",
+   "region": "AW",
+   "script": "",
+   "weight": 0.347013843106811
+  },
+  {
+   "language": "pap",
+   "region": "BQ",
+   "script": "",
+   "weight": 0.0753638323140175
+  },
+  {
+   "language": "pap",
+   "region": "CW",
+   "script": "",
+   "weight": 0.5776223245791715
+  }
+ ],
+ "pau": [
+  {
+   "language": "pau",
+   "region": "PW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pcd": [
+  {
+   "language": "pcd",
+   "region": "FR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pcm": [
+  {
+   "language": "pcm",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pdc": [
+  {
+   "language": "pdc",
+   "region": "US",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pdt": [
+  {
+   "language": "pdt",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pis": [
+  {
+   "language": "pis",
+   "region": "SB",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pko": [
+  {
+   "language": "pko",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pl": [
+  {
+   "language": "pl",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.004276616482938713
+  },
+  {
+   "language": "pl",
+   "region": "CZ",
+   "script": "Latn",
+   "weight": 0.0012726534995286414
+  },
+  {
+   "language": "pl",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.005846037163939231
+  },
+  {
+   "language": "pl",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.06562361236829806
+  },
+  {
+   "language": "pl",
+   "region": "IL",
+   "script": "Latn",
+   "weight": 0.003315073300527751
+  },
+  {
+   "language": "pl",
+   "region": "PL",
+   "script": "Latn",
+   "weight": 0.8976982736881453
+  },
+  {
+   "language": "pl",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 6.438032154261453e-05
+  },
+  {
+   "language": "pl",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.0012474864880593786
+  },
+  {
+   "language": "pl",
+   "region": "UA",
+   "script": "Latn",
+   "weight": 0.020655866687020373
+  }
+ ],
+ "pms": [
+  {
+   "language": "pms",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pnt": [
+  {
+   "language": "pnt",
+   "region": "GR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pon": [
+  {
+   "language": "pon",
+   "region": "FM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "pqm": [
+  {
+   "language": "pqm",
+   "region": "CA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "prd": [
+  {
+   "language": "prd",
+   "region": "AF",
+   "script": "",
+   "weight": 0.26478946365447437
+  },
+  {
+   "language": "prd",
+   "region": "IR",
+   "script": "",
+   "weight": 0.7352105363455257
+  }
+ ],
+ "prg": [
+  {
+   "language": "prg",
+   "region": "PL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ps": [
+  {
+   "language": "ps",
+   "region": "AE",
+   "script": "Arab",
+   "weight": 0.009557059162435865
+  },
+  {
+   "language": "ps",
+   "region": "AF",
+   "script": "Arab",
+   "weight": 0.17694594106612885
+  },
+  {
+   "language": "ps",
+   "region": "IR",
+   "script": "Arab",
+   "weight": 0.004387472385579932
+  },
+  {
+   "language": "ps",
+   "region": "PK",
+   "script": "Arab",
+   "weight": 0.8091095273858553
+  }
+ ],
+ "pt": [
+  {
+   "language": "pt",
+   "region": "AG",
+   "script": "Latn",
+   "weight": 7.49586364496678e-06
+  },
+  {
+   "language": "pt",
+   "region": "AO",
+   "script": "Latn",
+   "weight": 0.08090775730256186
+  },
+  {
+   "language": "pt",
+   "region": "BR",
+   "script": "Latn",
+   "weight": 0.8346615131028177
+  },
+  {
+   "language": "pt",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.001080223925974774
+  },
+  {
+   "language": "pt",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 0.0013751529916056278
+  },
+  {
+   "language": "pt",
+   "region": "CV",
+   "script": "Latn",
+   "weight": 0.0018178066554252021
+  },
+  {
+   "language": "pt",
+   "region": "FR",
+   "script": "Latn",
+   "weight": 0.00405740715730709
+  },
+  {
+   "language": "pt",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.0006249879168418182
+  },
+  {
+   "language": "pt",
+   "region": "GQ",
+   "script": "Latn",
+   "weight": 7.79994194986587e-09
+  },
+  {
+   "language": "pt",
+   "region": "GW",
+   "script": "Latn",
+   "weight": 0.005436943173205288
+  },
+  {
+   "language": "pt",
+   "region": "LU",
+   "script": "Latn",
+   "weight": 0.000495201686087302
+  },
+  {
+   "language": "pt",
+   "region": "MO",
+   "script": "Latn",
+   "weight": 0.00014202872753883117
+  },
+  {
+   "language": "pt",
+   "region": "MZ",
+   "script": "Latn",
+   "weight": 0.023292211833288022
+  },
+  {
+   "language": "pt",
+   "region": "PT",
+   "script": "Latn",
+   "weight": 0.04310240244366259
+  },
+  {
+   "language": "pt",
+   "region": "ST",
+   "script": "Latn",
+   "weight": 0.0006089407240281985
+  },
+  {
+   "language": "pt",
+   "region": "TL",
+   "script": "Latn",
+   "weight": 0.0023899186960688627
+  }
+ ],
+ "puu": [
+  {
+   "language": "puu",
+   "region": "GA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "qu": [
+  {
+   "language": "qu",
+   "region": "BO",
+   "script": "Latn",
+   "weight": 0.3319036692134216
+  },
+  {
+   "language": "qu",
+   "region": "EC",
+   "script": "Latn",
+   "weight": 0.2633730720293982
+  },
+  {
+   "language": "qu",
+   "region": "PE",
+   "script": "Latn",
+   "weight": 0.4047232587571801
+  }
+ ],
+ "quc": [
+  {
+   "language": "quc",
+   "region": "GT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "qug": [
+  {
+   "language": "qug",
+   "region": "EC",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "raj": [
+  {
+   "language": "raj",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rcf": [
+  {
+   "language": "rcf",
+   "region": "RE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rej": [
+  {
+   "language": "rej",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rhg": [
+  {
+   "language": "rhg",
+   "region": "BD",
+   "script": "",
+   "weight": 0.36267566009235
+  },
+  {
+   "language": "rhg",
+   "region": "MM",
+   "script": "",
+   "weight": 0.63732433990765
+  }
+ ],
+ "ria": [
+  {
+   "language": "ria",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rif": [
+  {
+   "language": "rif",
+   "region": "MA",
+   "script": "",
+   "weight": 0.853418723661092
+  },
+  {
+   "language": "rif",
+   "region": "NL",
+   "script": "",
+   "weight": 0.14658127633890802
+  }
+ ],
+ "rjs": [
+  {
+   "language": "rjs",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rkt": [
+  {
+   "language": "rkt",
+   "region": "BD",
+   "script": "",
+   "weight": 0.6244432314251416
+  },
+  {
+   "language": "rkt",
+   "region": "IN",
+   "script": "",
+   "weight": 0.3755567685748585
+  }
+ ],
+ "rm": [
+  {
+   "language": "rm",
+   "region": "CH",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "rmf": [
+  {
+   "language": "rmf",
+   "region": "FI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rmo": [
+  {
+   "language": "rmo",
+   "region": "CH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rmt": [
+  {
+   "language": "rmt",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rmu": [
+  {
+   "language": "rmu",
+   "region": "SE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rn": [
+  {
+   "language": "rn",
+   "region": "BI",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "rng": [
+  {
+   "language": "rng",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ro": [
+  {
+   "language": "ro",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.005289437603850964
+  },
+  {
+   "language": "ro",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.027656256173759334
+  },
+  {
+   "language": "ro",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.004927164820248208
+  },
+  {
+   "language": "ro",
+   "region": "IL",
+   "script": "Latn",
+   "weight": 0.01723085632158633
+  },
+  {
+   "language": "ro",
+   "region": "MD",
+   "script": "Latn",
+   "weight": 0.11451399445916087
+  },
+  {
+   "language": "ro",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.8139686010298134
+  },
+  {
+   "language": "ro",
+   "region": "RS",
+   "script": "Latn",
+   "weight": 0.006983101322586167
+  },
+  {
+   "language": "ro",
+   "region": "UA",
+   "script": "Latn",
+   "weight": 0.00943058826899472
+  }
+ ],
+ "rob": [
+  {
+   "language": "rob",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rof": [
+  {
+   "language": "rof",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rtm": [
+  {
+   "language": "rtm",
+   "region": "FJ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ru": [
+  {
+   "language": "ru",
+   "region": "BG",
+   "script": "Cyrl",
+   "weight": 0.007961899854187823
+  },
+  {
+   "language": "ru",
+   "region": "BY",
+   "script": "Cyrl",
+   "weight": 0.005890120783928043
+  },
+  {
+   "language": "ru",
+   "region": "CA",
+   "script": "Cyrl",
+   "weight": 0.0011155536659497526
+  },
+  {
+   "language": "ru",
+   "region": "CN",
+   "script": "Cyrl",
+   "weight": 6.984732322019949e-05
+  },
+  {
+   "language": "ru",
+   "region": "DE",
+   "script": "Cyrl",
+   "weight": 0.025916406980186362
+  },
+  {
+   "language": "ru",
+   "region": "EE",
+   "script": "Cyrl",
+   "weight": 0.0034605109974970272
+  },
+  {
+   "language": "ru",
+   "region": "FI",
+   "script": "Cyrl",
+   "weight": 0.00023637967109197826
+  },
+  {
+   "language": "ru",
+   "region": "GE",
+   "script": "Cyrl",
+   "weight": 0.0022809331367533493
+  },
+  {
+   "language": "ru",
+   "region": "IL",
+   "script": "Cyrl",
+   "weight": 0.005209002054024166
+  },
+  {
+   "language": "ru",
+   "region": "KG",
+   "script": "Cyrl",
+   "weight": 0.011432490670117259
+  },
+  {
+   "language": "ru",
+   "region": "KZ",
+   "script": "Cyrl",
+   "weight": 0.07543290351379787
+  },
+  {
+   "language": "ru",
+   "region": "LT",
+   "script": "Cyrl",
+   "weight": 0.010872655626079216
+  },
+  {
+   "language": "ru",
+   "region": "LV",
+   "script": "Cyrl",
+   "weight": 0.003543087359543641
+  },
+  {
+   "language": "ru",
+   "region": "MD",
+   "script": "Cyrl",
+   "weight": 0.0005544928822193189
+  },
+  {
+   "language": "ru",
+   "region": "MN",
+   "script": "Cyrl",
+   "weight": 1.989436868373119e-05
+  },
+  {
+   "language": "ru",
+   "region": "PL",
+   "script": "Cyrl",
+   "weight": 0.0360654727223182
+  },
+  {
+   "language": "ru",
+   "region": "RU",
+   "script": "Cyrl",
+   "weight": 0.6845168840746366
+  },
+  {
+   "language": "ru",
+   "region": "SJ",
+   "script": "Cyrl",
+   "weight": 6.222313770680443e-06
+  },
+  {
+   "language": "ru",
+   "region": "TJ",
+   "script": "Cyrl",
+   "weight": 0.006449960039591696
+  },
+  {
+   "language": "ru",
+   "region": "TM",
+   "script": "Cyrl",
+   "weight": 0.003560902525509293
+  },
+  {
+   "language": "ru",
+   "region": "UA",
+   "script": "Cyrl",
+   "weight": 0.08483009998649803
+  },
+  {
+   "language": "ru",
+   "region": "US",
+   "script": "Cyrl",
+   "weight": 0.004214240180965069
+  },
+  {
+   "language": "ru",
+   "region": "UZ",
+   "script": "Cyrl",
+   "weight": 0.026360039269430643
+  }
+ ],
+ "rue": [
+  {
+   "language": "rue",
+   "region": "UA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rug": [
+  {
+   "language": "rug",
+   "region": "SB",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "rw": [
+  {
+   "language": "rw",
+   "region": "CD",
+   "script": "Latn",
+   "weight": 0.03442750176386732
+  },
+  {
+   "language": "rw",
+   "region": "RW",
+   "script": "Latn",
+   "weight": 0.876538502621685
+  },
+  {
+   "language": "rw",
+   "region": "UG",
+   "script": "Latn",
+   "weight": 0.08903399561444757
+  }
+ ],
+ "rwk": [
+  {
+   "language": "rwk",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ryu": [
+  {
+   "language": "ryu",
+   "region": "JP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sa": [
+  {
+   "language": "sa",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "saf": [
+  {
+   "language": "saf",
+   "region": "GH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sah": [
+  {
+   "language": "sah",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "saq": [
+  {
+   "language": "saq",
+   "region": "KE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sas": [
+  {
+   "language": "sas",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sat": [
+  {
+   "language": "sat",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sav": [
+  {
+   "language": "sav",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "saz": [
+  {
+   "language": "saz",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sbp": [
+  {
+   "language": "sbp",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sc": [
+  {
+   "language": "sc",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sck": [
+  {
+   "language": "sck",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "scn": [
+  {
+   "language": "scn",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sco": [
+  {
+   "language": "sco",
+   "region": "GB",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sd": [
+  {
+   "language": "sd",
+   "region": "IN",
+   "script": "",
+   "weight": 0.09967626298692468
+  },
+  {
+   "language": "sd",
+   "region": "PK",
+   "script": "",
+   "weight": 0.9003237370130752
+  }
+ ],
+ "sdc": [
+  {
+   "language": "sdc",
+   "region": "IT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sdh": [
+  {
+   "language": "sdh",
+   "region": "IR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "se": [
+  {
+   "language": "se",
+   "region": "FI",
+   "script": "",
+   "weight": 0.03850730892406606
+  },
+  {
+   "language": "se",
+   "region": "NO",
+   "script": "",
+   "weight": 0.30376491210142287
+  },
+  {
+   "language": "se",
+   "region": "SE",
+   "script": "",
+   "weight": 0.6577277789745111
+  }
+ ],
+ "sef": [
+  {
+   "language": "sef",
+   "region": "CI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "seh": [
+  {
+   "language": "seh",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sei": [
+  {
+   "language": "sei",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ses": [
+  {
+   "language": "ses",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sg": [
+  {
+   "language": "sg",
+   "region": "CF",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "shi": [
+  {
+   "language": "shi",
+   "region": "MA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "shn": [
+  {
+   "language": "shn",
+   "region": "MM",
+   "script": "",
+   "weight": 0.9819430422234512
+  },
+  {
+   "language": "shn",
+   "region": "TH",
+   "script": "",
+   "weight": 0.018056957776548765
+  }
+ ],
+ "si": [
+  {
+   "language": "si",
+   "region": "LK",
+   "script": "Sinh",
+   "weight": 1.0
+  }
+ ],
+ "sid": [
+  {
+   "language": "sid",
+   "region": "ET",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sk": [
+  {
+   "language": "sk",
+   "region": "CZ",
+   "script": "Latn",
+   "weight": 0.25353682078775314
+  },
+  {
+   "language": "sk",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.0017292064340039797
+  },
+  {
+   "language": "sk",
+   "region": "RS",
+   "script": "Latn",
+   "weight": 0.008183737218163163
+  },
+  {
+   "language": "sk",
+   "region": "SK",
+   "script": "Latn",
+   "weight": 0.7365502355600797
+  }
+ ],
+ "skr": [
+  {
+   "language": "skr",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sl": [
+  {
+   "language": "sl",
+   "region": "AT",
+   "script": "Latn",
+   "weight": 0.016592567886582397
+  },
+  {
+   "language": "sl",
+   "region": "HU",
+   "script": "Latn",
+   "weight": 0.0025391375130509627
+  },
+  {
+   "language": "sl",
+   "region": "IT",
+   "script": "Latn",
+   "weight": 0.05235463716422753
+  },
+  {
+   "language": "sl",
+   "region": "SI",
+   "script": "Latn",
+   "weight": 0.928513657436139
+  }
+ ],
+ "sli": [
+  {
+   "language": "sli",
+   "region": "PL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sly": [
+  {
+   "language": "sly",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sm": [
+  {
+   "language": "sm",
+   "region": "AS",
+   "script": "Latn",
+   "weight": 0.1696278295860852
+  },
+  {
+   "language": "sm",
+   "region": "WS",
+   "script": "Latn",
+   "weight": 0.8303721704139148
+  }
+ ],
+ "sma": [
+  {
+   "language": "sma",
+   "region": "SE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "smj": [
+  {
+   "language": "smj",
+   "region": "SE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "smn": [
+  {
+   "language": "smn",
+   "region": "FI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sms": [
+  {
+   "language": "sms",
+   "region": "FI",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sn": [
+  {
+   "language": "sn",
+   "region": "ZW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "snf": [
+  {
+   "language": "snf",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "snk": [
+  {
+   "language": "snk",
+   "region": "ML",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "so": [
+  {
+   "language": "so",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.006453802491272835
+  },
+  {
+   "language": "so",
+   "region": "DJ",
+   "script": "Latn",
+   "weight": 0.03580378737630849
+  },
+  {
+   "language": "so",
+   "region": "ET",
+   "script": "Latn",
+   "weight": 0.3585758378772387
+  },
+  {
+   "language": "so",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.01752104406261807
+  },
+  {
+   "language": "so",
+   "region": "KE",
+   "script": "Latn",
+   "weight": 0.08554359141118545
+  },
+  {
+   "language": "so",
+   "region": "SO",
+   "script": "Latn",
+   "weight": 0.4961019367813764
+  }
+ ],
+ "sou": [
+  {
+   "language": "sou",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sq": [
+  {
+   "language": "sq",
+   "region": "AL",
+   "script": "Latn",
+   "weight": 0.46193719268016026
+  },
+  {
+   "language": "sq",
+   "region": "GR",
+   "script": "Latn",
+   "weight": 0.0015007687202746483
+  },
+  {
+   "language": "sq",
+   "region": "ME",
+   "script": "Latn",
+   "weight": 0.007168983872515686
+  },
+  {
+   "language": "sq",
+   "region": "MK",
+   "script": "Latn",
+   "weight": 0.0798684557241717
+  },
+  {
+   "language": "sq",
+   "region": "RS",
+   "script": "Latn",
+   "weight": 0.19023830589917132
+  },
+  {
+   "language": "sq",
+   "region": "TR",
+   "script": "Latn",
+   "weight": 0.0025530419045440593
+  },
+  {
+   "language": "",
+   "region": "XK",
+   "script": "",
+   "weight": 0.2567332511991623
+  }
+ ],
+ "sr": [
+  {
+   "language": "sr",
+   "region": "BA",
+   "script": "",
+   "weight": 0.05309093353363695
+  },
+  {
+   "language": "sr",
+   "region": "CA",
+   "script": "",
+   "weight": 0.009311515113818282
+  },
+  {
+   "language": "sr",
+   "region": "ME",
+   "script": "",
+   "weight": 0.004213188530913359
+  },
+  {
+   "language": "sr",
+   "region": "RS",
+   "script": "",
+   "weight": 0.9204282513937169
+  },
+  {
+   "language": "",
+   "region": "XK",
+   "script": "",
+   "weight": 0.012956111427914483
+  }
+ ],
+ "srn": [
+  {
+   "language": "srn",
+   "region": "SR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "srr": [
+  {
+   "language": "srr",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "srx": [
+  {
+   "language": "srx",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ss": [
+  {
+   "language": "ss",
+   "region": "LS",
+   "script": "Latn",
+   "weight": 0.022329747321592194
+  },
+  {
+   "language": "ss",
+   "region": "SZ",
+   "script": "Latn",
+   "weight": 0.27016943410030314
+  },
+  {
+   "language": "ss",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.7075008185781047
+  }
+ ],
+ "ssy": [
+  {
+   "language": "ssy",
+   "region": "ER",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "st": [
+  {
+   "language": "st",
+   "region": "LS",
+   "script": "Latn",
+   "weight": 0.30577824711199475
+  },
+  {
+   "language": "st",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.6942217528880053
+  }
+ ],
+ "stq": [
+  {
+   "language": "stq",
+   "region": "DE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "su": [
+  {
+   "language": "su",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "suk": [
+  {
+   "language": "suk",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sus": [
+  {
+   "language": "sus",
+   "region": "GN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sv": [
+  {
+   "language": "sv",
+   "region": "AX",
+   "script": "Latn",
+   "weight": 0.001960542970230482
+  },
+  {
+   "language": "sv",
+   "region": "DK",
+   "script": "Latn",
+   "weight": 0.05810601881054676
+  },
+  {
+   "language": "sv",
+   "region": "FI",
+   "script": "Latn",
+   "weight": 0.18712160429405403
+  },
+  {
+   "language": "sv",
+   "region": "SE",
+   "script": "Latn",
+   "weight": 0.7528118339251687
+  }
+ ],
+ "sw": [
+  {
+   "language": "sw",
+   "region": "BI",
+   "script": "Latn",
+   "weight": 3.05553147209306e-05
+  },
+  {
+   "language": "sw",
+   "region": "CD",
+   "script": "Latn",
+   "weight": 0.27438511231076285
+  },
+  {
+   "language": "sw",
+   "region": "KE",
+   "script": "Latn",
+   "weight": 0.23917811259502988
+  },
+  {
+   "language": "sw",
+   "region": "MZ",
+   "script": "Latn",
+   "weight": 3.729294931354138e-05
+  },
+  {
+   "language": "sw",
+   "region": "SO",
+   "script": "Latn",
+   "weight": 0.0007005508869431488
+  },
+  {
+   "language": "sw",
+   "region": "TZ",
+   "script": "Latn",
+   "weight": 0.2930414383098622
+  },
+  {
+   "language": "sw",
+   "region": "UG",
+   "script": "Latn",
+   "weight": 0.19260451302665463
+  },
+  {
+   "language": "sw",
+   "region": "YT",
+   "script": "Latn",
+   "weight": 1.56220529076708e-05
+  },
+  {
+   "language": "sw",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 6.802553805269408e-06
+  }
+ ],
+ "swb": [
+  {
+   "language": "swb",
+   "region": "YT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "swg": [
+  {
+   "language": "swg",
+   "region": "DE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "swv": [
+  {
+   "language": "swv",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "sxn": [
+  {
+   "language": "sxn",
+   "region": "ID",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "syl": [
+  {
+   "language": "syl",
+   "region": "BD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "syr": [
+  {
+   "language": "syr",
+   "region": "IQ",
+   "script": "",
+   "weight": 0.9073842679468302
+  },
+  {
+   "language": "syr",
+   "region": "SY",
+   "script": "",
+   "weight": 0.09261573205316978
+  }
+ ],
+ "szl": [
+  {
+   "language": "szl",
+   "region": "PL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ta": [
+  {
+   "language": "ta",
+   "region": "CA",
+   "script": "Taml",
+   "weight": 0.0031799501881280444
+  },
+  {
+   "language": "ta",
+   "region": "GB",
+   "script": "Taml",
+   "weight": 0.03664644774384055
+  },
+  {
+   "language": "ta",
+   "region": "IN",
+   "script": "Taml",
+   "weight": 0.882222727217844
+  },
+  {
+   "language": "ta",
+   "region": "LK",
+   "script": "Taml",
+   "weight": 0.05081368371540365
+  },
+  {
+   "language": "ta",
+   "region": "MU",
+   "script": "Taml",
+   "weight": 0.0004915928129668964
+  },
+  {
+   "language": "ta",
+   "region": "MY",
+   "script": "Taml",
+   "weight": 0.022837499185187418
+  },
+  {
+   "language": "ta",
+   "region": "RE",
+   "script": "Taml",
+   "weight": 0.0017566544537714803
+  },
+  {
+   "language": "ta",
+   "region": "SG",
+   "script": "Taml",
+   "weight": 0.002051444682857971
+  }
+ ],
+ "taj": [
+  {
+   "language": "taj",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tbw": [
+  {
+   "language": "tbw",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tcy": [
+  {
+   "language": "tcy",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tdd": [
+  {
+   "language": "tdd",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tdg": [
+  {
+   "language": "tdg",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tdh": [
+  {
+   "language": "tdh",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "te": [
+  {
+   "language": "te",
+   "region": "IN",
+   "script": "Telu",
+   "weight": 1.0
+  }
+ ],
+ "tem": [
+  {
+   "language": "tem",
+   "region": "SL",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "teo": [
+  {
+   "language": "teo",
+   "region": "KE",
+   "script": "",
+   "weight": 0.21120475817914994
+  },
+  {
+   "language": "teo",
+   "region": "UG",
+   "script": "",
+   "weight": 0.7887952418208501
+  }
+ ],
+ "tet": [
+  {
+   "language": "tet",
+   "region": "TL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tg": [
+  {
+   "language": "tg",
+   "region": "TJ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "th": [
+  {
+   "language": "th",
+   "region": "TH",
+   "script": "Thai",
+   "weight": 1.0
+  }
+ ],
+ "thl": [
+  {
+   "language": "thl",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "thq": [
+  {
+   "language": "thq",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "thr": [
+  {
+   "language": "thr",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ti": [
+  {
+   "language": "ti",
+   "region": "ER",
+   "script": "Ethi",
+   "weight": 0.4850630056128773
+  },
+  {
+   "language": "ti",
+   "region": "ET",
+   "script": "Ethi",
+   "weight": 0.51307949771216
+  },
+  {
+   "language": "ti",
+   "region": "IL",
+   "script": "Ethi",
+   "weight": 0.0018574966749627488
+  }
+ ],
+ "tig": [
+  {
+   "language": "tig",
+   "region": "ER",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tiv": [
+  {
+   "language": "tiv",
+   "region": "NG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tk": [
+  {
+   "language": "tk",
+   "region": "AF",
+   "script": "",
+   "weight": 0.030421925480449582
+  },
+  {
+   "language": "tk",
+   "region": "IR",
+   "script": "",
+   "weight": 0.3339012710388114
+  },
+  {
+   "language": "tk",
+   "region": "TM",
+   "script": "",
+   "weight": 0.635676803480739
+  }
+ ],
+ "tkl": [
+  {
+   "language": "tkl",
+   "region": "TK",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "tkr": [
+  {
+   "language": "tkr",
+   "region": "AZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tkt": [
+  {
+   "language": "tkt",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tly": [
+  {
+   "language": "tly",
+   "region": "AZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tmh": [
+  {
+   "language": "tmh",
+   "region": "ML",
+   "script": "Latn",
+   "weight": 0.25374391844243915
+  },
+  {
+   "language": "tmh",
+   "region": "NE",
+   "script": "Latn",
+   "weight": 0.7462560815575607
+  }
+ ],
+ "tn": [
+  {
+   "language": "tn",
+   "region": "BW",
+   "script": "Latn",
+   "weight": 0.21739288647733845
+  },
+  {
+   "language": "tn",
+   "region": "NA",
+   "script": "Latn",
+   "weight": 0.0023440430493024624
+  },
+  {
+   "language": "tn",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.7749598161229997
+  },
+  {
+   "language": "tn",
+   "region": "ZW",
+   "script": "Latn",
+   "weight": 0.00530325435035939
+  }
+ ],
+ "tnr": [
+  {
+   "language": "tnr",
+   "region": "SN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "to": [
+  {
+   "language": "to",
+   "region": "TO",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "tog": [
+  {
+   "language": "tog",
+   "region": "MW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tpi": [
+  {
+   "language": "tpi",
+   "region": "PG",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "tr": [
+  {
+   "language": "tr",
+   "region": "BG",
+   "script": "Latn",
+   "weight": 0.009447508190132436
+  },
+  {
+   "language": "tr",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.0004942403038992478
+  },
+  {
+   "language": "tr",
+   "region": "CY",
+   "script": "Latn",
+   "weight": 0.003857648976354996
+  },
+  {
+   "language": "tr",
+   "region": "DE",
+   "script": "Latn",
+   "weight": 0.026791638020901787
+  },
+  {
+   "language": "tr",
+   "region": "GB",
+   "script": "Latn",
+   "weight": 0.00174431864005841
+  },
+  {
+   "language": "tr",
+   "region": "GR",
+   "script": "Latn",
+   "weight": 0.0015718130350978528
+  },
+  {
+   "language": "tr",
+   "region": "MK",
+   "script": "Latn",
+   "weight": 0.0009368723606573066
+  },
+  {
+   "language": "tr",
+   "region": "NL",
+   "script": "Latn",
+   "weight": 0.00271701456185437
+  },
+  {
+   "language": "tr",
+   "region": "RO",
+   "script": "Latn",
+   "weight": 0.0002966203334989086
+  },
+  {
+   "language": "tr",
+   "region": "TR",
+   "script": "Latn",
+   "weight": 0.9473243503662545
+  },
+  {
+   "language": "tr",
+   "region": "UA",
+   "script": "Latn",
+   "weight": 0.001921662675361645
+  },
+  {
+   "language": "tr",
+   "region": "UZ",
+   "script": "Latn",
+   "weight": 0.002896312535928478
+  }
+ ],
+ "tru": [
+  {
+   "language": "tru",
+   "region": "TR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "trv": [
+  {
+   "language": "trv",
+   "region": "TW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "trw": [
+  {
+   "language": "trw",
+   "region": "PK",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ts": [
+  {
+   "language": "ts",
+   "region": "MZ",
+   "script": "Latn",
+   "weight": 0.37246495740040947
+  },
+  {
+   "language": "ts",
+   "region": "SZ",
+   "script": "Latn",
+   "weight": 0.004280619751128639
+  },
+  {
+   "language": "ts",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.6232544228484619
+  }
+ ],
+ "tsd": [
+  {
+   "language": "tsd",
+   "region": "GR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tsg": [
+  {
+   "language": "tsg",
+   "region": "PH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tsj": [
+  {
+   "language": "tsj",
+   "region": "BT",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tt": [
+  {
+   "language": "tt",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ttj": [
+  {
+   "language": "ttj",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tts": [
+  {
+   "language": "tts",
+   "region": "TH",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ttt": [
+  {
+   "language": "ttt",
+   "region": "AZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tum": [
+  {
+   "language": "tum",
+   "region": "MW",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tvl": [
+  {
+   "language": "tvl",
+   "region": "TV",
+   "script": "Latn",
+   "weight": 1.0
+  }
+ ],
+ "twq": [
+  {
+   "language": "twq",
+   "region": "NE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ty": [
+  {
+   "language": "ty",
+   "region": "PF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tyv": [
+  {
+   "language": "tyv",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "tzm": [
+  {
+   "language": "tzm",
+   "region": "MA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "udm": [
+  {
+   "language": "udm",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ug": [
+  {
+   "language": "ug",
+   "region": "AF",
+   "script": "",
+   "weight": 0.00011415042205557354
+  },
+  {
+   "language": "ug",
+   "region": "CN",
+   "script": "",
+   "weight": 0.9998858495779445
+  }
+ ],
+ "uk": [
+  {
+   "language": "uk",
+   "region": "CA",
+   "script": "Cyrl",
+   "weight": 0.0032082866884779564
+  },
+  {
+   "language": "uk",
+   "region": "MD",
+   "script": "Cyrl",
+   "weight": 0.02083739812718184
+  },
+  {
+   "language": "uk",
+   "region": "PL",
+   "script": "Cyrl",
+   "weight": 0.006292517961751441
+  },
+  {
+   "language": "uk",
+   "region": "SK",
+   "script": "Cyrl",
+   "weight": 0.004397513715141852
+  },
+  {
+   "language": "uk",
+   "region": "UA",
+   "script": "Cyrl",
+   "weight": 0.9652642835074469
+  }
+ ],
+ "uli": [
+  {
+   "language": "uli",
+   "region": "FM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "umb": [
+  {
+   "language": "umb",
+   "region": "AO",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "und": [
+  {
+   "language": "und",
+   "region": "AQ",
+   "script": "",
+   "weight": 0.9287925696594426
+  },
+  {
+   "language": "und",
+   "region": "BV",
+   "script": "",
+   "weight": 0.003095975232198142
+  },
+  {
+   "language": "und",
+   "region": "CP",
+   "script": "",
+   "weight": 0.003095975232198142
+  },
+  {
+   "language": "und",
+   "region": "GS",
+   "script": "",
+   "weight": 0.06191950464396284
+  },
+  {
+   "language": "und",
+   "region": "HM",
+   "script": "",
+   "weight": 0.003095975232198142
+  }
+ ],
+ "unr": [
+  {
+   "language": "unr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "unx": [
+  {
+   "language": "unx",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ur": [
+  {
+   "language": "ur",
+   "region": "CA",
+   "script": "Arab",
+   "weight": 0.0016344106343829346
+  },
+  {
+   "language": "ur",
+   "region": "GB",
+   "script": "Arab",
+   "weight": 0.013282300439579963
+  },
+  {
+   "language": "ur",
+   "region": "IN",
+   "script": "Arab",
+   "weight": 0.2477533778449083
+  },
+  {
+   "language": "ur",
+   "region": "MU",
+   "script": "Arab",
+   "weight": 0.0003388380782477154
+  },
+  {
+   "language": "ur",
+   "region": "PK",
+   "script": "Arab",
+   "weight": 0.7369910730028811
+  }
+ ],
+ "uz": [
+  {
+   "language": "uz",
+   "region": "TM",
+   "script": "",
+   "weight": 0.016412348717764938
+  },
+  {
+   "language": "uz",
+   "region": "TR",
+   "script": "",
+   "weight": 6.055369701859412e-05
+  },
+  {
+   "language": "uz",
+   "region": "UZ",
+   "script": "",
+   "weight": 0.9835270975852165
+  }
+ ],
+ "vai": [
+  {
+   "language": "vai",
+   "region": "LR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ve": [
+  {
+   "language": "ve",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.9337284434292061
+  },
+  {
+   "language": "ve",
+   "region": "ZW",
+   "script": "Latn",
+   "weight": 0.06627155657079385
+  }
+ ],
+ "vec": [
+  {
+   "language": "vec",
+   "region": "BR",
+   "script": "",
+   "weight": 0.36103470194009657
+  },
+  {
+   "language": "vec",
+   "region": "HR",
+   "script": "",
+   "weight": 0.02172695881819759
+  },
+  {
+   "language": "vec",
+   "region": "IT",
+   "script": "",
+   "weight": 0.5933382792994129
+  },
+  {
+   "language": "vec",
+   "region": "MX",
+   "script": "",
+   "weight": 0.00175637662092187
+  },
+  {
+   "language": "vec",
+   "region": "SI",
+   "script": "",
+   "weight": 0.022143683321371187
+  }
+ ],
+ "vep": [
+  {
+   "language": "vep",
+   "region": "RU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vi": [
+  {
+   "language": "vi",
+   "region": "CA",
+   "script": "Latn",
+   "weight": 0.002180795610261872
+  },
+  {
+   "language": "vi",
+   "region": "CN",
+   "script": "Latn",
+   "weight": 7.802543795914479e-05
+  },
+  {
+   "language": "vi",
+   "region": "US",
+   "script": "Latn",
+   "weight": 0.013338389720675452
+  },
+  {
+   "language": "vi",
+   "region": "VN",
+   "script": "Latn",
+   "weight": 0.9844027892311035
+  }
+ ],
+ "vic": [
+  {
+   "language": "vic",
+   "region": "SX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vls": [
+  {
+   "language": "vls",
+   "region": "BE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vmf": [
+  {
+   "language": "vmf",
+   "region": "DE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vmw": [
+  {
+   "language": "vmw",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vro": [
+  {
+   "language": "vro",
+   "region": "EE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "vun": [
+  {
+   "language": "vun",
+   "region": "TZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wa": [
+  {
+   "language": "wa",
+   "region": "BE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wae": [
+  {
+   "language": "wae",
+   "region": "CH",
+   "script": "",
+   "weight": 0.8821795632135232
+  },
+  {
+   "language": "wae",
+   "region": "LI",
+   "script": "",
+   "weight": 0.11782043678647686
+  }
+ ],
+ "wal": [
+  {
+   "language": "wal",
+   "region": "ET",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "war": [
+  {
+   "language": "war",
+   "region": "CA",
+   "script": "",
+   "weight": 0.00021122377539653604
+  },
+  {
+   "language": "war",
+   "region": "PH",
+   "script": "",
+   "weight": 0.9997887762246034
+  }
+ ],
+ "wbp": [
+  {
+   "language": "wbp",
+   "region": "AU",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wbq": [
+  {
+   "language": "wbq",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wbr": [
+  {
+   "language": "wbr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wls": [
+  {
+   "language": "wls",
+   "region": "WF",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wni": [
+  {
+   "language": "wni",
+   "region": "KM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wo": [
+  {
+   "language": "wo",
+   "region": "MR",
+   "script": "",
+   "weight": 0.000888837457350157
+  },
+  {
+   "language": "wo",
+   "region": "SN",
+   "script": "",
+   "weight": 0.9991111625426499
+  }
+ ],
+ "wtm": [
+  {
+   "language": "wtm",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "wuu": [
+  {
+   "language": "wuu",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "xav": [
+  {
+   "language": "xav",
+   "region": "BR",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "xh": [
+  {
+   "language": "xh",
+   "region": "LS",
+   "script": "Latn",
+   "weight": 0.0019490580888853653
+  },
+  {
+   "language": "xh",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.9980509419111147
+  }
+ ],
+ "xmf": [
+  {
+   "language": "xmf",
+   "region": "GE",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "xnr": [
+  {
+   "language": "xnr",
+   "region": "IN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "xog": [
+  {
+   "language": "xog",
+   "region": "UG",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "xsr": [
+  {
+   "language": "xsr",
+   "region": "NP",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "yao": [
+  {
+   "language": "yao",
+   "region": "MZ",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "yap": [
+  {
+   "language": "yap",
+   "region": "FM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "yav": [
+  {
+   "language": "yav",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "ybb": [
+  {
+   "language": "ybb",
+   "region": "CM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "yi": [
+  {
+   "language": "yi",
+   "region": "IL",
+   "script": "Hebr",
+   "weight": 0.30267260144786984
+  },
+  {
+   "language": "yi",
+   "region": "SE",
+   "script": "Hebr",
+   "weight": 0.003243879581735804
+  },
+  {
+   "language": "yi",
+   "region": "UA",
+   "script": "Hebr",
+   "weight": 0.510770152479435
+  },
+  {
+   "language": "yi",
+   "region": "US",
+   "script": "Hebr",
+   "weight": 0.18331336649095936
+  }
+ ],
+ "yo": [
+  {
+   "language": "yo",
+   "region": "BJ",
+   "script": "",
+   "weight": 0.021650992323285625
+  },
+  {
+   "language": "yo",
+   "region": "NG",
+   "script": "",
+   "weight": 0.9783490076767144
+  }
+ ],
+ "yrl": [
+  {
+   "language": "yrl",
+   "region": "BR",
+   "script": "",
+   "weight": 0.8090540688266047
+  },
+  {
+   "language": "yrl",
+   "region": "CO",
+   "script": "",
+   "weight": 0.11326376414084123
+  },
+  {
+   "language": "yrl",
+   "region": "VE",
+   "script": "",
+   "weight": 0.07768216703255404
+  }
+ ],
+ "yua": [
+  {
+   "language": "yua",
+   "region": "MX",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "yue": [
+  {
+   "language": "yue",
+   "region": "CA",
+   "script": "",
+   "weight": 0.00849929870125645
+  },
+  {
+   "language": "yue",
+   "region": "CN",
+   "script": "",
+   "weight": 0.9115591214375207
+  },
+  {
+   "language": "yue",
+   "region": "HK",
+   "script": "",
+   "weight": 0.07994157986122283
+  }
+ ],
+ "za": [
+  {
+   "language": "za",
+   "region": "CN",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zag": [
+  {
+   "language": "zag",
+   "region": "SD",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zdj": [
+  {
+   "language": "zdj",
+   "region": "KM",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zea": [
+  {
+   "language": "zea",
+   "region": "NL",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zgh": [
+  {
+   "language": "zgh",
+   "region": "MA",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zh": [
+  {
+   "language": "zh",
+   "region": "CA",
+   "script": "",
+   "weight": 0.0005652597546664575
+  },
+  {
+   "language": "zh",
+   "region": "CN",
+   "script": "",
+   "weight": 0.9909811565277385
+  },
+  {
+   "language": "zh",
+   "region": "HK",
+   "script": "",
+   "weight": 0.0002789597924492722
+  },
+  {
+   "language": "zh",
+   "region": "MN",
+   "script": "",
+   "weight": 3.658896052335332e-05
+  },
+  {
+   "language": "zh",
+   "region": "MO",
+   "script": "",
+   "weight": 2.5186498769051843e-05
+  },
+  {
+   "language": "zh",
+   "region": "MY",
+   "script": "",
+   "weight": 0.004473006191936825
+  },
+  {
+   "language": "zh",
+   "region": "SG",
+   "script": "",
+   "weight": 0.0036398422739166445
+  }
+ ],
+ "zmi": [
+  {
+   "language": "zmi",
+   "region": "MY",
+   "script": "",
+   "weight": 1.0
+  }
+ ],
+ "zu": [
+  {
+   "language": "zu",
+   "region": "LS",
+   "script": "Latn",
+   "weight": 0.020112722419609038
+  },
+  {
+   "language": "zu",
+   "region": "MW",
+   "script": "Latn",
+   "weight": 0.003866763762019294
+  },
+  {
+   "language": "zu",
+   "region": "MZ",
+   "script": "Latn",
+   "weight": 7.272317559068056e-05
+  },
+  {
+   "language": "zu",
+   "region": "SZ",
+   "script": "Latn",
+   "weight": 0.00489088430278228
+  },
+  {
+   "language": "zu",
+   "region": "ZA",
+   "script": "Latn",
+   "weight": 0.9710569063399986
+  }
+ ],
+ "zza": [
+  {
+   "language": "zza",
+   "region": "TR",
+   "script": "",
+   "weight": 1.0
+  }
+ ]
+}

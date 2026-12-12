@@ -408,6 +408,19 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			for _, a := range v.([]any) {
 				opts = append(opts, WithExcludeAddons(DefaultAddon(a.(string))))
 			}
+		case "locale":
+			switch l := v.(type) {
+			case string:
+				opts = append(opts, WithLocale(l))
+			case []any:
+				var tags []string
+				for _, t := range l {
+					tags = append(tags, t.(string))
+				}
+				opts = append(opts, WithLocale(tags...))
+			default:
+				ok = false
+			}
 		case "canvas_noise":
 			opts = append(opts, WithCanvasPlaceholder(v.(bool)))
 		case "main_world_eval":
