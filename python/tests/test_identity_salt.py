@@ -116,7 +116,7 @@ def test_an_integral_float_seeds_as_its_integer(key):
     # The browser presents the same 1920 either way (#666).
     config = {"navigator.userAgent": "x", "navigator.platform": "Win32",
               "screen.width": 1920, "screen.height": 1080, "navigator.hardwareConcurrency": 8}
-    # The literal is what main computes: an integer spelling keeps its seed.
+    # An integer spelling hashes as it did before #666.
     assert fp.identity_seed(config, 42) == 1262668253
     assert fp.identity_seed({**config, key: float(config[key])}, 42) == 1262668253
 

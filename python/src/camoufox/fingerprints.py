@@ -213,7 +213,7 @@ def identity_seed(config: Dict[str, Any], salt: int = 0) -> int:
     set or the voice list change under an otherwise identical device reads it
     as a spoofed browser (daijro/camoufox#442, #765, #378). The presented
     values alone are far too common to tell identities apart, so callers mix in
-    identity_salt() (see there).
+    identity_salt() (see there). An integral float is spelled as its integer.
     """
     import zlib
     parts = [
