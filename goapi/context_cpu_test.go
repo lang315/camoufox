@@ -89,6 +89,8 @@ func TestAContextRefusesAnotherCPUArchitecture(t *testing.T) {
 func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
+	// A CPU with no OS draws among every OS, not the one the gate pins (CAMOUFOX_TEST_OS, #345).
+	t.Cleanup(SetDefaultOS(""))
 	for _, c := range []struct {
 		cpu  fingerprint.CPU
 		want string

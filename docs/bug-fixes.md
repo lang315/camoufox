@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #672: goapi's CPU tests failed in the Windows gate
+
+**Resolved by:** #672. **Found by:** e2e's Windows leg.
+
+**Symptom.** `TestPlanLaunchClaimsACPU` and `TestALaunchRecordsTheCPUItsContextsFollow` failed only there: `No GPU fpgen has recorded from Firefox on win sits beside a arm CPU`.
+
+**Root cause.** Both claim an ARM CPU with no OS to test the draw among OSes. The Windows leg sets `CAMOUFOX_TEST_OS=windows` (#345), which `goapi/export_test.go` makes the default OS of every launch with no `WithOS`, so the draw was Windows.
+
+**Fix.** The two tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`) for their no-OS cases. Both only plan a launch, so no browser starts and the pin's purpose is unaffected.
+
+**Evidence.** With `CAMOUFOX_TEST_OS=windows` both fail before the fix and pass after it; removing the clear turns them red again. The package also passes with the variable unset, `macos` and `linux`.
+
+**What misled.** The Linux gate sets no default OS, so pull request CI was green: only `e2e.yml` runs goapi on Windows.
+
 ## #663: a goapi context claimed a CPU its browser does not compute as
 
 **Resolved by:** #663. **Found by:** reviewing #610.
