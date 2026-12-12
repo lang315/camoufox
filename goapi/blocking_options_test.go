@@ -103,6 +103,24 @@ func TestPlanLaunchBlockWebGLWithANamedGPU(t *testing.T) {
 	}
 }
 
+// #616: on the host's OS with no GPU named, WebGL off probes no GPU, so the
+// canvas stays uncovered even on a host whose GPU fpgen never recorded.
+func TestPlanLaunchBlockWebGLProbesNoHostGPU(t *testing.T) {
+	t.Cleanup(SetHostGPU("Nope", "Nope GPU"))
+	plan, warned := planWith(t, WithOS("macos"), WithBlockWebGL())
+	if v, set := plan.prefs[baselineOverridesPref]; set {
+		t.Errorf("%s = %v, want the canvas uncovered", baselineOverridesPref, v)
+	}
+	if canvas := leakWarning("canvas_noise").text(); strings.Contains(warned, canvas) {
+		t.Errorf("warned of the canvas placeholder:\n%s", warned)
+	}
+	// Without the option the probe runs, and the unrecorded GPU covers the canvas.
+	probed, _ := planWith(t, WithOS("macos"))
+	if _, set := probed.prefs[baselineOverridesPref]; !set {
+		t.Errorf("control: %s unset, so the host GPU was not probed", baselineOverridesPref)
+	}
+}
+
 // #616: allow_addon_new_tab is a config key, whatever WithConfig comes after.
 func TestPlanLaunchAllowsAddonNewTab(t *testing.T) {
 	plan, _ := planWith(t, WithAllowAddonNewTab(), WithConfig(&config.Config{}))
