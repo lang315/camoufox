@@ -367,7 +367,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 
 **Root cause.** Python measures the host display (`get_screen_cons`, and `visible_height` on macOS), clamps to it (`clamp_screen_to_display`, `clamp_window_dimensions`, divided by `_physical_scale`), and raises `ValueError` for a window that needs more pixels than the monitor has. goapi had no display to bound by. `applyWindow` (follow_baseline_protection and the window fit) also ran when the caller had set a `screen.*` or `window.*` key, where Python skips that whole block (`_user_set_screen_window`).
 
-**Fix.** goapi takes the display from the caller and does not measure it (`goapi-takes-the-display-from-the-caller` in `ci/tribal-rules.yml`).
+**Fix.** goapi took the display from the caller and did not measure it; #611 reversed that, and `goapi-measures-the-host-display` in `ci/tribal-rules.yml` is the decision now.
 - `WithDisplay(Display{Width, Height, VisibleHeight})` names the monitor in the pixels the host reports.
 - On a headful launch with no virtual display, a drawn screen is clamped to the monitor and the window follows it. The outer height is held to `VisibleHeight`. Each bound is divided by `physicalScale`, which is 1 off Linux.
 - `checkWindowFits` refuses a window that needs more pixels than the monitor has, or more height than it shows. It uses Python's message after goapi's `camoufox:` prefix.

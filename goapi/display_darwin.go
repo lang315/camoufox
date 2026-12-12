@@ -7,8 +7,6 @@ import (
 	"github.com/ebitengine/purego/objc"
 )
 
-func init() { hostDisplay = probeDisplay }
-
 // cgRect is CGRect: NSScreen reports points, the unit Firefox lays its windows out in.
 type cgRect struct{ x, y, width, height float64 }
 

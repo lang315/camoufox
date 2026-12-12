@@ -55,3 +55,11 @@ DP-2 disconnected (normal left inverted right x axis y axis)
 		t.Error("an xrandr failure must read as no monitors")
 	}
 }
+
+// The host's own probe runs on every OS the tests do. What it finds is the
+// machine's, so only its shape is checked: no monitor is nil, never a zero size.
+func TestProbeDisplayRuns(t *testing.T) {
+	if d := probeDisplay(); d != nil && (d.Width == 0 || d.Height == 0) {
+		t.Errorf("probeDisplay = %+v, want nil or a monitor with a size", *d)
+	}
+}

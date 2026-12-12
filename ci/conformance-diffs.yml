@@ -21,6 +21,16 @@
   issue: 628
   scenarios: [preset_random]
 
+# #611: the preset's window. goapi fills window.outer* from the available screen for a
+# preset, as for a drawn identity; Python leaves a preset's unset. Not the host display:
+# the difference is the same with no display to probe.
+- key: "config:window.outerHeight"
+  issue: 611
+  scenarios: [preset_linux, preset_macos, preset_windows]
+- key: "config:window.outerWidth"
+  issue: 611
+  scenarios: [preset_linux, preset_macos, preset_windows]
+
 # #612: prefs and fixed keys
 - key: "config:cssMedia:colorGamut"
   issue: 612

@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-func init() { hostDisplay = probeDisplay }
-
 // probeDisplay asks X11 through `xrandr --current`, which needs no mode probe
 // and, like the Python launcher's, sees X11 only: a Wayland-only host reads as unprobed.
 func probeDisplay() *Display {

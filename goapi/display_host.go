@@ -8,8 +8,9 @@ import (
 
 // hostDisplay measures the monitor a headful window opens on, as
 // camoufox.display.largest_display and visible_height do, or nil when it cannot
-// be read. A variable so the tests and the conformance replay can pin the host.
-var hostDisplay func() *Display
+// be read. A variable so the tests and the conformance replay can pin the host;
+// probeDisplay is the host OS's own, in display_<os>.go.
+var hostDisplay = probeDisplay
 
 // monitor is one attached screen, in the units its probe reports.
 type monitor struct {
