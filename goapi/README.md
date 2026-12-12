@@ -111,15 +111,23 @@ an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` 
 (`geoip_db`; the names of `python/src/camoufox/repos.yml`, in any case), without making it the active one; an unknown name fails
 the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins.
 
+**Blocking and caching.** As the Python arguments of the same names: `WithBlockImages()` loads no image,
+`WithBlockWebRTC()` turns WebRTC off (geoip then writes no WebRTC IP), `WithBlockWebGL()` turns WebGL off (no GPU is
+probed or drawn), `WithDisableCOOP()` turns Cross-Origin-Opener-Policy off so a cross-origin iframe's checkbox can be
+clicked, `WithEnableCache()` caches previous pages and requests, and `WithAllowAddonNewTab()` lets an addon open
+tabs. A pref set with `WithFirefoxUserPref` wins over each but `WithBlockWebGL`. With `WithUserDataDir`, a launch
+without `WithBlockImages`, `WithBlockWebRTC` or `WithDisableCOOP` puts the stock value back over the one an earlier
+launch left in the profile's `prefs.js`. `allow_webgl` is not an argument of Python's `launch_options()`, so goapi has
+no option for it.
+
 **Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
 `navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
 localhost with `WithGeoIP(false)` and no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
-value coherence keeps as the caller set it. The texts name goapi's options. An `audio:seed` in
+value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL` and `WithDisableCOOP`. The texts name goapi's options. An `audio:seed` in
 `Config.Extra` is dropped with Python's `FutureWarning`. Python's warnings for
-options goapi does not have (`block_images`, `block_webgl`, `disable_coop`, `custom_fonts_only`,
-`is_mobile`) are not raised.
+options goapi does not have (`custom_fonts_only`, `is_mobile`) are not raised.
 
 **Config passthrough.** A `config.Config` decoded from JSON keeps every key: one `Config` has no field for,
 and a value of another type than its field holds, go to `Config.Extra`, as `launch_options()` passes the keys of its

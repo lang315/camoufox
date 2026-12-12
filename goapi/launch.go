@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -309,6 +310,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	emitLeakWarnings(quiet, manual...)
+	emitLeakWarnings(quiet, blockingWarnings(lc)...)
 	// fingerprints.py drop_audio_seed: a released browser would noise with it.
 	if _, ok := cfg.Extra["audio:seed"]; ok {
 		delete(cfg.Extra, "audio:seed")
@@ -340,7 +342,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
-		if err := applyGeo(cfg, info, lc.rand); err != nil {
+		if err := applyGeo(cfg, info, lc.rand, lc.blockWebRTC); err != nil {
 			return nil, err
 		}
 		// Without a proxy, a site that has an IPv6 address sees this host's, not
@@ -480,6 +482,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
 	}
+	if lc.allowAddonNewTab && cfg.AllowAddonNewtab == nil {
+		cfg.AllowAddonNewtab = config.Bool(true)
+	}
 	if len(lc.addons) > 0 {
 		cfg.Addons = append(cfg.Addons, lc.addons...)
 	}
@@ -502,6 +507,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// A GPU the caller or a preset named, as plan_rendering's named_gpu.
 		namedGPU := cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
+		webglOff = webglOff || lc.blockWebGL
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
 			targetOS, hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
 			func() (*gpu, error) { return hostGPU(ctx, lc) },
@@ -628,6 +634,9 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	for k, v := range lc.firefoxUserPrefs {
 		prefs[k] = v
 	}
+	setTogglePref(prefs, "permissions.default.image", lc.blockImages, 1, 2, lc.userDataDir)
+	setTogglePref(prefs, "media.peerconnection.enabled", lc.blockWebRTC, true, false, lc.userDataDir)
+	setTogglePref(prefs, "browser.tabs.remote.useCrossOriginOpenerPolicy", lc.disableCOOP, true, false, lc.userDataDir)
 	// The browser computes canvas, audio, Opus, wasm and NaNs as the claimed CPU
 	// does (cpu-identity.patch); a build without the patch ignores the pref.
 	if pref := fingerprint.CPUIdentityPref(cfg); pref != 0 {
@@ -646,9 +655,48 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
-	setWebGL(prefs, cfg.WebGLVendor, lc.webgl2Enabled)
+	if lc.blockWebGL {
+		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
+	} else {
+		setWebGL(prefs, cfg.WebGLVendor, lc.webgl2Enabled)
+	}
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
+	if lc.enableCache {
+		for k, v := range fingerprint.CachePrefs() {
+			setDefault(prefs, k, v)
+		}
+	}
 	return prefs
+}
+
+// setTogglePref is utils.py set_toggle_pref: a toggle's pref is written when the
+// toggle is on, or to put stock back over another value an earlier launch left in
+// a persistent profile's prefs.js. A pref the caller set is kept.
+func setTogglePref(prefs map[string]any, pref string, on bool, stock, toggled any, profileDir string) {
+	if on {
+		setDefault(prefs, pref, toggled)
+		return
+	}
+	if saved, ok := savedPref(profileDir, pref); ok && saved != fmt.Sprint(stock) {
+		setDefault(prefs, pref, stock)
+	}
+}
+
+// savedPref is the value a persistent profile's prefs.js holds for pref, as
+// written there.
+func savedPref(profileDir, pref string) (string, bool) {
+	if profileDir == "" {
+		return "", false
+	}
+	js, err := os.ReadFile(filepath.Join(profileDir, "prefs.js"))
+	if err != nil {
+		return "", false
+	}
+	m := regexp.MustCompile(`user_pref\("` + regexp.QuoteMeta(pref) + `",\s*(.+?)\);`).FindSubmatch(js)
+	if m == nil {
+		return "", false
+	}
+	return string(m[1]), true
 }
 
 // setPrivacySignals sets the prefs the DNT and GPC getters and headers read from
@@ -1028,8 +1076,8 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, db string, timeout time.D
 // pythonlib's geoip does, and written whole: a caller who set any locale field
 // keeps theirs, so a drawn language never pairs with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
-// from them before the locale:* keys.
-func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand) error {
+// from them before the locale:* keys. With WebRTC blocked it gets no IP.
+func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand, blockWebRTC bool) error {
 	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" &&
 		cfg.NavigatorLanguage == "" && cfg.HeadersAcceptLanguage == "" {
 		r := rand.Float64()
@@ -1051,7 +1099,7 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand) error {
 	if cfg.GeolocationLongitude == nil {
 		cfg.GeolocationLongitude = config.Float64(info.Longitude)
 	}
-	if info.IP != "" {
+	if info.IP != "" && !blockWebRTC {
 		if strings.Contains(info.IP, ":") {
 			if cfg.WebRTCIPv6 == "" {
 				cfg.WebRTCIPv6 = info.IP

@@ -1,0 +1,397 @@
+[
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": null,
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": null,
+  "caller": {},
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": "",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"permissions.default.image\", 1);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"permissions.default.image\", 1);\n",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"permissions.default.image\", 2);\n",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 1
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"permissions.default.image\", 2);\n",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "user_pref(\"permissions.default.image\", 2);\n",
+  "caller": {
+   "permissions.default.image": 2
+  },
+  "want": {
+   "permissions.default.image": 2
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": true,
+  "prefs_js": "user_pref(\"permissions.default.image\", 1);\n",
+  "caller": {
+   "permissions.default.image": 1
+  },
+  "want": {
+   "permissions.default.image": 1
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": null,
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": null,
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "",
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"media.peerconnection.enabled\", true);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"media.peerconnection.enabled\", true);\n",
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"media.peerconnection.enabled\", false);\n",
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": true
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"media.peerconnection.enabled\", false);\n",
+  "caller": {},
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"media.peerconnection.enabled\", false);\n",
+  "caller": {
+   "media.peerconnection.enabled": false
+  },
+  "want": {
+   "media.peerconnection.enabled": false
+  }
+ },
+ {
+  "pref": "media.peerconnection.enabled",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"media.peerconnection.enabled\", true);\n",
+  "caller": {
+   "media.peerconnection.enabled": true
+  },
+  "want": {
+   "media.peerconnection.enabled": true
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": null,
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": null,
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "",
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\n",
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", true);\n",
+  "caller": {},
+  "want": {}
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", true);\n",
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", false);\n",
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": true
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", false);\n",
+  "caller": {},
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": false,
+  "prefs_js": "user_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", false);\n",
+  "caller": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  },
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": false
+  }
+ },
+ {
+  "pref": "browser.tabs.remote.useCrossOriginOpenerPolicy",
+  "stock": true,
+  "toggled": false,
+  "on": true,
+  "prefs_js": "user_pref(\"browser.tabs.remote.useCrossOriginOpenerPolicy\", true);\n",
+  "caller": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": true
+  },
+  "want": {
+   "browser.tabs.remote.useCrossOriginOpenerPolicy": true
+  }
+ },
+ {
+  "pref": "permissions.default.image",
+  "stock": 1,
+  "toggled": 2,
+  "on": false,
+  "prefs_js": "user_pref(\"permissions.default.image\", 3);\n",
+  "caller": {},
+  "want": {
+   "permissions.default.image": 1
+  }
+ }
+]

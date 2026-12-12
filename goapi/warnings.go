@@ -107,6 +107,21 @@ func manualConfigWarnings(cfg *config.Config) ([]leakWarning, error) {
 	return w, err
 }
 
+// blockingWarnings is what launch_options warns about for the blocking options.
+func blockingWarnings(lc *launchConfig) []leakWarning {
+	var w []leakWarning
+	if lc.blockImages {
+		w = append(w, "block_images")
+	}
+	if lc.disableCOOP {
+		w = append(w, "disable_coop")
+	}
+	if lc.blockWebGL {
+		w = append(w, "block_webgl")
+	}
+	return w
+}
+
 // launchWarnings is the rest of what launch_options warns about once the
 // identity is drawn. A proxy with no spoofed position leaks the host's
 // timezone and locale against the proxy's region; Python skips a proxy on

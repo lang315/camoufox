@@ -19,7 +19,7 @@ func TestGeoIPDrawsTheLocaleFromTheCountry(t *testing.T) {
 			t.Fatal(err)
 		}
 		cfg := &config.Config{}
-		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: country}, rand.New(rand.NewPCG(1, 2))); err != nil {
+		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: country}, rand.New(rand.NewPCG(1, 2)), false); err != nil {
 			t.Fatal(err)
 		}
 		if cfg.LocaleLanguage != wantLang || cfg.LocaleScript != wantScript || cfg.LocaleRegion != wantRegion {
@@ -43,7 +43,7 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 		"headers.Accept-Language": {HeadersAcceptLanguage: "fr-FR,fr;q=0.5"},
 	} {
 		want := *cfg
-		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, nil); err != nil {
+		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, nil, false); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		locale := func(c *config.Config) [6]string {
@@ -59,7 +59,7 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 // the launch, naming the country and the way out.
 func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 	for _, country := range []string{"XK", ""} {
-		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, nil)
+		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, nil, false)
 		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
 			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
 		}
@@ -69,7 +69,7 @@ func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 // ip-api sends upper case; Python upper-cases the code before from_region all the same.
 func TestGeoIPReadsTheCountryInAnyCase(t *testing.T) {
 	cfg := &config.Config{}
-	if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "de"}, nil); err != nil || cfg.LocaleRegion != "DE" {
+	if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "de"}, nil, false); err != nil || cfg.LocaleRegion != "DE" {
 		t.Errorf("de: got region %q, %v", cfg.LocaleRegion, err)
 	}
 }
