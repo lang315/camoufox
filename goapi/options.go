@@ -96,12 +96,13 @@ type Screen = fingerprint.Screen
 // headless and headful, in place of the monitor's size. A screen drawn from the
 // fpgen model is drawn inside it; a model with nothing inside draws unbounded,
 // and when both axes are bounded the draw honours only the height, as Python's
-// does. A preset or WithFingerprint is not drawn to it. A headful launch also
-// shrinks the screen and window to MaxWidth and MaxHeight, divided by the
-// window's scale on a Linux host, and fails one whose window still needs more;
-// the monitor's own size no longer bounds it, though macOS's visible height
-// does. With WithScreen, a headless launch keeps a preset's scaled-display
-// screen. WithVirtualDisplay bounds the draw only.
+// does, except an Intel Mac's (WithCPU x86 with macOS), which honours both.
+// A preset or WithFingerprint is not drawn to it. A headful launch also shrinks
+// the screen and window to MaxWidth and MaxHeight, divided by the window's scale
+// on a Linux host, and fails one whose window still needs more; the monitor's
+// own size no longer bounds it, though macOS's visible height does. With
+// WithScreen, a headless launch keeps a preset's scaled-display screen.
+// WithVirtualDisplay bounds the draw only.
 func WithScreen(s Screen) Option { return func(c *launchConfig) { c.screen = &s } }
 
 // WithHeadless toggles --headless on the browser CLI.

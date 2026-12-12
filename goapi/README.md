@@ -67,7 +67,8 @@ the monitor a headful window opens on: the host's, which goapi measures without 
 `WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
 headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
 is open. The bound steers the draw from the model and never fails it: with nothing inside, the draw is
-unbounded, and with both axes bounded only the height reaches the draw, as in Python. A preset or
+unbounded, and with both axes bounded only the height reaches the draw, as in Python, except an Intel
+Mac's (`WithCPU` x86 with macOS), which honours both. A preset or
 `WithFingerprint` is not drawn to it. A headful launch also shrinks the screen and window to the
 maxima (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
 only. The first draw in a process unpacks the model's
