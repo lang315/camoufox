@@ -104,6 +104,12 @@ contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU
 and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
 counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
+**Fonts.** `WithFonts("Arial", "Helvetica")` is the identity's whole font list, as Python's `fonts=`: it
+takes the place of the drawn list and of `Config.Fonts`, is not checked against the bundle, and on Windows a
+list without a Windows 11 font brings Windows 10's classic scrollbars. No names is no option.
+`WithCustomFontsOnly()`, Python's `custom_fonts_only`, turns the bundled fonts off (over a caller's
+`gfx.bundled-fonts.activate`), prints a leak warning, and fails the launch without `WithFonts`.
+
 **GeoIP.** `WithGeoIP(true)` places the public IP (through the proxy, or the host's own connection); `WithGeoIPAddress("8.8.8.8")`
 places the given IPv4 or IPv6 address instead, as Python's `geoip="<ip>"` does, with no public-IP lookup and that address as
 the WebRTC IP. It fails with `ErrInvalidIP` for a string that is no address and `ErrUnknownIPLocation` for one the database lacks;

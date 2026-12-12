@@ -38,6 +38,8 @@ type launchConfig struct {
 	blockWebGL       bool
 	disableCOOP      bool
 	enableCache      bool
+	fonts            []string
+	customFontsOnly  bool
 	allowAddonNewTab bool
 
 	customFingerprint bool // disables auto preset injection
@@ -307,6 +309,15 @@ func WithExcludeAddons(addons ...DefaultAddon) Option {
 func WithAddons(paths ...string) Option {
 	return func(c *launchConfig) { c.addons = append(c.addons, paths...) }
 }
+
+// WithFonts is the identity's whole font list, Python's fonts=: it takes the
+// place of the drawn list and of the Config's fonts. No names is no option.
+func WithFonts(fonts ...string) Option { return func(c *launchConfig) { c.fonts = fonts } }
+
+// WithCustomFontsOnly turns the bundled fonts off, Python's custom_fonts_only.
+// It needs WithFonts, over a caller's gfx.bundled-fonts.activate pref, and
+// prints a leak warning, unless WithIKnowWhatImDoing is passed.
+func WithCustomFontsOnly() Option { return func(c *launchConfig) { c.customFontsOnly = true } }
 
 // WithBlockImages blocks all images, Python's block_images. It prints a leak
 // warning, unless WithIKnowWhatImDoing is passed.
