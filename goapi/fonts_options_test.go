@@ -20,7 +20,7 @@ const bundledFontsPref = "gfx.bundled-fonts.activate"
 // from it (no Windows 11 font: classic scrollbars).
 func TestPlanLaunchFonts(t *testing.T) {
 	fonts := []string{"Zapfino", "Arial", "Arial"} // unsorted and repeated: kept as given
-	build := WithExecutablePath(plannedBuild(t)) // one build, so its addon paths match
+	build := WithExecutablePath(plannedBuild(t))   // one build, so its addon paths match
 	plain, _ := planWith(t, build)
 	plan, warned := planWith(t, build, WithFonts(fonts...))
 	if !slices.Equal(plan.cfg.Fonts, fonts) {
@@ -91,8 +91,12 @@ func TestPlanLaunchCustomFontsOnly(t *testing.T) {
 		t.Errorf("without the option %s = %v, want unset", bundledFontsPref, v)
 	}
 
-	// The config's fonts are not fonts=.
-	for name, extra := range map[string]Option{"nothing": WithFonts(), "config fonts": WithConfig(&config.Config{Fonts: []string{"Arial"}})} {
+	// The config's fonts are not fonts=. Python raises before its geoip lookup.
+	for name, extra := range map[string]Option{
+		"nothing":      WithFonts(),
+		"config fonts": WithConfig(&config.Config{Fonts: []string{"Arial"}}),
+		"bad geoip":    WithGeoIPAddress("no address"),
+	} {
 		var warn bytes.Buffer
 		lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"),
 			WithEnv("PATH=/usr/bin"), WithCustomFontsOnly(), extra)

@@ -314,9 +314,9 @@ func WithAddons(paths ...string) Option {
 // place of the drawn list and of the Config's fonts. No names is no option.
 func WithFonts(fonts ...string) Option { return func(c *launchConfig) { c.fonts = fonts } }
 
-// WithCustomFontsOnly turns the bundled fonts off, Python's custom_fonts_only.
-// It needs WithFonts, over a caller's gfx.bundled-fonts.activate pref, and
-// prints a leak warning, unless WithIKnowWhatImDoing is passed.
+// WithCustomFontsOnly turns the bundled fonts off, Python's custom_fonts_only,
+// over a caller's gfx.bundled-fonts.activate pref. It needs WithFonts and prints
+// a leak warning, unless WithIKnowWhatImDoing is passed.
 func WithCustomFontsOnly() Option { return func(c *launchConfig) { c.customFontsOnly = true } }
 
 // WithBlockImages blocks all images, Python's block_images. It prints a leak
