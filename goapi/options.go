@@ -32,6 +32,7 @@ type launchConfig struct {
 	fingerprint    fingerprint.Fingerprint
 	iKnow          bool
 	rand           *rand.Rand
+	locale         []string
 
 	blockImages      bool
 	blockWebRTC      bool
@@ -212,6 +213,23 @@ func WithGeoIPAddress(ip string) Option {
 	return func(c *launchConfig) {
 		on := ip != ""
 		c.geoIP, c.geoIPAddr = &on, ip
+	}
+}
+
+// WithLocale sets the identity's locale, as pythonlib's locale= does: a tag
+// ("fr-FR", "zh-Hans-CN"), a territory ("CA") or a language ("de"), a region
+// drawn for either of the last two, with a leak warning for the language. One
+// argument is split on commas, as a Python str is; several are a list. The
+// first is the Intl locale, and the list is written to locale:all. It overrides
+// the Config's and geoip's locale:language and locale:region, and their
+// locale:script where the tag's language has one. An invalid tag fails the
+// launch with ErrInvalidLocale. No argument, or one empty string, is unset.
+func WithLocale(tags ...string) Option {
+	return func(c *launchConfig) {
+		if len(tags) == 1 && tags[0] == "" {
+			tags = nil
+		}
+		c.locale = tags
 	}
 }
 

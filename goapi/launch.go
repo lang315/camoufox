@@ -358,6 +358,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 
+	// After geoip, over its keys and the caller's, as utils.py's handle_locales.
+	if len(lc.locale) > 0 {
+		if err := applyLocale(cfg, lc.locale, lc.rand, warn); err != nil {
+			return nil, err
+		}
+	}
+
 	// The monitor bounds a headful window only; headless has none to overflow.
 	// The scale is the one the window renders at for the identity's ratio.
 	// WithDisplay names the monitor; without it the host's is measured, as get_screen_cons
@@ -1069,6 +1076,30 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, db string, timeout time.D
 	}
 	emitLeakWarnings(w, leakWarning("ipv6_elsewhere"))
 	return false, nil
+}
+
+// applyLocale writes WithLocale's keys onto cfg. A key pythonlib's
+// config.update does not write (no script, one locale) is kept.
+func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.Writer) error {
+	draw := rand.Float64
+	if rng != nil {
+		draw = rng.Float64
+	}
+	l, err := fingerprint.HandleLocales(locales, draw)
+	if err != nil {
+		return err
+	}
+	for range l.NoRegion {
+		emitLeakWarnings(warn, leakWarning("no_region"))
+	}
+	cfg.LocaleLanguage, cfg.LocaleRegion = l.Language, l.Region
+	if l.Script != "" {
+		cfg.LocaleScript = l.Script
+	}
+	if l.All != "" {
+		cfg.LocaleAll = l.All
+	}
+	return nil
 }
 
 // applyGeo writes IP-resolved geolocation onto cfg without
