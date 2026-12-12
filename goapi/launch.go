@@ -358,13 +358,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 
-	// After geoip, over its keys and the caller's, as utils.py's handle_locales.
-	if len(lc.locale) > 0 {
-		if err := applyLocale(cfg, lc.locale, lc.rand, warn); err != nil {
-			return nil, err
-		}
-	}
-
 	// The monitor bounds a headful window only; headless has none to overflow.
 	// The scale is the one the window renders at for the identity's ratio.
 	// WithDisplay names the monitor; without it the host's is measured, as get_screen_cons
@@ -401,6 +394,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	var salt uint64
+	// A drawn locale's voices are drawn again below, with the seed Generate used.
+	var voiceSeed uint64
+	voicesOS := ""
 	userSetAcceptEncoding := cfg.HeadersAcceptEncoding != ""
 
 	// Fingerprint injection (skipped if caller passed a complete
@@ -470,8 +466,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if salt, err = fingerprint.Salt(cfg, fpOpts); err != nil {
 			return nil, err
 		}
+		userVoices, err := fingerprint.DomainSet(cfg, "voices")
+		if err != nil {
+			return nil, err
+		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
+		}
+		if !userVoices {
+			voicesOS = uaOSDir(cfg.NavigatorUserAgent, hostOS)
+			voiceSeed = uint64(fingerprint.IdentitySeed(cfg, salt))
 		}
 		if lc.cpu != nil {
 			if err := fingerprint.WriteCPU(cfg, *lc.cpu, uaOSDir(cfg.NavigatorUserAgent, hostOS)); err != nil {
@@ -565,7 +569,21 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
-	emitLeakWarnings(warn, launchWarnings(cfg, lc.proxy, lc.canvasCovered && !lc.iKnow)...)
+	emitLeakWarnings(warn, launchWarnings(cfg, lc.proxy, false)...)
+	// The last draw from lc.rand: Python draws the locale with numpy's own
+	// generator, after the salt, so a drawn region moves no other draw.
+	if len(lc.locale) > 0 {
+		if err := applyLocale(cfg, lc.locale, lc.rand, warn); err != nil {
+			return nil, err
+		}
+		if len(cfg.Voices) > 0 && voicesOS != "" {
+			if cfg.Voices, err = fingerprint.RandomVoices(voicesOS, fingerprint.VoiceLocale(cfg), voiceSeed); err != nil {
+				return nil, err
+			}
+		}
+	}
+	// canvas_noise follows the locale's warning, as in launch_options.
+	emitLeakWarnings(warn, launchWarnings(cfg, nil, lc.canvasCovered && !lc.iKnow)...)
 
 	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
@@ -1086,10 +1104,15 @@ func uniformDraw(rng *rand.Rand) func() float64 {
 	return rand.Float64
 }
 
+// localeDraw is a package var so the conformance replay can pin WithLocale's
+// draws as launch_golden.py pins numpy's.
+var localeDraw = uniformDraw
+
 // applyLocale writes WithLocale's keys onto cfg. A key pythonlib's
-// config.update does not write (no script, one locale) is kept.
+// config.update does not write (no script, one locale) is kept: so Python keeps
+// geoip's script for a tag without one (zh-CN). Refs #685.
 func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.Writer) error {
-	l, err := fingerprint.HandleLocales(locales, uniformDraw(rng))
+	l, err := fingerprint.HandleLocales(locales, localeDraw(rng))
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@ package camoufox
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"math/rand/v2"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -62,5 +64,59 @@ func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
 	_, err := planLaunch(context.Background(), lc, "linux", &bytes.Buffer{})
 	if !errors.Is(err, ErrInvalidLocale) || !strings.Contains(err.Error(), "Invalid locale: 'xx-invalid-tag-!!'") {
 		t.Errorf("invalid tag: %v", err)
+	}
+}
+
+// Python draws the locale with numpy's own generator, after the salt and the
+// fingerprint's draws: under WithRand, a region drawn for a bare "de" moves
+// nothing else of the identity.
+func TestPlanLaunchLocaleDrawMovesNothingElse(t *testing.T) {
+	identity := func(locale string, cfg *config.Config) string {
+		plan, _ := planWith(t, WithCanvasPlaceholder(false), WithConfig(cfg), WithLocale(locale))
+		c := plan.cfg
+		if c.CanvasSeed == nil {
+			t.Fatal("no canvas seed to compare")
+		}
+		raw, err := json.Marshal([]any{c.Fonts, c.Voices, c.WebGLVendor, c.WebGLRenderer, *c.CanvasSeed})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	if bare, full := identity("de", &config.Config{}), identity("de-DE", &config.Config{}); bare != full {
+		t.Errorf("fresh identity: de and de-DE differ:\n%s\n%s", bare, full)
+	}
+	// A caller's user agent pins the salt, taken before the locale is written.
+	plan, _ := planWith(t)
+	ua := plan.cfg.NavigatorUserAgent
+	pinned := func(l string) string { return identity(l, &config.Config{NavigatorUserAgent: ua}) }
+	if de, at := pinned("de-DE"), pinned("de-AT"); de != at {
+		t.Errorf("pinned identity: de-DE and de-AT differ:\n%s\n%s", de, at)
+	}
+}
+
+// The Windows voices are the locale's display pack, drawn once it is known.
+func TestPlanLaunchLocaleVoices(t *testing.T) {
+	plan, _ := planWith(t, WithLocale("fr-FR"))
+	for _, v := range plan.cfg.Voices {
+		if strings.HasPrefix(v.Lang, "fr") {
+			return
+		}
+	}
+	t.Errorf("fr-FR: no French voice in %v", plan.cfg.Voices)
+}
+
+// no_region follows the warnings launch_options raises before handle_locales.
+func TestPlanLaunchLocaleWarningOrder(t *testing.T) {
+	_, warned := planWith(t, WithFirefoxVersion("159"), WithGeoIP(false),
+		WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}), WithLocale("de"))
+	last := -1
+	for _, text := range []string{"ff_version", "proxy_without_geoip", "no_region"} {
+		first, _, _ := strings.Cut(leakWarning(text).text(), "\n")
+		at := strings.Index(warned, first)
+		if at <= last {
+			t.Errorf("%s at %d, after %d, in:\n%s", text, at, last, warned)
+		}
+		last = at
 	}
 }

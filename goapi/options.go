@@ -219,7 +219,8 @@ func WithGeoIPAddress(ip string) Option {
 // WithLocale sets the identity's locale, as pythonlib's locale= does: a tag
 // ("fr-FR", "zh-Hans-CN"), a territory ("CA") or a language ("de"), a region
 // drawn for either of the last two, with a leak warning for the language. One
-// argument is split on commas, as a Python str is; several are a list. The
+// argument is treated as Python's str, split on commas; several as its list,
+// whose elements are not split. The
 // first is the Intl locale, and the list is written to locale:all. It overrides
 // the Config's and geoip's locale:language and locale:region, and their
 // locale:script where the tag's language has one. An invalid tag fails the

@@ -29,7 +29,21 @@ import sys
 from language_tags import data
 
 from camoufox.exceptions import InvalidLocale
-from camoufox.locales import SELECTOR, Locale, normalize_locale
+from camoufox.locales import SELECTOR, normalize_locale
+
+
+def entry(tag: str, probability: float, normalize) -> dict:
+    """A table entry: the locale drawn, or the tag the draw raises InvalidLocale for."""
+    try:
+        locale = normalize()
+    except InvalidLocale:
+        return {'invalid': tag, 'weight': float(probability)}
+    return {
+        'language': locale.language,
+        'script': locale.script or '',
+        'region': locale.region,
+        'weight': float(probability),
+    }
 
 
 def territory_locales() -> dict:
@@ -39,26 +53,14 @@ def territory_locales() -> dict:
             languages, probabilities = SELECTOR._load_territory_data(territory)
         except ValueError:  # no languages: from_region raises the same
             continue
-        drawable, failing = [], []
+        entries = []
         for language, probability in zip(languages, probabilities):
             if not probability > 0:  # never drawn; NaN when every weight is zero
                 continue
-            try:
-                locale = SELECTOR.territory_locale(str(language), territory)
-            except InvalidLocale:
-                failing.append(str(language))
-                continue
-            drawable.append({
-                'language': locale.language,
-                'script': locale.script or '',
-                'region': locale.region,
-                'weight': float(probability),
-            })
-        if failing and drawable:
-            # from_region fails here only on some draws, which one table cannot express.
-            raise SystemExit(f'{territory}: from_region fails for {failing} and draws the rest')
-        if drawable:
-            table[territory] = drawable
+            tag = f"{str(language).replace('_', '-')}-{territory}"
+            entries.append(entry(tag, probability, lambda: SELECTOR.territory_locale(str(language), territory)))
+        if entries:
+            table[territory] = entries
     return table
 
 
@@ -73,16 +75,8 @@ def language_locales() -> dict:
         for region, probability in zip(regions, probabilities):
             if not probability > 0:
                 continue
-            try:
-                locale = normalize_locale(f'{code}-{region}')
-            except InvalidLocale:  # from_language raises it on this draw
-                locale = Locale(language='', region=str(region))
-            entries.append({
-                'language': locale.language,
-                'script': locale.script or '',
-                'region': locale.region,
-                'weight': float(probability),
-            })
+            tag = f'{code}-{region}'
+            entries.append(entry(tag, probability, lambda: normalize_locale(tag)))
         if entries:
             table[code] = entries
     return table

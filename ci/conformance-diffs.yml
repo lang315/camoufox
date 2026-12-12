@@ -8,13 +8,13 @@
 # #597, #580, #587, #553: the draws seeded by the identity
 - key: "config:locale:language"
   issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, locale_region_only, proxy_geoip_default]
+  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
 - key: "pref:intl.locale.requested"
   issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, locale_region_only, proxy_geoip_default]
+  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
 - key: "config:voices"
   issue: 628
-  scenarios: [geoip_ipv6, locale_region_only]
+  scenarios: [geoip_ipv6]
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]

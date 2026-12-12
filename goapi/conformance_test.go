@@ -41,6 +41,7 @@ func TestEmitConformancePlans(t *testing.T) {
 			FreshSalt  uint64    `json:"fresh_salt"`
 			HostGPU    []string  `json:"host_gpu"`
 			Display    [2]uint32 `json:"display"`
+			Uniform    float64   `json:"locale_uniform"`
 		} `json:"host"`
 		GeoTable   map[string]goldenGeo `json:"geo_table"`
 		ModuleSeed uint64               `json:"module_seed"`
@@ -126,9 +127,11 @@ func TestEmitConformancePlans(t *testing.T) {
 			undoGPU = SetHostGPU(probed[0], probed[1])
 		}
 		module := pyrandom.New(host.ModuleSeed)
+		undoLocale := setLocaleUniform(host.Host.Uniform)
 		undoSeed := setCanvasSeed(func() uint32 { return uint32(module.Randint(1, 4294967295)) })
 		plan := planScenario(sc.Kwargs, sc.Special, ph)
 		undoSeed()
+		undoLocale()
 		undoGPU()
 		fingerprintGenerator = nil
 		raw, err := json.MarshalIndent(plan, "", " ")

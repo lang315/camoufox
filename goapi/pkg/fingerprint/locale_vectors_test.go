@@ -5,7 +5,6 @@ import (
 	"errors"
 	"maps"
 	"os"
-	"slices"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
@@ -44,10 +43,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			// Python's plain ValueError, for a territory with no data, is InvalidLocale here.
 			if !errors.Is(err, errs.InvalidLocale) {
 				t.Errorf("%q: error %v, want InvalidLocale", locales, err)
-			} else if c.Error != nil && err.Error() != "camoufox: "+*c.Error &&
-				// Kosovo is not in the territory table (nothing of it normalizes), so
-				// the error names the input where Python names the drawn tag.
-				!slices.Equal(locales, []string{"XK"}) {
+			} else if c.Error != nil && err.Error() != "camoufox: "+*c.Error {
 				t.Errorf("%q: error %q, want %q", locales, err, *c.Error)
 			}
 			continue

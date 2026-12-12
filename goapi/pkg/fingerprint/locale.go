@@ -29,6 +29,8 @@ type territoryLocale struct {
 	Script   string  `json:"script"`
 	Region   string  `json:"region"`
 	Weight   float64 `json:"weight"`
+	// Invalid is the tag a draw raises InvalidLocale for, with no locale.
+	Invalid string `json:"invalid"`
 }
 
 func localeTable(name string, raw []byte) func() (map[string][]territoryLocale, error) {
@@ -57,10 +59,13 @@ func TerritoryLocale(country string, r float64) (language, script, region string
 		return "", "", "", err
 	}
 	entries := table[country]
-	if len(entries) == 0 {
+	var e territoryLocale
+	if len(entries) > 0 {
+		e = drawLocale(entries, r)
+	}
+	if e.Language == "" {
 		return "", "", "", errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
 	}
-	e := drawLocale(entries, r)
 	return e.Language, e.Script, e.Region, nil
 }
 
@@ -139,7 +144,11 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, draw func() f
 		return territoryLocale{}, err
 	}
 	if entries := territories[locale]; len(entries) > 0 {
-		return drawLocale(entries, draw()), nil
+		e := drawLocale(entries, draw())
+		if e.Invalid != "" {
+			return territoryLocale{}, invalidLocale(e.Invalid)
+		}
+		return e, nil
 	}
 	if ignoreRegion {
 		if _, _, err := checkTag(locale); err != nil {
@@ -156,8 +165,8 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, draw func() f
 		return territoryLocale{}, invalidLocale(locale)
 	}
 	e := drawLocale(entries, draw())
-	if e.Language == "" { // from_language drew a region no locale normalizes for
-		return territoryLocale{}, invalidLocale(locale + "-" + e.Region)
+	if e.Invalid != "" {
+		return territoryLocale{}, invalidLocale(e.Invalid)
 	}
 	out.NoRegion++
 	return e, nil
