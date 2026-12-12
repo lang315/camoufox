@@ -233,6 +233,13 @@ func recordedGPU(osName, vendor, renderer string) (gpuResult, error) {
 // into cfg, a key already set kept as merge_into keeps it. It returns whether
 // the device has WebGL2, for the webgl.enable-webgl2 pref.
 func DrawWebGL(cfg *config.Config, targetOS string, seed uint64) (bool, error) {
+	return DrawWebGLBeside(cfg, targetOS, seed, "")
+}
+
+// DrawWebGLBeside is DrawWebGL for a GPU drawn beside a CPU of architecture
+// cpuArch ("" keeps the config's own), as sample_webgl_for_screen(cpu=) draws a
+// context's: the architecture alone, with no manufacturer.
+func DrawWebGLBeside(cfg *config.Config, targetOS string, seed uint64, cpuArch string) (bool, error) {
 	osName := osKey(targetOS)
 	rng := pyrandom.New(seed)
 	var gpu gpuResult
@@ -246,6 +253,9 @@ func DrawWebGL(cfg *config.Config, targetOS string, seed uint64) (bool, error) {
 		}
 		arch, _ := c["cpu:arch"].(string)
 		maker, _ := c["cpu:manufacturer"].(string)
+		if cpuArch != "" {
+			arch, maker = cpuArch, ""
+		}
 		gpu, err = drawGPU(rng, osName, c["screen.width"], c["screen.height"], c["navigator.hardwareConcurrency"], arch, maker)
 	}
 	if err != nil {

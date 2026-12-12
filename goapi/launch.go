@@ -59,6 +59,7 @@ type Browser struct {
 	// What NewContext's identities need of the launch, as Python's NewBrowser
 	// records it on the browser.
 	contextHost   *contextHost // nil: a context may claim any OS and GPU
+	cpuArch       string       // the CPU the launch computes as (general.cpu_identity); "" computes as the host
 	canvasCovered bool
 	window        launchWindow
 	launchFonts   []string
@@ -201,6 +202,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		pageAwaiters:   make(map[string]chan *Page),
 		humanize:       hum,
 		contextHost:    plan.contextHost,
+		cpuArch:        launchCPUArch(plan.prefs),
 		canvasCovered:  lc.canvasCovered,
 		window:         newLaunchWindow(plan.cfg),
 		launchFonts:    plan.cfg.Fonts,
@@ -233,6 +235,18 @@ type launchPlan struct {
 	// the rendering plan, as a caller who chose it keeps their contexts as
 	// they ask.
 	contextHost *contextHost
+}
+
+// launchCPUArch is utils.launch_cpu_arch: the CPU architecture the launch's
+// general.cpu_identity computes as, or "" for the host's own.
+func launchCPUArch(prefs map[string]any) string {
+	switch pref := prefs["general.cpu_identity"].(type) {
+	case int:
+		return fingerprint.CPUArchOfPref(pref)
+	case float64:
+		return fingerprint.CPUArchOfPref(int(pref))
+	}
+	return ""
 }
 
 // planLaunch computes the launch for a host of hostOS (config.HostOS's
