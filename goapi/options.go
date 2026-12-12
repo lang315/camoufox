@@ -32,6 +32,13 @@ type launchConfig struct {
 	iKnow          bool
 	rand           *rand.Rand
 
+	blockImages      bool
+	blockWebRTC      bool
+	blockWebGL       bool
+	disableCOOP      bool
+	enableCache      bool
+	allowAddonNewTab bool
+
 	customFingerprint bool // disables auto preset injection
 	skipFingerprint   bool
 	cfg               *config.Config
@@ -282,6 +289,30 @@ func WithExcludeAddons(addons ...DefaultAddon) Option {
 func WithAddons(paths ...string) Option {
 	return func(c *launchConfig) { c.addons = append(c.addons, paths...) }
 }
+
+// WithBlockImages blocks all images, Python's block_images. It prints a leak
+// warning, unless WithIKnowWhatImDoing is passed.
+func WithBlockImages() Option { return func(c *launchConfig) { c.blockImages = true } }
+
+// WithBlockWebRTC turns WebRTC off, Python's block_webrtc; WithGeoIP then
+// writes no WebRTC IP.
+func WithBlockWebRTC() Option { return func(c *launchConfig) { c.blockWebRTC = true } }
+
+// WithBlockWebGL turns WebGL off, Python's block_webgl: no GPU is probed or
+// drawn. It prints a leak warning, unless WithIKnowWhatImDoing is passed.
+func WithBlockWebGL() Option { return func(c *launchConfig) { c.blockWebGL = true } }
+
+// WithDisableCOOP turns Cross-Origin-Opener-Policy off, Python's disable_coop,
+// so elements in cross-origin iframes (the Turnstile checkbox) can be clicked.
+// It prints a leak warning, unless WithIKnowWhatImDoing is passed.
+func WithDisableCOOP() Option { return func(c *launchConfig) { c.disableCOOP = true } }
+
+// WithEnableCache caches previous pages and requests, Python's enable_cache, at
+// the cost of memory.
+func WithEnableCache() Option { return func(c *launchConfig) { c.enableCache = true } }
+
+// WithAllowAddonNewTab lets addons open tabs, Python's allow_addon_new_tab.
+func WithAllowAddonNewTab() Option { return func(c *launchConfig) { c.allowAddonNewTab = true } }
 
 // WithCanvasNoise tunes the canvas pixel-perturbation pipeline added
 // by browser/patches/canvas-spoofing.patch. density is the fraction of RGB

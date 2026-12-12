@@ -352,6 +352,32 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			cfg := &config.Config{}
 			ok = remarshal(v, cfg) == nil
 			opts = append(opts, WithConfig(cfg))
+		case "block_images":
+			if v.(bool) {
+				opts = append(opts, WithBlockImages())
+			}
+		case "block_webrtc":
+			if v.(bool) {
+				opts = append(opts, WithBlockWebRTC())
+			}
+		case "block_webgl":
+			if v.(bool) {
+				opts = append(opts, WithBlockWebGL())
+			}
+		case "disable_coop":
+			if v.(bool) {
+				opts = append(opts, WithDisableCOOP())
+			}
+		case "enable_cache":
+			if v.(bool) {
+				opts = append(opts, WithEnableCache())
+			}
+		case "allow_addon_new_tab":
+			if v.(bool) {
+				opts = append(opts, WithAllowAddonNewTab())
+			}
+		case "allow_webgl":
+			// Not a launch_options kwarg: Python hands it to Playwright unread, so no plan changes.
 		case "humanize":
 			// Humanizing runs in the driver in both launchers, so it changes no launch plan.
 			if _, isBool := v.(bool); !isBool {
