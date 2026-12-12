@@ -63,7 +63,14 @@ device, with the host's adapter only when the identity claims the host's hardwar
 
 The identity is generated from the fpgen model by default, as Python's is: goapi embeds the model
 Python pins and draws from it with a byte-exact port of fpgen's sampler (`internal/fpgen`), bounded by
-the monitor a headful window opens on: the host's, which goapi measures without cgo (Windows through user32, Linux through `xrandr` on X11, macOS through AppKit), or the one `WithDisplay` names. The first draw in a process unpacks the model's
+the monitor a headful window opens on: the host's, which goapi measures without cgo (Windows through user32, Linux through `xrandr` on X11, macOS through AppKit), or the one `WithDisplay` names.
+`WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
+headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
+is open. The bound steers the draw from the model and never fails it: with nothing inside, the draw is
+unbounded, and with both axes bounded only the height reaches the draw, as in Python. A preset or
+`WithFingerprint` is not drawn to it. A headful launch also shrinks the screen and window to the
+maxima (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
+only. The first draw in a process unpacks the model's
 `values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory) or
 `$CAMOUFOX_FPGEN_DATA`, and checks it against the pinned sha256 in every process, as
 Python does. Beside it goes the install the TypeScript launcher leaves (the model's three files and its
