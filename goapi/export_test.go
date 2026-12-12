@@ -15,7 +15,7 @@ func init() {
 	defaultOS = os.Getenv("CAMOUFOX_TEST_OS")
 	// A launch with geoip and no proxy asks public hosts for this host's IPv6
 	// address; a test must say what it finds, never ask them.
-	hostIPv6Location = func(context.Context, time.Duration) (*proxy.GeoInfo, error) {
+	hostIPv6Location = func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
 		panic("a test made a real IPv6 lookup: replace it with SetHostIPv6Location")
 	}
 	// The goapi gate sets a directory to keep every launched browser's output in, and
@@ -36,10 +36,17 @@ func SetDefaultOS(name string) func() {
 }
 
 // SetGeoLookup replaces the public-IP lookup WithGeoIP makes and returns the undo.
-func SetGeoLookup(fn func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error)) func() {
+func SetGeoLookup(fn func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error)) func() {
 	old := geoLookup
 	geoLookup = fn
 	return func() { geoLookup = old }
+}
+
+// SetLocate replaces the database lookup of a given IP and returns the undo.
+func SetLocate(fn func(context.Context, string, string, io.Writer) (*proxy.GeoInfo, error)) func() {
+	old := locate
+	locate = fn
+	return func() { locate = old }
 }
 
 // SetProxyExitGeo replaces the lookup of where a context's proxy exits and returns the undo.
@@ -51,7 +58,7 @@ func SetProxyExitGeo(fn func(context.Context, *proxy.Proxy, time.Duration) (*pro
 
 // SetHostIPv6Location replaces the lookup of where this host's public IPv6
 // address is and returns the undo.
-func SetHostIPv6Location(fn func(context.Context, time.Duration) (*proxy.GeoInfo, error)) func() {
+func SetHostIPv6Location(fn func(context.Context, string, time.Duration) (*proxy.GeoInfo, error)) func() {
 	old := hostIPv6Location
 	hostIPv6Location = fn
 	return func() { hostIPv6Location = old }

@@ -26,16 +26,16 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 		"userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 		"platform":  "Linux x86_64",
 	}}
-	placed := func(country string) func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+	placed := func(country string) func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		return func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 			return &proxy.GeoInfo{IP: "203.0.113.7", Timezone: "America/Chicago", CountryISO: country}, nil
 		}
 	}
-	failing := func(err error) func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) { return nil, err }
+	failing := func(err error) func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		return func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) { return nil, err }
 	}
-	locating := func(ip string) func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return func(ctx context.Context, _ *proxy.Proxy, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
+	locating := func(ip string) func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		return func(ctx context.Context, _ *proxy.Proxy, _ string, _ time.Duration, _ io.Writer) (*proxy.GeoInfo, error) {
 			_, _, err := geoip.Locate(ctx, ip)
 			return nil, err
 		}
@@ -43,7 +43,7 @@ func TestLaunchErrorsMatchPythonsExceptions(t *testing.T) {
 
 	for name, tc := range map[string]struct {
 		opts   []Option
-		lookup func(context.Context, *proxy.Proxy, time.Duration, io.Writer) (*proxy.GeoInfo, error)
+		lookup func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error)
 		want   []error
 		not    []error
 	}{

@@ -32,9 +32,9 @@ func TestKeepsIPv6(t *testing.T) {
 		{"cannot be placed", nil, unknown, false, true},
 	} {
 		orig := hostIPv6Location
-		hostIPv6Location = func(context.Context, time.Duration) (*proxy.GeoInfo, error) { return c.v6, c.err }
+		hostIPv6Location = func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) { return c.v6, c.err }
 		var w bytes.Buffer
-		keep, err := keepsIPv6(context.Background(), v4, time.Second, &w)
+		keep, err := keepsIPv6(context.Background(), v4, "", time.Second, &w)
 		hostIPv6Location = orig
 		if err != nil || keep != c.keep {
 			t.Errorf("%s: keepsIPv6 = %v, %v; want %v, nil", c.name, keep, err, c.keep)
