@@ -28,7 +28,9 @@ func TestContextsClaimTheOSTheyAskFor(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithHeadless(headless), camoufox.WithCanvasPlaceholder(true))
+	// The launch names an x86 OS: a drawn Apple Silicon Mac computes as ARM and refuses a Windows context.
+	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithHeadless(headless), camoufox.WithCanvasPlaceholder(true),
+		camoufox.WithOS("windows"))
 	if err != nil {
 		t.Fatal(err)
 	}
