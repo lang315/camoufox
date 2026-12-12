@@ -14,6 +14,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
@@ -127,7 +128,15 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	}
 	cfg := &config.Config{}
 	rng := contextRand()
-	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, FirefoxVersion: ffVersion, Preset: co.preset, Rand: rng}); err != nil {
+	if targetOS == "" && b.cpuArch != "" && co.preset == nil {
+		// An OS that CPU runs, as generate_context_fingerprint draws one.
+		if targetOS, err = fingerprint.DrawOSForCPU(pyrandom.New(rng.Uint64()), b.cpuArch); err != nil {
+			return nil, fmt.Errorf("camoufox: draw an OS for the browser's %s CPU: %w", b.cpuArch, err)
+		}
+	}
+	// An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
+	intelMac := b.cpuArch == "x86" && targetOS == "macos"
+	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
 	if hostGPU != nil {
@@ -138,11 +147,17 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		if targetOS == "" {
 			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
 		}
-		if _, err := fingerprint.DrawWebGL(cfg, targetOS, rng.Uint64()); err != nil {
+		if _, err := fingerprint.DrawWebGLBeside(cfg, targetOS, rng.Uint64(), b.cpuArch); err != nil {
+			if b.cpuArch != "" {
+				return nil, cpuMismatch(b.cpuArch, fmt.Sprintf("no %s GPU fpgen recorded can stand beside it (%s)", fingerprint.OSKey(targetOS), strings.TrimPrefix(err.Error(), "fingerprint: ")))
+			}
 			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
 		}
 	}
 	seedUncoveredCanvas(cfg, b.canvasCovered, nil)
+	if err := b.checkContextCPU(cfg, co.preset); err != nil {
+		return nil, err
+	}
 
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.
@@ -191,6 +206,36 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		plan.locale = cfg.NavigatorLanguage
 	}
 	return plan, nil
+}
+
+// cpuMismatch is fingerprints.py cpu_mismatch.
+func cpuMismatch(arch, why string) error {
+	return fmt.Errorf("camoufox: This browser computes as an %s CPU (its launch's general.cpu_identity), so its contexts "+
+		"must claim one, and %s. Launch a separate browser for an identity with another CPU.", arch, why)
+}
+
+// checkContextCPU refuses an identity that claims another CPU architecture than
+// the browser computes as, whether its GPU came from a preset, the host or a draw.
+func (b *Browser) checkContextCPU(cfg *config.Config, preset *fingerprint.Preset) error {
+	if b.cpuArch == "" {
+		return nil
+	}
+	claim := *cfg
+	if preset != nil {
+		claim.WebGLVendor, claim.WebGLRenderer = preset.WebGL.UnmaskedVendor, preset.WebGL.UnmaskedRenderer
+		if preset.Navigator.HardwareConcurrency > 0 {
+			claim.NavigatorHardwareConcurrency = config.Uint32(uint32(preset.Navigator.HardwareConcurrency))
+		}
+		claim.NavigatorPlatform = preset.Navigator.Platform
+	}
+	claimed, err := fingerprint.ClaimedCPUArch(&claim, fingerprint.OSFromPlatform(claim.NavigatorPlatform))
+	if err != nil {
+		return err
+	}
+	if claimed != b.cpuArch {
+		return cpuMismatch(b.cpuArch, fmt.Sprintf("this identity claims an %s CPU", claimed))
+	}
+	return nil
 }
 
 func nonEmpty(s string) *string {

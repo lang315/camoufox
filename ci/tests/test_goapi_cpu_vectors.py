@@ -10,6 +10,7 @@ pythonlib and are committed as vectors that goapi's own test replays.
 
 import itertools
 import json
+import random
 
 from ci._util import REPO_ROOT
 
@@ -45,7 +46,7 @@ def _outcome(call):
 
 
 def cpu_vectors() -> str:
-    from camoufox import coherence, fingerprints, utils
+    from camoufox import coherence, fingerprints, utils, webgl
 
     resolve = [{"cpu": cpu, "os": os_name, **_outcome(lambda: coherence.resolve_cpu(cpu, os_name))}
                for cpu in _cpus() for os_name in ("win", "mac", "lin")]
@@ -70,7 +71,18 @@ def cpu_vectors() -> str:
                          "cpu": {k: v for k, v in config.items() if k.startswith("cpu:")},
                          "pref": utils.cpu_identity_pref(config),
                          "realtimeOnly": utils.vpx_realtime_only(config, target_os)})
-    vectors = {"resolve": resolve, "osFor": os_for, "default": defaults}
+    # draw_os_for_cpu's draw is random, so a vector is the OSes 300 draws reach.
+    draws = []
+    for arch in ("x86", "arm"):
+        random.seed(663)
+        draws.append({"arch": arch, "oses": sorted({webgl.draw_os_for_cpu(arch) for _ in range(300)})})
+    claimed = []
+    for target_os, renderer, cores, caller in itertools.product(IDENTITY, RENDERERS, (4, 14), CALLERS):
+        config = {"navigator.hardwareConcurrency": cores, **caller}
+        if renderer:
+            config["webGl:renderer"] = renderer
+        claimed.append({"os": target_os, "config": config, "arch": fingerprints.claimed_cpu_arch(config, target_os)})
+    vectors = {"resolve": resolve, "osFor": os_for, "default": defaults, "osDraw": draws, "claimed": claimed}
     return json.dumps(vectors, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 

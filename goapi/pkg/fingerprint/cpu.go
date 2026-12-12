@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/internal/fpgen"
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
@@ -159,4 +160,67 @@ func CPUIdentityPref(cfg *config.Config) int {
 // and VP9 encoders' output.
 func VPXRealtimeOnly(cfg *config.Config, targetOS string) bool {
 	return cfg.CPUArch == "arm" && (osKey(targetOS) == "win" || osKey(targetOS) == "lin")
+}
+
+// CPUArchOfPref is utils.py launch_cpu_arch for a launch's general.cpu_identity:
+// the architecture that pref computes as, or "" for 0 (the host's own).
+func CPUArchOfPref(pref int) string {
+	for key, value := range launcher.CPUIdentityPref {
+		if pref != 0 && int(value) == pref {
+			arch, _, _ := strings.Cut(key, "/")
+			return arch
+		}
+	}
+	return ""
+}
+
+// ClaimedCPUArch is fingerprints.py claimed_cpu_arch: the architecture the
+// identity claims, its cpu:arch, else the one its GPU or core count implies, else x86.
+func ClaimedCPUArch(cfg *config.Config, targetOS string) (string, error) {
+	c, err := identityOf(cfg)
+	if err != nil {
+		return "", err
+	}
+	if arch, _ := c["cpu:arch"].(string); arch != "" {
+		return arch, nil
+	}
+	if arch, _ := hardwareCPU(c, targetOS); arch != "" {
+		return arch, nil
+	}
+	return "x86", nil
+}
+
+// DrawOSForCPU is webgl.py draw_os_for_cpu: an OS for an identity of this CPU
+// architecture, drawn as fpgen weighs Firefox's OSes among those with a recorded
+// hardware GPU that can stand beside it.
+func DrawOSForCPU(rng *pyrandom.Random, arch string) (string, error) {
+	var names []string
+	for _, name := range launcherOSes {
+		gpus, err := firefoxGPUs(osKey(name))
+		if err != nil {
+			return "", err
+		}
+		if slices.ContainsFunc(gpus, func(g gpuResult) bool {
+			return !SoftwareRenderer(g.renderer) && gpuFitsCPU(g.renderer, name, arch, "")
+		}) {
+			names = append(names, fpgenOS[name])
+		}
+	}
+	m, err := fpgen.Load()
+	if err != nil {
+		return "", fmt.Errorf("fingerprint: %w", err)
+	}
+	sample, err := m.Generate(rng, []fpgen.Condition{fpgen.Is("browser", "Firefox"), fpgen.Where("os", func(v any) bool {
+		s, _ := v.(string)
+		return slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(n, s) })
+	})}, "os")
+	if err != nil {
+		return "", fmt.Errorf("fingerprint: %w", err)
+	}
+	values, err := m.Fingerprint(sample)
+	if err != nil {
+		return "", fmt.Errorf("fingerprint: %w", err)
+	}
+	drawn, _ := values["os"].(string)
+	return strings.ToLower(drawn), nil
 }

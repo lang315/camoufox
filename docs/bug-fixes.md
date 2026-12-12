@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #663: a goapi context claimed a CPU its browser does not compute as
+
+**Resolved by:** #663. **Found by:** reviewing #610.
+
+**Symptom.** On an x86 launch, `NewContext(WithContextOS("macos"))` could claim an Apple Silicon Mac, and on an ARM launch a Windows context was drawn. That is not a real machine: `general.cpu_identity` is a launch pref, so the page computes canvas, audio, Opus, wasm and NaNs as the launch's CPU whatever the context claims.
+
+**Root cause.** `planContext` (`goapi/context_identity.go`) drew the OS and GPU with no CPU, and the `Browser` kept none of the launch's. Python's `NewContext` passes `launch_cpu_arch(browser)` to `generate_context_fingerprint`.
+
+**Fix.** The browser records the architecture its launch's `general.cpu_identity` names (`launchCPUArch`). `planContext` draws an OS that CPU runs when the context has none (`fingerprint.DrawOSForCPU`), draws the GPU beside it (`DrawWebGLBeside`), draws an Intel Mac's screen and cores for x86 on macOS, and refuses an identity that claims the other architecture (`checkContextCPU`), with Python's `cpu_mismatch` text.
+
+**Evidence.** `TestAContextClaimsItsBrowsersCPUArchitecture` and `TestAContextRefusesAnotherCPUArchitecture` fail on `origin/main`'s `context_identity.go` (an Apple GPU on an x86 browser; no error for an ARM browser's Windows context or Intel Mac preset) and pass with the fix; making `checkContextCPU` a no-op, or drawing the GPU without the architecture, turns each red again. `ci/tests/test_goapi_cpu_vectors.py` records the OSes `draw_os_for_cpu` reaches and `claimed_cpu_arch`'s answers.
+
+**What misled.** `OSForCPU`, the launch's helper, looked like the OS draw to reuse. It counts a software GPU (llvmpipe) as fitting an ARM CPU, so it admits Linux, where `draw_os_for_cpu` allows hardware GPUs only.
+
 ## #614: goapi dropped the config keys and values its types cannot hold
 
 **Resolved by:** #614. **Found by:** the conformance gate (`config:also.unknown`, `config:not.a.real.property`, and `error` in `config_bad_type`).

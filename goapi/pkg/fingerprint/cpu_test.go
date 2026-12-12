@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
@@ -27,6 +28,15 @@ type cpuVectors struct {
 		Result []string          `json:"result"`
 		Error  string            `json:"error"`
 	} `json:"osFor"`
+	OSDraw []struct {
+		Arch string   `json:"arch"`
+		OSes []string `json:"oses"`
+	} `json:"osDraw"`
+	Claimed []struct {
+		OS     string         `json:"os"`
+		Config map[string]any `json:"config"`
+		Arch   string         `json:"arch"`
+	} `json:"claimed"`
 	Default []struct {
 		OS           string         `json:"os"`
 		Salt         uint64         `json:"salt"`
@@ -124,4 +134,47 @@ func TestSetCPUDefaultMatchesPythonlib(t *testing.T) {
 			t.Errorf("%s salt %d: media.libvpx.realtime_only %v, want %v", c.OS, c.Salt, got, c.RealtimeOnly)
 		}
 	}
+}
+
+func TestDrawOSForCPUReachesPythonlibsOSes(t *testing.T) {
+	for _, c := range readCPUVectors(t).OSDraw {
+		rng := pyrandom.New(663)
+		seen := map[string]bool{}
+		for range 300 {
+			name, err := DrawOSForCPU(rng, c.Arch)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seen[name] = true
+		}
+		got := sortedKeys(seen)
+		if !slices.Equal(got, c.OSes) {
+			t.Errorf("%s CPU draws %v, pythonlib draws %v", c.Arch, got, c.OSes)
+		}
+	}
+}
+
+func TestClaimedCPUArchMatchesPythonlib(t *testing.T) {
+	for _, c := range readCPUVectors(t).Claimed {
+		raw, err := json.Marshal(c.Config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := &config.Config{}
+		if err := json.Unmarshal(raw, cfg); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := ClaimedCPUArch(cfg, c.OS); err != nil || got != c.Arch {
+			t.Errorf("%v on %s: %q (%v), want %q", c.Config, c.OS, got, err, c.Arch)
+		}
+	}
+}
+
+func sortedKeys(m map[string]bool) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }
