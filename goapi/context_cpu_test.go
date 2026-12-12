@@ -114,12 +114,11 @@ func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 	}
 }
 
-// ContextsTestLaunch is TestContextsClaimTheOSTheyAskFor's launch. It draws no
-// Apple Silicon Mac, which can have no Windows context, and no Mac at all,
-// which beside other OSes can fail an x86 launch (#679).
+// ContextsTestLaunch is TestContextsClaimTheOSTheyAskFor's launch. WithOS keeps
+// every Mac out: an ARM one has no Windows context, and a Mac drawn beside other
+// OSes can fail the launch (#679).
 func ContextsTestLaunch(exe string, headless bool) []Option {
-	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true),
-		WithCPU(fingerprint.CPU{Arch: "x86"})}
+	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true)}
 	// The gate's pinned OS stays: a Linux identity is slow to start on Windows (#345).
 	if defaultOS == "" {
 		opts = append(opts, WithOS("windows", "linux"))
