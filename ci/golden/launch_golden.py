@@ -293,6 +293,9 @@ scenario('preset_random', {'random_preset': 'macos'}, fingerprint_preset=True, o
 scenario('generate_default', {'generate': 'linux'})
 scenario('generate_window', {'generate': 'windows'}, window=[1280, 720], os='windows')
 scenario('generate_screen', {'generate': 'macos'}, screen={'max_width': 1920, 'max_height': 1080}, os='macos')
+# A caller's screen smaller than the identity's clamps a headful launch with no display to probe.
+scenario('screen_headful_clamp', fingerprint=FP['windows'], os='windows',
+         screen={'max_width': 1366, 'max_height': 768})
 scenario('generate_headful_display', {'generate': 'linux'}, headless=False,
          env={'HOME': '<HOME>', 'DISPLAY': ':0'})
 scenario('generate_headless_display', {'generate': 'linux'}, headless=True,

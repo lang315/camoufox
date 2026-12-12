@@ -57,21 +57,18 @@ var goapiNames = strings.NewReplacer(
 	"`geoip=False`", "`WithGeoIP(false)`",
 	"`canvas_noise=False`", "`WithCanvasPlaceholder(false)`",
 	"`os`", "`WithOS`",
+	"`screen`", "`WithScreen`",
 	"exclude_addons", "`WithExcludeAddons`",
 )
 
 // goapiTexts replace the warnings.yml texts whose advice names an option
-// goapi does not have: a locale parameter or screen constraints.
+// goapi does not have: a locale parameter.
 var goapiTexts = map[leakWarning]string{
 	"locale": "Setting the locale in the config by hand is not recommended. A locale that does not " +
 		"match your IP can lead to detection; `WithGeoIP(true)` draws one from your IP's country.",
 	"geolocation": "Please use `WithGeoIP(true)` instead of setting your geolocation or timezone manually. " +
 		"This can lead to detection if your target geolocation does not match your IP. " +
 		"Pass `WithGeoIP(true)` or `WithGeoIPAddress(\"123.45.67.89\")` to let Camoufox populate this data for you.",
-	"viewport": "Manually setting screen & window properties is not recommended. Screen dimensions are " +
-		"randomly generated within Camoufox based on the provided `WithOS` and `WithDisplay`.",
-	"custom_fingerprint": "Passing your own fingerprint is not recommended. Fingerprints are automatically " +
-		"generated within Camoufox based on the provided `WithOS` and `WithDisplay`.",
 }
 
 // text is the warning as goapi prints it, after its "LeakWarning: " prefix.
