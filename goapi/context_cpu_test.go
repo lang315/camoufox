@@ -118,8 +118,13 @@ func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 // Apple Silicon Mac, which can have no Windows context, and no Mac at all,
 // which beside other OSes can fail an x86 launch (#679).
 func ContextsTestLaunch(exe string, headless bool) []Option {
-	return []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true),
-		WithOS("windows", "linux"), WithCPU(fingerprint.CPU{Arch: "x86"})}
+	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true),
+		WithCPU(fingerprint.CPU{Arch: "x86"})}
+	// The gate's pinned OS stays: a Linux identity is slow to start on Windows (#345).
+	if defaultOS == "" {
+		opts = append(opts, WithOS("windows", "linux"))
+	}
+	return opts
 }
 
 // #678: whatever that launch draws, its browser takes the contexts the test asks for.
