@@ -31,6 +31,7 @@ import {
 	KeyError,
 	num,
 	orjsonDumps,
+	PyFloat,
 	pyStr,
 	pySum,
 	pySumFloats,
@@ -247,9 +248,19 @@ export function versionlessUa(userAgent: string): string {
 }
 
 /**
+ * pyStr() of a presented number, an integral float spelled as its integer:
+ * the browser presents 1920.0 and 1920 alike (Python: _seed_str).
+ */
+function seedStr(value: unknown): string {
+	const n = value instanceof PyFloat ? value.value : value;
+	return Number.isInteger(n) ? BigInt(n as number).toString() : pyStr(value);
+}
+
+/**
  * A seed for the per-identity draws: a pure function of the presented
  * identity (UA without its version, platform, screen, cores) and its salt --
- * zlib.crc32 of the values' Python str() joined by "|".
+ * zlib.crc32 of the values' Python str() joined by "|", an integral float
+ * spelled as its integer.
  */
 export function identitySeed(
 	config: Config,
@@ -258,9 +269,9 @@ export function identitySeed(
 	const parts = [
 		versionlessUa(pyStr(get(config, "navigator.userAgent", ""))),
 		pyStr(get(config, "navigator.platform", "")),
-		pyStr(get(config, "screen.width", "")),
-		pyStr(get(config, "screen.height", "")),
-		pyStr(get(config, "navigator.hardwareConcurrency", "")),
+		seedStr(get(config, "screen.width", "")),
+		seedStr(get(config, "screen.height", "")),
+		seedStr(get(config, "navigator.hardwareConcurrency", "")),
 		// not the GPU: it is sampled after the font draw in launchOptions
 		pyStr(salt),
 	];

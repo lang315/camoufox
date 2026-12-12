@@ -39,6 +39,7 @@ import {
 	WINDOWS_11_MARKER_FONTS,
 } from "../src/fingerprints.js";
 import { LOCAL_DATA } from "../src/paths.js";
+import { PyFloat } from "../src/pycompat.js";
 import { MODEL } from "./fpgen-setup.js";
 
 function data(name: string): any {
@@ -797,6 +798,27 @@ describe("identity salt and seed (test_identity_salt.py)", () => {
 				"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:158.0) Gecko/20100101 Firefox/158.0",
 		};
 		expect(identitySeed(mac, salt)).not.toBe(identitySeed(at("158.0"), salt));
+	});
+
+	it("an integral float seeds as its integer", () => {
+		// The browser presents the same 1920 either way (#666). A PyFloat is
+		// what parsePyJson keeps of a JSON 1920.0.
+		const config = {
+			"navigator.userAgent": "x",
+			"navigator.platform": "Win32",
+			"screen.width": 1920,
+			"screen.height": 1080,
+			"navigator.hardwareConcurrency": 8,
+		};
+		expect(identitySeed(config, 42)).toBe(1262668253);
+		for (const key of [
+			"screen.width",
+			"screen.height",
+			"navigator.hardwareConcurrency",
+		] as const) {
+			const float = { ...config, [key]: new PyFloat(config[key]) };
+			expect(identitySeed(float, 42), key).toBe(1262668253);
+		}
 	});
 
 	it("the salt of equal objects is equal", () => {

@@ -14,6 +14,22 @@ later change should read first.
 
 
 
+## #666: `screen.width: 1920.0` drew a different identity from `1920`
+
+**Resolved by:** #666. **Found by:** the launch conformance gate (#579), while working on #614.
+
+**Symptom.** A caller who passed `screen.width`, `screen.height` or `navigator.hardwareConcurrency` as an integral float got other fonts, voices, media devices, WebGL values and noise seeds than the same caller passing the integer. goapi differed from Python on the `config_float_int` scenario.
+
+**Root cause.** `identity_seed` in `python/src/camoufox/fingerprints.py` hashes `str()` of those three values, so `1920.0` hashed as `'1920.0'`. TypeScript's `identitySeed` did the same for a `PyFloat`, which `parsePyJson` makes of a JSON `1920.0`.
+
+**Fix.** `_seed_str` (Python) and `seedStr` (TypeScript) spell an integral float as its integer. An integer spelling hashes as before, so existing identities keep their draws. goapi's `IdentitySeed` only ever sees an integer and is unchanged.
+
+**Not covered.** A launch pinned by `navigator.userAgent` in `config`, with no `fingerprint` or preset, salts with `identity_salt(config)`, which hashes orjson bytes and so still tells `1920.0` from `1920`. Changing that would move existing identities.
+
+**Evidence.** `test_an_integral_float_seeds_as_its_integer` (pythonlib, all three keys) and `an integral float seeds as its integer` (TypeScript) fail without the helper and pass with it; both pin the seed `main` gives the integer spelling. The 15 `#666` entries leave `ci/conformance-diffs.yml`.
+
+**What misled.** A plain JavaScript `1920.0` already prints as `1920`, so TypeScript looked unaffected.
+
 ## #678: a goapi context test failed when its launch drew an Apple Silicon Mac
 
 **Resolved by:** #678. **Found by:** a red `Tests` run (48956380463) on a branch that does not touch the test.

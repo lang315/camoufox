@@ -111,6 +111,16 @@ class TestPinnedIdentityIsStable:
         assert fp.identity_salt({"a": 1, "b": 2}) == fp.identity_salt({"b": 2, "a": 1})
 
 
+@pytest.mark.parametrize("key", ["screen.width", "screen.height", "navigator.hardwareConcurrency"])
+def test_an_integral_float_seeds_as_its_integer(key):
+    # The browser presents the same 1920 either way (#666).
+    config = {"navigator.userAgent": "x", "navigator.platform": "Win32",
+              "screen.width": 1920, "screen.height": 1080, "navigator.hardwareConcurrency": 8}
+    # The literal is what main computes: an integer spelling keeps its seed.
+    assert fp.identity_seed(config, 42) == 1262668253
+    assert fp.identity_seed({**config, key: float(config[key])}, 42) == 1262668253
+
+
 class TestCanvasSeed:
     """The fork keeps canvas noise (browser/patches/canvas-spoofing.patch),
     seeded per launch and per context, wherever the RFP placeholder does not
