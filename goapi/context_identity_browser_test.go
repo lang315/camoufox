@@ -28,7 +28,7 @@ func TestContextsClaimTheOSTheyAskFor(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithHeadless(headless), camoufox.WithCanvasPlaceholder(true))
+	b, err := camoufox.Launch(ctx, camoufox.ContextsTestLaunch(exe, headless)...)
 	if err != nil {
 		t.Fatal(err)
 	}

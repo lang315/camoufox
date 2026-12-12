@@ -417,6 +417,8 @@ func TestPlanLaunchClaimsACPU(t *testing.T) {
 
 	// With no OS, the CPU picks among those that can have it: no Windows ARM,
 	// and no Mac with AMD.
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345).
+	t.Cleanup(SetDefaultOS(""))
 	for _, c := range []struct {
 		cpu  fingerprint.CPU
 		want []string

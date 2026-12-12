@@ -14,6 +14,34 @@ later change should read first.
 
 
 
+## #678: a goapi context test failed when its launch drew an Apple Silicon Mac
+
+**Resolved by:** #678. **Found by:** a red `Tests` run (48956380463) on a branch that does not touch the test.
+
+**Symptom.** `TestContextsClaimTheOSTheyAskFor` failed on some runs only: its Windows context was refused.
+
+**Root cause.** The test launched with no OS and no CPU, then asked for a Windows and a macOS context. A launch that draws an Apple Silicon Mac claims an ARM CPU, and fpgen records no ARM GPU for Windows (#663).
+
+**Fix.** The test's launch is `WithCPU(x86)` and, unless `CAMOUFOX_TEST_OS` pins an OS (#345), `WithOS("windows", "linux")`; its contexts still ask for Windows and macOS. `WithCPU(x86)` with no OS was tried and is not enough: a Mac drawn among several OSes can get a screen no Intel Mac GPU fits, which failed 42 of 500 planned launches (Refs #679). The `goapi/README.md` "One browser, many identities" snippet has the unpinned launch and is left as it is.
+
+**Evidence.** `TestTheOSContextsLaunchTakesEveryOSItAsksFor` plans the test's launch and then both contexts. Without the pins it fails at seed 3 with `No GPU fpgen has recorded from Firefox on win sits beside a arm CPU`. With them, 500 planned launches passed for each of three host OSes and three core counts.
+
+**What misled.** The test passed on most runs, and the run that failed it changed nothing it touches.
+
+## #672: goapi's CPU tests failed in the Windows gate
+
+**Resolved by:** #672. **Found by:** e2e's Windows leg.
+
+**Symptom.** `TestPlanLaunchClaimsACPU` and `TestALaunchRecordsTheCPUItsContextsFollow` failed only there: `No GPU fpgen has recorded from Firefox on win sits beside a arm CPU`.
+
+**Root cause.** Both claim an ARM CPU with no OS to test the draw among OSes. The Windows leg sets `CAMOUFOX_TEST_OS=windows` (#345), which `goapi/export_test.go` makes the default OS of every launch with no `WithOS`, so the draw was Windows.
+
+**Fix.** The two tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`) for their no-OS cases. Both only plan a launch, so no browser starts and the pin's purpose is unaffected.
+
+**Evidence.** With `CAMOUFOX_TEST_OS=windows` both fail before the fix and pass after it; removing the clear turns them red again. The package also passes with the variable unset and `linux`. Under `macos`, which no CI leg sets, `TestPlanLaunchPassesUnknownConfigKeysThrough` and `TestPlanLaunchChecksConfigValueTypes` fail, as they do on `main`: they do not stub the host GPU probe.
+
+**What misled.** The Linux gate sets no default OS, so pull request CI was green: only `e2e.yml` runs goapi on Windows.
+
 ## #663: a goapi context claimed a CPU its browser does not compute as
 
 **Resolved by:** #663. **Found by:** reviewing #610.

@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"context"
+	"io"
 	"math/rand/v2"
 	"strings"
 	"testing"
@@ -89,6 +90,8 @@ func TestAContextRefusesAnotherCPUArchitecture(t *testing.T) {
 func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
+	// A CPU with no OS draws among every OS, not the one the gate pins (CAMOUFOX_TEST_OS, #345).
+	t.Cleanup(SetDefaultOS(""))
 	for _, c := range []struct {
 		cpu  fingerprint.CPU
 		want string
@@ -108,5 +111,41 @@ func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 	}
 	if got := launchCPUArch(map[string]any{}); got != "" {
 		t.Errorf("a launch with no general.cpu_identity: %q, want the host's", got)
+	}
+}
+
+// ContextsTestLaunch is TestContextsClaimTheOSTheyAskFor's launch. WithOS keeps
+// every Mac out: an ARM one has no Windows context, and a Mac drawn beside other
+// OSes can fail the launch (#679).
+func ContextsTestLaunch(exe string, headless bool) []Option {
+	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true)}
+	// The gate's pinned OS stays: a Linux identity is slow to start on Windows (#345).
+	if defaultOS == "" {
+		opts = append(opts, WithOS("windows", "linux"))
+	}
+	return opts
+}
+
+// #678: whatever that launch draws, its browser takes the contexts the test asks for.
+func TestTheOSContextsLaunchTakesEveryOSItAsksFor(t *testing.T) {
+	exe := plannedBuild(t)
+	seedContexts(t)
+	t.Cleanup(SetHostGPU("", ""))
+	t.Cleanup(SetHostCPUCount(func() int { return 10 }))
+	for seed := range uint64(40) {
+		lc := &launchConfig{}
+		for _, o := range append(ContextsTestLaunch(exe, true), WithEnv("PATH=/usr/bin"), WithRand(rand.New(rand.NewPCG(seed, 678)))) {
+			o(lc)
+		}
+		plan, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+		if err != nil {
+			t.Fatalf("seed %d: %v", seed, err)
+		}
+		contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(seed, 678)) }
+		for _, os := range []string{"windows", "macos"} {
+			if _, err := cpuBrowser(launchCPUArch(plan.prefs)).planContext(context.Background(), contextConfig{os: os}); err != nil {
+				t.Fatalf("seed %d, a %s context: %v", seed, os, err)
+			}
+		}
 	}
 }
