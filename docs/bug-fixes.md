@@ -24,7 +24,7 @@ later change should read first.
 
 **Fix.** The two tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`) for their no-OS cases. Both only plan a launch, so no browser starts and the pin's purpose is unaffected.
 
-**Evidence.** With `CAMOUFOX_TEST_OS=windows` both fail before the fix and pass after it; removing the clear turns them red again. The package also passes with the variable unset, `macos` and `linux`.
+**Evidence.** With `CAMOUFOX_TEST_OS=windows` both fail before the fix and pass after it; removing the clear turns them red again. The package also passes with the variable unset and `linux`. Under `macos`, which no CI leg sets, `TestPlanLaunchPassesUnknownConfigKeysThrough` and `TestPlanLaunchChecksConfigValueTypes` fail, as they do on `main`: they do not stub the host GPU probe.
 
 **What misled.** The Linux gate sets no default OS, so pull request CI was green: only `e2e.yml` runs goapi on Windows.
 
