@@ -102,6 +102,16 @@ func (c Catalog) named(name string) (Source, bool) {
 	return Source{}, false
 }
 
+// notFound is _get_geoip_config_by_name's ValueError for a name the catalog
+// lacks, with its text: the available names print as a Python list.
+func (c Catalog) notFound(name string) error {
+	names := make([]string, len(c.Sources))
+	for i, s := range c.Sources {
+		names[i] = "'" + s.Name + "'"
+	}
+	return fmt.Errorf("GeoIP database '%s' not found. Available: [%s]", name, strings.Join(names, ", "))
+}
+
 // activeSource is load_geoip_config: the source config.yml names, or the
 // default. The file is Python's own dump, so only its name and explicit keys
 // are read. A deprecated source the user did not pick explicitly gives way to
@@ -135,7 +145,7 @@ func activeSource(dir string) (Source, error) {
 	s, known := catalog.named(name)
 	switch {
 	case !known:
-		return Source{}, fmt.Errorf("geoip: database %q not found in the catalog", name)
+		return Source{}, catalog.notFound(name)
 	case s.Deprecated && !explicit:
 		return def, nil
 	}
@@ -204,7 +214,7 @@ func LocateIn(ctx context.Context, ip, db string) (*Place, []Warning, error) {
 	} else if named, ok := catalog.named(db); ok {
 		src = named
 	} else {
-		err = fmt.Errorf("geoip: database %q not found in the catalog", db)
+		err = catalog.notFound(db)
 	}
 	if err != nil {
 		return nil, nil, err

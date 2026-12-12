@@ -296,7 +296,8 @@ func TestLocateInReadsTheNamedDatabase(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "geoip", "config.yml")); !os.IsNotExist(err) {
 		t.Errorf("a named database became the active one: %v", err)
 	}
-	if _, _, err := LocateIn(context.Background(), "1.2.3.4", "Gone"); err == nil || !strings.Contains(err.Error(), "Gone") {
-		t.Errorf("unknown database: %v, want an error naming it", err)
+	const want = "GeoIP database 'Gone' not found. Available: ['Def', 'Old']" // _get_geoip_config_by_name's ValueError
+	if _, _, err := LocateIn(context.Background(), "1.2.3.4", "Gone"); err == nil || err.Error() != want {
+		t.Errorf("unknown database: %v, want %q", err, want)
 	}
 }
