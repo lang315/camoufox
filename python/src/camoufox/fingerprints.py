@@ -196,6 +196,14 @@ def versionless_ua(user_agent: str) -> str:
     return _UA_VERSION.sub(r'\1', user_agent)
 
 
+def _seed_str(value: Any) -> str:
+    """str() of a presented number, an integral float spelled as its integer:
+    the browser presents 1920.0 and 1920 alike."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return str(value)
+
+
 def identity_seed(config: Dict[str, Any], salt: int = 0) -> int:
     """A seed for the per-identity draws (fonts, voices, GPU, media devices,
     noise seeds): a pure function of the presented identity and its salt.
@@ -211,9 +219,9 @@ def identity_seed(config: Dict[str, Any], salt: int = 0) -> int:
     parts = [
         versionless_ua(str(config.get('navigator.userAgent', ''))),
         str(config.get('navigator.platform', '')),
-        str(config.get('screen.width', '')),
-        str(config.get('screen.height', '')),
-        str(config.get('navigator.hardwareConcurrency', '')),
+        _seed_str(config.get('screen.width', '')),
+        _seed_str(config.get('screen.height', '')),
+        _seed_str(config.get('navigator.hardwareConcurrency', '')),
         # not the GPU: it is sampled after the font draw in launch_options
         str(salt),
     ]
