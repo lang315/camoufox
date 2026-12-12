@@ -104,6 +104,12 @@ contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU
 and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
 counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
+**Fonts.** `WithFonts("Arial", "Helvetica")` is the identity's whole font list, as Python's `fonts=`: it
+takes the place of the drawn list and of `Config.Fonts`, is not checked against the bundle, and on Windows a
+list without a Windows 11 font brings Windows 10's classic scrollbars. No names is no option.
+`WithCustomFontsOnly()`, Python's `custom_fonts_only`, turns the bundled fonts off (over a caller's
+`gfx.bundled-fonts.activate`), prints a leak warning, and fails the launch without `WithFonts`.
+
 **GeoIP.** `WithGeoIP(true)` places the public IP (through the proxy, or the host's own connection); `WithGeoIPAddress("8.8.8.8")`
 places the given IPv4 or IPv6 address instead, as Python's `geoip="<ip>"` does, with no public-IP lookup and that address as
 the WebRTC IP. It fails with `ErrInvalidIP` for a string that is no address and `ErrUnknownIPLocation` for one the database lacks;
@@ -125,9 +131,10 @@ as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a conf
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
 `navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
 localhost with `WithGeoIP(false)` and no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
-value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL` and `WithDisableCOOP`. The texts name goapi's options. An `audio:seed` in
-`Config.Extra` is dropped with Python's `FutureWarning`. Python's warnings for
-options goapi does not have (`custom_fonts_only`, `is_mobile`) are not raised.
+value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL`, `WithDisableCOOP` and
+`WithCustomFontsOnly`. The texts name goapi's options. An `audio:seed` in
+`Config.Extra` is dropped with Python's `FutureWarning`. Python's warning for
+`is_mobile`, which goapi has no option for, is not raised.
 
 **Config passthrough.** A `config.Config` decoded from JSON keeps every key: one `Config` has no field for,
 and a value of another type than its field holds, go to `Config.Extra`, as `launch_options()` passes the keys of its

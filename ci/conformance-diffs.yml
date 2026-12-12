@@ -50,7 +50,7 @@
   issue: 612
 - key: "pref:browser.sessionhistory.max_total_viewers"
   issue: 612
-  scenarios: [addons_custom, addons_exclude_default, addons_only_custom, allow_webgl_false, block_all, block_all_ikwid, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_accept_encoding, config_bad_type, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_ua_ikwid, config_ua_only, config_unknown_key, config_webgl_pair, cpu_amd_windows, cpu_apple_mac, cpu_arm_no_os, cpu_x86_os_list, executable_from_env, executable_old_build, ff_version, fonts_config, fonts_config_empty, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_os_list, fpgen_windows, generate_default, generate_headful_display, generate_headless_display, generate_screen, geoip_block_webrtc, geoip_db_named, geoip_ipv4, geoip_ipv6, geoip_manual_timezone, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, screen_headful_clamp, virtual_display, voices_config]
+  scenarios: [addons_custom, addons_exclude_default, addons_only_custom, allow_webgl_false, block_all, block_all_ikwid, canvas_noise_false, canvas_noise_other_os, canvas_noise_true_host_os, config_accept_encoding, config_bad_type, config_dnt_gpc, config_float_int, config_header_ua, config_instant_animations, config_large, config_locale_keys, config_media_devices, config_navigator, config_non_ascii, config_removed_audio_seed, config_screen, config_touch, config_ua_ikwid, config_ua_only, config_unknown_key, config_webgl_pair, cpu_amd_windows, cpu_apple_mac, cpu_arm_no_os, cpu_x86_os_list, executable_from_env, executable_old_build, ff_version, fonts_config, fonts_config_empty, fonts_custom, fonts_custom_only, fpgen_linux, fpgen_linux_ikwid, fpgen_macos, fpgen_no_os, fpgen_os_list, fpgen_windows, generate_default, generate_headful_display, generate_headless_display, generate_screen, geoip_block_webrtc, geoip_db_named, geoip_ipv4, geoip_ipv6, geoip_manual_timezone, geoip_true_no_proxy, geoip_true_proxy, headful_display_clamp, headless_true, host_os_claims_host_gpu, humanize_false, humanize_true, preset_linux, preset_macos, preset_windows, proxy_geoip_default, proxy_geoip_false, proxy_localhost, proxy_manual_geolocation, screen_headful_clamp, virtual_display, voices_config]
 - key: "pref:dom.quotaManager.temporaryStorage.fixedLimit"
   issue: 612
 - key: "pref:network.http.http3.enable"
@@ -123,14 +123,6 @@
 - key: "kwarg:locale"
   issue: 615
   scenarios: [geoip_with_locale, locale_full, locale_invalid, locale_language_only, locale_list, locale_region_only, locale_script, locale_string_list]
-
-# #617: fonts options
-- key: "kwarg:custom_fonts_only"
-  issue: 617
-  scenarios: [fonts_custom_only, fonts_custom_only_missing]
-- key: "kwarg:fonts"
-  issue: 617
-  scenarios: [fonts_custom, fonts_custom_only]
 
 # #618: window size
 - key: "kwarg:window"

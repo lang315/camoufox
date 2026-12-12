@@ -361,6 +361,14 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			cfg := &config.Config{}
 			ok = remarshal(v, cfg) == nil
 			opts = append(opts, WithConfig(cfg))
+		case "fonts":
+			var fonts []string
+			ok = remarshal(v, &fonts) == nil
+			opts = append(opts, WithFonts(fonts...))
+		case "custom_fonts_only":
+			if v.(bool) {
+				opts = append(opts, WithCustomFontsOnly())
+			}
 		case "block_images":
 			if v.(bool) {
 				opts = append(opts, WithBlockImages())

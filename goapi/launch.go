@@ -474,6 +474,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	} else if lc.cpu != nil {
 		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
 	}
+	// utils.py assigns the caller's fonts over the drawn and the config's ones.
+	if len(lc.fonts) > 0 {
+		cfg.Fonts = lc.fonts
+	}
+	if lc.customFontsOnly {
+		if len(lc.fonts) == 0 {
+			return nil, errors.New("camoufox: WithCustomFontsOnly needs the fonts from WithFonts")
+		}
+		emitLeakWarnings(quiet, "custom_fonts_only")
+	}
 	// Firefox's own Accept-Encoding is already what the identity claims, and a
 	// forced one sends br and zstd over plain http (utils.py, #609).
 	if !userSetAcceptEncoding {
@@ -633,6 +643,9 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	}
 	for k, v := range lc.firefoxUserPrefs {
 		prefs[k] = v
+	}
+	if lc.customFontsOnly {
+		prefs["gfx.bundled-fonts.activate"] = 0 // over a caller's pref, as utils.py assigns it
 	}
 	setTogglePref(prefs, "permissions.default.image", lc.blockImages, 1, 2, lc.userDataDir)
 	setTogglePref(prefs, "media.peerconnection.enabled", lc.blockWebRTC, true, false, lc.userDataDir)
