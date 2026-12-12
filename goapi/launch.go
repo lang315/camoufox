@@ -1078,14 +1078,18 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, db string, timeout time.D
 	return false, nil
 }
 
+// uniformDraw draws in [0, 1) from the launch's generator, or the global one.
+func uniformDraw(rng *rand.Rand) func() float64 {
+	if rng != nil {
+		return rng.Float64
+	}
+	return rand.Float64
+}
+
 // applyLocale writes WithLocale's keys onto cfg. A key pythonlib's
 // config.update does not write (no script, one locale) is kept.
 func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.Writer) error {
-	draw := rand.Float64
-	if rng != nil {
-		draw = rng.Float64
-	}
-	l, err := fingerprint.HandleLocales(locales, draw)
+	l, err := fingerprint.HandleLocales(locales, uniformDraw(rng))
 	if err != nil {
 		return err
 	}
@@ -1111,11 +1115,7 @@ func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.W
 func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand, blockWebRTC bool) error {
 	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" &&
 		cfg.NavigatorLanguage == "" && cfg.HeadersAcceptLanguage == "" {
-		r := rand.Float64()
-		if rng != nil {
-			r = rng.Float64()
-		}
-		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), r)
+		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), uniformDraw(rng)())
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}

@@ -88,13 +88,18 @@ type Locales struct {
 // HandleLocales is pythonlib's locales.handle_locales. A single string is split
 // on commas, as Python splits a str; several are taken as a list. The first
 // locale is the Intl one, and needs a region: a bare language or territory
-// draws the rest, each draw taking a uniform r in [0, 1) from draw.
+// draws the rest, each draw taking a uniform r in [0, 1) from draw. Where
+// Python raises a plain ValueError (no share to draw from), the error here is
+// an InvalidLocale.
 func HandleLocales(locales []string, draw func() float64) (Locales, error) {
 	var out Locales
+	if len(locales) == 0 {
+		return out, nil
+	}
 	if len(locales) == 1 {
 		locales = strings.Split(locales[0], ",")
 		for i := range locales {
-			locales[i] = strings.TrimSpace(locales[i])
+			locales[i] = pyStrip(locales[i])
 		}
 	}
 	first, err := out.handleLocale(locales[0], false, draw)

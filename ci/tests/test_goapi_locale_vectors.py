@@ -28,6 +28,10 @@ INPUTS = [
     # A list: each extra is resolved with no region drawn, but a territory still draws one.
     ["de", "CA"], ["CA", "de"], ["en", "ca"], ["fr-FR", "xx"], ["fr-FR", "zh-Hans"],
     ["de", "de"], "en-US,,fr", ["a, b", "fr"], "aln", "sq",
+    # Python's lower() and strip() differ from Go's on these.
+    "qu-\u0130", "\x1cfr-FR\x1f", "de,\x1cfr",
+    # Every share of this language is zero: numpy raises on the NaN probabilities.
+    "ann",
 ]
 
 
@@ -50,6 +54,8 @@ def locale_vectors() -> str:
     out = []
     for value, uniform in cases:
         def choice(a, p=None):
+            if p.sum() != p.sum():
+                raise ValueError("probabilities contain NaN")
             cdf = p.cumsum()
             cdf /= cdf[-1]
             return a[int(cdf.searchsorted(uniform, side='right'))]

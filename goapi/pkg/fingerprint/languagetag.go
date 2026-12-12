@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -52,6 +53,12 @@ func normalizeLocale(locale string) (territoryLocale, error) {
 	}, nil
 }
 
+// pyStrip is Python's str.strip(), which also takes the separators U+001C to
+// U+001F that unicode.IsSpace leaves.
+func pyStrip(s string) string {
+	return strings.TrimFunc(s, func(r rune) bool { return unicode.IsSpace(r) || r >= 0x1c && r <= 0x1f })
+}
+
 // checkTag is language_tags' Tag(tag).valid, and the first language and region
 // subtags Tag.subtags reads, lowercased and empty where there is none.
 func checkTag(locale string) (language, region string, err error) {
@@ -59,7 +66,8 @@ func checkTag(locale string) (language, region string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	tag := strings.ToLower(strings.TrimSpace(locale))
+	// str.lower() keeps the dot of a Turkish İ, so no subtag matches it.
+	tag := strings.ToLower(strings.ReplaceAll(pyStrip(locale), "İ", "i̇"))
 	codes := strings.Split(tag, "-")
 	has := func(kind, code string) bool {
 		_, ok := table[kind][code]
