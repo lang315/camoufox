@@ -14,6 +14,7 @@ import (
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
 const bundledFontsPref = "gfx.bundled-fonts.activate"
@@ -111,5 +112,30 @@ func TestPlanLaunchCustomFontsOnly(t *testing.T) {
 		WithFingerprint(chrome), WithCustomFontsOnly())
 	if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); !errors.Is(err, ErrNonFirefoxFingerprint) {
 		t.Errorf("a Chrome fingerprint: err = %v, want ErrNonFirefoxFingerprint", err)
+	}
+}
+
+// launch_options raises for the missing fonts before any geoip work.
+func TestPlanLaunchCustomFontsOnlyMakesNoLookup(t *testing.T) {
+	looked := 0
+	t.Cleanup(SetLocate(func(context.Context, string, string, io.Writer) (*proxy.GeoInfo, error) {
+		looked++
+		return nil, errors.New("looked up")
+	}))
+	lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+		WithGeoIPAddress("203.0.113.7"), WithCustomFontsOnly())
+	_, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "WithCustomFontsOnly") || looked != 0 {
+		t.Errorf("err = %v after %d lookups, want the missing fonts and none", err, looked)
+	}
+}
+
+// The plan keeps its own list, and WithNoFingerprint takes it too.
+func TestPlanLaunchFontsWithoutAFingerprint(t *testing.T) {
+	fonts := []string{"Arial"}
+	plan, _ := planWith(t, WithNoFingerprint(), WithFonts(fonts...))
+	fonts[0] = "Menlo"
+	if !slices.Equal(plan.cfg.Fonts, []string{"Arial"}) {
+		t.Errorf("fonts = %v, want Arial", plan.cfg.Fonts)
 	}
 }

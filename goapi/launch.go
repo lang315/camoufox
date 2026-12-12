@@ -284,6 +284,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err := confirmAddonPaths(lc.addons); err != nil {
 		return nil, err
 	}
+	// launch_options raises this before any geoip work, and checks a caller's
+	// fingerprint first.
+	if lc.customFontsOnly && len(lc.fonts) == 0 {
+		if lc.fingerprint != nil && !lc.iKnow {
+			if err := lc.fingerprint.CheckFirefox(); err != nil {
+				return nil, fmt.Errorf("camoufox: %w", err)
+			}
+		}
+		return nil, errors.New("camoufox: WithCustomFontsOnly needs the fonts from WithFonts")
+	}
 
 	cfg := lc.cfg
 	if cfg == nil {
@@ -479,9 +489,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		cfg.Fonts = lc.fonts
 	}
 	if lc.customFontsOnly {
-		if len(lc.fonts) == 0 {
-			return nil, errors.New("camoufox: WithCustomFontsOnly needs the fonts from WithFonts")
-		}
 		emitLeakWarnings(quiet, "custom_fonts_only")
 	}
 	// Firefox's own Accept-Encoding is already what the identity claims, and a

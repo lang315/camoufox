@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -312,11 +313,13 @@ func WithAddons(paths ...string) Option {
 
 // WithFonts is the identity's whole font list, Python's fonts=: it takes the
 // place of the drawn list and of the Config's fonts. No names is no option.
-func WithFonts(fonts ...string) Option { return func(c *launchConfig) { c.fonts = fonts } }
+func WithFonts(fonts ...string) Option {
+	return func(c *launchConfig) { c.fonts = slices.Clone(fonts) }
+}
 
-// WithCustomFontsOnly turns the bundled fonts off, Python's custom_fonts_only,
-// over a caller's gfx.bundled-fonts.activate pref. It needs WithFonts and prints
-// a leak warning, unless WithIKnowWhatImDoing is passed.
+// WithCustomFontsOnly is Python's custom_fonts_only: it sets the
+// gfx.bundled-fonts.activate pref to 0, over a caller's value. It needs
+// WithFonts and prints a leak warning, unless WithIKnowWhatImDoing is passed.
 func WithCustomFontsOnly() Option { return func(c *launchConfig) { c.customFontsOnly = true } }
 
 // WithBlockImages blocks all images, Python's block_images. It prints a leak
