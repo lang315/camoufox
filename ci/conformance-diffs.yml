@@ -35,6 +35,9 @@
 - key: "pref:intl.locale.requested"
   issue: 628
   scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
+- key: "config:voices"
+  issue: 628
+  scenarios: [geoip_ipv6]
 - key: "special:random_preset"
   issue: 628
   scenarios: [preset_random]
