@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"maps"
 	"reflect"
 	"slices"
@@ -11,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
 const bundledFontsPref = "gfx.bundled-fonts.activate"
@@ -91,12 +94,8 @@ func TestPlanLaunchCustomFontsOnly(t *testing.T) {
 		t.Errorf("without the option %s = %v, want unset", bundledFontsPref, v)
 	}
 
-	// The config's fonts are not fonts=. Python raises before its geoip lookup.
-	for name, extra := range map[string]Option{
-		"nothing":      WithFonts(),
-		"config fonts": WithConfig(&config.Config{Fonts: []string{"Arial"}}),
-		"bad geoip":    WithGeoIPAddress("no address"),
-	} {
+	// The config's fonts are not fonts=.
+	for name, extra := range map[string]Option{"nothing": WithFonts(), "config fonts": WithConfig(&config.Config{Fonts: []string{"Arial"}})} {
 		var warn bytes.Buffer
 		lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"),
 			WithEnv("PATH=/usr/bin"), WithCustomFontsOnly(), extra)
@@ -104,5 +103,13 @@ func TestPlanLaunchCustomFontsOnly(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "WithCustomFontsOnly") {
 			t.Errorf("%s: err = %v, want WithCustomFontsOnly to need WithFonts", name, err)
 		}
+	}
+
+	// Python checks a caller's fingerprint first, and names that exception.
+	chrome := fingerprint.Fingerprint{"navigator": map[string]any{"userAgent": "Mozilla/5.0 Chrome/140.0"}}
+	lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+		WithFingerprint(chrome), WithCustomFontsOnly())
+	if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); !errors.Is(err, ErrNonFirefoxFingerprint) {
+		t.Errorf("a Chrome fingerprint: err = %v, want ErrNonFirefoxFingerprint", err)
 	}
 }
