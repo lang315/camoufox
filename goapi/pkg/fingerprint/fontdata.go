@@ -56,6 +56,7 @@ var (
 		BaselineMultiTouchPoints uint32                         `json:"baselineMultiTouchPoints"`
 		MacNoveltyVoices         []string                       `json:"macNoveltyVoices"`
 		MacEloquenceVoices       []string                       `json:"macEloquenceVoices"`
+		CachePrefs               map[string]any                 `json:"cachePrefs"`
 		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
 		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
 		AppleSiliconCores        []float64                      `json:"appleSiliconCores"`
@@ -78,6 +79,10 @@ func PresentsWindows11(fonts []string) bool {
 		return slices.Contains(launcher.Windows11MarkerFonts, f)
 	})
 }
+
+// CachePrefs is launcher-constants.json's cachePrefs: what keeps previous pages
+// and requests cached.
+func CachePrefs() map[string]any { return maps.Clone(launcher.CachePrefs) }
 
 // WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
 // stock Windows Firefox answers where another host's build answers its own way.
