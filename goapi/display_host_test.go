@@ -12,6 +12,7 @@ import (
 // headless or virtual-display launch never asks the host.
 func TestHeadfulLaunchIsBoundedByTheHostDisplay(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
+	t.Cleanup(camoufox.SetHostGPU("", "")) // a Windows host would run the fake build to probe its GPU
 	t.Cleanup(camoufox.SetHostDisplay(func() *camoufox.Display { return &camoufox.Display{Width: 1366, Height: 768} }))
 	// Linux counts a display only where DISPLAY names one.
 	headful := []camoufox.Option{camoufox.WithOS("windows"), camoufox.WithEnv("DISPLAY=:0")}
@@ -26,6 +27,7 @@ func TestHeadfulLaunchIsBoundedByTheHostDisplay(t *testing.T) {
 
 func TestWithDisplayOverridesTheHostDisplay(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
+	t.Cleanup(camoufox.SetHostGPU("", "")) // a Windows host would run the fake build to probe its GPU
 	t.Cleanup(camoufox.SetHostDisplay(func() *camoufox.Display { return &camoufox.Display{Width: 800, Height: 600} }))
 	wide := false
 	for i := uint64(0); i < 30; i++ {
@@ -40,6 +42,7 @@ func TestWithDisplayOverridesTheHostDisplay(t *testing.T) {
 
 func TestNoHostProbeWithoutAWindowToBound(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
+	t.Cleanup(camoufox.SetHostGPU("", "")) // a Windows host would run the fake build to probe its GPU
 	t.Cleanup(camoufox.SetHostDisplay(func() *camoufox.Display {
 		t.Error("the host display was probed for a launch with no window to bound")
 		return nil
