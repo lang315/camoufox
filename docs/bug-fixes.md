@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #678: a goapi context test failed when its launch drew an Apple Silicon Mac
+
+**Resolved by:** #678. **Found by:** a red `Tests` run (48956380463) on a branch that does not touch the test.
+
+**Symptom.** `TestContextsClaimTheOSTheyAskFor` failed on some runs only: its Windows context was refused.
+
+**Root cause.** The test launched with no OS and no CPU, then asked for a Windows and a macOS context. A launch that draws an Apple Silicon Mac claims an ARM CPU, and fpgen records no ARM GPU for Windows (#663).
+
+**Fix.** The test's launch is `WithCPU(x86)` and `WithOS("windows", "linux")`; its contexts still ask for Windows and macOS. `WithCPU(x86)` with no OS was tried and is not enough: a Mac drawn among several OSes can get a screen no Intel Mac GPU fits, which failed 42 of 500 planned launches (Refs #679). The `goapi/README.md` "One browser, many identities" snippet has the unpinned launch and is left as it is.
+
+**Evidence.** `TestTheOSContextsLaunchTakesEveryOSItAsksFor` plans the test's launch and then both contexts. Without the pins it fails at seed 3 with `No GPU fpgen has recorded from Firefox on win sits beside a arm CPU`. With them, 500 planned launches passed for each of three host OSes and three core counts.
+
+**What misled.** The test passed on most runs, and the run that failed it changed nothing it touches.
+
 ## #672: goapi's CPU tests failed in the Windows gate
 
 **Resolved by:** #672. **Found by:** e2e's Windows leg.
