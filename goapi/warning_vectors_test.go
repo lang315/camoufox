@@ -70,7 +70,8 @@ func configOf(t *testing.T, m map[string]any) *config.Config {
 func TestWarningsNameGoapiOptions(t *testing.T) {
 	keys := []leakWarning{"navigator", "locale", "geolocation", "header-ua", "viewport", "custom_fingerprint",
 		"proxy_without_geoip", "ipv6_elsewhere", "ff_version", "instant_animations", "max_touch_points",
-		"canvas_noise", "caller_value_incoherent"}
+		"canvas_noise", "caller_value_incoherent",
+		"block_images", "block_webgl", "disable_coop"}
 	for _, key := range keys {
 		text := key.text()
 		for _, python := range []string{"`os`", "`screen`", "`locale`", "geoip=", "`geoip`", "canvas_noise", "i_know_what_im_doing"} {
