@@ -26,8 +26,8 @@ func TestALaunchGeneratesOnlyAnIdentityNoSourceDescribes(t *testing.T) {
 	t.Cleanup(SetHostGPU("", ""))
 	fixture := fingerprint.Fingerprint{"navigator": map[string]any{
 		"userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0", "platform": "Linux x86_64"}}
-	var asked []*fingerprint.Display
-	fingerprintGenerator = func(_ string, d *fingerprint.Display) (fingerprint.Fingerprint, error) {
+	var asked []*fingerprint.Screen
+	fingerprintGenerator = func(_ string, d *fingerprint.Screen) (fingerprint.Fingerprint, error) {
 		asked = append(asked, d)
 		return fixture, nil
 	}
@@ -166,8 +166,8 @@ func TestTheGenerationBoundIsTheMonitorUnscaled(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(SetHostGPU("", ""))
-	var asked []*fingerprint.Display
-	fingerprintGenerator = func(_ string, d *fingerprint.Display) (fingerprint.Fingerprint, error) {
+	var asked []*fingerprint.Screen
+	fingerprintGenerator = func(_ string, d *fingerprint.Screen) (fingerprint.Fingerprint, error) {
 		asked = append(asked, d)
 		return fingerprint.Fingerprint{"navigator": map[string]any{
 			"userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0", "platform": "Linux x86_64"}}, nil

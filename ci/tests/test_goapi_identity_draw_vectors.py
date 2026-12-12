@@ -67,6 +67,19 @@ def _generate_cases():
         if screen_x and screen_x not in range(-50, 51):
             config.pop("window.screenY")
         out.append({"seed": seed, "os": os_name, "screen": bound, "machine": machine, "config": config})
+    # WithScreen's minimums, alone and mixed with a maximum: with both axes
+    # bounded, only the height reaches the draw.
+    ranges = [{"min_height": 1440}, {"max_height": 800}, {"min_width": 1920, "min_height": 1080},
+              {"max_width": 1366, "max_height": 1080}]
+    for seed in range(201, 217):
+        bound = ranges[seed % len(ranges)]
+        random.seed(seed)
+        fp = generate_fingerprint(os="windows", screen=Screen(**bound))
+        config = from_fpgen(fp, "150")
+        screen_x = (fp.get("window") or {}).get("screenX")
+        if screen_x and screen_x not in range(-50, 51):
+            config.pop("window.screenY")
+        out.append({"seed": seed, "os": "windows", "screen": bound, "config": config})
     return out
 
 
