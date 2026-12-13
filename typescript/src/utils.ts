@@ -1964,7 +1964,7 @@ export async function launchOptions({
 
 	if (!usedPreset && fingerprint == null) {
 		// Default: synthetic generation via fpgen (infinite unique fingerprints)
-		// A CPU macOS cannot have has none to resolve.
+		// The OSes are narrowed to those `cpu` fits: ask macOS only if it stayed.
 		const intelMac =
 			cpu != null &&
 			Boolean(targetOsOption?.includes("macos")) &&

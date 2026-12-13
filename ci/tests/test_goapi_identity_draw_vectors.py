@@ -82,7 +82,7 @@ def _generate_cases():
     # An x86 CPU among several OSes: a drawn Mac is drawn again as an Intel Mac (#679).
     for seed in range(301, 325):
         os_name = (None, ["macos", "linux"], ["windows", "macos", "linux"])[seed % 3]
-        bound = bounds[1] if seed % 4 == 0 else None
+        bound = bounds[1] if seed % 2 == 0 else None
         random.seed(seed)
         fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None, intel_mac=True)
         config = from_fpgen(fp, "150")
