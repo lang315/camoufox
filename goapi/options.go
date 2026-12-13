@@ -136,10 +136,12 @@ func WithCPU(c fingerprint.CPU) Option { return func(lc *launchConfig) { lc.cpu 
 
 // WithWebGLConfig is the GPU the identity claims, Python's webgl_config: a
 // vendor and renderer as WEBGL_debug_renderer_info reports them, with the
-// parameters fpgen recorded for it. It needs WithOS, and the launch fails for a
-// pair never recorded from Firefox on that OS, unless WebGL is off. A vendor
-// or renderer the Config or a preset already holds is kept. The canvas is covered, as for any named
-// GPU, unless WithCanvasPlaceholder(false).
+// parameters fpgen recorded for it. It needs WithOS or WithCPU; with several
+// OSes one is drawn. The launch fails for a pair never recorded from Firefox
+// on that OS, unless WebGL is off. A vendor or renderer the Config or a preset
+// already holds keeps its name over the pinned device's parameters, so the two
+// can then describe different GPUs, as in Python. The canvas is covered, as for
+// any named GPU, unless WithCanvasPlaceholder(false).
 func WithWebGLConfig(vendor, renderer string) Option {
 	return func(c *launchConfig) { c.webglConfig = &gpu{vendor, renderer} }
 }

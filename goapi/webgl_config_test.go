@@ -54,6 +54,20 @@ func TestALaunchClaimsTheGPUWithWebGLConfigNames(t *testing.T) {
 		t.Errorf("claims %q, want the config's name kept", p.cfg.WebGLRenderer)
 	}
 
+	// WithCPU names the OSes before the OS check, as _os_for_cpu does; the pair
+	// is then looked up on the drawn one.
+	m1 := WithWebGLConfig("Apple", "Apple M1, or similar")
+	apple := WithCPU(fingerprint.CPU{Manufacturer: "apple"})
+	p, _, err = plan(apple, m1)
+	if err != nil {
+		t.Errorf("WithCPU and a pair it fits, without WithOS: %v", err)
+	} else if p.cfg.NavigatorPlatform != "MacIntel" || p.cfg.WebGLRenderer != "Apple M1, or similar" {
+		t.Errorf("claims %q on %q, want the pinned GPU on macOS", p.cfg.WebGLRenderer, p.cfg.NavigatorPlatform)
+	}
+	if _, _, err := plan(apple, WithWebGLConfig(vendor, arc)); err == nil || !strings.Contains(err.Error(), "from Firefox on macOS") {
+		t.Errorf("WithCPU drawing an OS without the pair: %v, want the refusal", err)
+	}
+
 	// With WebGL off no device is looked up, as with Python's block_webgl.
 	if _, lc, err := plan(WithOS("windows"), WithWebGLConfig("Nope", "Nope GPU"), WithBlockWebGL()); err != nil || !lc.canvasCovered {
 		t.Errorf("block_webgl beside an unrecorded pair: %v, want a covered launch", err)
