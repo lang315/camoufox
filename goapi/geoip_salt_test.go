@@ -13,17 +13,21 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
+// stubExit places every geoip exit at info until the test ends.
+func stubExit(t *testing.T, info proxy.GeoInfo) {
+	t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		g := info
+		return &g, nil
+	}))
+}
+
 // #686: Python takes the identity salt and draws the fingerprint before geoip,
 // and draws geoip's locale with numpy's own generator. The exit IP's country
 // therefore moves no draw of the identity, seeded or pinned. Voices follow the
 // locale on purpose (the Windows display pack), so they are not compared.
 func TestPlanLaunchGeoIPMovesNothingElse(t *testing.T) {
 	identity := func(country string, cfg *config.Config) string {
-		old := geoLookup
-		geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-			return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: country, Timezone: "Europe/Berlin", Latitude: 52.5, Longitude: 13.4}, nil
-		}
-		t.Cleanup(func() { geoLookup = old })
+		stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: country, Timezone: "Europe/Berlin", Latitude: 52.5, Longitude: 13.4})
 		plan, _ := planWith(t, WithCanvasPlaceholder(false), WithConfig(cfg),
 			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 		c := plan.cfg
@@ -58,11 +62,7 @@ func TestPlanLaunchGeoIPMovesNothingElse(t *testing.T) {
 // Python merges a preset before geoip's setdefault, so a preset's timezone
 // stays over the exit's.
 func TestPlanLaunchGeoIPKeepsThePresetsTimezone(t *testing.T) {
-	old := geoLookup
-	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return &proxy.GeoInfo{CountryISO: "DE", Timezone: "Europe/Berlin"}, nil
-	}
-	t.Cleanup(func() { geoLookup = old })
+	stubExit(t, proxy.GeoInfo{CountryISO: "DE", Timezone: "Europe/Berlin"})
 	preset := fingerprint.Preset{
 		Navigator: fingerprint.PresetNavigator{
 			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0",
@@ -79,28 +79,20 @@ func TestPlanLaunchGeoIPKeepsThePresetsTimezone(t *testing.T) {
 // The voices are drawn for geoip's locale, though geoip now runs after the
 // fingerprint: the Windows list is the display language's pack.
 func TestPlanLaunchGeoIPVoices(t *testing.T) {
-	old := geoLookup
-	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return &proxy.GeoInfo{CountryISO: "JP", Timezone: "Asia/Tokyo"}, nil
-	}
-	t.Cleanup(func() { geoLookup = old })
+	stubExit(t, proxy.GeoInfo{CountryISO: "KR", Timezone: "Asia/Seoul"})
 	plan, _ := planWith(t, WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 	for _, v := range plan.cfg.Voices {
-		if strings.HasPrefix(v.Lang, "ja") {
+		if strings.HasPrefix(v.Lang, "ko") {
 			return
 		}
 	}
-	t.Errorf("%s: no Japanese voice in %v", plan.cfg.LocaleLanguage, plan.cfg.Voices)
+	t.Errorf("%s: no Korean voice in %v", plan.cfg.LocaleLanguage, plan.cfg.Voices)
 }
 
 // geoip does not depend on a drawn fingerprint: without one the config still
 // gets the exit's place.
 func TestPlanLaunchGeoIPWithoutAFingerprint(t *testing.T) {
-	old := geoLookup
-	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
-		return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "KR", Timezone: "Asia/Seoul", Latitude: 37.57, Longitude: 126.98}, nil
-	}
-	t.Cleanup(func() { geoLookup = old })
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "KR", Timezone: "Asia/Seoul", Latitude: 37.57, Longitude: 126.98})
 	plan, _ := planWith(t, WithNoFingerprint(), WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 	c := plan.cfg
 	if c.Timezone != "Asia/Seoul" || c.LocaleRegion != "KR" || c.WebRTCIPv4 != "203.0.113.7" || c.GeolocationLatitude == nil {

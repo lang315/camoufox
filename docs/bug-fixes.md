@@ -703,7 +703,7 @@ Tried and dropped: a byte copy of `territoryInfo.xml` with a Go port of `from_re
 - None of them built before the fix.
 - With the fix, drawing the first entry regardless of `r` fails the first test (`FR r=0.7147…: got fr-Latn-FR, want en-Latn-FR`). Drawing whenever `locale:language` alone is unset fails the second (the region-only caller hits `no locale data for country "XK"`).
 - `ci/tests/test_goapi_territory_locales.py` regenerates the table and fails when the committed copy differs, naming the command to refresh it.
-- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Germany. It expects the drawn locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
+- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Korea (Germany until #686; `ko-KR` is that country's one locale). It expects that locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
 
 **What misled the investigation.** The first plan copied `territoryInfo.xml` byte for byte, as goapi copies its other data. Kosovo showed that the XML alone does not decide which locales Python can draw.
 

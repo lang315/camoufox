@@ -523,7 +523,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	cfg.Addons = append(cfg.Addons, defaultAddons(lc.executablePath, lc.excludeAddons, warn)...)
 
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
-	// after geo resolution + fingerprint so cfg reflects the final config.
+	// after the fingerprint; applyGeo writes its keys before launchWarnings reads them.
 	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
@@ -591,7 +591,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
 	// The last draws from lc.rand: Python draws the locale with numpy's own
-	// generator, after the salt, so a drawn region moves no other draw.
+	// generator, after the salt, so neither geoip nor a drawn region moves the
+	// salt or a fingerprint draw.
 	if geo != nil {
 		if err := applyGeo(cfg, geo, lc.rand, lc.blockWebRTC); err != nil {
 			return nil, err

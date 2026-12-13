@@ -43,7 +43,7 @@ An identity's fonts, voices and media devices are drawn from its seed, as the Py
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
 nothing pins is salted from the launch's random source, so `WithRand` reproduces it. GeoIP moves neither: the exit IP's
-country sets the locale and the voices, not the salt or any other draw.
+country sets the locale and the voices, not the salt, fonts, WebGL device or canvas seed.
 
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
@@ -117,7 +117,8 @@ places the given IPv4 or IPv6 address instead, as Python's `geoip="<ip>"` does, 
 the WebRTC IP. It fails with `ErrInvalidIP` for a string that is no address and `ErrUnknownIPLocation` for one the database lacks;
 an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` names the database every lookup of the launch reads
 (`geoip_db`; the names of `python/src/camoufox/repos.yml`, in any case), without making it the active one; an unknown name fails
-the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins.
+the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins. A timezone that a `WithPreset` preset
+carries stays over the exit's, as in Python.
 
 **Locale.** `WithLocale("fr-FR")` is Python's `locale=`: it writes `locale:language`, `locale:region` and, where
 the language has a default script, `locale:script`, over the config's and geoip's, and the launch asks for that UI
@@ -436,8 +437,8 @@ reach a local server such as a devtools backend.
 ```
 camoufox.Launch
   └─ build Config from options (pkg/config)
-  └─ resolve geo (on by default with a proxy): the public IP, through the proxy or directly (pkg/proxy), placed with the MaxMind database (pkg/geoip)
   └─ generate fingerprint (pkg/fingerprint)
+  └─ resolve geo (on by default with a proxy): the public IP, through the proxy or directly (pkg/proxy), placed with the MaxMind database (pkg/geoip)
   └─ serialize Config → CAMOU_CONFIG_N env vars
   └─ launch prefs → CAMOU_PREFS_N env vars, applied by camoufox.cfg at startup
   └─ exec(camoufox_bin --juggler-pipe ...) with ExtraFiles for FDs 3,4
