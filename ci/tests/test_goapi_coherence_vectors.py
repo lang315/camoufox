@@ -113,6 +113,14 @@ RATIOS = [
     ("win", 2, None),
 ]
 
+# A window size set on a drawn identity: (fingerprint screen, window, the size)
+WINDOWS = [
+    ({"width": 1920, "height": 1080}, {"screenX": 12}, (1000, 600)),
+    ({"width": 800, "height": 600}, {}, (1001, 701)),
+    ({}, {"screenX": 5}, (1280, 720)),
+    ({"width": 1366, "height": 768}, {"screenX": 900}, (1000, 600)),
+]
+
 
 def _violations(found):
     return [[v.rule, v.detail, list(v.kept)] for v in found]
@@ -134,7 +142,7 @@ def _table_cases(coherence):
 
 def coherence_vectors() -> str:
     from camoufox import coherence
-    from camoufox.fingerprints import raise_screen_to_modern_floor
+    from camoufox.fingerprints import clamp_window_position, handle_window_size, raise_screen_to_modern_floor
 
     rules = []
     for target_os, config, keep in [*CASES, *_table_cases(coherence)]:
@@ -165,7 +173,16 @@ def coherence_vectors() -> str:
             coherence.repair_screen_orientation(repaired)
         raise_screen_to_modern_floor(repaired)
         ratios.append({"os": target_os, "drawn": drawn, "scale": scale, "config": config, "repaired": repaired})
-    return json.dumps({"rules": rules, "screens": screens, "ratios": ratios}, indent=1) + "\n"
+    windows = []
+    for screen, window, (width, height) in WINDOWS:
+        sized = {"screen": dict(screen), "window": dict(window)}
+        handle_window_size(sized, width, height)
+        clamped = {f"screen.{k}": v for k, v in screen.items()}
+        clamped.update({f"window.{k}": v for k, v in sized["window"].items()})
+        clamp_window_position(clamped)
+        windows.append({"screen": screen, "window": window, "size": [width, height],
+                        "sized": sized["window"], "clamped": clamped})
+    return json.dumps({"rules": rules, "screens": screens, "ratios": ratios, "windows": windows}, indent=1) + "\n"
 
 
 def test_goapi_coherence_vectors_match_pythonlib():
