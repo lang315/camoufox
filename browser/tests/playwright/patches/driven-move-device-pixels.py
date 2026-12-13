@@ -40,6 +40,7 @@ SEEN = "() => JSON.parse(document.body.dataset.seen || '[]')"
 SWEEP = [(40 + i * 3, 40 + i) for i in range(120)]
 STILL = (300, 150)
 REPEATS = 20
+MORE_REPEATS = 300
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -72,12 +73,23 @@ def probe(binary, os_name, dpr):
             page.keyboard.press("Shift")
             for _ in range(REPEATS):
                 page.mouse.move(*STILL)
+            # Each move draws a device pixel at random, so REPEATS of them can all
+            # step to another CSS pixel of the screen (#657). Without sub-pixel
+            # steps no number of moves gives one without movement.
+            for _ in range(MORE_REPEATS):
+                if unmoved(page.evaluate(SEEN)):
+                    break
+                page.mouse.move(*STILL)
             page.mouse.down()
             page.mouse.up()
             page.wait_for_timeout(100)
             return sweep, page.evaluate(SEEN)
     finally:
         server.shutdown()
+
+
+def unmoved(events):
+    return any(e[0] == "mousemove" and e[3] == 0 and e[4] == 0 for e in events)
 
 
 def on_device_pixel(v, dpr):
@@ -104,8 +116,8 @@ def main() -> int:
 
     here = [e for e in still if e[0] == "pointermove"]
     if len(here) < 2 or any((int(e[1]), int(e[2])) != STILL for e in here):
-        failures.append(f"{REPEATS} moves to {STILL} reached the page as {here}: a hand moves within the pixel")
-    if not any(e[0] == "mousemove" and e[3] == 0 and e[4] == 0 for e in still):
+        failures.append(f"repeated moves to {STILL} reached the page as {here[:5]}: a hand moves within the pixel")
+    if not unmoved(still):
         failures.append("no mousemove without movement: sub-pixel steps give them on a real mouse")
     downs = [e for e in still if e[0] == "pointerdown"]
     if not downs or not here or downs[0][1:3] != here[-1][1:3]:
@@ -121,7 +133,7 @@ def main() -> int:
             repeats = [e for e in mac_still if e[0] == kind]
             # Moves sent within one frame coalesce, so fewer than REPEATS arrive.
             if len(repeats) < 2 or any(e[1:] != [*STILL, 0, 0] for e in repeats[1:]):
-                failures.append(f"{REPEATS} macOS moves to {STILL} reached the page as {repeats}: "
+                failures.append(f"repeated macOS moves to {STILL} reached the page as {repeats[:5]}: "
                                 f"a Mac repeats the position")
 
     for failure in failures:
