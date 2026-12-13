@@ -101,6 +101,13 @@ func setCanvasSeed(fn func() uint32) func() {
 	return func() { canvasSeed = old }
 }
 
+// setLocaleUniform pins the uniform WithLocale draws with and returns the undo.
+func setLocaleUniform(r float64) func() {
+	old := localeDraw
+	localeDraw = func(*rand.Rand) func() float64 { return func() float64 { return r } }
+	return func() { localeDraw = old }
+}
+
 // ProbeHostGPU runs the host GPU probe for exe, as Launch does.
 func ProbeHostGPU(ctx context.Context, exe string, headless bool) (*[2]string, error) {
 	g, err := probeHostGPU(ctx, &launchConfig{executablePath: exe, headless: headless})
