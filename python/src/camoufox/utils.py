@@ -1979,8 +1979,12 @@ def launch_options(
 
         geolocation = get_geolocation(geoip, geoip_db=geoip_db)
         geo_config = geolocation.as_config()
+        # The locale is one unit: a caller who set any of it gets none of geoip's.
+        own_locale = any(k in config for k in ('locale:language', 'locale:region', 'locale:script'))
         for key, value in geo_config.items():
-            if key in ('timezone', 'locale:language', 'locale:region', 'locale:script'):
+            if key.startswith('locale:') and own_locale:
+                continue
+            if key == 'timezone' or key.startswith('locale:'):
                 config.setdefault(key, value)
             else:
                 config[key] = value

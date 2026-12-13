@@ -466,6 +466,42 @@ describe("test_launch_environment: prefs", () => {
 		});
 	});
 
+	describe("a caller's locale replaces geoip's as one unit (#557)", () => {
+		it.each([
+			[{ locale: "zh-TW" }, {}, undefined, "zh-TW"],
+			[{ locale: "es-MX" }, {}, "Latn", "es-Latn-MX"],
+			[
+				{},
+				{ "locale:language": "fr", "locale:region": "FR" },
+				undefined,
+				"fr-FR",
+			],
+			[{}, { "locale:language": "fr" }, undefined, "fr"],
+		])("%o %o", async (opts, config, script, requested) => {
+			let sent: Record<string, any> = {};
+			deps.getGeolocation = async () =>
+				({
+					asConfig: () => ({
+						"locale:language": "en",
+						"locale:region": "US",
+						"locale:script": "Latn",
+					}),
+				}) as any;
+			deps.publicIpv6 = async () => null;
+			deps.getEnvVars = (cfg) => {
+				sent = cfg;
+				return {};
+			};
+			const prefs = await prefsFor({
+				...ua(LINUX_UA, config),
+				...opts,
+				geoip: "203.0.113.7",
+			});
+			expect(sent["locale:script"]).toBe(script);
+			expect(prefs["intl.locale.requested"]).toBe(requested);
+		});
+	});
+
 	describe("UI locale follows the Intl locale", () => {
 		const PREF = "intl.locale.requested";
 		it("a default identity pins en-US", async () => {

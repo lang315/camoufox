@@ -72,14 +72,6 @@
 - key: "pref:ui.font.status-bar"
   issue: 612
 
-# #557: a caller's locale keeps the script geoip drew (goapi writes the locale whole)
-- key: "config:locale:script"
-  issue: 557
-  scenarios: [geoip_manual_timezone]
-- key: "pref:intl.locale.requested"
-  issue: 557
-  scenarios: [geoip_manual_timezone]
-
 # #623: slow_mo and timeout
 - key: "kwarg:slow_mo"
   issue: 623
