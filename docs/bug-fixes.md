@@ -12,6 +12,17 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #679: an x86 launch that drew macOS among several OSes failed
+
+**Resolved by:** #679. **Related:** #463 added the Intel Mac screen rule; this is the case it missed.
+
+**Symptom.** A launch with an x86 `cpu` and no `os`, or several, failed now and then with `No recorded mac GPU fits a 1728x1117 screen`: 52 of 500 planned goapi launches under fixed seeds (macOS host, headless, 10 cores).
+
+**Root cause.** The Intel Mac conditions were applied only when the launch already knew its OS was macOS (`os == 'macos'` in `utils.py` and `utils.ts`, `OSForCPU` returning only `macos` in `launch.go`). A Mac that fpgen drew among several OSes kept an Apple Silicon screen, which no Intel Mac GPU fits.
+
+**Fix.** The rule moved into the fingerprint draw (`generate_fingerprint`, `generateFingerprint` in TypeScript and Go), as a flag for an x86 CPU. fpgen conditions each node on its own, so one draw cannot say "this screen only on a Mac": the draw is made as before, and a Mac is drawn again as macOS with the Intel Mac conditions. Retrying until a GPU fits, or dropping macOS from the candidates, would both change which identities a launch draws.
+
+**Evidence.** The entry tests (`python/tests/test_intel_mac_draw.py`, `typescript/tests/intel-mac-draw.test.ts`, `goapi/intel_mac_launch_test.go`) use seeds whose first draw is a Mac, and fail on the old condition. Over the 500 goapi seeds, 52 failures became 0, the 384 Windows and Linux launches kept identical configs (`addons`, a temporary path, aside), and the 116 Mac draws stayed Macs. New cases in `goapi/testdata/identity-draw-vectors.json` hold goapi's second draw to Python's.
 
 
 ## #686: geoip moved a seeded or pinned goapi identity

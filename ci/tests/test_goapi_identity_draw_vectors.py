@@ -40,7 +40,6 @@ EXTRA_GENERATE = [
 
 
 def _generate_cases():
-    from camoufox.coherence import intel_mac_conditions
     from camoufox.fingerprints import Screen, from_fpgen, generate_fingerprint
 
     bounds = [None, {"max_width": 1920, "max_height": 1080}, {"min_width": 2560},
@@ -61,7 +60,7 @@ def _generate_cases():
         bound = bounds[bound_index] if bound_index else None
         random.seed(seed)
         fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None,
-                                  machine=intel_mac_conditions() if machine else None)
+                                  intel_mac=bool(machine))
         config = from_fpgen(fp, "150")
         screen_x = (fp.get("window") or {}).get("screenX")
         if screen_x and screen_x not in range(-50, 51):
@@ -80,6 +79,17 @@ def _generate_cases():
         if screen_x and screen_x not in range(-50, 51):
             config.pop("window.screenY")
         out.append({"seed": seed, "os": "windows", "screen": bound, "config": config})
+    # An x86 CPU among several OSes: a drawn Mac is drawn again as an Intel Mac (#679).
+    for seed in range(301, 325):
+        os_name = (None, ["macos", "linux"], ["windows", "macos", "linux"])[seed % 3]
+        bound = bounds[1] if seed % 4 == 0 else None
+        random.seed(seed)
+        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None, intel_mac=True)
+        config = from_fpgen(fp, "150")
+        screen_x = (fp.get("window") or {}).get("screenX")
+        if screen_x and screen_x not in range(-50, 51):
+            config.pop("window.screenY")
+        out.append({"seed": seed, "os": os_name, "screen": bound, "machine": "intel_mac", "config": config})
     return out
 
 

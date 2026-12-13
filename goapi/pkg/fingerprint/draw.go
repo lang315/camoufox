@@ -58,12 +58,21 @@ func (b Screen) conditions(intelMac bool) []fpgen.Condition {
 }
 
 // generateFingerprint is fingerprints.py generate_fingerprint for the OSes it
-// may claim (none: any), a screen bound, and a machine with an Intel Mac's
-// screen and core count (coherence.intel_mac_conditions) when intelMac, drawn
+// may claim (none: any), a screen bound, and, when intelMac, an Intel Mac's
+// screen and core count (coherence.intel_mac_conditions) for a drawn Mac, drawn
 // with rng as fpgen draws with Python's module generator. The bound is dropped
 // when the model has nothing inside it, as a small display must not stop
 // generation.
 func generateFingerprint(rng *pyrandom.Random, oses []string, bound Screen, intelMac bool) (Fingerprint, error) {
+	if intelMac && !slices.Equal(oses, []string{"macos"}) {
+		// fpgen conditions each node on its own, so "this screen only on a
+		// Mac" takes a second draw (#679).
+		fp, err := generateFingerprint(rng, oses, bound, false)
+		if drawn, _ := fp["os"].(string); err != nil || !strings.EqualFold(drawn, "macos") {
+			return fp, err
+		}
+		oses = []string{"macos"}
+	}
 	m, err := fpgen.Load()
 	if err != nil {
 		return nil, fmt.Errorf("fingerprint: %w", err)

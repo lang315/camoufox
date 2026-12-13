@@ -115,8 +115,8 @@ at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arc
 names it, as Python's `cpu=`; either side may be left empty, and a manufacturer alone implies its architecture.
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
 contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
-`os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. An x86 Mac draws the screen
-and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
+`os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. A Mac on an x86 CPU,
+named or drawn, gets a screen and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
 counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
 **Fonts.** `WithFonts("Arial", "Helvetica")` is the identity's whole font list, as Python's `fonts=`: it
@@ -229,7 +229,8 @@ func main() {
 `NewContext` with any `ContextOption` gives the context its own identity, as Python's `NewContext`: a device drawn for it, or a preset's, handed to the browser by an init script that runs before any page script, with its own user agent, viewport, timezone and locale. `NewContext(ctx)` with no option presents the launch's identity.
 
 ```go
-b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithCanvasPlaceholder(true))
+b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithCanvasPlaceholder(true),
+    camoufox.WithOS("windows", "linux"))
 if err != nil { panic(err) }
 defer b.Close()
 
@@ -240,6 +241,7 @@ mac, _ := b.NewContext(ctx,
 )
 ```
 
+- `WithOS` keeps an Apple Silicon Mac out of the launch's draw: such a browser has no Windows context.
 - `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead.
 - `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.

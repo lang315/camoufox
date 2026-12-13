@@ -1744,9 +1744,7 @@ def generate_context_fingerprint(
             from .webgl import draw_os_for_cpu
 
             os = draw_os_for_cpu(cpu_arch)
-        # An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
-        intel_mac = cpu_arch == 'x86' and os == 'macos'
-        fp = generate_fingerprint(os=os, machine=intel_mac_conditions() if intel_mac else None)
+        fp = generate_fingerprint(os=os, intel_mac=cpu_arch == 'x86')
         config = from_fpgen(fp, ff_version)
         # fpgen's Linux pool now and then pairs the Linux UA with a Windows
         # platform and oscpu. launch_options() corrects that; this path did
@@ -2052,7 +2050,7 @@ def generate_fingerprint(
     window: Optional[Tuple[int, int]] = None,
     screen: Optional[Screen] = None,
     os: Optional[Any] = None,
-    machine: Optional[Dict[str, Any]] = None,
+    intel_mac: bool = False,
     **conditions: Any,
 ) -> Dict[str, Any]:
     """
@@ -2060,11 +2058,19 @@ def generate_fingerprint(
 
     `screen` bounds the generated screen; `window` overrides the outer window
     size afterwards. `os` is Camoufox's name for the platform ('linux', 'macos',
-    'windows', or several); `machine` holds fpgen conditions keyed by node, such
-    as coherence.intel_mac_conditions(); anything else is passed to fpgen as a
-    condition.
+    'windows', or several); `intel_mac` gives a Mac, if one is drawn, an Intel
+    Mac's screen and cores, whose GPU fits no other (#463); anything else is
+    passed to fpgen as a condition.
     """
-    conditions.update(machine or {})
+    if intel_mac:
+        if os != 'macos':
+            # fpgen conditions each node on its own, so "this screen only on a
+            # Mac" takes a second draw (#679).
+            fingerprint = generate_fingerprint(window, screen, os, **conditions)
+            if fingerprint['os'].casefold() != 'macos':
+                return fingerprint
+            os = 'macos'
+        conditions.update(intel_mac_conditions())
     if os:
         names = [os] if isinstance(os, str) else list(os)
         try:
