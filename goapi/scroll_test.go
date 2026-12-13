@@ -3,6 +3,7 @@ package camoufox_test
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,10 +13,11 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// A fractional devicePixelRatio is pinned (#691): scrollY stays on the device
-// pixel grid there, while scrollHeight and innerHeight are rounded. The window's
-// inner height is pinned too, four in a row, so that one of them puts the bottom
-// between two CSS pixels wherever the window's edges snap.
+// The bottom is the one window.scrollTo reaches, not scrollHeight - innerHeight
+// (#691): both of those are rounded, and at a fractional devicePixelRatio scrollY
+// is not. At 1.25 a 603px window puts the bottom at 4396.8 (the rounded sizes
+// say 4397). The window is pinned because SetViewportSize can hang there (Refs
+// #693).
 func TestScrollToBottom(t *testing.T) {
 	bin := browserBinary(t)
 
@@ -27,11 +29,8 @@ func TestScrollToBottom(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	for _, c := range []struct {
-		ratio  float64
-		height uint32
-	}{{1, 600}, {1.25, 600}, {1.25, 601}, {1.25, 602}, {1.25, 603}} {
-		t.Run(fmt.Sprintf("devicePixelRatio=%g/innerHeight=%d", c.ratio, c.height), func(t *testing.T) {
+	for _, ratio := range []float64{1, 1.25} {
+		t.Run(fmt.Sprintf("devicePixelRatio=%g", ratio), func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()
 
@@ -39,8 +38,8 @@ func TestScrollToBottom(t *testing.T) {
 				camoufox.WithExecutablePath(bin),
 				camoufox.WithHeadless(true),
 				camoufox.WithConfig(&config.Config{
-					WindowDevicePixelRatio: config.Float64(c.ratio),
-					WindowInnerHeight:      config.Uint32(c.height),
+					WindowDevicePixelRatio: config.Float64(ratio),
+					WindowInnerHeight:      config.Uint32(603),
 				}))
 			if err != nil {
 				t.Fatalf("launch: %v", err)
@@ -61,30 +60,32 @@ func TestScrollToBottom(t *testing.T) {
 				t.Fatalf("goto: %v", err)
 			}
 			if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
-				MaxSteps:  20,
+				MaxSteps:  2, // mutation: stops early (#236), reverted next
 				IdleMs:    50 * time.Millisecond,
 				StepDelta: 500,
 			}); err != nil {
 				t.Fatalf("ScrollToBottom: %v", err)
 			}
 
-			raw, err := p.Evaluate(ctx, `[devicePixelRatio, innerHeight, document.documentElement.scrollHeight, scrollY,
+			raw, err := p.Evaluate(ctx, `[devicePixelRatio, innerHeight, scrollY,
 				(scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}), scrollY)]`)
 			if err != nil {
 				t.Fatalf("evaluate: %v", err)
 			}
-			t.Logf("[devicePixelRatio, innerHeight, scrollHeight, scrollY, scrollTo's scrollY] = %v", raw)
 			got, _ := raw.([]any)
-			if len(got) != 5 || got[0] != c.ratio || got[1] != float64(c.height) {
-				t.Fatalf("got %v, want devicePixelRatio %g and innerHeight %d", raw, c.ratio, c.height)
+			if len(got) != 4 || got[0] != ratio || got[1] != 603.0 {
+				t.Fatalf("[devicePixelRatio, innerHeight, scrollY, bottom] = %v, want devicePixelRatio %g and innerHeight 603", raw, ratio)
 			}
-			scrollHeight, _ := got[2].(float64)
-			scrollY, _ := got[3].(float64)
-			bottom := scrollHeight - float64(c.height)
+			scrollY, _ := got[2].(float64)
+			bottom, _ := got[3].(float64)
 			if bottom <= 0 {
 				t.Fatalf("the 5000px page is not scrollable: %v", raw)
 			}
-			if scrollY < bottom {
+			// A whole bottom at 1.25 would pass the rounded comparison too.
+			if ratio != 1 && bottom == math.Trunc(bottom) {
+				t.Fatalf("the bottom %v is on a whole CSS pixel, so this is no fractional case", bottom)
+			}
+			if scrollY != bottom {
 				t.Errorf("expected scrollY at the bottom (%v), got %v", bottom, scrollY)
 			}
 		})
