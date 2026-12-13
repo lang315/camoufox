@@ -22,7 +22,7 @@ later change should read first.
 
 **Root cause.** Two paths wrote the three `locale:*` keys one by one. `handle_locales` (`locales.py`, and `handleLocales` in the port) did `config.update(...)`, and `Locale.as_config` writes no `locale:script` for a language with no default one, so geoip's stayed. The geoip merge in `launch_options` used `setdefault` per key, so a caller's language and region still received a drawn script. goapi's `applyLocale` copied the first path for parity.
 
-**Fix.** The three keys are one unit in Python, TypeScript and goapi: a `locale` drops any older `locale:script` before writing, and geoip writes its three only when the config sets none of them, as goapi's `applyGeo` already did. One behaviour changes: a config with only `locale:language` no longer receives geoip's region.
+**Fix.** The three keys are one unit in Python, TypeScript and goapi: a `locale` drops any older `locale:script` before writing, and geoip writes its three only when the config sets no `locale:*` key, `navigator.language` or `headers.Accept-Language`, as goapi's `applyGeo` already did. One behaviour changes: a config with any of those, such as only `locale:language`, no longer receives geoip's locale keys.
 
 **Evidence.** `test_callers_locale_replaces_geoips_as_one_unit` (`test_geoip_merge.py`), its twin in `launch.test.ts` and `TestPlanLaunchLocaleOverGeoIP` fail on the old code and pass on the new one. Before the fix the goapi test read `intl.locale.requested zh-Latn-TW, want zh-TW`. The two `geoip_manual_timezone` entries left `ci/conformance-diffs.yml`. The rule is `caller-locale-is-one-unit` in `ci/tribal-rules.yml`.
 

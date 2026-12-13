@@ -1980,13 +1980,11 @@ def launch_options(
         geolocation = get_geolocation(geoip, geoip_db=geoip_db)
         geo_config = geolocation.as_config()
         # The locale is one unit: a caller who set any of it gets none of geoip's.
-        own_locale = any(k in config for k in ('locale:language', 'locale:region', 'locale:script'))
+        own_locale = is_domain_set(config, 'navigator.language', 'headers.Accept-Language', 'locale:')
         for key, value in geo_config.items():
-            if key.startswith('locale:') and own_locale:
-                continue
-            if key == 'timezone' or key.startswith('locale:'):
+            if key == 'timezone':
                 config.setdefault(key, value)
-            else:
+            elif not (own_locale and key.startswith('locale:')):
                 config[key] = value
 
         # Without a proxy, a site that has an IPv6 address sees this host's,

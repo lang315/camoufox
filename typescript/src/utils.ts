@@ -2247,18 +2247,16 @@ export async function launchOptions({
 		const geolocation = await utilsDeps.getGeolocation(geoipIp, geoip_db);
 		const geoConfig = geolocation.asConfig();
 		// The locale is one unit: a caller who set any of it gets none of geoip's.
-		const ownLocale = [
-			"locale:language",
-			"locale:region",
-			"locale:script",
-		].some((key) => key in config);
+		const ownLocale = isDomainSet(
+			config,
+			"navigator.language",
+			"headers.Accept-Language",
+			"locale:",
+		);
 		for (const [key, value] of Object.entries(geoConfig)) {
-			if (key.startsWith("locale:") && ownLocale) {
-				continue;
-			}
-			if (key === "timezone" || key.startsWith("locale:")) {
+			if (key === "timezone") {
 				setInto(config, key, value);
-			} else {
+			} else if (!(ownLocale && key.startsWith("locale:"))) {
 				config[key] = value;
 			}
 		}

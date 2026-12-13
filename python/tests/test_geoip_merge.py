@@ -18,7 +18,7 @@ GEO = {
 }
 
 
-def _launch(monkeypatch, config, prefs=None, **kwargs):
+def _launch(monkeypatch, config, **kwargs):
     monkeypatch.setattr(utils, 'public_ipv6', lambda: None)
     monkeypatch.setattr(
         utils, 'get_geolocation', lambda *a, **k: SimpleNamespace(as_config=lambda: dict(GEO))
@@ -27,17 +27,15 @@ def _launch(monkeypatch, config, prefs=None, **kwargs):
         config=config, geoip='203.0.113.7', os='linux', headless=True, i_know_what_im_doing=True,
         **kwargs,
     )
-    if prefs is not None:
-        prefs.update(opts['firefox_user_prefs'])
     env = opts['env']
     chunks = sorted((int(k.rsplit('_', 1)[1]), v) for k, v in env.items() if k.startswith('CAMOU_CONFIG_'))
     import orjson
 
-    return orjson.loads(''.join(v for _, v in chunks))
+    return orjson.loads(''.join(v for _, v in chunks)), opts['firefox_user_prefs']
 
 
 def test_geoip_respects_user_timezone_and_locale_override(monkeypatch):
-    cfg = _launch(monkeypatch, {'timezone': 'America/Phoenix', 'locale:language': 'es'})
+    cfg, _ = _launch(monkeypatch, {'timezone': 'America/Phoenix', 'locale:language': 'es'})
 
     assert cfg['timezone'] == 'America/Phoenix'   # user wins (#589)
     assert cfg['locale:language'] == 'es'         # user wins (#589)
@@ -48,13 +46,13 @@ def test_geoip_respects_user_timezone_and_locale_override(monkeypatch):
 
 
 def test_geoip_fills_timezone_when_user_unset(monkeypatch):
-    cfg = _launch(monkeypatch, {})
+    cfg, _ = _launch(monkeypatch, {})
     assert cfg['timezone'] == 'America/Chicago'
     assert cfg['locale:region'] == 'US'
 
 
 def test_geoip_overwrites_non_override_keys_even_if_present(monkeypatch):
-    cfg = _launch(monkeypatch, {'geolocation:latitude': 0.0})
+    cfg, _ = _launch(monkeypatch, {'geolocation:latitude': 0.0})
     assert cfg['geolocation:latitude'] == 33.4
 
 
@@ -64,10 +62,10 @@ def test_geoip_overwrites_non_override_keys_even_if_present(monkeypatch):
         ({}, {'locale': 'zh-TW'}, None, 'zh-TW'),
         ({}, {'locale': 'es-MX'}, 'Latn', 'es-Latn-MX'),
         ({'locale:language': 'fr', 'locale:region': 'FR'}, {}, None, 'fr-FR'),
+        ({'navigator.language': 'fr-FR'}, {}, None, 'en-US'),
     ],
 )
 def test_callers_locale_replaces_geoips_as_one_unit(monkeypatch, config, kwargs, script, requested):
-    prefs = {}
-    cfg = _launch(monkeypatch, config, prefs, **kwargs)
+    cfg, prefs = _launch(monkeypatch, config, **kwargs)
     assert cfg.get('locale:script') == script
     assert prefs['intl.locale.requested'] == requested

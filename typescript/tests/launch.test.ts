@@ -477,6 +477,7 @@ describe("test_launch_environment: prefs", () => {
 				"fr-FR",
 			],
 			[{}, { "locale:language": "fr" }, undefined, "fr"],
+			[{}, { "navigator.language": "fr-FR" }, undefined, "en-US"],
 		])("%o %o", async (opts, config, script, requested) => {
 			let sent: Record<string, any> = {};
 			deps.getGeolocation = async () =>
