@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -39,6 +40,8 @@ type launchConfig struct {
 	blockWebGL       bool
 	disableCOOP      bool
 	enableCache      bool
+	fonts            []string
+	customFontsOnly  bool
 	allowAddonNewTab bool
 
 	customFingerprint bool // disables auto preset injection
@@ -171,8 +174,8 @@ func WithConfig(cfg *config.Config) Option { return func(c *launchConfig) { c.cf
 
 // WithNoFingerprint disables automatic preset injection. Use when the
 // caller has populated the Config manually.
-// The Config must set Fonts: without it the launch has no font spoofing and
-// the page sees the host's fonts.
+// Set the Config's Fonts or pass WithFonts: without either the launch has no
+// font spoofing and the page sees the host's fonts.
 func WithNoFingerprint() Option { return func(c *launchConfig) { c.skipFingerprint = true } }
 
 // WithProxy routes browser traffic through the given proxy.
@@ -326,6 +329,17 @@ func WithExcludeAddons(addons ...DefaultAddon) Option {
 func WithAddons(paths ...string) Option {
 	return func(c *launchConfig) { c.addons = append(c.addons, paths...) }
 }
+
+// WithFonts is the identity's whole font list, Python's fonts=: it takes the
+// place of the drawn list and of the Config's fonts. No names is no option.
+func WithFonts(fonts ...string) Option {
+	return func(c *launchConfig) { c.fonts = slices.Clone(fonts) }
+}
+
+// WithCustomFontsOnly is Python's custom_fonts_only: it sets the
+// gfx.bundled-fonts.activate pref to 0, over a caller's value. It needs
+// WithFonts and prints a leak warning, unless WithIKnowWhatImDoing is passed.
+func WithCustomFontsOnly() Option { return func(c *launchConfig) { c.customFontsOnly = true } }
 
 // WithBlockImages blocks all images, Python's block_images. It prints a leak
 // warning, unless WithIKnowWhatImDoing is passed.
