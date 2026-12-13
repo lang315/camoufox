@@ -24,7 +24,9 @@ later change should read first.
 
 **Fix.** The chrome side computes the CSS size the content area will hold, from the chrome window's device pixels per CSS px (`toTopLevelWidgetRect`) and, for a page zoom, `ApplyFullZoomToAPD`'s rounding. The content side compares `innerWidth` and `innerHeight` with it, within half a device pixel. Tried and dropped: comparing device pixels on the content side. There `devicePixelRatio` is the identity's ratio even for a system caller, and `toTopLevelWidgetRect` throws while a committed navigation's document has no root frame, a moment no `resize` event follows.
 
-**Evidence.** Guard `viewport-fractional-scale`, on this branch without the fix (Tests run 49100487157, job 151039017963): 19 of 32 calls never return, with 1.25, 1.5 and 1.75 each affected and ratio 1 clean. Playwright 1.62.0's Firefox 153.0 returns from every one of the same calls (run 49100502949).
+**Evidence.** Guard `viewport-fractional-scale`, on this branch without the fix (Tests run 49100487157, job 151039017963): 19 of 32 calls never return, with 1.25, 1.5 and 1.75 each affected and ratio 1 clean. Playwright 1.62.0's Firefox 153.0 returns from all 32 (run 49100502949). The call made during a navigation hung at all four ratios on the content-side comparison (run 49109315056, job 151077814430). With the fix the guard passes (run 49121823668).
+
+**What the guard cannot see.** A wait that resolves too early: with the wait widened to one CSS px it stayed green (run 49115443489). Its size check has never been seen red; only a hung call and a setup that did not pin the ratio have.
 
 **What misled the investigation.** The issue expected the page to read a neighbouring integer. It read the request exactly at every hung call; only `visualViewport` showed the fraction. And at 175 % the ratio is 60/34, not 1.75.
 
