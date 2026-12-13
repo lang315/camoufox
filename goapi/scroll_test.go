@@ -60,7 +60,7 @@ func TestScrollToBottom(t *testing.T) {
 				t.Fatalf("goto: %v", err)
 			}
 			if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
-				MaxSteps:  2, // mutation: stops early (#236), reverted next
+				MaxSteps:  20,
 				IdleMs:    50 * time.Millisecond,
 				StepDelta: 500,
 			}); err != nil {

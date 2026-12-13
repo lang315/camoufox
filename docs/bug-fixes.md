@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #691: `TestScrollToBottom` failed on a page that was at its bottom
+
+**Resolved by:** #691. **Found by:** a red `Tests` run (49078976947) on a branch that does not touch scrolling.
+
+**Symptom.** `expected scrollY at the bottom (3826), got 3825.60009765625`, on some launches.
+
+**Root cause.** The test required `scrollY >= scrollHeight - innerHeight`. Those two are rounded to integers and `scrollY` is not: at a fractional `devicePixelRatio` it sits on the device-pixel grid. The drawn identity set the ratio, so only some runs could fail, and only when the rounding went up. `Page.ScrollToBottom` was correct.
+
+**Fix.** The test compares with the offset `window.scrollTo` reaches past the end, which needs no tolerance, and runs at a pinned ratio of 1 and of 1.25. It pins `window.innerHeight` to 603, where the bottom at 1.25 is 4396.8, and fails if that bottom is ever a whole number.
+
+**Evidence.** The old criterion at 1.25 (run 49094785622): inner height 602 read 4397.6 against 4398, and 603 read 4396.8 against 4397, both equal to what `scrollTo` reaches; 600 and 601 passed, as did ratio 1.
+
+**What misled.** Three attempts to force the case did not go red on the criterion. `Page.SetViewportSize` hangs at 1.25 for some heights, 601 and 603 among them (runs 49081707969 and 49088734516, #693), so those failures were timeouts, not the rounding. A 600px viewport over a 5001px page stayed green (run 49084062928): how the sizes snap to device pixels could not be predicted, only measured.
+
 ## #618: a drawn window sat partly off its screen
 
 **Resolved by:** #618. **Found by:** the window-size test, while porting `window=`.
