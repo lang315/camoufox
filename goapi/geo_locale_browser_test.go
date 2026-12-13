@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,15 +12,14 @@ import (
 	"time"
 
 	camoufox "github.com/lang315/camoufox/goapi"
-	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
-// #551, end to end: a geoip launch through a proxy whose exit IP is in Germany
-// draws a German locale, and the page and the server both see it. The lookup is
-// stubbed to place the exit in Germany; the local proxy serves the page. Without
-// the geoip locale the browser reports en-US, so the region DE cannot come from
-// anywhere else.
+// #551, end to end: a geoip launch through a proxy whose exit IP is in Korea
+// draws the country's locale, and the page and the server both see it. The lookup
+// is stubbed to place the exit there; the local proxy serves the page. KR has one
+// locale, so no draw changes what to expect, and without it the browser reports
+// en-US, so ko-KR cannot come from anywhere else.
 func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 	exe := browserBinary(t)
 	var (
@@ -44,18 +42,10 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 		if p == nil || p.Server != srv.URL {
 			return nil, fmt.Errorf("looked up through %v, want the proxy %s", p, srv.URL)
 		}
-		return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "DE", Timezone: "Europe/Berlin", Latitude: 52.52, Longitude: 13.4}, nil
+		return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "KR", Timezone: "Asia/Seoul", Latitude: 37.57, Longitude: 126.98}, nil
 	}))
 
-	const seed1, seed2 = 1, 2
-	language, _, region, err := fingerprint.TerritoryLocale("DE", rand.New(rand.NewPCG(seed1, seed2)).Float64())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if region != "DE" {
-		t.Fatalf("the draw for DE gave region %q", region)
-	}
-	want := language + "-" + region
+	const want = "ko-KR"
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
@@ -64,7 +54,6 @@ func TestGeoIPLocaleReachesThePageAndTheServer(t *testing.T) {
 		camoufox.WithHeadless(true),
 		camoufox.WithProxy(proxy.Proxy{Server: srv.URL}),
 		camoufox.WithGeoIP(true),
-		camoufox.WithRand(rand.New(rand.NewPCG(seed1, seed2))), // the locale is the first draw
 	)
 	if err != nil {
 		t.Fatalf("launch: %v", err)

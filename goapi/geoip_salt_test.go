@@ -92,3 +92,18 @@ func TestPlanLaunchGeoIPVoices(t *testing.T) {
 	}
 	t.Errorf("%s: no Japanese voice in %v", plan.cfg.LocaleLanguage, plan.cfg.Voices)
 }
+
+// geoip does not depend on a drawn fingerprint: without one the config still
+// gets the exit's place.
+func TestPlanLaunchGeoIPWithoutAFingerprint(t *testing.T) {
+	old := geoLookup
+	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+		return &proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "KR", Timezone: "Asia/Seoul", Latitude: 37.57, Longitude: 126.98}, nil
+	}
+	t.Cleanup(func() { geoLookup = old })
+	plan, _ := planWith(t, WithNoFingerprint(), WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+	c := plan.cfg
+	if c.Timezone != "Asia/Seoul" || c.LocaleRegion != "KR" || c.WebRTCIPv4 != "203.0.113.7" || c.GeolocationLatitude == nil {
+		t.Errorf("timezone %q, region %q, webrtc %q, latitude %v", c.Timezone, c.LocaleRegion, c.WebRTCIPv4, c.GeolocationLatitude)
+	}
+}
