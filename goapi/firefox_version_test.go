@@ -55,7 +55,6 @@ func writeAppIni(t *testing.T, dir, content string) {
 // drawn for it: the fingerprint is generated before the browser starts.
 func drawnConfig(t *testing.T, exe string, opts ...camoufox.Option) *config.Config {
 	t.Helper()
-	t.Cleanup(camoufox.SetHostGPU("", "")) // a fake build has none to probe
 	cfg, err := camoufox.PlannedConfig(append(opts, camoufox.WithExecutablePath(exe))...)
 	if err != nil {
 		t.Fatal(err)
