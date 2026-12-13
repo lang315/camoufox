@@ -24,6 +24,7 @@ that repeated moves to one point reach the page as exact repeats.
 import http.server
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -78,6 +79,7 @@ def probe(binary, os_name, dpr):
             # steps no number of moves gives one without movement.
             first = [e for e in page.evaluate(SEEN) if e[0] == "mousemove"]
             extra = 0
+            started = time.monotonic()
             for _ in range(MORE_REPEATS):
                 if unmoved(page.evaluate(SEEN)):
                     break
@@ -85,7 +87,8 @@ def probe(binary, os_name, dpr):
                 extra += 1
             zero = sum(1 for e in first if e[3] == 0 and e[4] == 0)
             print(f"{os_name}: {REPEATS} moves gave {len(first)} mousemoves, {zero} without movement, "
-                  f"old check {'passes' if zero else 'FAILS'}, {extra} more moves", flush=True)
+                  f"old check {'passes' if zero else 'FAILS'}, {extra} more moves "
+                  f"in {time.monotonic() - started:.1f} s", flush=True)
             page.mouse.down()
             page.mouse.up()
             page.wait_for_timeout(100)
