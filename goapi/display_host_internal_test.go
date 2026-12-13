@@ -1,6 +1,12 @@
 package camoufox
 
-import "testing"
+import (
+	"context"
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestHasDisplay(t *testing.T) {
 	for _, c := range []struct {
@@ -17,6 +23,28 @@ func TestHasDisplay(t *testing.T) {
 	} {
 		if got := hasDisplay(c.host, c.env); got != c.want {
 			t.Errorf("hasDisplay(%s, %v) = %v, want %v", c.host, c.env, got, c.want)
+		}
+	}
+}
+
+// planLaunch asks hasDisplay with the launch's environment: on a Linux host only
+// a launch that names a display probes it.
+func TestPlanLaunchProbesTheDisplayTheEnvironmentNames(t *testing.T) {
+	bundle, _ := fakeBundle(t) // a Linux host's plan reads the build's fontconfig and fonts
+	exe := filepath.Join(filepath.Dir(bundle), filepath.Base(plannedBuild(t)))
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	probed := false
+	t.Cleanup(SetHostDisplay(func() *Display { probed = true; return nil }))
+	for name, env := range map[string][]string{"DISPLAY": {"DISPLAY=:0"}, "no display": {"PATH=/usr/bin"}} {
+		probed = false
+		lc := newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS("windows"), WithEnv(env...))
+		if _, err := planLaunch(context.Background(), lc, "linux", io.Discard); err != nil {
+			t.Fatal(err)
+		}
+		if want := name == "DISPLAY"; probed != want {
+			t.Errorf("%s: host display probed = %v, want %v", name, probed, want)
 		}
 	}
 }
