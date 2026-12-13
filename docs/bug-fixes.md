@@ -14,6 +14,22 @@ later change should read first.
 
 
 
+## #693: `setViewportSize` never returned at a fractional display scale
+
+**Resolved by:** #694. **Found by:** the scroll test of #691.
+
+**Symptom.** `Page.setViewportSize` never returned for some sizes at a fractional `devicePixelRatio`: on Linux, headless, height 601 and 603 at 1.25 waited until the caller's timeout. 1.25 is a common Windows display scale.
+
+**Root cause.** `awaitViewportDimensions` (`browser/additions/juggler/content/main.js`) resolved only when `innerWidth` and `innerHeight` equalled the request. Gecko sizes the content area in whole device pixels, so 601 CSS px at 1.25 (751.25) holds 751, which is 600.8 CSS px. A page reads 601, rounded. Juggler is a system caller, and Firefox 159's `nsGlobalWindowOuter::GetInnerSize` returns a system caller the unrounded 600.8, so the equality never held; 153 rounded for every caller. The wait also divided the request by the zoom, a quotient that need not be a size the zoomed content area holds (by reading, not measured).
+
+**Fix.** The chrome side computes the CSS size the content area will hold, from the chrome window's device pixels per CSS px (`toTopLevelWidgetRect`) and, for a page zoom, `ApplyFullZoomToAPD`'s rounding. The content side compares `innerWidth` and `innerHeight` with it, within half a device pixel. Tried and dropped: comparing device pixels on the content side. There `devicePixelRatio` is the identity's ratio even for a system caller, and `toTopLevelWidgetRect` throws while a committed navigation's document has no root frame, a moment no `resize` event follows.
+
+**Evidence.** Guard `viewport-fractional-scale`, on this branch without the fix (Tests run 49100487157, job 151039017963): 19 of 32 calls never return, with 1.25, 1.5 and 1.75 each affected and ratio 1 clean. Playwright 1.62.0's Firefox 153.0 returns from all 32 (run 49100502949). The call made during a navigation hung at all four ratios on the content-side comparison (run 49109315056, job 151077814430). With the fix the guard passes (run 49121823668).
+
+**What the guard cannot see.** A wait that resolves too early: with the wait widened to one CSS px it stayed green (run 49115443489). Its size check has never been seen red; only a hung call and a setup that did not pin the ratio have.
+
+**What misled the investigation.** The issue expected the page to read a neighbouring integer. It read the request exactly at every hung call; only `visualViewport` showed the fraction. And at 175 % the ratio is 60/34, not 1.75.
+
 ## #686: geoip moved a seeded or pinned goapi identity
 
 **Resolved by:** #686. **Related:** #615's `WithLocale` (PR #681) had the same two problems and fixed them the same way.
