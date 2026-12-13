@@ -122,15 +122,15 @@ func setWindowSize(fp Fingerprint, width, height uint32) {
 		fp["window"] = window
 	}
 	// A screen of unknown size centres a window of this one, as Python's `or`.
-	size := func(key string, window uint32) int {
+	screenDim := func(key string, fallback uint32) int {
 		if v, _ := screen[key].(float64); v != 0 {
 			return int(v)
 		}
-		return int(window)
+		return int(fallback)
 	}
 	screenX, _ := window["screenX"].(float64)
-	window["screenX"] = screenX + float64(floorDiv(size("width", width)-int(width), 2))
-	window["screenY"] = float64(floorDiv(size("height", height)-int(height), 2))
+	window["screenX"] = screenX + float64(floorDiv(screenDim("width", width)-int(width), 2))
+	window["screenY"] = float64(floorDiv(screenDim("height", height)-int(height), 2))
 	window["outerWidth"], window["outerHeight"] = float64(width), float64(height)
 }
 

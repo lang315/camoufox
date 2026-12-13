@@ -117,14 +117,10 @@ type Screen = fingerprint.Screen
 // WithVirtualDisplay bounds the draw only.
 func WithScreen(s Screen) Option { return func(c *launchConfig) { c.screen = &s } }
 
-// WithWindow fixes the identity's outer window size, as Python's window=(width,
-// height), in place of the drawn one: the window is centred on the drawn
-// screen, and then shrunk to fit it like any other (a headful launch also to
-// the monitor). A screen.* or window.* key in the Config turns the fitting off,
-// and a headful launch then fails a window the monitor cannot hold. Only an identity
-// drawn from the fpgen model takes it: WithFingerprint, WithPreset and
-// WithRandomPreset bring their own window, and Python ignores it for them too.
-// Set window.outerWidth and window.outerHeight in the Config to pin one on those.
+// WithWindow fixes the outer window size of an identity drawn from the fpgen
+// model, as Python's window=(width, height), centred on the drawn screen and then
+// fitted like any drawn window (goapi/README.md). WithFingerprint, WithPreset,
+// WithRandomPreset and WithNoFingerprint ignore it.
 func WithWindow(width, height uint32) Option {
 	return func(c *launchConfig) { c.window = &[2]uint32{width, height} }
 }
