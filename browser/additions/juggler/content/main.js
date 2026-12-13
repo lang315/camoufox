@@ -139,9 +139,13 @@ export function initialize(browsingContext, docShell) {
           // system caller, reads innerWidth unrounded (601 px at 1.25 is 600.8).
           // So compare device pixels, within half of one plus float error (#693).
           const {innerWidth, innerHeight, windowUtils} = docShell.domWindow;
-          // innerWidth is 0 with no pres shell, where toTopLevelWidgetRect throws.
-          const held = innerWidth && windowUtils.toTopLevelWidgetRect(0, 0, innerWidth, innerHeight);
-          if (held && Math.abs(held.width - deviceWidth) < 0.51 && Math.abs(held.height - deviceHeight) < 0.51) {
+          // With no pres shell the calls below throw, and both sizes read 0.
+          let scale = 0;
+          try {
+            // Device pixels per CSS px, without the pinch zoom innerWidth ignores.
+            scale = windowUtils.toTopLevelWidgetRect(0, 0, 1, 1).width / windowUtils.getResolution();
+          } catch (e) {}
+          if (Math.abs(innerWidth * scale - deviceWidth) < 0.51 && Math.abs(innerHeight * scale - deviceHeight) < 0.51) {
             resolve();
             return;
           }

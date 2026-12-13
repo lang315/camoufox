@@ -1,18 +1,19 @@
 """
 page.set_viewport_size() returns at a fractional devicePixelRatio.
 
-Juggler answers Page.setViewportSize once the page's innerWidth and innerHeight
-equal the request. At a fractional ratio a size need not be a whole number of
-device pixels (601 CSS px at 1.25 is 751.25), and the call never returned: 1.25
-is a common Windows display scale (#693).
+Juggler answered Page.setViewportSize once the page's innerWidth and innerHeight
+equalled the request, read unrounded. At a fractional ratio a size need not be a
+whole number of device pixels (601 CSS px at 1.25 is 751.25), and the call never
+returned: 1.25 is a common Windows display scale (#693).
 
 The guard pins each ratio through window.devicePixelRatio and sets consecutive
 heights, then widths, on one page. Gecko holds a whole number of app units per
 device pixel, 60 per CSS px, so 1.75 is really 60/34, as in Firefox at 175 %.
 Every call must return. The page must read the request exactly when it is a
-whole number of device pixels, and within one CSS px otherwise. What it reads when the call returns must be what it still
-reads SETTLE_MS later: consecutive sizes differ by one CSS px, so a wait that
-only tolerated one px would return before the window had moved.
+whole number of device pixels, and within one CSS px otherwise. What it reads
+when the call returns must be what it still reads SETTLE_MS later: consecutive
+sizes differ by one CSS px, so a wait that only tolerated one px would return
+before the window had moved.
 
 It cannot see: a headful window, Windows or macOS widgets unless it runs there,
 the un-awaited size update when a tab opens, a page without a viewport, a page
