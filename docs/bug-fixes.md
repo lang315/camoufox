@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #693: `setViewportSize` never returned at a fractional display scale
+
+**Resolved by:** #694. **Found by:** the scroll test of #691.
+
+**Symptom.** `Page.setViewportSize` never returned for some sizes at a fractional `devicePixelRatio`: on Linux, headless, height 601 and 603 at 1.25 waited until the caller's timeout. 1.25 is a common Windows display scale.
+
+**Root cause.** `awaitViewportDimensions` (`browser/additions/juggler/content/main.js`) resolved only when `innerWidth` and `innerHeight` equalled the request. Gecko sizes the content area in whole device pixels, so 601 CSS px at 1.25 (751.25) holds 751, which is 600.8 CSS px. A page reads 601, rounded. Juggler is a system caller, and since some release after 153 `nsGlobalWindowOuter::GetInnerSize` returns a system caller the unrounded 600.8, so the equality never held. The wait also divided the request by the zoom, which no content size matches.
+
+**Fix.** Juggler compares device pixels: the chrome side converts the size it gave the `<browser>` with `windowUtils.toTopLevelWidgetRect`, the content side converts what it holds the same way, and the two must be within half a device pixel. Nothing the page reads changes. Comparing through `devicePixelRatio` was not used: Camoufox's getter returns the identity's ratio to system callers too, which a caller's `layout.css.devPixelsPerPx` need not match.
+
+**Evidence.** Guard `viewport-fractional-scale`. Red on the current browser (Tests run 49100487157, job 151039017963): 19 of 32 calls never return, with 1.25, 1.5 and 1.75 each affected and ratio 1 clean. Green with the fix: PR #694's Tests run. Playwright 1.62.0's Firefox 153.0 returns from every one of the same calls (run 49100502949): its `GetInnerSize` rounds for every caller.
+
+**What misled the investigation.** The issue expected the page to read a neighbouring integer. It read the request exactly at every hung call; only `visualViewport` showed the fraction. And at 175 % the ratio is 60/34, not 1.75.
+
 ## #618: a drawn window sat partly off its screen
 
 **Resolved by:** #618. **Found by:** the window-size test, while porting `window=`.

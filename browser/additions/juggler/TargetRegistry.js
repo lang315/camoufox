@@ -909,7 +909,7 @@ export class PageTarget {
       this._window.dispatchEvent(new this._window.CustomEvent('CamoufoxViewportSized'));
       this._window.resizeTo(width + chromeWidth, height + chromeHeight);
 
-      await this._channel.connect('').send('awaitViewportDimensions', { width: width / this._zoom, height: height / this._zoom });
+      await this._awaitContentSize(viewportSize);
     } else {
       this._linkedBrowser.style.removeProperty('width');
       this._linkedBrowser.style.removeProperty('height');
@@ -918,12 +918,15 @@ export class PageTarget {
       this._linkedBrowser.closest('.browserStack').style.removeProperty('contain');
       this._linkedBrowser.closest('.browserStack').style.removeProperty('scrollbar-width');
 
-      const actualSize = this._linkedBrowser.getBoundingClientRect();
-      await this._channel.connect('').send('awaitViewportDimensions', {
-        width: actualSize.width / this._zoom,
-        height: actualSize.height / this._zoom,
-      });
+      await this._awaitContentSize(this._linkedBrowser.getBoundingClientRect());
     }
+  }
+
+  // Gecko sizes the content area in whole device pixels, at the chrome window's
+  // real scale; devicePixelRatio is the identity's, which layout need not match.
+  _awaitContentSize({width, height}) {
+    const size = this._window.windowUtils.toTopLevelWidgetRect(0, 0, width, height);
+    return this._channel.connect('').send('awaitViewportDimensions', { deviceWidth: size.width, deviceHeight: size.height });
   }
 
   setEmulatedMedia(mediumOverride) {

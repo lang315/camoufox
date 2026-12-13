@@ -130,12 +130,18 @@ export function initialize(browsingContext, docShell) {
       return data.failedToOverrideTimezone;
     },
 
-    async awaitViewportDimensions({width, height}) {
+    async awaitViewportDimensions({deviceWidth, deviceHeight}) {
       await new Promise(resolve => {
         const listeners = [];
         const check = () => {
           helper.removeListeners(listeners);
-          if (docShell.domWindow.innerWidth === width && docShell.domWindow.innerHeight === height) {
+          // Not every CSS size is a whole number of device pixels, and Juggler, a
+          // system caller, reads innerWidth unrounded (601 px at 1.25 is 600.8).
+          // So compare device pixels, within half of one plus float error (#693).
+          const {innerWidth, innerHeight, windowUtils} = docShell.domWindow;
+          // innerWidth is 0 with no pres shell, where toTopLevelWidgetRect throws.
+          const held = innerWidth && windowUtils.toTopLevelWidgetRect(0, 0, innerWidth, innerHeight);
+          if (held && Math.abs(held.width - deviceWidth) < 0.51 && Math.abs(held.height - deviceHeight) < 0.51) {
             resolve();
             return;
           }
