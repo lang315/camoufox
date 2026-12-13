@@ -16,7 +16,7 @@ later change should read first.
 
 ## #686: the exit IP moved a seeded or pinned goapi identity
 
-**Resolved by:** #686. **Found by:** review of #615's `WithLocale` (PR #681), which had the same two problems.
+**Resolved by:** #686. **Related:** #615's `WithLocale` (PR #681) had the same two problems and fixed them the same way.
 
 **Symptom.** Under `WithRand`, turning geoip on changed the salt, and with it the fonts, WebGL values and canvas seed. A pinned identity (a config naming `navigator.userAgent`) drew other fonts behind another exit IP. Python does neither.
 
