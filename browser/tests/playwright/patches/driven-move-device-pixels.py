@@ -76,10 +76,16 @@ def probe(binary, os_name, dpr):
             # Each move draws a device pixel at random, so REPEATS of them can all
             # step to another CSS pixel of the screen (#657). Without sub-pixel
             # steps no number of moves gives one without movement.
+            first = [e for e in page.evaluate(SEEN) if e[0] == "mousemove"]
+            extra = 0
             for _ in range(MORE_REPEATS):
                 if unmoved(page.evaluate(SEEN)):
                     break
                 page.mouse.move(*STILL)
+                extra += 1
+            zero = sum(1 for e in first if e[3] == 0 and e[4] == 0)
+            print(f"{os_name}: {REPEATS} moves gave {len(first)} mousemoves, {zero} without movement, "
+                  f"old check {'passes' if zero else 'FAILS'}, {extra} more moves", flush=True)
             page.mouse.down()
             page.mouse.up()
             page.wait_for_timeout(100)
@@ -97,10 +103,16 @@ def on_device_pixel(v, dpr):
 
 
 def main() -> int:
+    red = sum(once("windows") for _ in range(30))
+    print(f"LOOP: {red} of 30 launches failed", flush=True)
+    print(f"LINUX ARM exit {once('linux')}", flush=True)
+    return 1
+
+
+def once(win_os) -> int:
     failures = []
     with hidden_display("1920x1080"):
-        runs = {os_name: probe(resolve_binary(), os_name, {"windows": 2.5, "macos": 2}[os_name])
-                for os_name in drawable(("windows", "macos"))}
+        runs = {"windows": probe(resolve_binary(), win_os, 2.5)}
     sweep, still = runs["windows"]
 
     asked = set(SWEEP)
