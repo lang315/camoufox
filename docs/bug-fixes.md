@@ -20,7 +20,7 @@ later change should read first.
 
 **Symptom.** goapi's drawn identities claimed a window at `window.screenX/Y` such as `(-8, -8)` or `(2553, 9)` on a 2560x1440 screen: a window partly off its own screen, an impossible geometry.
 
-**Root cause.** goapi fits the window inside the screen (`applyWindow`) but never ported `clamp_window_position` from `python/src/camoufox/fingerprints.py`, which keeps `0 <= screenX/Y <= screen - outer` after the screen and window are shrunk. A window larger than the screen (`WithWindow`), or a screen cut to the monitor, left the fpgen position unchanged.
+**Root cause.** goapi never clamped the position fpgen drew: it fits the window's size inside the screen (`applyWindow`) but had not ported `clamp_window_position` from `python/src/camoufox/fingerprints.py`, which keeps `0 <= screenX/Y <= screen - outer`. Both examples are fpgen's own `screenX/Y`, on a headless draw: `(-8, -8)` for a 1920x1032 window on 1920x1080, and `(2553, 9)` for 1294x1392 on 2560x1440. A screen cut to the monitor, or a window larger than the screen (`WithWindow`), leaves a position off the screen the same way.
 
 **Fix.** `clampWindowPosition` in `goapi/pkg/fingerprint/generator.go`, run where Python runs it, for an identity whose screen and window the caller did not set.
 

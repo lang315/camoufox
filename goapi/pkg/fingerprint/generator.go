@@ -70,9 +70,9 @@ type Options struct {
 	// the fpgen model, within Bound.
 	Generator func(targetOS string, bound *Screen) (Fingerprint, error)
 	// Window, if set, is the outer window size (width, height) of an identity
-	// drawn from the fpgen model, as Python's generate_fingerprint(window=): the
-	// window is centred on the drawn screen. A Fingerprint, Preset or
-	// RandomPreset has its own window and ignores it, as Python does.
+	// drawn from the fpgen model, as Python's generate_fingerprint(window=),
+	// positioned by setWindowSize. A Fingerprint, Preset or RandomPreset ignores
+	// it, as Python does.
 	Window *[2]uint32
 	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
@@ -112,8 +112,9 @@ func applyWindow(cfg *config.Config, targetOS string) {
 }
 
 // setWindowSize is fingerprints.py handle_window_size: the outer window of the
-// fingerprint is the size asked for, centred on its screen. The inner size is
-// not set: fpgen.yml maps none (#666), so none reaches the config.
+// fingerprint is the size asked for, centred vertically on its screen, and
+// horizontally offset from the centre by the drawn screenX. The inner size is
+// not set: fpgen.yml maps none (daijro/camoufox#666), so none reaches the config.
 func setWindowSize(fp Fingerprint, width, height uint32) {
 	screen, _ := fp["screen"].(map[string]any)
 	window, _ := fp["window"].(map[string]any)
@@ -129,23 +130,15 @@ func setWindowSize(fp Fingerprint, width, height uint32) {
 		return int(fallback)
 	}
 	screenX, _ := window["screenX"].(float64)
-	window["screenX"] = screenX + float64(floorDiv(screenDim("width", width)-int(width), 2))
-	window["screenY"] = float64(floorDiv(screenDim("height", height)-int(height), 2))
+	// >>1 floors a negative margin, as Python's //2 does.
+	window["screenX"] = screenX + float64((screenDim("width", width)-int(width))>>1)
+	window["screenY"] = float64((screenDim("height", height) - int(height)) >> 1)
 	window["outerWidth"], window["outerHeight"] = float64(width), float64(height)
 }
 
-// floorDiv is Python's //, which rounds toward negative infinity.
-func floorDiv(a, b int) int {
-	q := a / b
-	if a%b != 0 && (a < 0) != (b < 0) {
-		q--
-	}
-	return q
-}
-
-// clampWindowPosition is fingerprints.py clamp_window_position: a drawn window
-// is not placed partly off its own screen, which the screen's clamp to the
-// display, or a window larger than the screen, would otherwise leave.
+// clampWindowPosition is fingerprints.py clamp_window_position: a window is not
+// placed partly off its own screen, as fpgen's drawn position, a screen clamped
+// to the display, or a window larger than the screen would otherwise leave it.
 func clampWindowPosition(cfg *config.Config) {
 	pin := func(pos *int32, screen, outer *uint32) {
 		if pos == nil || screen == nil || outer == nil || *screen == 0 || *outer == 0 {

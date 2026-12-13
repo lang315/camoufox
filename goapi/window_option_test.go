@@ -78,6 +78,7 @@ func TestWithWindowIsIgnoredWithoutADraw(t *testing.T) {
 			"screen":    map[string]any{"width": 1920.0, "height": 1080.0},
 			"window":    map[string]any{"outerWidth": 1600.0, "outerHeight": 900.0},
 		}),
+		"random preset":  camoufox.WithRandomPreset(),
 		"no fingerprint": camoufox.WithNoFingerprint(),
 	} {
 		draw := func(opts ...camoufox.Option) *config.Config {

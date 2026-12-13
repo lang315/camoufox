@@ -118,8 +118,8 @@ type Screen = fingerprint.Screen
 func WithScreen(s Screen) Option { return func(c *launchConfig) { c.screen = &s } }
 
 // WithWindow fixes the outer window size of an identity drawn from the fpgen
-// model, as Python's window=(width, height), centred on the drawn screen and then
-// fitted like any drawn window (goapi/README.md). WithFingerprint, WithPreset,
+// model, as Python's window=(width, height), positioned near the middle of the
+// drawn screen and then fitted like any drawn window (goapi/README.md). WithFingerprint, WithPreset,
 // WithRandomPreset and WithNoFingerprint ignore it.
 func WithWindow(width, height uint32) Option {
 	return func(c *launchConfig) { c.window = &[2]uint32{width, height} }

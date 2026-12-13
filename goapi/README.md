@@ -72,12 +72,12 @@ Mac's (`WithCPU` x86 with macOS), which honours both. A preset or
 `WithFingerprint` is not drawn to it. A headful launch also shrinks the screen and window to the
 maxima (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
 only. `WithWindow(1280, 720)` fixes the outer window of a drawn identity, as Python's
-`window=(1280, 720)`: it is centred on the drawn screen, then shrunk to fit the screen like any
+`window=(1280, 720)`: it is centred vertically on the drawn screen and offset horizontally from the
+centre by the drawn `window.screenX`, then shrunk to fit the screen like any
 other window, and on a headful launch the monitor. A `screen.*` or `window.*` key in the Config turns
 that fitting off, and a headful launch then fails a window the monitor cannot hold. A screen drawn at
 a browser zoom is moved to the display's own scale, and the window with it. A preset,
-`WithFingerprint` and `WithNoFingerprint` ignore `WithWindow`; set `window.outerWidth` and
-`window.outerHeight` in the Config to pin a window there. The first draw in a process unpacks the model's
+`WithFingerprint` and `WithNoFingerprint` ignore `WithWindow`. The first draw in a process unpacks the model's
 `values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory) or
 `$CAMOUFOX_FPGEN_DATA`, and checks it against the pinned sha256 in every process, as
 Python does. Beside it goes the install the TypeScript launcher leaves (the model's three files and its
