@@ -29,6 +29,7 @@ type launchConfig struct {
 	os             []string
 	cpu            *fingerprint.CPU
 	firefoxVersion string
+	webglConfig    *gpu
 	preset         *fingerprint.Preset
 	randomPreset   bool
 	fingerprint    fingerprint.Fingerprint
@@ -141,6 +142,18 @@ func WithOS(oses ...string) Option { return func(c *launchConfig) { c.os = oses 
 // the identity's GPU or core count contradicts. Without WithOS, the OS is drawn
 // among those that can have it.
 func WithCPU(c fingerprint.CPU) Option { return func(lc *launchConfig) { lc.cpu = &c } }
+
+// WithWebGLConfig is the GPU the identity claims, Python's webgl_config: a
+// vendor and renderer as WEBGL_debug_renderer_info reports them, with the
+// parameters fpgen recorded for it. It needs WithOS or WithCPU; with several
+// OSes one is drawn. The launch fails for a pair never recorded from Firefox
+// on that OS, unless WebGL is off. A vendor or renderer the Config or a preset
+// already holds keeps its name over the pinned device's parameters, so the two
+// can then describe different GPUs, as in Python. The canvas is covered, as for
+// any named GPU, unless WithCanvasPlaceholder(false).
+func WithWebGLConfig(vendor, renderer string) Option {
+	return func(c *launchConfig) { c.webglConfig = &gpu{vendor, renderer} }
+}
 
 // WithFirefoxVersion patches Firefox/<n>.0 and rv:<n>.0 in the
 // preset's UA. Without it the version is the launched build's own, read

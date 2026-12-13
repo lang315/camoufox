@@ -56,7 +56,7 @@ without `fonts.conf` fails the launch. `pkg/fingerprint/data/fonts.json` must ma
 
 A page reads the canvas and WebGL pixels the host renders, whatever the identity claims, so
 `Launch` plans the rendering as the Python launcher does (#196, #581). An identity on the host's OS
-with no GPU named (no `WithPreset`, no WebGL vendor and renderer in `WithConfig`) claims the GPU the
+with no GPU named (no `WithPreset`, no `WithWebGLConfig`, no WebGL vendor and renderer in `WithConfig`) claims the GPU the
 browser reports on this machine. `Launch` reads it once per process, by starting the browser
 without an identity. When fpgen has recorded that GPU, the canvas keeps the fork's seeded noise.
 Any other identity gets `privacy.resistFingerprinting`'s random canvas placeholder and no noise
@@ -95,8 +95,14 @@ the identity. The identity then claims one WebGL device fpgen recorded behind it
 the host's, as Python's `webgl.py` does: its WebGL1 and WebGL2 extensions, parameters and shader
 precisions, corrected for the shipped Firefox as `to_config` corrects them, with
 `webgl.enable-webgl2` set to whether the device has WebGL2. A GPU fpgen never recorded fails the
-launch, since no recorded data stands behind it. `ci/tests/test_goapi_identity_draw_vectors.py` and
-`ci/tests/test_goapi_webgl_vectors.py` hold these draws to pythonlib's. A
+launch, since no recorded data stands behind it. `WithWebGLConfig(vendor, renderer)` names the GPU as
+Python's `webgl_config` does: it needs `WithOS` or `WithCPU`, takes that GPU's recorded device and covers the
+canvas as any named GPU does. A vendor or renderer the Config or a preset already holds keeps its name over the
+pinned device's parameters, so the two can then describe different GPUs, as in Python. With several `WithOS`
+names one is drawn, and the launch fails if the pair is not recorded there. With WebGL on, it also fails for a
+pair never recorded from Firefox on that OS and for a CPU the GPU contradicts. It cannot combine with
+`WithNoFingerprint`. `ci/tests/test_goapi_identity_draw_vectors.py` and
+`ci/tests/test_goapi_webgl_vectors.py` hold the draws of a GPU the Config names or goapi draws to pythonlib's. A
 fingerprint that is not desktop Firefox fails the launch
 and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first and silences the leak
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match

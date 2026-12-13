@@ -268,6 +268,10 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 	}
+	// WithCPU names the OSes itself, as _os_for_cpu does before this check.
+	if lc.webglConfig != nil && len(lc.os) == 0 && lc.cpu == nil {
+		return nil, errors.New("camoufox: OS must be set when using WithWebGLConfig")
+	}
 	// Firefox locates libxul from the path it is started with: a ".." component
 	// or a symlink to the binary makes the macOS app exit with
 	// "Couldn't load XPCOM." (#362).
@@ -457,6 +461,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 		}
+	} else if lc.webglConfig != nil {
+		return nil, errors.New("camoufox: WithWebGLConfig names the identity's GPU, so it cannot combine with WithNoFingerprint")
 	} else if lc.cpu != nil {
 		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
 	}
@@ -538,7 +544,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		warnKeptIncoherent(warn, dropped)
 		// A GPU the caller or a preset named, as plan_rendering's named_gpu.
-		namedGPU := cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
+		namedGPU := lc.webglConfig != nil || cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
@@ -554,7 +560,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if !webglOff {
 			// The device behind the named, claimed or drawn GPU, as the webgl
 			// branch of launch_options: a GPU fpgen never recorded fails the launch.
-			webgl2, err := fingerprint.DrawWebGL(cfg, targetOS, uint64(fingerprint.IdentitySeed(cfg, salt)))
+			var webgl2 bool
+			seed := uint64(fingerprint.IdentitySeed(cfg, salt))
+			if pin := lc.webglConfig; pin != nil {
+				webgl2, err = fingerprint.DrawWebGLPinned(cfg, targetOS, seed, pin[0], pin[1])
+			} else {
+				webgl2, err = fingerprint.DrawWebGL(cfg, targetOS, seed)
+			}
 			if err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
