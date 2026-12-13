@@ -13,15 +13,15 @@ import (
 )
 
 // A fractional devicePixelRatio is pinned (#691): scrollY stays on the device
-// pixel grid there. At 1.25 the 5001px page is 6251 device pixels and the 600px
-// viewport 750, so the bottom is 4400.8, between two CSS pixels. A viewport
-// height that is no whole number of device pixels can hang SetViewportSize.
+// pixel grid there. At 1.25 the 5000px page is 6250 device pixels and the 603px
+// viewport 754, so the bottom is 4396.8, between two CSS pixels. Not every
+// viewport height works: at 601 SetViewportSize hangs.
 func TestScrollToBottom(t *testing.T) {
 	bin := browserBinary(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<html><body style="height:5001px;margin:0">
+		_, _ = w.Write([]byte(`<html><body style="height:5000px;margin:0">
 <div id="top">top</div>
 </body></html>`))
 	}))
@@ -51,7 +51,7 @@ func TestScrollToBottom(t *testing.T) {
 			}
 			defer p.Close(ctx)
 
-			if err := p.SetViewportSize(ctx, 1000, 600); err != nil {
+			if err := p.SetViewportSize(ctx, 1000, 603); err != nil {
 				t.Fatalf("SetViewportSize: %v", err)
 			}
 			if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {
@@ -73,12 +73,13 @@ func TestScrollToBottom(t *testing.T) {
 			if len(got) != 4 || got[0] != ratio {
 				t.Fatalf("[devicePixelRatio, innerHeight, scrollHeight, scrollY] = %v, want devicePixelRatio %g", raw, ratio)
 			}
+			t.Logf("[devicePixelRatio, innerHeight, scrollHeight, scrollY] = %v", raw)
 			inner, _ := got[1].(float64)
 			scrollHeight, _ := got[2].(float64)
 			scrollY, _ := got[3].(float64)
 			bottom := scrollHeight - inner
 			if bottom <= 0 {
-				t.Fatalf("the 5001px page is not scrollable: %v", raw)
+				t.Fatalf("the 5000px page is not scrollable: %v", raw)
 			}
 			if scrollY < bottom {
 				t.Errorf("expected scrollY at the bottom (%v), got %v: %v", bottom, scrollY, raw)
