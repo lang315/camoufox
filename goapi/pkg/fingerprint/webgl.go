@@ -236,6 +236,18 @@ func DrawWebGL(cfg *config.Config, targetOS string, seed uint64) (bool, error) {
 	return DrawWebGLBeside(cfg, targetOS, seed, "")
 }
 
+// DrawWebGLPinned is DrawWebGL for a GPU named apart from cfg, as
+// launch_options' webgl_config: the device is that GPU's, and a vendor or
+// renderer cfg already holds is kept.
+func DrawWebGLPinned(cfg *config.Config, targetOS string, seed uint64, vendor, renderer string) (bool, error) {
+	osName := osKey(targetOS)
+	gpu, err := recordedGPU(osName, vendor, renderer)
+	if err != nil {
+		return false, fmt.Errorf("fingerprint: %w", err)
+	}
+	return claimDevice(cfg, osName, pyrandom.New(seed), gpu)
+}
+
 // DrawWebGLBeside is DrawWebGL for a GPU drawn beside a CPU of architecture
 // cpuArch ("" keeps the config's own), as sample_webgl_for_screen(cpu=) draws a
 // context's: the architecture alone, with no manufacturer.
@@ -261,6 +273,12 @@ func DrawWebGLBeside(cfg *config.Config, targetOS string, seed uint64, cpuArch s
 	if err != nil {
 		return false, fmt.Errorf("fingerprint: %w", err)
 	}
+	return claimDevice(cfg, osName, rng, gpu)
+}
+
+// claimDevice merges a device recorded behind gpu into cfg, a key already set
+// kept, and returns whether it has WebGL2.
+func claimDevice(cfg *config.Config, osName string, rng *pyrandom.Random, gpu gpuResult) (bool, error) {
 	keys, webgl2, err := deviceFor(rng, osName, gpu)
 	if err != nil {
 		return false, fmt.Errorf("fingerprint: %w", err)
