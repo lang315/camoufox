@@ -14,6 +14,20 @@ later change should read first.
 
 
 
+## #686: the exit IP moved a seeded or pinned goapi identity
+
+**Resolved by:** #686. **Found by:** review of #615's `WithLocale` (PR #681), which had the same two problems.
+
+**Symptom.** Under `WithRand`, turning geoip on changed the salt, and with it the fonts, WebGL values and canvas seed. A pinned identity (a config naming `navigator.userAgent`) drew other fonts behind another exit IP. Python does neither.
+
+**Root cause.** `planLaunch` ran geoip first: `applyGeo` drew the locale from the launch's generator before the salt and the fingerprint's draws, and `fingerprint.Salt` marshalled a config that already held geoip's locale, timezone and position. Python salts from the caller's config, resolves geoip after the fingerprint and draws its locale with numpy's own generator.
+
+**Fix.** The lookup runs after the fingerprint step, where Python's does, and `applyGeo` writes and draws after the canvas seed. The voices are then redrawn for geoip's locale, with the seed the first draw used. One behaviour changes with the order: a preset's timezone now stays over the exit's, as `merge_into` followed by `setdefault` gives in Python. No bundled preset carries a timezone, so only a `WithPreset` caller sees it.
+
+**Evidence.** `TestPlanLaunchGeoIPMovesNothingElse` fails on the old order, seeded and pinned, and passes on the new one. `TestPlanLaunchGeoIPVoices` fails without the redraw.
+
+**What misled.** Comparing two exit countries under one seed passed on the old code: the locale draw shifted the generator by one value whatever the country. The seeded control is a launch whose config names the locale, which draws nothing. `TestLaunchErrorsMatchPythonsExceptions` then caught that moving `applyGeo` late also moved the no-locale-data error behind the IPv6 check, so the lookup step runs `applyGeo` once on a copy of the config.
+
 ## #666: `screen.width: 1920.0` drew a different identity from `1920`
 
 **Resolved by:** #666. **Found by:** the launch conformance gate (#579), while working on #614.

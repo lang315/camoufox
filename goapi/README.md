@@ -42,7 +42,8 @@ The package implements the launch path and Juggler RPC core:
 An identity's fonts, voices and media devices are drawn from its seed, as the Python launcher draws them, with
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
-nothing pins is salted from the launch's random source, so `WithRand` reproduces it.
+nothing pins is salted from the launch's random source, so `WithRand` reproduces it. GeoIP moves neither: the exit IP's
+country sets the locale and the voices, not the salt or any other draw.
 
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
