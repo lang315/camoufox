@@ -1680,7 +1680,8 @@ def launch_options(
 
     if not _used_preset and fingerprint is None:
         # Default: synthetic generation via fpgen (infinite unique fingerprints)
-        # `os` is one OS or several, narrowed to those `cpu` fits: ask macOS only if it stayed.
+        # `os` is one OS or several. resolve_cpu(cpu, 'mac') raises for a CPU no Mac has, so
+        # ask only while macOS is still a candidate.
         intel_mac = cpu is not None and 'macos' in os and coherence.resolve_cpu(cpu, 'mac').get('cpu:arch') == 'x86'
         fingerprint = generate_fingerprint(screen=screen_cons, window=window, os=os, intel_mac=intel_mac)
 

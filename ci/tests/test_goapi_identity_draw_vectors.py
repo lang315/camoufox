@@ -45,51 +45,36 @@ def _generate_cases():
     bounds = [None, {"max_width": 1920, "max_height": 1080}, {"min_width": 2560},
               {"max_width": 100, "max_height": 100}]
     out = []
+
+    def case(seed, os_name, bound, **flags):
+        random.seed(seed)
+        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None, **flags)
+        config = from_fpgen(fp, "150")
+        screen_x = (fp.get("window") or {}).get("screenX")
+        if screen_x and screen_x not in range(-50, 51):
+            config.pop("window.screenY")
+        return {"seed": seed, "os": os_name, "screen": bound, "config": config}
+
     for seed in range(1, 41):
         os_name = (None, "windows", "macos", "linux")[seed % 4]
         bound = bounds[(seed // 4) % len(bounds)]
-        random.seed(seed)
-        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None)
-        config = from_fpgen(fp, "150")
-        screen_x = (fp.get("window") or {}).get("screenX")
-        if screen_x and screen_x not in range(-50, 51):
-            config.pop("window.screenY")
-        out.append({"seed": seed, "os": os_name, "screen": bound, "config": config})
+        out.append(case(seed, os_name, bound))
     for seed in range(101, 201):
         os_name, bound_index, machine = EXTRA_GENERATE[seed % len(EXTRA_GENERATE)]
         bound = bounds[bound_index] if bound_index else None
-        random.seed(seed)
-        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None,
-                                  intel_mac=bool(machine))
-        config = from_fpgen(fp, "150")
-        screen_x = (fp.get("window") or {}).get("screenX")
-        if screen_x and screen_x not in range(-50, 51):
-            config.pop("window.screenY")
-        out.append({"seed": seed, "os": os_name, "screen": bound, "machine": machine, "config": config})
+        out.append({**case(seed, os_name, bound, intel_mac=bool(machine)), "machine": machine})
     # WithScreen's minimums, alone and mixed with a maximum: with both axes
     # bounded, only the height reaches the draw.
     ranges = [{"min_height": 1440}, {"max_height": 800}, {"min_width": 1920, "min_height": 1080},
               {"max_width": 1366, "max_height": 1080}]
     for seed in range(201, 217):
         bound = ranges[seed % len(ranges)]
-        random.seed(seed)
-        fp = generate_fingerprint(os="windows", screen=Screen(**bound))
-        config = from_fpgen(fp, "150")
-        screen_x = (fp.get("window") or {}).get("screenX")
-        if screen_x and screen_x not in range(-50, 51):
-            config.pop("window.screenY")
-        out.append({"seed": seed, "os": "windows", "screen": bound, "config": config})
+        out.append(case(seed, "windows", bound))
     # An x86 CPU among several OSes: a drawn Mac is drawn again as an Intel Mac (#679).
     for seed in range(301, 325):
         os_name = (None, ["macos", "linux"], ["windows", "macos", "linux"])[seed % 3]
         bound = bounds[1] if seed % 2 == 0 else None
-        random.seed(seed)
-        fp = generate_fingerprint(os=os_name, screen=Screen(**bound) if bound else None, intel_mac=True)
-        config = from_fpgen(fp, "150")
-        screen_x = (fp.get("window") or {}).get("screenX")
-        if screen_x and screen_x not in range(-50, 51):
-            config.pop("window.screenY")
-        out.append({"seed": seed, "os": os_name, "screen": bound, "machine": "intel_mac", "config": config})
+        out.append({**case(seed, os_name, bound, intel_mac=True), "machine": "intel_mac"})
     return out
 
 

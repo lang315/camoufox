@@ -2237,8 +2237,10 @@ export interface GenerateFingerprintOptions {
  * `await ensureModel()` from fpgen).
  *
  * `screen` bounds the generated screen; `window` overrides the outer window
- * size afterwards; `os` is Camoufox's name for the platform; anything else is
- * passed to fpgen as a condition.
+ * size afterwards; `os` is Camoufox's name for the platform, or several;
+ * `intelMac` gives a Mac, if one is drawn, an Intel Mac's screen and cores,
+ * whose GPU fits no other (#463); anything else is passed to fpgen as a
+ * condition.
  */
 export function generateFingerprint({
 	window,
