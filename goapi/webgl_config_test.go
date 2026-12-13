@@ -43,13 +43,14 @@ func TestALaunchClaimsTheGPUWithWebGLConfigNames(t *testing.T) {
 		t.Error("a pinned GPU must cover the canvas, as plan_rendering's named_gpu does")
 	}
 
-	// merge_into keeps the names the config holds, over the pinned device's.
+	// merge_into keeps the names the config holds. The device is the pinned
+	// one's: no device is recorded for these names, so their own would fail.
 	p, _, err = plan(WithOS("windows"), WithWebGLConfig(vendor, arc),
-		WithConfig(&config.Config{WebGLVendor: host, WebGLRenderer: hd3200}))
+		WithConfig(&config.Config{WebGLVendor: "Acme", WebGLRenderer: "Acme GPU 9000"}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.cfg.WebGLRenderer != hd3200 || len(p.cfg.WebGLParameters) == 0 {
+	if p.cfg.WebGLRenderer != "Acme GPU 9000" || len(p.cfg.WebGLParameters) == 0 {
 		t.Errorf("claims %q, want the config's name kept", p.cfg.WebGLRenderer)
 	}
 

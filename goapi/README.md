@@ -88,7 +88,7 @@ precisions, corrected for the shipped Firefox as `to_config` corrects them, with
 `webgl.enable-webgl2` set to whether the device has WebGL2. A GPU fpgen never recorded fails the
 launch, since no recorded data stands behind it. `WithWebGLConfig(vendor, renderer)` names the GPU as
 Python's `webgl_config` does: it needs `WithOS`, takes that GPU's recorded device, covers the canvas as any named
-GPU does, and fails for a pair never recorded from Firefox on that OS, for a CPU it contradicts, and beside
+GPU does, and fails for a pair never recorded from Firefox on that OS (unless WebGL is off), for a CPU it contradicts, and beside
 `WithNoFingerprint`. `ci/tests/test_goapi_identity_draw_vectors.py` and
 `ci/tests/test_goapi_webgl_vectors.py` hold these draws to pythonlib's. A
 fingerprint that is not desktop Firefox fails the launch
