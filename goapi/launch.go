@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"net"
 	"os"
@@ -295,9 +296,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, errors.New("camoufox: WithCustomFontsOnly needs the fonts from WithFonts")
 	}
 
-	cfg := lc.cfg
-	if cfg == nil {
-		cfg = &config.Config{}
+	// The launch fills the config in, so it works on a copy, as launch_options
+	// does: a caller's Config reused for another launch carries nothing over.
+	cfg := &config.Config{}
+	if lc.cfg != nil {
+		*cfg = *lc.cfg
+		cfg.Extra = maps.Clone(cfg.Extra)    // written in place
+		cfg.Addons = slices.Clip(cfg.Addons) // appended to
 	}
 	// The caller's values only: what the launch draws is typed by Config. Checked
 	// before the draw, which a value in Extra for a key Config has a field for
@@ -467,13 +472,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if !userSetAcceptEncoding {
 		cfg.HeadersAcceptEncoding = ""
 	}
-	// Python resolves geoip after the fingerprint, so the exit IP moves no draw of
-	// the identity (#686). The lookup runs here, as there; applyGeo writes and
-	// draws after the canvas seed.
-	// A proxied launch is placed at its exit unless the caller turned geoip off,
-	// placed it themselves or proxies through this machine: otherwise the
-	// timezone and locale are this machine's, which a site compares with the
-	// exit (#586, ci/tribal-rules.yml).
+	// geoip is looked up after the salt and the fingerprint, as in Python, so it
+	// moves no draw of the identity (#686). applyGeo writes after the canvas seed.
 	geoIP := lc.geoIP != nil && *lc.geoIP
 	if lc.geoIP == nil && lc.proxy != nil && !strings.Contains(lc.proxy.Server, "localhost") &&
 		(cfg.GeolocationLatitude == nil || cfg.GeolocationLongitude == nil) {

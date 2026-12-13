@@ -1,7 +1,6 @@
 package camoufox_test
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -175,10 +174,10 @@ func TestRatioOneSwapLeavesHeadfulAndCallerScreens(t *testing.T) {
 	} {
 		rng := rand.New(rand.NewPCG(7, 8))
 		for i := 0; i < 20; i++ { // most macOS presets are recorded at 2, so a swap would show
-			c := caller()
-			if _, err := camoufox.Launch(context.Background(), camoufox.WithExecutablePath(exe), camoufox.WithRandomPreset(), camoufox.WithOS("macos"),
-				camoufox.WithHeadless(true), camoufox.WithConfig(c), camoufox.WithRand(rng)); err == nil {
-				t.Fatal("launch of a build that cannot start succeeded")
+			c, err := camoufox.PlannedConfig(camoufox.WithExecutablePath(exe), camoufox.WithRandomPreset(), camoufox.WithOS("macos"),
+				camoufox.WithHeadless(true), camoufox.WithConfig(caller()), camoufox.WithRand(rng))
+			if err != nil {
+				t.Fatal(err)
 			}
 			kept := want[drawnID(c)] // the preset's own screen
 			if name == "screen size" {

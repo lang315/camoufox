@@ -178,7 +178,8 @@ func WithIKnowWhatImDoing() Option { return func(c *launchConfig) { c.iKnow = tr
 func WithRand(r *rand.Rand) Option { return func(c *launchConfig) { c.rand = r } }
 
 // WithConfig injects a fully-formed CAMOU_CONFIG payload. Any
-// fingerprint generation done later applies as defaults on top.
+// fingerprint generation done later applies as defaults on top, to the
+// launch's copy: the caller's Config is not written to.
 func WithConfig(cfg *config.Config) Option { return func(c *launchConfig) { c.cfg = cfg } }
 
 // WithNoFingerprint disables automatic preset injection. Use when the

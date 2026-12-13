@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -26,6 +27,15 @@ func init() {
 	if captureDir = os.Getenv("CAMOUFOX_TEST_BROWSER_LOGS"); captureDir != "" {
 		trace = func(format string, args ...any) { fmt.Fprintf(os.Stderr, "[goapi-trace] "+format+"\n", args...) }
 	}
+}
+
+// PlannedConfig is the config a Launch with opts would hand the browser.
+func PlannedConfig(opts ...Option) (*config.Config, error) {
+	plan, err := planLaunch(context.Background(), newLaunchConfig(opts...), config.HostOS(), io.Discard)
+	if err != nil {
+		return nil, err
+	}
+	return plan.cfg, nil
 }
 
 // CopyProperties gives a fake build the properties.json a launch checks the config against.

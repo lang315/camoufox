@@ -3,7 +3,12 @@ package camoufox
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
+	"maps"
+	"math/rand/v2"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -22,40 +27,103 @@ func stubExit(t *testing.T, info proxy.GeoInfo) {
 }
 
 // #686: Python takes the identity salt and draws the fingerprint before geoip,
-// and draws geoip's locale with numpy's own generator. The exit IP's country
-// therefore moves no draw of the identity, seeded or pinned. Voices follow the
-// locale on purpose (the Windows display pack), so they are not compared.
+// and draws geoip's locale with numpy's own generator. Neither geoip nor the
+// exit IP's country therefore moves a draw of the identity, seeded or pinned.
+// Voices follow the locale on purpose (the Windows display pack).
 func TestPlanLaunchGeoIPMovesNothingElse(t *testing.T) {
-	identity := func(country string, cfg *config.Config) string {
+	exe := plannedBuild(t) // one build, so the addon paths match
+	identity := func(country string, cfg *config.Config) map[string]any {
 		stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: country, Timezone: "Europe/Berlin", Latitude: 52.5, Longitude: 13.4})
-		plan, _ := planWith(t, WithCanvasPlaceholder(false), WithConfig(cfg),
+		plan, _ := planWith(t, WithExecutablePath(exe), WithCanvasPlaceholder(false), WithConfig(cfg),
 			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 		c := plan.cfg
 		if c.CanvasSeed == nil || c.LocaleRegion != country {
 			t.Fatalf("%s: canvas seed %v, region %q", country, c.CanvasSeed, c.LocaleRegion)
 		}
-		raw, err := json.Marshal([]any{c.Fonts, c.WebGLVendor, c.WebGLRenderer, *c.CanvasSeed})
+		raw, err := c.Marshal()
 		if err != nil {
 			t.Fatal(err)
 		}
-		return string(raw)
+		var keys map[string]any
+		if err := json.Unmarshal(raw, &keys); err != nil {
+			t.Fatal(err)
+		}
+		maps.DeleteFunc(keys, func(k string, _ any) bool { // what geoip owns
+			return k == "timezone" || k == "voices" || strings.HasPrefix(k, "locale:") ||
+				strings.HasPrefix(k, "geolocation:") || strings.HasPrefix(k, "webrtc:ip")
+		})
+		return keys
+	}
+	same := func(name string, a, b map[string]any) {
+		var moved []string
+		all := maps.Clone(a)
+		maps.Copy(all, b)
+		for k := range all {
+			if !reflect.DeepEqual(a[k], b[k]) {
+				moved = append(moved, k)
+			}
+		}
+		if slices.Sort(moved); len(moved) > 0 {
+			t.Errorf("%s: moved %v", name, moved)
+		}
 	}
 
 	// A caller's locale leaves nothing for geoip to draw, so any difference is
 	// the draw's: it moves the salt and every draw after it.
 	drawn := identity("DE", &config.Config{})
-	if kept := identity("DE", &config.Config{LocaleLanguage: "de", LocaleRegion: "DE"}); drawn != kept {
-		t.Errorf("seeded identity: geoip's locale draw moved it:\n%s\n%s", drawn, kept)
-	}
-	if ch := identity("CH", &config.Config{}); drawn != ch {
-		t.Errorf("seeded identity: DE and CH exits differ:\n%s\n%s", drawn, ch)
-	}
+	same("seeded identity, geoip's locale draw", drawn, identity("DE", &config.Config{LocaleLanguage: "de", LocaleRegion: "DE"}))
+	same("seeded identity, DE and CH exits", drawn, identity("CH", &config.Config{}))
 	// A caller's user agent pins the salt, taken before geoip writes anything.
 	plan, _ := planWith(t)
 	ua := plan.cfg.NavigatorUserAgent
-	pinned := func(country string) string { return identity(country, &config.Config{NavigatorUserAgent: ua}) }
-	if de, ch := pinned("DE"), pinned("CH"); de != ch {
-		t.Errorf("pinned identity: DE and CH exits differ:\n%s\n%s", de, ch)
+	pinned := func(country string) map[string]any { return identity(country, &config.Config{NavigatorUserAgent: ua}) }
+	same("pinned identity, DE and CH exits", pinned("DE"), pinned("CH"))
+}
+
+// Under WithRand geoip's locale draw is seeded too. IN has many locales, none
+// dominant, so an unseeded draw would differ between two launches.
+func TestPlanLaunchGeoIPLocaleFollowsTheSeed(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{CountryISO: "IN", Timezone: "Asia/Kolkata"})
+	for seed := range uint64(8) {
+		drawn := func() string {
+			plan, _ := planWith(t, WithRand(rand.New(rand.NewPCG(seed, 686))),
+				WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+			return plan.cfg.LocaleLanguage + "-" + plan.cfg.LocaleRegion
+		}
+		if a, b := drawn(), drawn(); a != b {
+			t.Errorf("seed %d: %s, then %s", seed, a, b)
+		}
+	}
+}
+
+// The launch fills in a copy, as launch_options does: a Config the caller reuses,
+// after a failed lookup or for another launch, is not pinned to what this one drew.
+func TestPlanLaunchLeavesTheCallersConfig(t *testing.T) {
+	for name, lookupErr := range map[string]error{"failed lookup": errors.New("no route"), "successful launch": nil} {
+		t.Cleanup(SetGeoLookup(func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
+			return &proxy.GeoInfo{CountryISO: "DE", Timezone: "Europe/Berlin"}, lookupErr
+		}))
+		addons := []string{"", "kept"} // spare capacity, as a caller's append leaves
+		cfg := &config.Config{Extra: map[string]any{"audio:seed": 1.0}, Addons: addons[:0]}
+		before, err := cfg.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"),
+			WithEnv("PATH=/usr/bin"), WithConfig(cfg), WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+		if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); !errors.Is(err, lookupErr) {
+			t.Fatalf("%s: error %v", name, err)
+		}
+		after, err := cfg.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(after) != string(before) {
+			t.Errorf("%s: the caller's config %s became %.200s", name, before, after)
+		}
+		if !slices.Equal(addons, []string{"", "kept"}) {
+			t.Errorf("%s: the launch wrote into the caller's addons: %q", name, addons)
+		}
 	}
 }
 
@@ -81,12 +149,9 @@ func TestPlanLaunchGeoIPKeepsThePresetsTimezone(t *testing.T) {
 func TestPlanLaunchGeoIPVoices(t *testing.T) {
 	stubExit(t, proxy.GeoInfo{CountryISO: "KR", Timezone: "Asia/Seoul"})
 	plan, _ := planWith(t, WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
-	for _, v := range plan.cfg.Voices {
-		if strings.HasPrefix(v.Lang, "ko") {
-			return
-		}
+	if !speaks(plan.cfg, "ko") {
+		t.Errorf("%s: no Korean voice in %v", plan.cfg.LocaleLanguage, plan.cfg.Voices)
 	}
-	t.Errorf("%s: no Korean voice in %v", plan.cfg.LocaleLanguage, plan.cfg.Voices)
 }
 
 // geoip does not depend on a drawn fingerprint: without one the config still
