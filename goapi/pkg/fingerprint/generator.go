@@ -255,10 +255,10 @@ func Generate(cfg *config.Config, opts Options) error {
 			clampScreenToDisplay(cfg, d)
 		}
 		applyWindow(cfg, targetOS)
-		clampWindowPosition(cfg)
 		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
 			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
 		}
+		clampWindowPosition(cfg)
 	}
 	// Mirrors python/src/camoufox/utils.py:1675: the block is pinned explicitly, so
 	// an empty voice list (linux ships none) cannot fall through to the host's

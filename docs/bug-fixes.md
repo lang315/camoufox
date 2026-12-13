@@ -24,7 +24,9 @@ later change should read first.
 
 **Fix.** `clampWindowPosition` in `goapi/pkg/fingerprint/generator.go`, run where Python runs it, for an identity whose screen and window the caller did not set.
 
-**Evidence.** `TestWithWindowFixesTheOuterWindow` fails on `main` (draws at `(-8,-8)` outside the screen) and passes with the clamp.
+**Evidence.** `TestDrawnWindowStaysOnItsScreen` fails on `main` (draws at `(-8,-8)` outside the screen) and passes with the clamp. `TestWindowSizeMatchesPythonlib` replays pythonlib's positions.
+
+**What misled.** The conformance goldens could not see it: their fixed fingerprints draw `screenX: 0`.
 
 ## #666: `screen.width: 1920.0` drew a different identity from `1920`
 

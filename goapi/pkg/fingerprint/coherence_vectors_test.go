@@ -33,6 +33,13 @@ type coherenceVectors struct {
 		Config   json.RawMessage `json:"config"`
 		Repaired map[string]any  `json:"repaired"`
 	} `json:"ratios"`
+	Windows []struct {
+		Screen  map[string]any     `json:"screen"`
+		Window  map[string]any     `json:"window"`
+		Size    [2]uint32          `json:"size"`
+		Sized   map[string]any     `json:"sized"`
+		Clamped map[string]float64 `json:"clamped"`
+	} `json:"windows"`
 }
 
 func loadCoherenceVectors(t *testing.T) coherenceVectors {
@@ -141,6 +148,31 @@ func TestZoomedRatioRepairMatchesPythonlib(t *testing.T) {
 		}
 		if got := configMap(t, cfg); !reflect.DeepEqual(got, c.Repaired) {
 			t.Errorf("case %d %s %v:\n got %v\nwant %v", i, c.OS, c.Drawn, got, c.Repaired)
+		}
+	}
+}
+
+// #618: handle_window_size, then clamp_window_position on what it placed.
+func TestWindowSizeMatchesPythonlib(t *testing.T) {
+	for _, c := range loadCoherenceVectors(t).Windows {
+		fp := Fingerprint{"screen": c.Screen, "window": c.Window}
+		setWindowSize(fp, c.Size[0], c.Size[1])
+		if got := fp["window"]; !reflect.DeepEqual(got, c.Sized) {
+			t.Errorf("%v %v: window %v, want %v", c.Screen, c.Size, got, c.Sized)
+		}
+		raw, err := json.Marshal(c.Clamped)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := &config.Config{}
+		if err := json.Unmarshal(raw, cfg); err != nil {
+			t.Fatal(err)
+		}
+		x, y := int32(c.Sized["screenX"].(float64)), int32(c.Sized["screenY"].(float64))
+		cfg.WindowScreenX, cfg.WindowScreenY = &x, &y
+		clampWindowPosition(cfg)
+		if float64(x) != c.Clamped["window.screenX"] || float64(y) != c.Clamped["window.screenY"] {
+			t.Errorf("%v %v: clamped to %d,%d, want %v,%v", c.Screen, c.Size, x, y, c.Clamped["window.screenX"], c.Clamped["window.screenY"])
 		}
 	}
 }

@@ -77,25 +77,3 @@ func TestGeneratedTouchPointsFollowBaseline(t *testing.T) {
 		}
 	}
 }
-
-// #618: handle_window_size's results, taken from pythonlib for the same inputs:
-// the window is centred on the screen with Python's floor division, so a window
-// larger than its screen gets a negative position, and a screen of unknown
-// size centres nothing.
-func TestSetWindowSizeCentresAsPythonDoes(t *testing.T) {
-	for name, c := range map[string]struct {
-		fp                   Fingerprint
-		width, height        uint32
-		x, y, outerW, outerH float64
-	}{
-		"fits":      {Fingerprint{"screen": map[string]any{"width": 1920.0, "height": 1080.0}, "window": map[string]any{"screenX": 12.0}}, 1000, 600, 472, 240, 1000, 600},
-		"too large": {Fingerprint{"screen": map[string]any{"width": 800.0, "height": 600.0}, "window": map[string]any{}}, 1001, 701, -101, -51, 1001, 701},
-		"no screen": {Fingerprint{"window": map[string]any{"screenX": 5.0}}, 1280, 720, 5, 0, 1280, 720},
-	} {
-		setWindowSize(c.fp, c.width, c.height)
-		w := c.fp["window"].(map[string]any)
-		if w["screenX"] != c.x || w["screenY"] != c.y || w["outerWidth"] != c.outerW || w["outerHeight"] != c.outerH {
-			t.Errorf("%s: window %v, want screenX %v screenY %v outer %vx%v", name, w, c.x, c.y, c.outerW, c.outerH)
-		}
-	}
-}
