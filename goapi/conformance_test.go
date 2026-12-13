@@ -41,6 +41,7 @@ func TestEmitConformancePlans(t *testing.T) {
 			FreshSalt  uint64    `json:"fresh_salt"`
 			HostGPU    []string  `json:"host_gpu"`
 			Display    [2]uint32 `json:"display"`
+			Uniform    float64   `json:"locale_uniform"`
 		} `json:"host"`
 		GeoTable   map[string]goldenGeo `json:"geo_table"`
 		ModuleSeed uint64               `json:"module_seed"`
@@ -126,9 +127,11 @@ func TestEmitConformancePlans(t *testing.T) {
 			undoGPU = SetHostGPU(probed[0], probed[1])
 		}
 		module := pyrandom.New(host.ModuleSeed)
+		undoLocale := setLocaleUniform(host.Host.Uniform)
 		undoSeed := setCanvasSeed(func() uint32 { return uint32(module.Randint(1, 4294967295)) })
 		plan := planScenario(sc.Kwargs, sc.Special, ph)
 		undoSeed()
+		undoLocale()
 		undoGPU()
 		fingerprintGenerator = nil
 		raw, err := json.MarshalIndent(plan, "", " ")
@@ -407,6 +410,19 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 		case "exclude_addons":
 			for _, a := range v.([]any) {
 				opts = append(opts, WithExcludeAddons(DefaultAddon(a.(string))))
+			}
+		case "locale":
+			switch l := v.(type) {
+			case string:
+				opts = append(opts, WithLocale(l))
+			case []any:
+				var tags []string
+				for _, t := range l {
+					tags = append(tags, t.(string))
+				}
+				opts = append(opts, WithLocale(tags...))
+			default:
+				ok = false
 			}
 		case "canvas_noise":
 			opts = append(opts, WithCanvasPlaceholder(v.(bool)))

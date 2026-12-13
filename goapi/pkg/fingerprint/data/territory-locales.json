@@ -9009,6 +9009,24 @@
    "weight": 0.020568070519098924
   }
  ],
+ "XK": [
+  {
+   "invalid": "sq-XK",
+   "weight": 0.5227272727272727
+  },
+  {
+   "invalid": "aln-XK",
+   "weight": 0.42045454545454547
+  },
+  {
+   "invalid": "sr-XK",
+   "weight": 0.028409090909090908
+  },
+  {
+   "invalid": "sr-Latn-XK",
+   "weight": 0.028409090909090908
+  }
+ ],
  "YE": [
   {
    "language": "ar",

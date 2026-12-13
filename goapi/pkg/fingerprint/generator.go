@@ -241,14 +241,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if osKey(targetOS) != "lin" && len(cfg.Voices) == 0 {
 		// Drawn after the locale is known: the Windows list is the display
 		// language's pack, so an fr-FR identity has French voices.
-		locale := cfg.NavigatorLanguage
-		if cfg.LocaleLanguage != "" {
-			locale = cfg.LocaleLanguage
-			if cfg.LocaleRegion != "" {
-				locale += "-" + cfg.LocaleRegion
-			}
-		}
-		voices, err := RandomVoices(targetOS, locale, seed)
+		voices, err := RandomVoices(targetOS, VoiceLocale(cfg), seed)
 		if err != nil {
 			return err
 		}
@@ -399,6 +392,17 @@ func fixNavigatorArch(cfg *config.Config, targetOS string) {
 			return
 		}
 	}
+}
+
+// VoiceLocale is the locale launch_options picks an identity's voices by.
+func VoiceLocale(cfg *config.Config) string {
+	if cfg.LocaleLanguage == "" {
+		return cfg.NavigatorLanguage
+	}
+	if cfg.LocaleRegion == "" {
+		return cfg.LocaleLanguage
+	}
+	return cfg.LocaleLanguage + "-" + cfg.LocaleRegion
 }
 
 // Salt is the identity salt Generate uses for cfg, the caller's config, and

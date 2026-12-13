@@ -111,6 +111,13 @@ an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` 
 (`geoip_db`; the names of `python/src/camoufox/repos.yml`, in any case), without making it the active one; an unknown name fails
 the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins.
 
+**Locale.** `WithLocale("fr-FR")` is Python's `locale=`: it writes `locale:language`, `locale:region` and, where
+the language has a default script, `locale:script`, over the config's and geoip's, and the launch asks for that UI
+language and search region. A territory (`"CA"`, upper case)
+draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning. Several tags
+(`WithLocale("en-US", "fr-FR", "de")`) make the first the Intl locale and write the list to `locale:all`. One
+argument is treated as Python's `str` and split on commas; several as its list, whose elements are not split. An invalid tag fails the launch with `ErrInvalidLocale`.
+
 **Blocking and caching.** As the Python arguments of the same names: `WithBlockImages()` loads no image,
 `WithBlockWebRTC()` turns WebRTC off (geoip then writes no WebRTC IP), `WithBlockWebGL()` turns WebGL off (no GPU is
 probed or drawn), `WithDisableCOOP()` turns Cross-Origin-Opener-Policy off so a cross-origin iframe's checkbox can be
@@ -366,7 +373,7 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
 | `ErrLocale` | `LocaleError` | any of the three below |
 | `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | the GeoIP database has no entry for an IP; `geoip.ErrUnknownLocation` matches it too |
-| `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid; `ErrUnknownTerritory` is one |
+| `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid, or one has no data to draw from, where `locale=` raises a plain `ValueError` (`ann`, a territory that lists no language); `ErrUnknownTerritory` is one |
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
 
 The rest of Python's exceptions have no goapi counterpart yet. `InvalidPropertyType` has none for `voices`: a
