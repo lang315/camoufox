@@ -22,11 +22,13 @@ later change should read first.
 
 **Root cause.** The guard moved 20 times to one CSS pixel and required one of the mousemoves to have `movementX == movementY == 0`. `_placeMove` draws a random device pixel inside that CSS pixel for each move, and movement is zero only when two reported positions in a row round to the same screen pixel. Moves within one frame coalesce, so the 20 moves reached the page as 10 or 11 mousemoves, about a quarter of them without movement: a correct browser can give none.
 
-**Fix.** After the 20 moves the guard keeps moving to that pixel until a mousemove without movement arrives, at most 300 times. Each move is a new draw. A browser without sub-pixel steps never gives one, so no threshold is lowered.
+**Fix.** After the 20 moves the guard keeps moving to that pixel until a mousemove without movement arrives, at most 300 times. Each move is a new draw. A browser that drops moves within a pixel never gives one, and no threshold is lowered.
 
-**Evidence.** Run 49102908709: 0 of 30 Windows launches failed, none needing an extra move. The same guard under a Linux identity, whose moves within a pixel `_placeMove` drops, failed the check after all 300 moves, which took 0.5 s.
+**Evidence.** The old check failed on main's browser in runs 49094785622 and 49099981807. With the fix, run 49102908709 failed 0 of 30 Windows launches; none needed an extra move, so the loop has not been seen to rescue a run. The same guard under a Linux identity, whose moves within a pixel `_placeMove` drops, failed the check after all 300 moves, which took 0.5 s.
 
-**What it cannot see.** An exact repeat of a position also has no movement. The check does not tell a sub-pixel step from one; only the fraction check beside it does.
+**What misled.** The failure came and went on branches that change no browser code, and a re-run passed, which reads like a fault of the runner. It is the guard's own draw.
+
+**What it cannot see.** An exact repeat of a position also has no movement, and no Windows check of this guard rejects one.
 
 ## #691: `TestScrollToBottom` failed on a page that was at its bottom
 

@@ -74,8 +74,8 @@ def probe(binary, os_name, dpr):
             for _ in range(REPEATS):
                 page.mouse.move(*STILL)
             # Each move draws a device pixel at random, so REPEATS of them can all
-            # step to another CSS pixel of the screen (#657). Without sub-pixel
-            # steps no number of moves gives one without movement.
+            # step to another CSS pixel of the screen (#657). A browser that drops
+            # moves within a pixel gives none without movement, however many.
             for _ in range(MORE_REPEATS):
                 if unmoved(page.evaluate(SEEN)):
                     break
