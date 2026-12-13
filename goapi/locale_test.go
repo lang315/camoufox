@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -98,12 +99,14 @@ func TestPlanLaunchLocaleDrawMovesNothingElse(t *testing.T) {
 // The Windows voices are the locale's display pack, drawn once it is known.
 func TestPlanLaunchLocaleVoices(t *testing.T) {
 	plan, _ := planWith(t, WithLocale("fr-FR"))
-	for _, v := range plan.cfg.Voices {
-		if strings.HasPrefix(v.Lang, "fr") {
-			return
-		}
+	if !speaks(plan.cfg, "fr") {
+		t.Errorf("fr-FR: no French voice in %v", plan.cfg.Voices)
 	}
-	t.Errorf("fr-FR: no French voice in %v", plan.cfg.Voices)
+}
+
+// speaks reports whether the identity has a voice of the language.
+func speaks(c *config.Config, language string) bool {
+	return slices.ContainsFunc(c.Voices, func(v config.Voice) bool { return strings.HasPrefix(v.Lang, language) })
 }
 
 // no_region follows the warnings launch_options raises before handle_locales.

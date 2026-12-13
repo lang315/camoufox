@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"net"
 	"os"
@@ -299,9 +300,13 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, errors.New("camoufox: WithCustomFontsOnly needs the fonts from WithFonts")
 	}
 
-	cfg := lc.cfg
-	if cfg == nil {
-		cfg = &config.Config{}
+	// The launch fills the config in, so it works on a copy, as launch_options
+	// does: a caller's Config reused for another launch carries nothing over.
+	cfg := &config.Config{}
+	if lc.cfg != nil {
+		*cfg = *lc.cfg
+		cfg.Extra = maps.Clone(cfg.Extra)    // written in place
+		cfg.Addons = slices.Clip(cfg.Addons) // appended to
 	}
 	// The caller's values only: what the launch draws is typed by Config. Checked
 	// before the draw, which a value in Extra for a key Config has a field for
@@ -329,47 +334,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if _, ok := cfg.Extra["audio:seed"]; ok {
 		delete(cfg.Extra, "audio:seed")
 		fmt.Fprint(warn, "camoufox: FutureWarning: ", warningTexts["audio_seed_removed"], "\n")
-	}
-
-	// Geo resolution before fingerprint so we can use the resolved
-	// timezone/locale even when the fingerprint preset has its own.
-	// A proxied launch is placed at its exit unless the caller turned geoip off,
-	// placed it themselves or proxies through this machine: otherwise the
-	// timezone and locale are this machine's, which a site compares with the
-	// exit (#586, ci/tribal-rules.yml).
-	geoIP := lc.geoIP != nil && *lc.geoIP
-	if lc.geoIP == nil && lc.proxy != nil && !strings.Contains(lc.proxy.Server, "localhost") &&
-		(cfg.GeolocationLatitude == nil || cfg.GeolocationLongitude == nil) {
-		geoIP = true
-	}
-	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
-		var info *proxy.GeoInfo
-		var err error
-		if lc.geoIPAddr != "" {
-			if net.ParseIP(lc.geoIPAddr) == nil {
-				return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("camoufox: WithGeoIPAddress: %q is not an IPv4 or IPv6 address", lc.geoIPAddr))
-			}
-			info, err = locate(ctx, lc.geoIPAddr, lc.geoIPDB, warn)
-		} else {
-			info, err = geoLookup(ctx, lc.proxy, lc.geoIPDB, lc.geoIPTimeout, warn)
-		}
-		if err != nil {
-			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
-		}
-		if err := applyGeo(cfg, info, lc.rand, lc.blockWebRTC); err != nil {
-			return nil, err
-		}
-		// Without a proxy, a site that has an IPv6 address sees this host's, not
-		// the IPv4 address the identity was drawn from.
-		if lc.proxy == nil && net.ParseIP(info.IP).To4() != nil {
-			keep, err := keepsIPv6(ctx, info, lc.geoIPDB, lc.geoIPTimeout, quiet)
-			if err != nil {
-				return nil, err
-			}
-			if !keep {
-				cfg.NetworkIPv4Only = config.Bool(true)
-			}
-		}
 	}
 
 	// The monitor bounds a headful window only; headless has none to overflow.
@@ -514,6 +478,46 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if !userSetAcceptEncoding {
 		cfg.HeadersAcceptEncoding = ""
 	}
+	// geoip is looked up after the salt and the fingerprint, as in Python, so it
+	// moves no draw of the identity (#686). applyGeo writes after the canvas seed.
+	geoIP := lc.geoIP != nil && *lc.geoIP
+	if lc.geoIP == nil && lc.proxy != nil && !strings.Contains(lc.proxy.Server, "localhost") &&
+		(cfg.GeolocationLatitude == nil || cfg.GeolocationLongitude == nil) {
+		geoIP = true
+	}
+	var geo *proxy.GeoInfo
+	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
+		var err error
+		if lc.geoIPAddr != "" {
+			if net.ParseIP(lc.geoIPAddr) == nil {
+				return nil, errs.Tag(errs.InvalidIP, fmt.Errorf("camoufox: WithGeoIPAddress: %q is not an IPv4 or IPv6 address", lc.geoIPAddr))
+			}
+			geo, err = locate(ctx, lc.geoIPAddr, lc.geoIPDB, warn)
+		} else {
+			geo, err = geoLookup(ctx, lc.proxy, lc.geoIPDB, lc.geoIPTimeout, warn)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
+		}
+		// A country with no locale data fails here, before the IPv6 check, as
+		// in Python: on a copy and the global generator, so nothing moves.
+		probe := *cfg
+		if err := applyGeo(&probe, geo, nil, lc.blockWebRTC); err != nil {
+			return nil, err
+		}
+		// Without a proxy, a site that has an IPv6 address sees this host's, not
+		// the IPv4 address the identity was drawn from.
+		if lc.proxy == nil && net.ParseIP(geo.IP).To4() != nil {
+			keep, err := keepsIPv6(ctx, geo, lc.geoIPDB, lc.geoIPTimeout, quiet)
+			if err != nil {
+				return nil, err
+			}
+			if !keep {
+				cfg.NetworkIPv4Only = config.Bool(true)
+			}
+		}
+	}
+
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
 	}
@@ -526,7 +530,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	cfg.Addons = append(cfg.Addons, defaultAddons(lc.executablePath, lc.excludeAddons, warn)...)
 
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
-	// after geo resolution + fingerprint so cfg reflects the final config.
+	// after the fingerprint; applyGeo writes its keys before launchWarnings reads them.
 	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
@@ -599,17 +603,23 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
+	// The last draws from lc.rand: Python draws the locale with numpy's own
+	// generator, after the salt, so neither geoip nor a drawn region moves the
+	// salt or a fingerprint draw.
+	if geo != nil {
+		if err := applyGeo(cfg, geo, lc.rand, lc.blockWebRTC); err != nil {
+			return nil, err
+		}
+	}
 	emitLeakWarnings(warn, launchWarnings(cfg, lc.proxy, false)...)
-	// The last draw from lc.rand: Python draws the locale with numpy's own
-	// generator, after the salt, so a drawn region moves no other draw.
 	if len(lc.locale) > 0 {
 		if err := applyLocale(cfg, lc.locale, lc.rand, warn); err != nil {
 			return nil, err
 		}
-		if len(cfg.Voices) > 0 && voicesOS != "" {
-			if cfg.Voices, err = fingerprint.RandomVoices(voicesOS, fingerprint.VoiceLocale(cfg), voiceSeed); err != nil {
-				return nil, err
-			}
+	}
+	if (geo != nil || len(lc.locale) > 0) && len(cfg.Voices) > 0 && voicesOS != "" {
+		if cfg.Voices, err = fingerprint.RandomVoices(voicesOS, fingerprint.VoiceLocale(cfg), voiceSeed); err != nil {
+			return nil, err
 		}
 	}
 	// canvas_noise follows the locale's warning, as in launch_options.

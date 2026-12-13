@@ -14,6 +14,22 @@ later change should read first.
 
 
 
+## #686: geoip moved a seeded or pinned goapi identity
+
+**Resolved by:** #686. **Related:** #615's `WithLocale` (PR #681) had the same two problems and fixed them the same way.
+
+**Symptom.** Under `WithRand`, turning geoip on changed a fresh identity's salt, and with it the fonts, media devices and WebGL values, and the canvas seed, which is drawn from the same generator. A pinned identity (a config naming `navigator.userAgent`) drew other fonts behind another exit IP. Python does neither.
+
+**Root cause.** `planLaunch` ran geoip first: `applyGeo` drew the locale from the launch's generator before the salt and the fingerprint's draws, and `fingerprint.Salt` marshalled a config that already held geoip's locale, timezone and position. Python salts from the caller's config, resolves geoip after the fingerprint and draws its locale with numpy's own generator.
+
+**Fix.** The lookup runs after the fingerprint step, where Python's does, and `applyGeo` writes and draws after the canvas seed. The voices are then redrawn for geoip's locale, with the seed the first draw used. One behaviour changes with the order: a preset's timezone now stays over the exit's, as `merge_into` followed by `setdefault` gives in Python. No bundled preset carries a timezone, so only a `WithPreset` caller sees it.
+
+**Evidence.** `TestPlanLaunchGeoIPMovesNothingElse` fails on the old order, seeded and pinned, and passes on the new one. `TestPlanLaunchGeoIPVoices` fails without the redraw.
+
+**Also fixed.** With the lookup after the draw, a failed lookup left the drawn identity in the caller's `WithConfig` Config, and a retry with it was pinned to that identity. A successful launch already wrote into it before this change. `planLaunch` now fills in a copy, as `launch_options` does; `TestPlanLaunchLeavesTheCallersConfig` covers both.
+
+**What misled.** Comparing two exit countries under one seed passed on the old code: the locale draw shifted the generator by one value whatever the country. The seeded control is a launch whose config names the locale, which draws nothing. `TestLaunchErrorsMatchPythonsExceptions` then caught that moving `applyGeo` late also moved the no-locale-data error behind the IPv6 check, so the lookup step runs `applyGeo` once on a copy of the config.
+
 ## #657: `driven-move-device-pixels` failed on a browser with sub-pixel steps
 
 **Resolved by:** #657. **Found by:** red `Patch guards: stock parity` jobs on branches that do not touch the browser.
@@ -733,7 +749,7 @@ Tried and dropped: a byte copy of `territoryInfo.xml` with a Go port of `from_re
 - None of them built before the fix.
 - With the fix, drawing the first entry regardless of `r` fails the first test (`FR r=0.7147…: got fr-Latn-FR, want en-Latn-FR`). Drawing whenever `locale:language` alone is unset fails the second (the region-only caller hits `no locale data for country "XK"`).
 - `ci/tests/test_goapi_territory_locales.py` regenerates the table and fails when the committed copy differs, naming the command to refresh it.
-- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Germany. It expects the drawn locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
+- `TestGeoIPLocaleReachesThePageAndTheServer` launches the browser behind a local proxy that answers the ip-api lookup with Korea (Germany until #686; `ko-KR` is that country's one locale). It expects that locale in `navigator.language` and at the head of `Accept-Language`; without the fix the browser reports en-US. It runs in the goapi gate, which has a browser.
 
 **What misled the investigation.** The first plan copied `territoryInfo.xml` byte for byte, as goapi copies its other data. Kosovo showed that the XML alone does not decide which locales Python can draw.
 
