@@ -2259,5 +2259,108 @@
     "window.screenY": -7
    }
   }
+ ],
+ "windows": [
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "window": {
+    "screenX": 12
+   },
+   "size": [
+    1000,
+    600
+   ],
+   "sized": {
+    "screenX": 472,
+    "screenY": 240,
+    "outerWidth": 1000,
+    "outerHeight": 600
+   },
+   "clamped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "window.screenX": 472,
+    "window.screenY": 240,
+    "window.outerWidth": 1000,
+    "window.outerHeight": 600
+   }
+  },
+  {
+   "screen": {
+    "width": 800,
+    "height": 600
+   },
+   "window": {},
+   "size": [
+    1001,
+    701
+   ],
+   "sized": {
+    "screenX": -101,
+    "screenY": -51,
+    "outerWidth": 1001,
+    "outerHeight": 701
+   },
+   "clamped": {
+    "screen.width": 800,
+    "screen.height": 600,
+    "window.screenX": 0,
+    "window.screenY": 0,
+    "window.outerWidth": 1001,
+    "window.outerHeight": 701
+   }
+  },
+  {
+   "screen": {},
+   "window": {
+    "screenX": 5
+   },
+   "size": [
+    1280,
+    720
+   ],
+   "sized": {
+    "screenX": 5,
+    "screenY": 0,
+    "outerWidth": 1280,
+    "outerHeight": 720
+   },
+   "clamped": {
+    "window.screenX": 5,
+    "window.screenY": 0,
+    "window.outerWidth": 1280,
+    "window.outerHeight": 720
+   }
+  },
+  {
+   "screen": {
+    "width": 1366,
+    "height": 768
+   },
+   "window": {
+    "screenX": 900
+   },
+   "size": [
+    1000,
+    600
+   ],
+   "sized": {
+    "screenX": 1083,
+    "screenY": 84,
+    "outerWidth": 1000,
+    "outerHeight": 600
+   },
+   "clamped": {
+    "screen.width": 1366,
+    "screen.height": 768,
+    "window.screenX": 366,
+    "window.screenY": 84,
+    "window.outerWidth": 1000,
+    "window.outerHeight": 600
+   }
+  }
  ]
 }

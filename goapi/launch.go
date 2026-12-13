@@ -467,6 +467,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Preset:         lc.preset,
 			RandomPreset:   lc.randomPreset,
 			Fingerprint:    lc.fingerprint,
+			Window:         lc.window,
 			Generator:      fingerprintGenerator,
 		}
 		if fpOpts.FreshSalt == nil {
