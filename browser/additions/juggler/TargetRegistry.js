@@ -922,11 +922,14 @@ export class PageTarget {
     }
   }
 
-  // Gecko sizes the content area in whole device pixels, at the chrome window's
-  // real scale; devicePixelRatio is the identity's, which layout need not match.
+  // Waits for the CSS size the content area will hold: Gecko rounds the <browser>
+  // size to whole device pixels, and page zoom changes their size in app units,
+  // 60 per CSS px (nsDeviceContext::ApplyFullZoomToAPD).
   _awaitContentSize({width, height}) {
-    const size = this._window.windowUtils.toTopLevelWidgetRect(0, 0, width, height);
-    return this._channel.connect('').send('awaitViewportDimensions', { deviceWidth: size.width, deviceHeight: size.height });
+    const units = Math.round(60 / this._window.windowUtils.toTopLevelWidgetRect(0, 0, 1, 1).width);
+    const zoomed = Math.max(1, Math.round(Math.fround(units / Math.fround(this._zoom))));
+    const held = size => Math.round(Math.round(size * 60) / units) * zoomed / 60;
+    return this._channel.connect('').send('awaitViewportDimensions', { width: held(width), height: held(height), tolerance: zoomed / 120 });
   }
 
   setEmulatedMedia(mediumOverride) {

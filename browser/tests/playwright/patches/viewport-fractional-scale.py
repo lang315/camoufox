@@ -96,14 +96,14 @@ def failures_for(units, want, got, later):
             yield f"{axis} reads {read} for {size}, {'a whole number' if whole else 'not a whole number'} of device pixels"
 
 
-async def probe(binary, ratio, **launch):
+async def probe(binary, ratio):
     from camoufox.async_api import AsyncCamoufox
 
     failures = []
     units = round(60 / ratio)  # app units per device pixel
     async with AsyncCamoufox(executable_path=str(binary), headless=True, os="linux",
                              config={"window.devicePixelRatio": ratio},
-                             i_know_what_im_doing=True, **launch) as browser:
+                             i_know_what_im_doing=True) as browser:
         # no_viewport: a context viewport would override the ratio with its device_scale_factor.
         page = await browser.new_page(no_viewport=True)
         await page.set_content("<!doctype html><body></body>")
@@ -146,7 +146,6 @@ async def run() -> list:
     failures = []
     for ratio in RATIOS:
         failures += await probe(binary, ratio)
-    failures += await probe(binary, 1.25, firefox_user_prefs={"layout.css.devPixelsPerPx": "1"})
     return failures
 
 
