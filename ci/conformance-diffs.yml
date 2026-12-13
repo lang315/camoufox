@@ -72,7 +72,6 @@
 - key: "pref:ui.font.status-bar"
   issue: 612
 
-
 # #617: fonts options
 - key: "kwarg:custom_fonts_only"
   issue: 617
