@@ -14,6 +14,36 @@ later change should read first.
 
 
 
+## #657: `driven-move-device-pixels` failed on a browser with sub-pixel steps
+
+**Resolved by:** #657. **Found by:** red `Patch guards: stock parity` jobs on branches that do not touch the browser.
+
+**Symptom.** `no mousemove without movement: sub-pixel steps give them on a real mouse`, now and then.
+
+**Root cause.** The guard moved 20 times to one CSS pixel and required one of the mousemoves to have `movementX == movementY == 0`. `_placeMove` draws a random device pixel inside that CSS pixel for each move, and movement is zero only when two reported positions in a row round to the same screen pixel. Moves within one frame coalesce, so the 20 moves reached the page as 10 or 11 mousemoves, about a quarter of them without movement: a correct browser can give none.
+
+**Fix.** After the 20 moves the guard keeps moving to that pixel until a mousemove without movement arrives, at most 300 times. Each move is a new draw. A browser that drops moves within a pixel never gives one, and no threshold is lowered.
+
+**Evidence.** The old check failed on main's browser in runs 49094785622 and 49099981807. With the fix, run 49102908709 failed 0 of 30 Windows launches; none needed an extra move, so the loop has not been seen to rescue a run. The same guard under a Linux identity, whose moves within a pixel `_placeMove` drops, failed the check after all 300 moves, which took 0.5 s.
+
+**What misled.** The failure came and went on branches that change no browser code, and a re-run passed, which reads like a fault of the runner. It is the guard's own draw.
+
+**What it cannot see.** An exact repeat of a position also has no movement, and no Windows check of this guard rejects one.
+
+## #691: `TestScrollToBottom` failed on a page that was at its bottom
+
+**Resolved by:** #691. **Found by:** a red `Tests` run (49078976947) on a branch that does not touch scrolling.
+
+**Symptom.** `expected scrollY at the bottom (3826), got 3825.60009765625`, on some launches.
+
+**Root cause.** The test required `scrollY >= scrollHeight - innerHeight`. Those two are rounded to integers and `scrollY` is not: at a fractional `devicePixelRatio` it sits on the device-pixel grid. The drawn identity set the ratio, so only some runs could fail, and only when the rounding went up. `Page.ScrollToBottom` was correct.
+
+**Fix.** The test compares with the offset `window.scrollTo` reaches past the end, which needs no tolerance, and runs at a pinned ratio of 1 and of 1.25. It pins `window.innerHeight` to 603, where the bottom at 1.25 is 4396.8, and fails if that bottom is ever a whole number.
+
+**Evidence.** The old criterion at 1.25 (run 49094785622): inner height 602 read 4397.6 against 4398, and 603 read 4396.8 against 4397, both equal to what `scrollTo` reaches; 600 and 601 passed, as did ratio 1. With `MaxSteps: 2` the new criterion is red at both ratios (run 49097268534), and with 20 it passes at both (run 49099981807).
+
+**What misled.** Three attempts to force the case did not go red on the criterion. `Page.SetViewportSize` hangs at 1.25 for some heights, 601 and 603 among them (runs 49081707969 and 49088734516, #693), so those failures were timeouts, not the rounding. A 600px viewport over a 5001px page stayed green (run 49084062928): how the sizes snap to device pixels could not be predicted, only measured.
+
 ## #618: a drawn window sat partly off its screen
 
 **Resolved by:** #618. **Found by:** the window-size test, while porting `window=`.
