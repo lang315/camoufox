@@ -13,11 +13,9 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// The bottom is the one window.scrollTo reaches, not scrollHeight - innerHeight
-// (#691): both of those are rounded, and at a fractional devicePixelRatio scrollY
-// is not. At 1.25 a 603px window puts the bottom at 4396.8 (the rounded sizes
-// say 4397). The window is pinned because SetViewportSize can hang there (Refs
-// #693).
+// The bottom is the one window.scrollTo reaches: the rounded scrollHeight -
+// innerHeight overshoots it at a fractional devicePixelRatio (#691). The window
+// is pinned, not the viewport, because SetViewportSize can hang there (Refs #693).
 func TestScrollToBottom(t *testing.T) {
 	bin := browserBinary(t)
 
