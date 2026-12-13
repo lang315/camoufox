@@ -23,6 +23,7 @@ type launchConfig struct {
 	virtualDisplay  string
 	display         *Display
 	screen          *Screen
+	window          *[2]uint32
 	userDataDir     string
 
 	os             []string
@@ -115,6 +116,17 @@ type Screen = fingerprint.Screen
 // WithScreen, a headless launch keeps a preset's scaled-display screen.
 // WithVirtualDisplay bounds the draw only.
 func WithScreen(s Screen) Option { return func(c *launchConfig) { c.screen = &s } }
+
+// WithWindow fixes the identity's outer window size, as Python's window=(width,
+// height), in place of the drawn one: the window is centred on the drawn
+// screen, and then fitted inside it like any other (a headful launch also fits
+// the monitor, and fails a window the monitor cannot hold). Only an identity
+// drawn from the fpgen model takes it: WithFingerprint, WithPreset and
+// WithRandomPreset bring their own window, and Python ignores it for them too.
+// Set window.outerWidth and window.outerHeight in the Config to pin one on those.
+func WithWindow(width, height uint32) Option {
+	return func(c *launchConfig) { c.window = &[2]uint32{width, height} }
+}
 
 // WithHeadless toggles --headless on the browser CLI.
 func WithHeadless(b bool) Option { return func(c *launchConfig) { c.headless = b } }

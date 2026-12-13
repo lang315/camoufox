@@ -14,6 +14,18 @@ later change should read first.
 
 
 
+## #618: a drawn window sat partly off its screen
+
+**Resolved by:** #618. **Found by:** the window-size test, while porting `window=`.
+
+**Symptom.** goapi's drawn identities claimed a window at `window.screenX/Y` such as `(-8, -8)` or `(2553, 9)` on a 2560x1440 screen: a window partly off its own screen, an impossible geometry.
+
+**Root cause.** goapi fits the window inside the screen (`applyWindow`) but never ported `clamp_window_position` from `python/src/camoufox/fingerprints.py`, which keeps `0 <= screenX/Y <= screen - outer` after the screen and window are shrunk. A window larger than the screen (`WithWindow`), or a screen cut to the monitor, left the fpgen position unchanged.
+
+**Fix.** `clampWindowPosition` in `goapi/pkg/fingerprint/generator.go`, run where Python runs it, for an identity whose screen and window the caller did not set.
+
+**Evidence.** `TestWithWindowFixesTheOuterWindow` fails on `main` (draws at `(-8,-8)` outside the screen) and passes with the clamp.
+
 ## #666: `screen.width: 1920.0` drew a different identity from `1920`
 
 **Resolved by:** #666. **Found by:** the launch conformance gate (#579), while working on #614.

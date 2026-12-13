@@ -338,6 +338,10 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			}
 			ok = remarshal(v, &sc) == nil
 			opts = append(opts, WithScreen(Screen(sc)))
+		case "window":
+			var size [2]uint32
+			ok = remarshal(v, &size) == nil
+			opts = append(opts, WithWindow(size[0], size[1]))
 		case "headless":
 			b, isBool := v.(bool)
 			ok = isBool

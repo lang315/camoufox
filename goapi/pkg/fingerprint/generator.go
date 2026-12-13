@@ -69,6 +69,11 @@ type Options struct {
 	// describes (no Fingerprint, Preset or RandomPreset) in place of a draw from
 	// the fpgen model, within Bound.
 	Generator func(targetOS string, bound *Screen) (Fingerprint, error)
+	// Window, if set, is the outer window size (width, height) of an identity
+	// drawn from the fpgen model, as Python's generate_fingerprint(window=): the
+	// window is centred on the drawn screen. A Fingerprint, Preset or
+	// RandomPreset has its own window and ignores it, as Python does.
+	Window *[2]uint32
 	// Fingerprint, if set, is an fpgen fingerprint used instead of a preset, as
 	// Python's fingerprint; it wins over Preset, as there. Its OS is its user
 	// agent's, whatever OS says.
@@ -104,6 +109,52 @@ func applyWindow(cfg *config.Config, targetOS string) {
 	if p := cfg.NavigatorMaxTouchPoints; p != nil && *p > 1 {
 		cfg.NavigatorMaxTouchPoints = config.Uint32(launcher.BaselineMultiTouchPoints)
 	}
+}
+
+// setWindowSize is fingerprints.py handle_window_size: the outer window of the
+// fingerprint is the size asked for, centred on its screen. The inner size is
+// not set: fpgen.yml maps none (#666), so none reaches the config.
+func setWindowSize(fp Fingerprint, width, height uint32) {
+	screen, _ := fp["screen"].(map[string]any)
+	window, _ := fp["window"].(map[string]any)
+	if window == nil {
+		window = map[string]any{}
+		fp["window"] = window
+	}
+	// A screen of unknown size centres a window of this one, as Python's `or`.
+	size := func(key string, window uint32) int {
+		if v, _ := screen[key].(float64); v != 0 {
+			return int(v)
+		}
+		return int(window)
+	}
+	screenX, _ := window["screenX"].(float64)
+	window["screenX"] = screenX + float64(floorDiv(size("width", width)-int(width), 2))
+	window["screenY"] = float64(floorDiv(size("height", height)-int(height), 2))
+	window["outerWidth"], window["outerHeight"] = float64(width), float64(height)
+}
+
+// floorDiv is Python's //, which rounds toward negative infinity.
+func floorDiv(a, b int) int {
+	q := a / b
+	if a%b != 0 && (a < 0) != (b < 0) {
+		q--
+	}
+	return q
+}
+
+// clampWindowPosition is fingerprints.py clamp_window_position: a drawn window
+// is not placed partly off its own screen, which the screen's clamp to the
+// display, or a window larger than the screen, would otherwise leave.
+func clampWindowPosition(cfg *config.Config) {
+	pin := func(pos *int32, screen, outer *uint32) {
+		if pos == nil || screen == nil || outer == nil || *screen == 0 || *outer == 0 {
+			return
+		}
+		*pos = max(0, min(*pos, int32(*screen)-int32(*outer)))
+	}
+	pin(cfg.WindowScreenX, cfg.ScreenWidth, cfg.WindowOuterWidth)
+	pin(cfg.WindowScreenY, cfg.ScreenHeight, cfg.WindowOuterHeight)
 }
 
 // Generate draws the identity (from the fpgen model, or the source opts
@@ -156,6 +207,9 @@ func Generate(cfg *config.Config, opts Options) error {
 		if opts.Fingerprint, err = gen(opts.OS, opts.Bound); err != nil {
 			return err
 		}
+		if opts.Window != nil {
+			setWindowSize(opts.Fingerprint, opts.Window[0], opts.Window[1])
+		}
 	}
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
@@ -201,6 +255,7 @@ func Generate(cfg *config.Config, opts Options) error {
 			clampScreenToDisplay(cfg, d)
 		}
 		applyWindow(cfg, targetOS)
+		clampWindowPosition(cfg)
 		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
 			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
 		}
