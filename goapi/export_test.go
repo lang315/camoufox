@@ -30,8 +30,8 @@ func init() {
 }
 
 // PlannedConfig is the config a Launch with opts would hand the browser, planned
-// for a macOS host with no GPU to probe: the same plan on every machine. A Linux
-// plan would need a build with fontconfig files.
+// for a macOS host with no GPU to probe, whatever the machine: a Linux host's
+// plan needs a build with fontconfig files.
 func PlannedConfig(opts ...Option) (*config.Config, error) {
 	defer SetHostGPU("", "")()
 	plan, err := planLaunch(context.Background(), newLaunchConfig(opts...), "macos", io.Discard)
