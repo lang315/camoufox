@@ -138,7 +138,7 @@ export function initialize(browsingContext, docShell) {
           // Juggler reads innerWidth unrounded (601 px at 1.25 is 600.8), so width and
           // height are what the content area holds, within half a device pixel (#693).
           const {innerWidth, innerHeight} = docShell.domWindow;
-          if (Math.abs(innerWidth - width) <= 1 && Math.abs(innerHeight - height) <= 1) {
+          if (Math.abs(innerWidth - width) < tolerance && Math.abs(innerHeight - height) < tolerance) {
             resolve();
             return;
           }
