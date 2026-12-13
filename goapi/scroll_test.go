@@ -13,15 +13,15 @@ import (
 )
 
 // A fractional devicePixelRatio is pinned (#691): scrollY stays on the device
-// pixel grid there, while scrollHeight and innerHeight are rounded. Which
-// viewport heights put the bottom between two CSS pixels depends on where the
-// window's edges snap, so four consecutive heights are tried.
+// pixel grid there. At 1.25 the 5001px page is 6251 device pixels and the 600px
+// viewport 750, so the bottom is 4400.8, between two CSS pixels. A viewport
+// height that is no whole number of device pixels can hang SetViewportSize.
 func TestScrollToBottom(t *testing.T) {
 	bin := browserBinary(t)
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<html><body style="height:5000px;margin:0">
+		_, _ = w.Write([]byte(`<html><body style="height:5001px;margin:0">
 <div id="top">top</div>
 </body></html>`))
 	}))
@@ -51,43 +51,37 @@ func TestScrollToBottom(t *testing.T) {
 			}
 			defer p.Close(ctx)
 
-			for height := 600; height < 604; height++ {
-				if err := p.SetViewportSize(ctx, 1000, height); err != nil {
-					t.Fatalf("SetViewportSize %d: %v", height, err)
-				}
-				if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {
-					t.Fatalf("goto: %v", err)
-				}
-				if err := p.ScrollTo(ctx, camoufox.ScrollToOptions{}); err != nil {
-					t.Fatalf("ScrollTo: %v", err)
-				}
+			if err := p.SetViewportSize(ctx, 1000, 600); err != nil {
+				t.Fatalf("SetViewportSize: %v", err)
+			}
+			if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {
+				t.Fatalf("goto: %v", err)
+			}
+			if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
+				MaxSteps:  20,
+				IdleMs:    50 * time.Millisecond,
+				StepDelta: 500,
+			}); err != nil {
+				t.Fatalf("ScrollToBottom: %v", err)
+			}
 
-				if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
-					MaxSteps:  20,
-					IdleMs:    50 * time.Millisecond,
-					StepDelta: 500,
-				}); err != nil {
-					t.Fatalf("ScrollToBottom: %v", err)
-				}
-
-				raw, err := p.Evaluate(ctx, `[devicePixelRatio, innerHeight, document.documentElement.scrollHeight, scrollY]`)
-				if err != nil {
-					t.Fatalf("evaluate: %v", err)
-				}
-				got, _ := raw.([]any)
-				if len(got) != 4 || got[0] != ratio {
-					t.Fatalf("[devicePixelRatio, innerHeight, scrollHeight, scrollY] = %v, want devicePixelRatio %g", raw, ratio)
-				}
-				inner, _ := got[1].(float64)
-				scrollHeight, _ := got[2].(float64)
-				scrollY, _ := got[3].(float64)
-				bottom := scrollHeight - inner
-				if bottom <= 0 {
-					t.Fatalf("the 5000px page is not scrollable: %v", raw)
-				}
-				if scrollY < bottom {
-					t.Errorf("height %d: expected scrollY at the bottom (%v), got %v", height, bottom, scrollY)
-				}
+			raw, err := p.Evaluate(ctx, `[devicePixelRatio, innerHeight, document.documentElement.scrollHeight, scrollY]`)
+			if err != nil {
+				t.Fatalf("evaluate: %v", err)
+			}
+			got, _ := raw.([]any)
+			if len(got) != 4 || got[0] != ratio {
+				t.Fatalf("[devicePixelRatio, innerHeight, scrollHeight, scrollY] = %v, want devicePixelRatio %g", raw, ratio)
+			}
+			inner, _ := got[1].(float64)
+			scrollHeight, _ := got[2].(float64)
+			scrollY, _ := got[3].(float64)
+			bottom := scrollHeight - inner
+			if bottom <= 0 {
+				t.Fatalf("the 5001px page is not scrollable: %v", raw)
+			}
+			if scrollY < bottom {
+				t.Errorf("expected scrollY at the bottom (%v), got %v: %v", bottom, scrollY, raw)
 			}
 		})
 	}
