@@ -15,6 +15,10 @@ when the call returns must be what it still reads SETTLE_MS later: consecutive
 sizes differ by one CSS px, so a wait that only tolerated one px would return
 before the window had moved.
 
+It then asks for a size the page already has while a navigation has committed and
+a held stylesheet keeps the new document from having a root frame: that call must
+return too, and no resize event follows it.
+
 It cannot see: a headful window, Windows or macOS widgets unless it runs there,
 the un-awaited size update when a tab opens, a page without a viewport, a page
 zoom other than 1, or a ratio set by the context's device_scale_factor.
@@ -23,7 +27,9 @@ zoom other than 1, or a ratio set by the context's device_scale_factor.
 """
 
 import asyncio
+import http.server
 import sys
+import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,15 +38,53 @@ from helpers import resolve_binary  # noqa: E402
 RATIOS = (1.0, 1.25, 1.5, 1.75)
 # The last is a whole number of device pixels at 60/34 too (both are multiples of 17).
 SIZES = [(1000, h) for h in (600, 601, 602, 603)] + [(w, 600) for w in (1001, 1002, 1003)] + [(1003, 612)]
+HELD = (1000, 600)  # asked for again during a navigation
 DEADLINE_S = 15  # a resize takes well under a second; the hang never ends
 SETTLE_MS = 500
 READ = """() => ({
   inner: [innerWidth, innerHeight],
-  client: [document.documentElement.clientWidth, document.documentElement.clientHeight],
   visual: [visualViewport.width, visualViewport.height],
-  outer: [outerWidth, outerHeight],
   dpr: devicePixelRatio,
+  resolution: matchMedia(`(resolution: ${devicePixelRatio}dppx)`).matches,
 })"""
+
+
+class Site(http.server.ThreadingHTTPServer):
+    """"/held" is a page whose stylesheet is not answered until release is set."""
+
+    daemon_threads = True
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            sheet = self.path == "/held.css"
+            if sheet:
+                self.server.release.wait(60)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/css" if sheet else "text/html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            link = b"<link rel=stylesheet href=/held.css>" if self.path == "/held" else b""
+            self.wfile.write(b"" if sheet else b"<!doctype html>" + link + b"<body></body>")
+
+        def log_message(self, *args):
+            pass
+
+    def __init__(self):
+        super().__init__(("127.0.0.1", 0), self._Handler)
+        self.release = threading.Event()
+        self.url = f"http://127.0.0.1:{self.server_address[1]}"
+        threading.Thread(target=self.serve_forever, daemon=True).start()
+
+
+async def returns(page, width, height):
+    """Whether set_viewport_size returns within the deadline. A hung call stays
+    pending: closing the browser fails it, and nothing waits for that."""
+    call = asyncio.ensure_future(page.set_viewport_size({"width": width, "height": height}))
+    call.add_done_callback(lambda c: c.cancelled() or c.exception())
+    done, _ = await asyncio.wait({call}, timeout=DEADLINE_S)
+    if done:
+        call.result()
+    return bool(done)
 
 
 def failures_for(units, want, got, later):
@@ -52,41 +96,49 @@ def failures_for(units, want, got, later):
             yield f"{axis} reads {read} for {size}, {'a whole number' if whole else 'not a whole number'} of device pixels"
 
 
-async def set_sizes(page, ratio):
-    """The failures of every SIZES call on `page`, launched at `ratio`."""
-    failures = []
-    units = round(60 / ratio)  # app units per device pixel
-    await page.set_content("<!doctype html><body></body>")
-    state = await page.evaluate(READ)
-    if abs(state["dpr"] - 60 / units) > 1e-6:
-        return [f"SETUP-INVALID: ratio {ratio} is not pinned: {state}"]
-    for want in SIZES:
-        label = f"ratio {ratio}, {want[0]}x{want[1]}"
-        # A hung call stays pending: closing the browser fails it, and nothing waits for that.
-        call = asyncio.ensure_future(page.set_viewport_size({"width": want[0], "height": want[1]}))
-        call.add_done_callback(lambda c: c.cancelled() or c.exception())
-        done, _ = await asyncio.wait({call}, timeout=DEADLINE_S)
-        got = await page.evaluate(READ)
-        await page.wait_for_timeout(SETTLE_MS)
-        later = await page.evaluate(READ)
-        print(f"  {label}: {'returned' if done else 'HUNG'} {got}"
-              + ("" if got == later else f", later {later}"), flush=True)
-        if not done:
-            failures.append(f"{label}: set_viewport_size did not return in {DEADLINE_S} s, page reads {later['inner']}")
-            continue
-        call.result()
-        failures += [f"{label}: {f}" for f in failures_for(units, want, got, later)]
-    return failures
-
-
-async def probe(binary, ratio):
+async def probe(binary, ratio, **launch):
     from camoufox.async_api import AsyncCamoufox
 
+    failures = []
+    units = round(60 / ratio)  # app units per device pixel
     async with AsyncCamoufox(executable_path=str(binary), headless=True, os="linux",
                              config={"window.devicePixelRatio": ratio},
-                             i_know_what_im_doing=True) as browser:
+                             i_know_what_im_doing=True, **launch) as browser:
         # no_viewport: a context viewport would override the ratio with its device_scale_factor.
-        return await set_sizes(await browser.new_page(no_viewport=True), ratio)
+        page = await browser.new_page(no_viewport=True)
+        await page.set_content("<!doctype html><body></body>")
+        state = await page.evaluate(READ)
+        # devicePixelRatio is the config's whatever scale layout uses; the media query is layout's.
+        if abs(state["dpr"] - 60 / units) > 1e-6 or not state["resolution"]:
+            return [f"SETUP-INVALID: ratio {ratio} is not pinned: {state}"]
+        for want in SIZES:
+            label = f"ratio {ratio}, {want[0]}x{want[1]}"
+            done = await returns(page, *want)
+            got = await page.evaluate(READ)
+            await page.wait_for_timeout(SETTLE_MS)
+            later = await page.evaluate(READ)
+            print(f"  {label}: {'returned' if done else 'HUNG'} {got}"
+                  + ("" if got == later else f", later {later}"), flush=True)
+            if not done:
+                failures.append(f"{label}: set_viewport_size did not return in {DEADLINE_S} s, page reads {later['inner']}")
+                continue
+            failures += [f"{label}: {f}" for f in failures_for(units, want, got, later)]
+
+        label = f"ratio {ratio}, {HELD[0]}x{HELD[1]} during a navigation"
+        site = Site()
+        await page.goto(site.url)
+        await returns(page, *HELD)
+        await page.goto(site.url + "/held", wait_until="commit")
+        done = await returns(page, *HELD)
+        got = await page.evaluate(READ)
+        rooted = await page.evaluate("() => document.documentElement.getBoundingClientRect().width")
+        print(f"  {label}: {'returned' if done else 'HUNG'} {got}, root element {rooted} px wide", flush=True)
+        if not done:
+            failures.append(f"{label}: set_viewport_size did not return in {DEADLINE_S} s, page reads {got['inner']}")
+        site.release.set()
+        await page.wait_for_load_state()
+        site.shutdown()
+    return failures
 
 
 async def run() -> list:
@@ -94,6 +146,7 @@ async def run() -> list:
     failures = []
     for ratio in RATIOS:
         failures += await probe(binary, ratio)
+    failures += await probe(binary, 1.25, firefox_user_prefs={"layout.css.devPixelsPerPx": "1"})
     return failures
 
 
