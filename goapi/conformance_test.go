@@ -294,6 +294,12 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			default:
 				ok = false
 			}
+		case "webgl_config":
+			var pair []string
+			ok = remarshal(v, &pair) == nil && len(pair) == 2
+			if ok {
+				opts = append(opts, WithWebGLConfig(pair[0], pair[1]))
+			}
 		case "cpu":
 			// Python's dict, where a key besides arch and manufacturer, or anything
 			// that is not a dict, is a ValueError WithCPU's type cannot express.

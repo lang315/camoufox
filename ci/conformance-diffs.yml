@@ -77,11 +77,6 @@
   issue: 618
   scenarios: [generate_window]
 
-# #620: pinned GPU
-- key: "kwarg:webgl_config"
-  issue: 620
-  scenarios: [cpu_gpu_contradicts, host_os_pinned_gpu, webgl_config_macos, webgl_config_no_os, webgl_config_unknown, webgl_config_windows]
-
 # #557: a caller's locale keeps the script geoip drew (goapi writes the locale whole)
 - key: "config:locale:script"
   issue: 557
