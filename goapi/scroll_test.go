@@ -2,14 +2,20 @@ package camoufox_test
 
 import (
 	"context"
+	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
 	camoufox "github.com/lang315/camoufox/goapi"
+	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
+// The bottom is the one window.scrollTo reaches: the rounded scrollHeight -
+// innerHeight overshoots it at a fractional devicePixelRatio (#691). The window
+// is pinned, not the viewport, because SetViewportSize can hang there (Refs #693).
 func TestScrollToBottom(t *testing.T) {
 	bin := browserBinary(t)
 
@@ -21,55 +27,66 @@ func TestScrollToBottom(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
+	for _, ratio := range []float64{1, 1.25} {
+		t.Run(fmt.Sprintf("devicePixelRatio=%g", ratio), func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
 
-	b, err := camoufox.Launch(ctx,
-		camoufox.WithExecutablePath(bin),
-		camoufox.WithHeadless(true))
-	if err != nil {
-		t.Fatalf("launch: %v", err)
-	}
-	defer b.Close()
+			b, err := camoufox.Launch(ctx,
+				camoufox.WithExecutablePath(bin),
+				camoufox.WithHeadless(true),
+				camoufox.WithConfig(&config.Config{
+					WindowDevicePixelRatio: config.Float64(ratio),
+					WindowInnerHeight:      config.Uint32(603),
+				}))
+			if err != nil {
+				t.Fatalf("launch: %v", err)
+			}
+			defer b.Close()
 
-	bc, err := b.NewContext(ctx)
-	if err != nil {
-		t.Fatalf("context: %v", err)
-	}
-	p, err := bc.NewPage(ctx)
-	if err != nil {
-		t.Fatalf("page: %v", err)
-	}
-	defer p.Close(ctx)
+			bc, err := b.NewContext(ctx)
+			if err != nil {
+				t.Fatalf("context: %v", err)
+			}
+			p, err := bc.NewPage(ctx)
+			if err != nil {
+				t.Fatalf("page: %v", err)
+			}
+			defer p.Close(ctx)
 
-	if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {
-		t.Fatalf("goto: %v", err)
-	}
+			if err := p.Goto(ctx, srv.URL, camoufox.GotoOptions{WaitUntil: camoufox.WaitUntilLoad}); err != nil {
+				t.Fatalf("goto: %v", err)
+			}
+			if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
+				MaxSteps:  20,
+				IdleMs:    50 * time.Millisecond,
+				StepDelta: 500,
+			}); err != nil {
+				t.Fatalf("ScrollToBottom: %v", err)
+			}
 
-	if err := p.ScrollToBottom(ctx, camoufox.ScrollToBottomOptions{
-		MaxSteps:  20,
-		IdleMs:    50 * time.Millisecond,
-		StepDelta: 500,
-	}); err != nil {
-		t.Fatalf("ScrollToBottom: %v", err)
-	}
-
-	// The bottom depends on the drawn window's innerHeight, so read it from the page.
-	raw, err := p.Evaluate(ctx, `[window.scrollY, document.documentElement.scrollHeight - window.innerHeight]`)
-	if err != nil {
-		t.Fatalf("evaluate scrollY: %v", err)
-	}
-	got, _ := raw.([]any)
-	if len(got) != 2 {
-		t.Fatalf("evaluate scrollY: got %v", raw)
-	}
-	scrollY, _ := got[0].(float64)
-	bottom, _ := got[1].(float64)
-	if bottom <= 0 {
-		t.Fatalf("the 5000px page is not scrollable: scrollHeight - innerHeight = %v", bottom)
-	}
-	if scrollY < bottom {
-		t.Errorf("expected scrollY at the bottom (%v), got %v", bottom, scrollY)
+			raw, err := p.Evaluate(ctx, `[devicePixelRatio, innerHeight, scrollY,
+				(scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}), scrollY)]`)
+			if err != nil {
+				t.Fatalf("evaluate: %v", err)
+			}
+			got, _ := raw.([]any)
+			if len(got) != 4 || got[0] != ratio || got[1] != 603.0 {
+				t.Fatalf("[devicePixelRatio, innerHeight, scrollY, bottom] = %v, want devicePixelRatio %g and innerHeight 603", raw, ratio)
+			}
+			scrollY, _ := got[2].(float64)
+			bottom, _ := got[3].(float64)
+			if bottom <= 0 {
+				t.Fatalf("the 5000px page is not scrollable: %v", raw)
+			}
+			// A whole bottom at 1.25 would pass the rounded comparison too.
+			if ratio != 1 && bottom == math.Trunc(bottom) {
+				t.Fatalf("the bottom %v is on a whole CSS pixel, so this is no fractional case", bottom)
+			}
+			if scrollY != bottom {
+				t.Errorf("expected scrollY at the bottom (%v), got %v", bottom, scrollY)
+			}
+		})
 	}
 }
 
