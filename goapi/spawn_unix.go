@@ -14,10 +14,11 @@ func (p cmdProc) Signal(sig os.Signal) error { return p.cmd.Process.Signal(sig) 
 func (p cmdProc) Kill() error                { return p.cmd.Process.Kill() }
 func (p cmdProc) Wait() error                { return p.cmd.Wait() }
 
-// startBrowser launches the command. On Unix the child inherits the
-// juggler pipe as FDs 3/4 via cmd.ExtraFiles (set by setupPipes).
-func startBrowser(cmd *exec.Cmd) (browserProc, error) {
-	if err := cmd.Start(); err != nil {
+// startBrowser launches the command, on pinCores of the host's cores (0: all).
+// On Unix the child inherits the juggler pipe as FDs 3/4 via cmd.ExtraFiles
+// (set by setupPipes).
+func startBrowser(cmd *exec.Cmd, pinCores int) (browserProc, error) {
+	if err := startPinned(cmd, pinCores); err != nil {
 		return nil, err
 	}
 	releaseChildSide(cmd)

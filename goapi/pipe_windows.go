@@ -10,6 +10,8 @@ import (
 	"sync"
 	"syscall"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
 // winChildFiles carries the child-side pipe files from setupPipes to
@@ -170,8 +172,9 @@ func (p *winProc) Wait() error {
 
 // startBrowser spawns camoufox.exe with the juggler pipe wired to CRT
 // fds 3 and 4 via an lpReserved2 block, then releases the parent's copy
-// of the child-side handles.
-func startBrowser(cmd *exec.Cmd) (browserProc, error) {
+// of the child-side handles. With pinCores (0: all), the process is created
+// suspended and pinned to that many cores before it runs any code.
+func startBrowser(cmd *exec.Cmd, pinCores int) (browserProc, error) {
 	v, ok := winChildFiles.Load(cmd)
 	if !ok {
 		return nil, fmt.Errorf("camoufox: windows pipe files missing")
@@ -228,13 +231,17 @@ func startBrowser(cmd *exec.Cmd) (browserProc, error) {
 	si.CbReserved2 = uint16(len(crt))
 	si.LpReserved2 = &crt[0]
 
+	creation := uintptr(_CREATE_UNICODE_ENVIRONMENT)
+	if pinCores > 0 {
+		creation |= windows.CREATE_SUSPENDED
+	}
 	var pi syscall.ProcessInformation
 	r1, _, e1 := procCreateProcessW.Call(
 		uintptr(unsafe.Pointer(argv0p)),
 		uintptr(unsafe.Pointer(&cmdline[0])),
 		0, 0,
 		1, // bInheritHandles = TRUE
-		uintptr(_CREATE_UNICODE_ENVIRONMENT),
+		creation,
 		uintptr(unsafe.Pointer(envp)),
 		0,
 		uintptr(unsafe.Pointer(&si)),
@@ -242,6 +249,16 @@ func startBrowser(cmd *exec.Cmd) (browserProc, error) {
 	)
 	if r1 == 0 {
 		return nil, fmt.Errorf("camoufox: CreateProcessW: %w", e1)
+	}
+	if pinCores > 0 {
+		pinProcess(pi.Process, pinCores)
+		if _, err := windows.ResumeThread(windows.Handle(pi.Thread)); err != nil {
+			_ = syscall.TerminateProcess(pi.Process, 1)
+			syscall.CloseHandle(pi.Thread)
+			syscall.CloseHandle(pi.Process)
+			releaseChildSide(cmd)
+			return nil, fmt.Errorf("camoufox: ResumeThread: %w", err)
+		}
 	}
 	syscall.CloseHandle(pi.Thread)
 	releaseChildSide(cmd)
