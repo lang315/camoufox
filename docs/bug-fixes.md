@@ -24,6 +24,18 @@ later change should read first.
 
 **Evidence.** `python/tests/test_intel_mac_core_count.py`, `typescript/tests/intel-mac-core-count.test.ts` and `goapi/intel_mac_core_count_test.go` stub a 22-core host and fail on the old code. Over the same seeds, launches on 10 and 16 cores are identical before and after, in all three.
 
+Planned goapi launches, x86, macOS host, headless, seeds `PCG(0..149, 679)`; "failed" is the screen message before and, for `os='macos'`, the core-count refusal after:
+
+| `os` | 10 and 16 cores, before and after | 22 and 23 cores, before | 22 and 23 cores, after |
+|---|---|---|---|
+| none | 31 Mac, 80 Windows, 39 Linux | 31 failed, 80 Windows, 39 Linux | 101 Windows, 49 Linux |
+| `macos`, `linux` | 72 Mac, 78 Linux | 72 failed, 78 Linux | 150 Linux |
+| `macos` | 150 Mac | 150 failed | 150 failed |
+
+With several OSes on 22 or 23 cores, some seeds that launched before draw another identity now, because the candidate list changed.
+
+**Not covered.** A launch that pins the cores on such a host still caps a drawn count above it: a drawn 24 becomes 22 (`fix_hardware_concurrency` called directly), which no Intel Mac GPU fits. 33 of 3000 pythonlib Intel Mac draws are 24.
+
 **What misled the investigation.** The message names the screen, which has nothing to do with it.
 
 
