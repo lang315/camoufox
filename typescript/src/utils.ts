@@ -2054,7 +2054,7 @@ export async function launchOptions({
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
 		}
-		if (bounds) {
+		if (headless === false && !virtual_display && screenCons) {
 			utilsDeps.clampScreenToDisplay(
 				config,
 				displayWidth as number,

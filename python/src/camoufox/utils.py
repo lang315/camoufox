@@ -1758,7 +1758,7 @@ def launch_options(
                 config, target_os, _source_dpr, ff_version_str,
                 rng=Random(identity_seed(config, _identity_salt)),
             )
-        if display_width or display_height:
+        if headless is False and not virtual_display and screen_cons:
             clamp_screen_to_display(config, display_width, display_height)
         follow_baseline_protection(config, target_os)
         fill_window_size(config, target_os)
