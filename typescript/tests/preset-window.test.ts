@@ -95,6 +95,28 @@ describe("a preset's window (#671)", () => {
 		);
 	});
 
+	it.each([
+		["headed", { headless: false }],
+		["with a screen bound", { screen: { maxWidth: 1920, maxHeight: 1080 } }],
+	])("keeps a scaled preset's recorded screen %s (#708)", async (_, extra) => {
+		deps.hasDisplay = () => true;
+		deps.getScreenCons = () =>
+			new fingerprints.Screen({ maxWidth: 1920, maxHeight: 1080 });
+		const config = configOf(
+			await utils.launchOptions({
+				fingerprint_preset: SCALED,
+				headless: true,
+				i_know_what_im_doing: true,
+				executable_path: BUNDLE_EXE,
+				env: { DISPLAY: ":0" },
+				...extra,
+			}),
+		);
+		expect([config["screen.width"], config["screen.height"]]).toEqual([
+			1280, 720,
+		]);
+	});
+
 	// String(ratio) keeps every digit here, so these are a pixel above Python's
 	// where its six-digit pref rounds up.
 	it.each([

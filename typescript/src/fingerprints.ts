@@ -1531,6 +1531,7 @@ export function resampleScreenForDpr1(
 				s.devicePixelRatio &&
 				Math.abs(s.devicePixelRatio - 1) < 0.02,
 		);
+	// No bundled screen at 1: keep the preset's rather than invent one
 	if (!pool.length) return;
 	const screen = rng(seed).choice(pool);
 	config["screen.width"] = screen.width;
