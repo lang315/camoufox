@@ -28,11 +28,14 @@ later change should read first.
 - `fix_hardware_concurrency` capped a pinned draw into `plausibleCoreCounts`, which holds 22. No Mac, Intel or Apple Silicon, reports 22.
 - `hardware_cpu` took the Intel vendor, and so x86, from the count alone when the GPU named no CPU (llvmpipe). `set_cpu_default` wrote `intel` beside `arm`, and the `cpu-matches-hardware` repair then wrote x86 over the caller's `arm`.
 
-**Fix.** The repair snaps down, so a launch that can pin runs the browser on the claimed count; below 8 there is no lower Apple count and it stays 8. A pinned Mac's cap takes only a count some Mac reports (`cores_fit_os`, from the existing tables). A count no longer names a vendor for a claimed ARM CPU. No draw is added or moved. The decision is `drawn-core-count-never-rounds-up` in `ci/tribal-rules.yml`.
+**Fix.** The repair snaps down, so a launch that can pin runs the browser on the claimed count; below 8 there is no lower Apple count and it stays 8. A pinned Mac's cap takes only a count some Mac reports (`cores_fit_os`, from the existing tables). A count no longer names a vendor for a claimed ARM CPU. No draw is added or moved. The decision is `core-count-takes-the-lower-count` in `ci/tribal-rules.yml`.
 
-**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches over hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM, seeded alike on `cfd1aa43` and after: only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and the one pinned launch that failed differ, in pythonlib (5760 launches) and goapi (8640).
+**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches seeded alike on `cfd1aa43` and after, in pythonlib and goapi:
 
-**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. `NewContext` claims the count its identity drew, not the host's, as before. A pinned launch whose source draws no count reports the host's, 22 included.
+- Hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM (5760 pythonlib and 8640 goapi launches): only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and one failing pythonlib launch that now works differ.
+- Pinned on 22 and 23 cores (12000 launches each): the Mac GPU failure goes from 30 launches to none, every Mac count of 24 is 20, and only ARM Linux identities differ besides.
+
+**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. A pinned launch whose source draws no count reports the host's, 22 included. `NewContext` and goapi's per-context identity run no core-count rule: a context claims the count its identity drew, whatever the host has, so an Apple Silicon Mac context can claim 2 or 6. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
 
 **What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
 

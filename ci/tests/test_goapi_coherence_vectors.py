@@ -36,6 +36,8 @@ ZOOMED = {
 CASES = [
     ("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": 2}, []),
     ("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": 33}, []),
+    # A count Apple does not ship takes the next lower one, and 8 below that (#707).
+    *[("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": n}, []) for n in (6, 9, 13, 18, 22)],
     ("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": 2}, ["navigator.hardwareConcurrency"]),
     ("mac", {"webGl:vendor": "Google Inc. (Intel)", "webGl:renderer": ANGLE_INTEL}, []),
     ("mac", {"webGl:vendor": "Google Inc. (NVIDIA)", "webGl:renderer": ANGLE_NVIDIA}, ["webGl:renderer", "webGl:vendor"]),

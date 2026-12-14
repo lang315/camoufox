@@ -1653,8 +1653,8 @@ rules:
       script geoip drew for another one. A caller who sets only locale:language
       therefore gets no region from geoip.
 
-  - id: drawn-core-count-never-rounds-up
-    title: A drawn core count the machine does not have becomes the next lower one, and never changes a claimed ARM CPU (#707, #710)
+  - id: core-count-takes-the-lower-count
+    title: A core count the identity's machine does not have takes the next lower one it has, and never changes a claimed ARM CPU (#707, #710)
     check: manual   # python/tests/test_core_count_of_the_machine.py, typescript/tests/core-count-of-the-machine.test.ts, goapi/core_count_machine_test.go
     evidence:
       - "issue #707, maintainer comment: an Apple Silicon identity takes the nearest lower Apple count, so 22 claims 20 and 18 claims 16; this replaces the earlier 'refuse, or draw another OS'"
