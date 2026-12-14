@@ -6662,6 +6662,7 @@
  ],
  "osFor": [
   {
+   "cores": null,
    "cpu": {},
    "os": null,
    "result": [
@@ -6671,6 +6672,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {},
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {},
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {},
    "os": "windows",
    "result": [
@@ -6678,6 +6700,23 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {},
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {},
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {},
    "os": "macos",
    "result": [
@@ -6685,6 +6724,23 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {},
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {},
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {},
    "os": "linux",
    "result": [
@@ -6692,11 +6748,41 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {},
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {},
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {},
    "error": "InvalidOS",
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {},
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {},
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "intel"
    },
@@ -6708,6 +6794,30 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "intel"
    },
@@ -6717,6 +6827,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "intel"
    },
@@ -6726,6 +6857,25 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "intel"
    },
@@ -6735,6 +6885,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "intel"
    },
@@ -6742,6 +6913,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "amd"
    },
@@ -6752,6 +6940,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "amd"
    },
@@ -6761,6 +6972,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "amd"
    },
@@ -6768,6 +7000,23 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "amd"
    },
@@ -6777,6 +7026,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "amd"
    },
@@ -6784,6 +7054,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "apple"
    },
@@ -6794,6 +7081,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "apple"
    },
@@ -6801,6 +7111,23 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "apple"
    },
@@ -6810,6 +7137,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "apple"
    },
@@ -6819,6 +7167,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "apple"
    },
@@ -6826,6 +7195,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "qualcomm"
    },
@@ -6835,6 +7221,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "qualcomm"
    },
@@ -6844,6 +7251,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "qualcomm"
    },
@@ -6851,6 +7279,23 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "qualcomm"
    },
@@ -6860,6 +7305,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "qualcomm"
    },
@@ -6867,6 +7333,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "via"
    },
@@ -6874,6 +7357,23 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "via"
    },
@@ -6881,6 +7381,23 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "via"
    },
@@ -6888,6 +7405,23 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "via"
    },
@@ -6895,6 +7429,23 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "manufacturer": "via"
    },
@@ -6902,6 +7453,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86"
    },
@@ -6913,6 +7481,30 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86"
    },
@@ -6922,6 +7514,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86"
    },
@@ -6931,6 +7544,25 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86"
    },
@@ -6940,6 +7572,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86"
    },
@@ -6947,6 +7600,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "intel"
@@ -6959,6 +7629,32 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "intel"
@@ -6969,6 +7665,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "intel"
@@ -6979,6 +7698,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "intel"
@@ -6989,6 +7729,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "intel"
@@ -6997,6 +7760,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "amd"
@@ -7008,6 +7790,31 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": null,
+   "result": [
+    "windows",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "amd"
@@ -7018,6 +7825,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "amd"
@@ -7026,6 +7856,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "amd"
@@ -7036,6 +7885,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "amd"
@@ -7044,6 +7916,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "apple"
@@ -7052,6 +7943,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "apple"
@@ -7060,6 +7970,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "apple"
@@ -7068,6 +7997,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "apple"
@@ -7076,6 +8024,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "apple"
@@ -7084,6 +8051,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "qualcomm"
@@ -7092,6 +8078,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "qualcomm"
@@ -7100,6 +8105,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "qualcomm"
@@ -7108,6 +8132,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "qualcomm"
@@ -7116,6 +8159,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "qualcomm"
@@ -7124,6 +8186,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "via"
@@ -7132,6 +8213,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "via"
@@ -7140,6 +8240,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "via"
@@ -7148,6 +8267,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "via"
@@ -7156,6 +8294,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "x86",
     "manufacturer": "via"
@@ -7164,6 +8321,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "x86",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm"
    },
@@ -7174,6 +8350,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm"
    },
@@ -7183,6 +8382,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm"
    },
@@ -7192,6 +8412,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm"
    },
@@ -7201,6 +8442,27 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm"
    },
@@ -7208,6 +8470,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "intel"
@@ -7216,6 +8495,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "intel"
@@ -7224,6 +8522,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "intel"
@@ -7232,6 +8549,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "intel"
@@ -7240,6 +8576,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "intel"
@@ -7248,6 +8603,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "amd"
@@ -7256,6 +8630,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "amd"
@@ -7264,6 +8657,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "amd"
@@ -7272,6 +8684,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "amd"
@@ -7280,6 +8711,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "amd"
@@ -7288,6 +8738,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "apple"
@@ -7299,6 +8768,31 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": null,
+   "result": [
+    "macos",
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "apple"
@@ -7307,6 +8801,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "apple"
@@ -7317,6 +8830,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "macos",
+   "result": [
+    "macos"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "apple"
@@ -7327,6 +8863,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "apple"
@@ -7335,6 +8894,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "qualcomm"
@@ -7345,6 +8923,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": null,
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "qualcomm"
@@ -7355,6 +8956,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "windows",
+   "result": [
+    "windows"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "qualcomm"
@@ -7363,6 +8987,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "qualcomm"
@@ -7373,6 +9016,29 @@
    ]
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "os": "linux",
+   "result": [
+    "linux"
+   ]
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "qualcomm"
@@ -7381,6 +9047,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "via"
@@ -7389,6 +9074,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "via"
@@ -7397,6 +9101,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "via"
@@ -7405,6 +9128,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "via"
@@ -7413,6 +9155,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "arm",
     "manufacturer": "via"
@@ -7421,6 +9182,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "arm",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips"
    },
@@ -7428,6 +9208,23 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips"
    },
@@ -7435,6 +9232,23 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips"
    },
@@ -7442,6 +9256,23 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips"
    },
@@ -7449,6 +9280,23 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips"
    },
@@ -7456,6 +9304,23 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "intel"
@@ -7464,6 +9329,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "intel"
@@ -7472,6 +9356,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "intel"
@@ -7480,6 +9383,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "intel"
@@ -7488,6 +9410,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "intel"
@@ -7496,6 +9437,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "intel"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "amd"
@@ -7504,6 +9464,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "amd"
@@ -7512,6 +9491,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "amd"
@@ -7520,6 +9518,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "amd"
@@ -7528,6 +9545,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "amd"
@@ -7536,6 +9572,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "amd"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "apple"
@@ -7544,6 +9599,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "apple"
@@ -7552,6 +9626,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "apple"
@@ -7560,6 +9653,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "apple"
@@ -7568,6 +9680,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "apple"
@@ -7576,6 +9707,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "apple"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "qualcomm"
@@ -7584,6 +9734,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "qualcomm"
@@ -7592,6 +9761,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "qualcomm"
@@ -7600,6 +9788,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "qualcomm"
@@ -7608,6 +9815,25 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "qualcomm"
@@ -7616,6 +9842,25 @@
    "os": "Linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "qualcomm"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "via"
@@ -7624,6 +9869,25 @@
    "os": null
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": null
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "via"
@@ -7632,6 +9896,25 @@
    "os": "windows"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "windows"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "via"
@@ -7640,6 +9923,25 @@
    "os": "macos"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "macos"
+  },
+  {
+   "cores": null,
    "cpu": {
     "arch": "mips",
     "manufacturer": "via"
@@ -7648,6 +9950,43 @@
    "os": "linux"
   },
   {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": 22,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "ValueError",
+   "os": "linux"
+  },
+  {
+   "cores": null,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 16,
+   "cpu": {
+    "arch": "mips",
+    "manufacturer": "via"
+   },
+   "error": "InvalidOS",
+   "os": "Linux"
+  },
+  {
+   "cores": 22,
    "cpu": {
     "arch": "mips",
     "manufacturer": "via"

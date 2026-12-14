@@ -12,6 +12,21 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #697: an x86 Mac failed on a host with 22 logical CPUs
+
+**Resolved by:** #697. **Related:** #498 refuses an AMD CPU on a host count only Intel reports.
+
+**Symptom.** On a host with 22 or 23 logical CPUs, a launch with an x86 `cpu` that claimed macOS failed with `No recorded mac GPU fits a 1440x900 screen`: every `os='macos'` launch, and each one that drew a Mac with no `os` or several.
+
+**Root cause.** The launch claims the host's core count, snapped into `plausibleCoreCounts` (`fix_hardware_concurrency`, and its ports), and 22 is in that table but in neither `intelMacIgpCores` nor `intelMacDgpuExtraCores`. No Intel Mac GPU sits beside it (`_intel_mac_misfit`), and the GPU draw's message named the screen.
+
+**Fix.** The count is judged before the draw, in `_os_for_cpu` (`osForCpu`, `OSForCPU`): when the launch will report a count no Intel Mac has whatever it draws, an x86 launch does not draw macOS, and `os='macos'` alone fails naming the count. The count judged is the caller's `navigator.hardwareConcurrency` when set, else the host's. None is judged when the drawn count stays: the launch pins the cores, or the caller set another `navigator.` key. `NewContext` reports the count it draws, not the host's, so it did not fail this way. A count of 22 is never written in the code: it follows from the two lists.
+
+**Evidence.** `python/tests/test_intel_mac_core_count.py`, `typescript/tests/intel-mac-core-count.test.ts` and `goapi/intel_mac_core_count_test.go` stub a 22-core host and fail on the old code. Over the same seeds, launches on 10 and 16 cores are identical before and after, in all three.
+
+**What misled the investigation.** The message names the screen, which has nothing to do with it.
+
+
 ## #679: an x86 launch that drew macOS among several OSes failed
 
 **Resolved by:** #679. **Related:** #463 added the Intel Mac screen rule; this is the case it missed.

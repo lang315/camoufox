@@ -52,8 +52,10 @@ def cpu_vectors() -> str:
                for cpu in _cpus() for os_name in ("win", "mac", "lin")]
     os_for = []
     for cpu in _cpus():
-        for os_name in OSES:
-            case = {"cpu": cpu, "os": os_name, **_outcome(lambda: utils._os_for_cpu(cpu, os_name))}
+        # The reported core count rules out an x86 Mac (#697): none, one an Intel Mac has, one none has.
+        for os_name, cores in itertools.product(OSES, (None, 16, 22)):
+            case = {"cpu": cpu, "os": os_name, "cores": cores,
+                    **_outcome(lambda: utils._os_for_cpu(cpu, os_name, cores))}
             if isinstance(case.get("result"), str):
                 case["result"] = [case["result"]]
             os_for.append(case)

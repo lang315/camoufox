@@ -777,6 +777,22 @@ def host_cpu_count() -> Optional[int]:
 PLAUSIBLE_CORE_COUNTS = tuple(LAUNCHER_CONSTANTS['plausibleCoreCounts'])
 
 
+def _snap_core_count(n: int) -> int:
+    """`n` snapped DOWN into PLAUSIBLE_CORE_COUNTS; the floor is the table's even on a 1-3 core host."""
+    return max((c for c in PLAUSIBLE_CORE_COUNTS if c <= n), default=PLAUSIBLE_CORE_COUNTS[0])
+
+
+def reported_core_count(config: Dict[str, Any], user_set: bool, pin_cpu_cores: bool) -> Optional[int]:
+    """The navigator.hardwareConcurrency this launch reports whatever it draws, or
+    None when the drawn count stays: fix_hardware_concurrency, asked before the draw."""
+    if user_set:
+        return config.get('navigator.hardwareConcurrency')
+    from .cpu_affinity import supported
+
+    n = host_cpu_count()
+    return None if not n or (pin_cpu_cores and supported()) else _snap_core_count(n)
+
+
 def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = None) -> None:
     """navigator.hardwareConcurrency = the host's parallelism, snapped DOWN
     into PLAUSIBLE_CORE_COUNTS.
@@ -818,9 +834,6 @@ def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = N
     pinnable = _can_pin() and can_pin is not False
 
     cap = int(n)
-    host_allowed = [c for c in PLAUSIBLE_CORE_COUNTS if c <= cap]
-    host_value = host_allowed[-1] if host_allowed else PLAUSIBLE_CORE_COUNTS[0]
-
     drawn = config.get('navigator.hardwareConcurrency')
     if pinnable and isinstance(drawn, int) and drawn >= 1:
         # The draw is kept for diversity, snapped down into the table and capped
@@ -835,25 +848,28 @@ def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = N
             allowed[-1] if allowed else PLAUSIBLE_CORE_COUNTS[0]
         )
         return
-    config['navigator.hardwareConcurrency'] = host_value
+    config['navigator.hardwareConcurrency'] = _snap_core_count(cap)
 
 
-def core_count_note(user_set: bool, pin_cpu_cores: bool) -> str:
+def core_count_note(
+    user_set: bool, pin_cpu_cores: bool, machine: str = 'an AMD CPU', other: str = 'pass an Intel cpu'
+) -> str:
     """Where navigator.hardwareConcurrency came from and what changes it, for a
-    refusal that names the count. Mirrors fix_hardware_concurrency."""
+    refusal that names the count. `machine` is what has to report it and `other`
+    what else to pass. Mirrors fix_hardware_concurrency."""
     from .cpu_affinity import supported
 
     if user_set:
-        return 'You set that count; set one an AMD CPU reports, or pass an Intel cpu.'
+        return f'You set that count; set one {machine} reports, or {other}.'
     if not supported():
-        fix = 'This host cannot pin the browser to fewer cores, so pass an Intel cpu (or none)'
+        fix = f'This host cannot pin the browser to fewer cores, so {other} (or none)'
     elif pin_cpu_cores:
-        return 'pin_cpu_cores kept the count this identity drew; pass an Intel cpu (or none).'
+        return f'pin_cpu_cores kept the count this identity drew; {other} (or none).'
     else:
-        fix = 'Pass pin_cpu_cores=True to draw a count and pin the browser to it, or pass an Intel cpu (or none)'
+        fix = f'Pass pin_cpu_cores=True to draw a count and pin the browser to it, or {other} (or none)'
     return (
         "That is this host's logical core count: a page times parallel workers and measures it, "
-        f'so the launcher reports no other. {fix}, or run on a host whose count an AMD CPU reports.'
+        f'so the launcher reports no other. {fix}, or run on a host whose count {machine} reports.'
     )
 
 

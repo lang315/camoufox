@@ -37,10 +37,12 @@ import {
 	generateRandomFontSubset,
 	generateRandomVoiceSubset,
 	getRandomPreset,
+	hostCpuCount,
 	identitySalt,
 	identitySeed,
 	loadOsFonts,
 	raiseScreenToModernFloor,
+	reportedCoreCount,
 	Screen,
 	setCpuDefault,
 	setMediaDevicesDefaults,
@@ -286,6 +288,7 @@ export const utilsDeps = {
 	getRandomPreset,
 	fixNavigatorArch,
 	fixHardwareConcurrency,
+	hostCpuCount,
 	followBaselineProtection,
 	clampScreenToDisplay,
 	clampWindowDimensions,
@@ -890,6 +893,8 @@ const CPU_OS_NAMES: Record<string, string> = {
 export async function osForCpu(
 	cpu: unknown,
 	osValue: ListOrString | null | undefined,
+	cores?: unknown,
+	coresNote = "",
 ): Promise<ListOrString> {
 	const asked =
 		typeof osValue === "string"
@@ -907,6 +912,16 @@ export async function osForCpu(
 		} catch (e) {
 			if (!(e instanceof ValueError)) throw e;
 			errors.push(e.message);
+			continue;
+		}
+		// An x86 Mac is one of Intel's: a count none of those has rules it out.
+		if (
+			name === "macos" &&
+			resolved["cpu:arch"] === "x86" &&
+			Number.isInteger(cores) &&
+			!coherence.INTEL_MAC_DGPU_CORES.has(cores as number)
+		) {
+			errors.push(`no Intel Mac reports ${cores} logical cores. ${coresNote}`);
 			continue;
 		}
 		if (osValue === null || osValue === undefined) {
@@ -1853,15 +1868,29 @@ export async function launchOptions({
 	if (!i_know_what_im_doing) {
 		warnManualConfig(config);
 	}
+	const userSetNavigator = isDomainSet(config, "navigator.");
 	if (cpu !== undefined && cpu !== null) {
-		targetOsOption = await osForCpu(cpu, targetOsOption);
+		const pin = Boolean(pin_cpu_cores);
+		targetOsOption = await osForCpu(
+			cpu,
+			targetOsOption,
+			reportedCoreCount(config, userSetNavigator, pin, {
+				cpuCount: utilsDeps.hostCpuCount(),
+			}),
+			coreCountNote(
+				userSetNavigator,
+				pin,
+				undefined,
+				"an Intel Mac",
+				"pass another os",
+			),
+		);
 	}
 	const callerKeys: ReadonlySet<string> = new Set(Object.keys(config));
 
 	// Snapshot which domains the USER set before fingerprint generation fills in
 	// the rest. The post-generation corrections below must only touch generated
 	// values, never override what the user passed.
-	const userSetNavigator = isDomainSet(config, "navigator.");
 	const userSetArch = isDomainSet(
 		config,
 		"navigator.platform",
