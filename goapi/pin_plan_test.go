@@ -14,6 +14,8 @@ import (
 // Python's pinned_core_count does with pin_cpu_cores on or off. macOS has no
 // affinity API.
 func TestPlanLaunchPinsTheCoreCount(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the preset names its own.
+	t.Cleanup(SetDefaultOS(""))
 	exe := plannedBuild(t)
 	windows := func(cores int) Option {
 		return WithPreset(fingerprint.Preset{
@@ -94,6 +96,8 @@ func TestTheCoreCountRefusalSaysWhatChangesTheCount(t *testing.T) {
 // cpu= is judged on the OS of the user agent the identity ends up with, as
 // get_target_os, whatever platform its source names.
 func TestACPUIsWrittenForTheUserAgentsOS(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the preset names its own.
+	t.Cleanup(SetDefaultOS(""))
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostCPUCount(func() int { return 16 }))
 	const windowsUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
