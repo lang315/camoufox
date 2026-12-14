@@ -2076,10 +2076,13 @@ export async function launchOptions({
 		utilsDeps.fixHardwareConcurrency(config, Boolean(pin_cpu_cores));
 	// The monitor in CSS pixels at the scale the fit check below reads, so a
 	// filled window cannot fail it.
-	const css = (pixels: number | null | undefined) =>
-		pixels
-			? Math.trunc(pixels / physicalScale(config, firefox_user_prefs))
-			: undefined;
+	const css = (pixels: number | null | undefined) => {
+		if (!pixels) return undefined;
+		const scale = physicalScale(config, firefox_user_prefs);
+		const size = Math.trunc(pixels / scale);
+		// The float product can pass the monitor: Math.trunc(1430 / 1.1) * 1.1 > 1430
+		return size * scale > pixels ? size - 1 : size;
+	};
 	const bounds =
 		headless === false && !virtual_display ? screenCons : undefined;
 	const displayWidth = css(bounds?.maxWidth);

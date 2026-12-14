@@ -1067,10 +1067,11 @@ export function followBaselineProtection(
 }
 
 /**
- * Give a missing window.outer* the available screen the browser will report. A
- * preset records no window, so it would open at browser-init.patch's 1280x1040
- * on any screen (#671). max* are the headed monitor's bounds, for the launch
- * whose geometry no clamp touches.
+ * Give a missing window.outer* the available screen the browser will report, no
+ * larger than max*: a preset records no window, so it would open at
+ * browser-init.patch's 1280x1040 on any screen (#671). keepViewport leaves an
+ * axis unset when it cannot hold window.inner* plus the chrome, so no launch is
+ * refused over a size nobody set.
  */
 export function fillWindowSize(
 	config: Config,

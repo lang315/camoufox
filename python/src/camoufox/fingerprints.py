@@ -971,12 +971,11 @@ def fill_window_size(
     max_width: Optional[int] = None, max_height: Optional[int] = None,
     keep_viewport: bool = False,
 ) -> None:
-    """Give a missing window.outer* the available screen the browser will
-    report. A preset records no window, so it would open at browser-init.patch's
-    1280x1040 on any screen (#671). max_* are the headed monitor's bounds, for
-    the launch whose geometry no clamp touches. keep_viewport says the same of
-    window.inner*: an axis that cannot hold it plus the chrome stays unset, so
-    no launch is refused over a size nobody set."""
+    """Give a missing window.outer* the available screen the browser will report,
+    no larger than max_*: a preset records no window, so it would open at
+    browser-init.patch's 1280x1040 on any screen (#671). keep_viewport leaves an
+    axis unset when it cannot hold window.inner* plus the chrome, so no launch is
+    refused over a size nobody set."""
     for axis, taken, chrome, cap in (
         ('Width', 0, 0, max_width),
         ('Height', BASELINE_TASKBAR_HEIGHT[target_os], BROWSER_CHROME_HEIGHT, max_height),

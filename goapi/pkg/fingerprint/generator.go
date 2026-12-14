@@ -87,23 +87,36 @@ type Options struct {
 var ffVersionRE = regexp.MustCompile(`Firefox/\d+\.0`)
 var rvVersionRE = regexp.MustCompile(`rv:\d+\.0`)
 
-// applyWindow mirrors follow_baseline_protection and clamp_window_dimensions
-// (python/src/camoufox/fingerprints.py): claim the available screen and touch
-// points the browser will report, then fit a maximised window inside that
-// screen. Presets carry no window size, and without this the browser keeps
-// browser-init.patch's 1280x1040 on any screen (#166). Inner is left to the
-// browser, which lays it out inside the real window.
-func applyWindow(cfg *config.Config, targetOS string) {
-	if cfg.ScreenWidth != nil && cfg.ScreenHeight != nil {
+// applyWindow mirrors follow_baseline_protection, fill_window_size and
+// clamp_window_dimensions (python/src/camoufox/fingerprints.py): claim the
+// available screen and touch points the browser will report, then fit a
+// maximised window inside that screen. Presets carry no window size, and without
+// this the browser keeps browser-init.patch's 1280x1040 on any screen (#166).
+// Inner is left to the browser, which lays it out inside the real window. d is
+// the headful monitor, nil for none.
+func applyWindow(cfg *config.Config, targetOS string, d *Display) {
+	taken := launcher.BaselineTaskbarHeight[osKey(targetOS)]
+	whole := cfg.ScreenWidth != nil && cfg.ScreenHeight != nil
+	if whole {
 		// The browser's baseline protection (nsRFPService) reports the whole
 		// screen less a fixed taskbar for the claimed OS.
-		aw, ah := *cfg.ScreenWidth, *cfg.ScreenHeight-launcher.BaselineTaskbarHeight[osKey(targetOS)]
-		cfg.ScreenAvailWidth, cfg.ScreenAvailHeight = config.Uint32(aw), config.Uint32(ah)
-		if cfg.WindowOuterWidth == nil || *cfg.WindowOuterWidth > aw {
-			cfg.WindowOuterWidth = config.Uint32(aw)
+		cfg.ScreenAvailWidth = config.Uint32(*cfg.ScreenWidth)
+		cfg.ScreenAvailHeight = config.Uint32(*cfg.ScreenHeight - taken)
+	}
+	var maxW, maxH uint32
+	if d != nil {
+		maxW, maxH = d.MaxWidth, d.MaxHeight
+		if maxH > taken {
+			maxH -= taken
 		}
-		if cfg.WindowOuterHeight == nil || *cfg.WindowOuterHeight > ah {
-			cfg.WindowOuterHeight = config.Uint32(ah)
+	}
+	fillWindowSize(cfg, targetOS, maxW, maxH, false)
+	if whole {
+		if w := cfg.WindowOuterWidth; w != nil && *w > *cfg.ScreenAvailWidth {
+			cfg.WindowOuterWidth = config.Uint32(*cfg.ScreenAvailWidth)
+		}
+		if h := cfg.WindowOuterHeight; h != nil && *h > *cfg.ScreenAvailHeight {
+			cfg.WindowOuterHeight = config.Uint32(*cfg.ScreenAvailHeight)
 		}
 	}
 	if p := cfg.NavigatorMaxTouchPoints; p != nil && *p > 1 {
@@ -113,18 +126,11 @@ func applyWindow(cfg *config.Config, targetOS string) {
 
 // fillWindowSize is fingerprints.py fill_window_size: a missing outer size is
 // the available screen the browser will report, which a caller's screen can
-// make smaller than the preset's screen.avail* (#671). d is the headful monitor,
-// nil for none.
-func fillWindowSize(cfg *config.Config, targetOS string, d *Display) {
-	var maxW, maxH uint32
-	if d != nil {
-		maxW, maxH = d.MaxWidth, d.MaxHeight
-		if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
-			maxH = d.MaxOuterHeight
-		}
-	}
-	// An axis that cannot hold the caller's viewport plus its chrome stays unset,
-	// so no launch is refused over a size nobody set.
+// make smaller than the preset's screen.avail* (#671). maxW and maxH are the
+// headful monitor's bounds, 0 for none. keepViewport leaves an axis unset when
+// it could not hold the caller's window.inner* plus the chrome, so no launch is
+// refused over a size nobody set.
+func fillWindowSize(cfg *config.Config, targetOS string, maxW, maxH uint32, keepViewport bool) {
 	fill := func(outer **uint32, inner, screen, avail *uint32, taken, chrome, monitor uint32) {
 		if *outer != nil {
 			return
@@ -139,7 +145,7 @@ func fillWindowSize(cfg *config.Config, targetOS string, d *Display) {
 		if monitor > 0 && monitor < bound {
 			bound = monitor
 		}
-		if bound > 0 && (inner == nil || *inner+chrome <= bound) {
+		if bound > 0 && !(keepViewport && inner != nil && *inner+chrome > bound) {
 			*outer = config.Uint32(bound)
 		}
 	}
@@ -273,12 +279,19 @@ func Generate(cfg *config.Config, opts Options) error {
 	// and touch points stay the preset's. A missing outer size is still filled,
 	// inside the monitor, so no launch fails over a size nobody set.
 	if callerScreen {
-		fillWindowSize(cfg, targetOS, d)
+		var maxW, maxH uint32
+		if d != nil {
+			maxW, maxH = d.MaxWidth, d.MaxHeight
+			if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
+				maxH = d.MaxOuterHeight
+			}
+		}
+		fillWindowSize(cfg, targetOS, maxW, maxH, true)
 	} else {
 		if d != nil {
 			clampScreenToDisplay(cfg, d)
 		}
-		applyWindow(cfg, targetOS)
+		applyWindow(cfg, targetOS, d)
 		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
 			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
 		}

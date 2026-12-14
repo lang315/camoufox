@@ -29,6 +29,7 @@ describe("a preset's window (#671)", () => {
 	const outer = async (
 		extra: Record<string, any> = {},
 		display?: { maxWidth: number; maxHeight: number },
+		preset = SMALL,
 	) => {
 		if (display) {
 			deps.hasDisplay = () => true;
@@ -36,7 +37,7 @@ describe("a preset's window (#671)", () => {
 		}
 		const config = configOf(
 			await utils.launchOptions({
-				fingerprint_preset: SMALL,
+				fingerprint_preset: preset,
 				headless: true,
 				i_know_what_im_doing: true,
 				executable_path: BUNDLE_EXE,
@@ -66,6 +67,48 @@ describe("a preset's window (#671)", () => {
 			{ maxWidth: 1920, maxHeight: 1080 },
 		);
 		expect(got).toEqual([960, 492]);
+	});
+
+	// String(ratio) keeps every digit here, so these are a pixel above Python's
+	// where its six-digit pref rounds up.
+	it.each([
+		[1.0909090909090908, [1760, 990]],
+		[5 / 3, [1152, 648]],
+		[8 / 3, [720, 405]],
+	])("fits a caller's ratio %s", async (ratio, want) => {
+		const got = await outer(
+			{ headless: false, config: { "window.devicePixelRatio": ratio } },
+			{ maxWidth: 1920, maxHeight: 1080 },
+			windows[0],
+		);
+		expect(got).toEqual(want);
+	});
+
+	// A hand-written preset can carry part of a screen
+	it.each([
+		[{ width: 1600 }, true, [1600, undefined]],
+		[{ width: 1600 }, false, [1600, undefined]],
+		[{ availWidth: 1920, availHeight: 1040 }, true, [1920, 1040]],
+		[{ availWidth: 1920, availHeight: 1040 }, false, [1920, 1032]],
+	])("fills a partial screen %j (headless=%s)", async (part, headless, want) => {
+		const got = await outer(
+			{ headless },
+			{ maxWidth: 1920, maxHeight: 1080 },
+			{ ...windows[0], screen: part },
+		);
+		expect(got).toEqual(want);
+	});
+
+	it("survives the float product", async () => {
+		const got = await outer(
+			{
+				headless: false,
+				firefox_user_prefs: { "layout.css.devPixelsPerPx": "1.1" },
+			},
+			{ maxWidth: 1430, maxHeight: 1080 },
+			windows[0],
+		);
+		expect(got[0]).toBe(1299);
 	});
 
 	const launched = async (

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -76,6 +78,68 @@ func TestPresetWindowFitsTheMonitor(t *testing.T) {
 			t.Errorf("error %v, want %q", err, want)
 		}
 	})
+}
+
+// A ratio whose six-digit pref rounds up launches with the filled window inside
+// the monitor.
+func TestPresetWindowFitsAtARoundedScale(t *testing.T) {
+	preset := fingerprint.Preset{
+		Navigator: fingerprint.PresetNavigator{
+			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+			Platform:  "Win32", HardwareConcurrency: 8,
+		},
+		Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080, AvailWidth: 1920, AvailHeight: 1032},
+	}
+	bundle, _ := fakeBundle(t) // a Linux host's plan reads the build's fontconfig and fonts
+	exe := filepath.Join(filepath.Dir(bundle), filepath.Base(plannedBuild(t)))
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, ratio := range []float64{1.0909090909090908, 5.0 / 3, 8.0 / 3} {
+		t.Run(fmt.Sprint(ratio), func(t *testing.T) {
+			// Only a Linux host reports the monitor at the window's scale
+			lc := newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS("windows"), WithEnv("DISPLAY=:0"),
+				WithPreset(preset), WithConfig(&config.Config{WindowDevicePixelRatio: config.Float64(ratio)}),
+				WithDisplay(Display{Width: 1920, Height: 1080}), WithHeadless(false), WithIKnowWhatImDoing())
+			if _, err := planLaunch(context.Background(), lc, "linux", io.Discard); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+}
+
+// A hand-written preset can carry part of a screen: each axis fills from what
+// it has, as in pythonlib.
+func TestPresetWindowFillsAPartialScreen(t *testing.T) {
+	width := fingerprint.PresetScreen{Width: 1600}
+	avail := fingerprint.PresetScreen{AvailWidth: 1920, AvailHeight: 1040}
+	for _, tc := range []struct {
+		name          string
+		screen        fingerprint.PresetScreen
+		headless      bool
+		width, height any
+	}{
+		{"width headless", width, true, uint32(1600), nil},
+		{"width headed", width, false, uint32(1600), nil},
+		{"avail headless", avail, true, uint32(1920), uint32(1040)},
+		{"avail headed", avail, false, uint32(1920), uint32(1032)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			preset := fingerprint.Preset{
+				Navigator: fingerprint.PresetNavigator{
+					UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+					Platform:  "Win32", HardwareConcurrency: 8,
+				},
+				Screen: tc.screen,
+			}
+			plan, _ := planWith(t, WithPreset(preset), WithDisplay(Display{Width: 1920, Height: 1080}),
+				WithHeadless(tc.headless), WithIKnowWhatImDoing())
+			w, h := deref(plan.cfg.WindowOuterWidth), deref(plan.cfg.WindowOuterHeight)
+			if w != tc.width || h != tc.height {
+				t.Errorf("window %v x %v, want %v x %v", w, h, tc.width, tc.height)
+			}
+		})
+	}
 }
 
 // An axis whose filled size could not hold the caller's viewport stays unset,

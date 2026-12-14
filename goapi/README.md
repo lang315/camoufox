@@ -77,8 +77,9 @@ only. `WithWindow(1280, 720)` fixes the outer window of a drawn identity, as Pyt
 `window=(1280, 720)`: it is centred vertically on the drawn screen and offset horizontally from the
 centre by the drawn `window.screenX`, then shrunk to fit the screen like any
 other window, and on a headful launch the monitor. A `screen.*` or `window.*` key in the Config turns
-that fitting off: a headful launch then fails a window size the identity carries (yours, or a drawn
-one) that the monitor cannot hold, and fits a size a preset or `WithFingerprint` leaves out to the monitor, leaving an axis unset when that could not hold a `window.inner*` of yours. A screen drawn at
+that fitting off. A headful launch then fails a window size the identity carries (yours, or a drawn
+one) that the monitor cannot hold. A size a preset or `WithFingerprint` leaves out is still fitted to
+the monitor. An axis that could not hold a `window.inner*` of yours stays unset. A screen drawn at
 a browser zoom is moved to the display's own scale, and the window with it. A preset,
 `WithFingerprint` and `WithNoFingerprint` ignore `WithWindow`. The first draw in a process unpacks the model's
 `values.dat` (211 MB) into `<cache>/fpgen` (the TypeScript launcher's directory) or

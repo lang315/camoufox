@@ -89,6 +89,11 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     return pref if pref > 0 else float(config.get('window.devicePixelRatio') or 1)
 
 
+def _dpr_pref(ratio: Any) -> str:
+    """The layout.css.devPixelsPerPx that launch_options writes for a ratio."""
+    return f'{float(ratio):g}'
+
+
 def _host_os_key() -> Optional[str]:
     """The host OS in fonts.json / target_os terms ('mac', 'win', 'lin')."""
     return {'Darwin': 'mac', 'Windows': 'win', 'Linux': 'lin'}.get(platform.system())
@@ -1747,7 +1752,13 @@ def launch_options(
     # filled window cannot fail it. Read only when there is a bound to convert:
     # a headless launch never parses the pref.
     def css(pixels):
-        return pixels and int(pixels / _physical_scale(config, firefox_user_prefs))
+        if not pixels:
+            return pixels
+        ratio = _dpr_pref(config.get('window.devicePixelRatio') or 1)
+        scale = _physical_scale(config, {'layout.css.devPixelsPerPx': ratio, **firefox_user_prefs})
+        size = int(pixels / scale)
+        # The float product can pass the monitor: int(1430 / 1.1) * 1.1 > 1430
+        return size - (size * scale > pixels)
 
     display_width = display_height = None
     if headless is False and not virtual_display and screen_cons:
@@ -2240,7 +2251,7 @@ def launch_options(
     # agree with devicePixelRatio as on the real machine (#933). That includes 1:
     # on a HiDPI host the host's own scale would otherwise reach (resolution).
     if config.get('window.devicePixelRatio'):
-        firefox_user_prefs.setdefault('layout.css.devPixelsPerPx', f"{float(config['window.devicePixelRatio']):g}")
+        firefox_user_prefs.setdefault('layout.css.devPixelsPerPx', _dpr_pref(config['window.devicePixelRatio']))
     if headless is False and not virtual_display and screen_cons:
         fit = _physical_scale(config, firefox_user_prefs)
         for axis, cap in (('Width', screen_cons.max_width), ('Height', screen_cons.max_height)):
