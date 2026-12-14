@@ -114,9 +114,8 @@ func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 	}
 }
 
-// ContextsTestLaunch is TestContextsClaimTheOSTheyAskFor's launch. WithOS keeps
-// every Mac out: an ARM one has no Windows context, and a Mac drawn beside other
-// OSes can fail the launch (#679).
+// ContextsTestLaunch is TestContextsClaimTheOSTheyAskFor's launch. Its OS list
+// keeps every Mac out: an ARM one has no Windows context.
 func ContextsTestLaunch(exe string, headless bool) []Option {
 	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true)}
 	// The gate's pinned OS stays: a Linux identity is slow to start on Windows (#345).

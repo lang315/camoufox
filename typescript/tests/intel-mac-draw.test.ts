@@ -5,7 +5,7 @@
  * cpu: { arch: "x86" } }) failed about half the time. Twin of
  * python/tests/test_intel_mac_draw.py.
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	configOf,
 	fingerprints,
@@ -31,13 +31,31 @@ const fitsAnIntelMac = (config: Record<string, any>) =>
 	);
 
 beforeEach(() => stubHost());
-afterEach(() => restoreDeps());
+afterEach(() => {
+	restoreDeps();
+	vi.restoreAllMocks();
+});
 
-async function intelMacLaunch(cpu: Record<string, string>, headless: boolean) {
+/** A seeded Math.random, which fpgen-js draws from (mulberry32). */
+function seedRandom(seed: number): void {
+	let a = seed;
+	vi.spyOn(Math, "random").mockImplementation(() => {
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	});
+}
+
+async function intelMacLaunch(
+	cpu: Record<string, string>,
+	headless: boolean,
+	os: string | string[] | null = "macos",
+) {
 	return configOf(
 		await quietly(() =>
 			utils.launchOptions({
-				os: "macos",
+				os,
 				cpu,
 				canvas_noise: true,
 				headless,
@@ -61,6 +79,20 @@ describe.skipIf(!MODEL.ok)("an Intel Mac launch", () => {
 			]);
 			expect(fitsAnIntelMac(config)).toBe(true);
 		}
+	});
+
+	// #679: each seed's first draw is a Mac behind an Apple Silicon panel.
+	it.each([
+		[undefined, 2],
+		[undefined, 5],
+		[["macos", "linux"], 6],
+		[["macos", "linux"], 7],
+	])("draws an Intel Mac when os %j draws macOS (seed %i)", async (os, seed) => {
+		seedRandom(seed);
+		// A default parameter would replace undefined with "macos".
+		const config = await intelMacLaunch({ arch: "x86" }, true, os ?? null);
+		expect(config["navigator.userAgent"]).toContain("Macintosh");
+		expect(fitsAnIntelMac(config)).toBe(true);
 	});
 
 	it("draws an Intel Mac on an Apple-silicon display", async () => {

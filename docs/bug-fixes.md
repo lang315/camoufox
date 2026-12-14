@@ -12,6 +12,19 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #679: an x86 launch that drew macOS among several OSes failed
+
+**Resolved by:** #679. **Related:** #463 added the Intel Mac screen rule; this is the case it missed.
+
+**Symptom.** A launch with an x86 `cpu` and no `os`, or several, failed now and then with `No recorded mac GPU fits a 1728x1117 screen`: at `2c28e152`, 52 of 500 planned goapi launches seeded `PCG(0..499, 679)` (macOS host, headless, 10 cores). The issue's 42 of 500 is another seed set.
+
+**Root cause.** The Intel Mac conditions were applied only when the launch already knew its OS was macOS (`os == 'macos'` in `utils.py` and `utils.ts`, `OSForCPU` returning only `macos` in `launch.go`). A Mac that fpgen drew among several OSes kept an Apple Silicon screen, which no Intel Mac GPU fits.
+
+**Fix.** The rule moved into the fingerprint draw (`generate_fingerprint`, `generateFingerprint` in TypeScript and Go), as a flag for an x86 CPU. fpgen conditions each node on its own, so one draw cannot say "this screen only on a Mac": the draw is made as before, and a Mac is drawn again as macOS with the Intel Mac conditions. Retrying until a GPU fits, or dropping macOS from the candidates, would both change which identities a launch draws.
+
+**Evidence.** The entry tests (`python/tests/test_intel_mac_draw.py`, `typescript/tests/intel-mac-draw.test.ts`, `goapi/intel_mac_launch_test.go`) use seeds whose first draw is a Mac, and fail on the old condition. Over the 500 goapi seeds, 52 failures became 0, the 384 Windows and Linux launches kept identical configs (`addons`, a temporary path, aside), and the 116 Mac draws stayed Macs. New cases in `goapi/testdata/identity-draw-vectors.json` hold goapi's second draw to Python's, with and without a screen bound.
+
+**What misled the investigation.** A one-item list (`os=['macos']`) looks as if it misses the old `== 'macos'` check, but with a `cpu` all three launchers already collapse a single fitting OS to that OS. A first before-and-after comparison read every config as changed, because `addons` holds a temporary path.
 
 
 ## #693: `setViewportSize` never returned at a fractional display scale
@@ -114,7 +127,7 @@ later change should read first.
 
 **Root cause.** The test launched with no OS and no CPU, then asked for a Windows and a macOS context. A launch that draws an Apple Silicon Mac claims an ARM CPU, and fpgen records no ARM GPU for Windows (#663).
 
-**Fix.** The test's launch is `WithCPU(x86)` and, unless `CAMOUFOX_TEST_OS` pins an OS (#345), `WithOS("windows", "linux")`; its contexts still ask for Windows and macOS. `WithCPU(x86)` with no OS was tried and is not enough: a Mac drawn among several OSes can get a screen no Intel Mac GPU fits, which failed 42 of 500 planned launches (Refs #679). The `goapi/README.md` "One browser, many identities" snippet has the unpinned launch and is left as it is.
+**Fix.** The test launches with `WithOS("windows", "linux")`, unless `CAMOUFOX_TEST_OS` pins an OS (#345), so it draws no Mac; its contexts still ask for Windows and macOS. The first fix also passed `WithCPU(x86)`, which 932ebec9 removed as redundant. `WithCPU(x86)` with no OS was tried and was not enough then: a Mac drawn among several OSes could get a screen no Intel Mac GPU fits, which failed 42 of 500 planned launches (Refs #679). The `goapi/README.md` "One browser, many identities" snippet had the unpinned launch; since the #679 fix it passes the same `WithOS("windows", "linux")`.
 
 **Evidence.** `TestTheOSContextsLaunchTakesEveryOSItAsksFor` plans the test's launch and then both contexts. Without the pins it fails at seed 3 with `No GPU fpgen has recorded from Firefox on win sits beside a arm CPU`. With them, 500 planned launches passed for each of three host OSes and three core counts.
 

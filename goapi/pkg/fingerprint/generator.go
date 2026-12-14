@@ -22,8 +22,8 @@ type Options struct {
 	// OneOf, with OS empty, limits the OSes an identity drawn from the fpgen
 	// model or the bundled presets may claim, as Python's os list.
 	OneOf []string
-	// IntelMac draws an identity from the fpgen model with the screen and core
-	// count of an Intel Mac, so a GPU of one can be drawn beside them.
+	// IntelMac is for an x86 CPU: a Mac drawn from the fpgen model has the
+	// screen and cores an Intel Mac has.
 	IntelMac bool
 	// FirefoxVersion, if non-empty, is patched into the preset UA
 	// (replaces Firefox/<n> and rv:<n>) — matches from_preset() in
