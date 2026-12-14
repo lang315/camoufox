@@ -33,12 +33,16 @@ func init() {
 // for a macOS host with no GPU to probe, whatever the machine: a Linux host's
 // plan needs a build with fontconfig files.
 func PlannedConfig(opts ...Option) (*config.Config, error) {
-	defer SetHostGPU("", "")()
-	plan, err := planLaunch(context.Background(), newLaunchConfig(opts...), "macos", io.Discard)
+	plan, err := plannedFor("macos", opts...)
 	if err != nil {
 		return nil, err
 	}
 	return plan.cfg, nil
+}
+
+func plannedFor(hostOS string, opts ...Option) (*launchPlan, error) {
+	defer SetHostGPU("", "")()
+	return planLaunch(context.Background(), newLaunchConfig(opts...), hostOS, io.Discard)
 }
 
 // CopyProperties gives a fake build the properties.json a launch checks the config against.

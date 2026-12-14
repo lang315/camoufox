@@ -398,6 +398,8 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			if v.(bool) {
 				opts = append(opts, WithDisableCOOP())
 			}
+		case "pin_cpu_cores":
+			opts = append(opts, WithPinCPUCores(v.(bool)))
 		case "enable_cache":
 			if v.(bool) {
 				opts = append(opts, WithEnableCache())
