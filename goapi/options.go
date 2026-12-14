@@ -107,9 +107,9 @@ type Screen = fingerprint.Screen
 
 // WithScreen bounds the identity's screen, as Python's screen=Screen(...),
 // headless and headful, in place of the monitor's size. A screen drawn from the
-// fpgen model is drawn inside it; a model with nothing inside draws unbounded,
-// and when both axes are bounded the draw honours only the height, as Python's
-// does, except an Intel Mac's (WithCPU x86 with macOS), which honours both.
+// fpgen model is drawn inside it on both axes; when no recorded screen of the
+// OS is inside, the whole bound is dropped and the draw is unbounded, as
+// Python's is.
 // A preset or WithFingerprint is not drawn to it. A headful launch also shrinks
 // the screen and window to MaxWidth and MaxHeight, divided by the window's scale
 // on a Linux host, and fails one whose window still needs more; the monitor's

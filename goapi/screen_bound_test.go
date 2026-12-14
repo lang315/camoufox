@@ -12,8 +12,7 @@ import (
 )
 
 // #590: WithScreen bounds the drawn screen headless and headful, with minimums,
-// as Python's screen=Screen(...). One axis per case: the draw honours only the
-// height when both are bounded, as pythonlib's does (#463).
+// as Python's screen=Screen(...), on both axes when both are bounded (#677).
 func TestScreenBoundsTheDraw(t *testing.T) {
 	exe := fakeBuild(t, "159.0")
 	for name, c := range map[string]struct {
@@ -22,6 +21,10 @@ func TestScreenBoundsTheDraw(t *testing.T) {
 	}{
 		"min width":  {camoufox.Screen{MinWidth: 2560}, func(w, _ uint32) bool { return w >= 2560 }},
 		"max height": {camoufox.Screen{MaxHeight: 800}, func(_, h uint32) bool { return h <= 800 }},
+		"both maximums": {camoufox.Screen{MaxWidth: 1366, MaxHeight: 1080},
+			func(w, h uint32) bool { return w <= 1366 && h <= 1080 }},
+		"both minimums": {camoufox.Screen{MinWidth: 1920, MinHeight: 900},
+			func(w, h uint32) bool { return w >= 1920 && h >= 900 }},
 	} {
 		outside := 0
 		for i := range uint64(20) {
@@ -39,6 +42,57 @@ func TestScreenBoundsTheDraw(t *testing.T) {
 		}
 		if outside == 0 {
 			t.Fatalf("%s: every unbounded draw was inside it: the control cannot tell a bound from none", name)
+		}
+	}
+}
+
+// #677: a bound no recorded screen of the OS fits is dropped whole. A headful
+// launch then shrinks the screen to the display.
+func TestAScreenBoundNothingFitsIsDropped(t *testing.T) {
+	exe := fakeBuild(t, "159.0")
+	t.Cleanup(camoufox.SetHostGPU("", ""))
+	// The gate pins an OS and the runner has its own core count; neither is this test's subject.
+	t.Cleanup(camoufox.SetDefaultOS(""))
+	for _, cores := range []int{4, 10} {
+		t.Cleanup(camoufox.SetHostCPUCount(func() int { return cores }))
+		droppedBoundLaunches(t, exe)
+	}
+}
+
+func droppedBoundLaunches(t *testing.T, exe string) {
+	t.Helper()
+	for _, c := range []struct {
+		os            string
+		width, height uint32
+	}{{"macos", 1366, 768}, {"macos", 1280, 720}, {"windows", 1024, 768}, {"linux", 1024, 768}} {
+		for i := uint64(0); i < 10; i++ {
+			options := func(more ...camoufox.Option) []camoufox.Option {
+				return append([]camoufox.Option{camoufox.WithOS(c.os), camoufox.WithCanvasPlaceholder(true),
+					camoufox.WithRand(rand.New(rand.NewPCG(i, 677)))}, more...)
+			}
+			bounded := drawnConfig(t, exe, options(camoufox.WithHeadless(true), camoufox.WithScreen(camoufox.Screen{MaxWidth: c.width, MaxHeight: c.height}))...)
+			free := drawnConfig(t, exe, options(camoufox.WithHeadless(true))...)
+			if *bounded.ScreenWidth != *free.ScreenWidth || *bounded.ScreenHeight != *free.ScreenHeight {
+				t.Fatalf("%s %dx%d, draw %d: screen %dx%d, unbounded %dx%d", c.os, c.width, c.height, i,
+					*bounded.ScreenWidth, *bounded.ScreenHeight, *free.ScreenWidth, *free.ScreenHeight)
+			}
+			for _, cpu := range []fingerprint.CPU{{}, {Arch: "x86"}} {
+				if cpu.Arch != "" && c.os != "macos" {
+					continue
+				}
+				more := []camoufox.Option{camoufox.WithDisplay(camoufox.Display{Width: c.width, Height: c.height})}
+				if cpu.Arch != "" {
+					more = append(more, camoufox.WithCPU(cpu))
+				}
+				headful := drawnConfig(t, exe, options(more...)...)
+				if *headful.ScreenWidth > c.width || *headful.ScreenHeight > c.height {
+					t.Fatalf("%s %dx%d, draw %d: screen %dx%d", c.os, c.width, c.height, i, *headful.ScreenWidth, *headful.ScreenHeight)
+				}
+				violations, err := fingerprint.ValidateCoherence(headful, c.os)
+				if err != nil || len(violations) != 0 {
+					t.Errorf("%s %dx%d, draw %d, cpu %v: %v %v", c.os, c.width, c.height, i, cpu, violations, err)
+				}
+			}
 		}
 	}
 }

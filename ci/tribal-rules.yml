@@ -1486,6 +1486,18 @@ rules:
       in full whenever its tree differs. A cut reuses main's own gate result,
       the same check a promotion already requires.
 
+  - id: a-screen-bound-nothing-fits-is-dropped-whole
+    title: A screen bound no recorded screen of the claimed OS fits is dropped whole, not relaxed to one axis and not an error
+    check: manual   # python/tests/test_screen_bound.py, typescript/tests/screen-axes.test.ts, goapi/screen_bound_test.go
+    evidence:
+      - "#677: with the model pinned, macOS has no screen within 1366x768 or 1280x720, and Windows none within 1024x768; fpgen raises RestrictiveConstraints for these, which Python and goapi did not catch"
+    rationale: >-
+      A headed launch takes the bound from the real display, so failing would stop
+      launches on ordinary monitors. Keeping the height bound as a middle step was
+      rejected: it is a second fallback. The cost is that a headless caller's bound
+      is ignored without a message, and a headed Mac on such a display claims a
+      screen no recorded Mac has.
+
   # -------------------------------------------------------------------------
   # Build
   # -------------------------------------------------------------------------

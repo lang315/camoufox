@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest  # noqa: E402
 
-from camoufox import coherence, utils  # noqa: E402
+from camoufox import coherence, fingerprints, utils  # noqa: E402
 from camoufox.fingerprints import Screen, generate_fingerprint  # noqa: E402
 from camoufox.fpgen_model import load_fpgen  # noqa: E402
 from test_intel_mac_draw import config_of, stub_host  # noqa: E402,F401
@@ -69,9 +69,13 @@ def test_a_headless_launch_honours_both_axes(stub_host):  # noqa: F811
         assert config["screen.width"] <= 1366 and config["screen.height"] <= 1080, seed
 
 
+@pytest.mark.parametrize("cores", [4, 10])
 @pytest.mark.parametrize("cpu", [None, {"arch": "x86"}])
 @pytest.mark.parametrize("width, height", [(1366, 768), (1280, 720)])
-def test_a_headful_mac_launch_on_a_display_no_mac_screen_fits(stub_host, cpu, width, height):  # noqa: F811
+def test_a_headful_mac_launch_on_a_display_no_mac_screen_fits(  # noqa: F811
+    stub_host, monkeypatch, cores, cpu, width, height
+):
+    monkeypatch.setattr(fingerprints, "host_cpu_count", lambda: cores)
     display = Screen(max_width=width, max_height=height)
     with mock.patch.object(utils, "has_display", lambda env: True), mock.patch.object(
         utils, "get_screen_cons", lambda headless: display

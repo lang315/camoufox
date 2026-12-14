@@ -2,6 +2,7 @@
  * A Screen bound holds on both axes, and one nothing fits is dropped (#677).
  * Twin of python/tests/test_screen_bound.py.
  */
+import { InvalidConstraints } from "fpgen-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	configOf,
@@ -84,6 +85,17 @@ describe.skipIf(!MODEL.ok)("a screen bound", () => {
 		}
 	});
 
+	it("lets an error the bound did not cause reach the caller", () => {
+		const screen = new fingerprints.Screen({ maxWidth: 1366, maxHeight: 768 });
+		expect(() =>
+			fingerprints.generateFingerprint({
+				os: "macos",
+				screen,
+				navigator: { platform: "Win32" },
+			}),
+		).toThrow(InvalidConstraints);
+	});
+
 	it("is honoured by a headless launch", async () => {
 		for (const seed of SEEDS) {
 			const config = await launch(seed, {
@@ -96,15 +108,25 @@ describe.skipIf(!MODEL.ok)("a screen bound", () => {
 		}
 	});
 
-	it.each([
-		[1366, 768, undefined],
-		[1366, 768, { arch: "x86" }],
-		[1280, 720, undefined],
-		[1280, 720, { arch: "x86" }],
-	])("lets a headful Mac launch on %ix%i, cpu %j", async (width, height, cpu) => {
+	it.each(
+		[4, 10].flatMap((cores) =>
+			[
+				[1366, 768, undefined],
+				[1366, 768, { arch: "x86" }],
+				[1280, 720, undefined],
+				[1280, 720, { arch: "x86" }],
+			].map((c) => [cores, ...c] as const),
+		),
+	)("lets a %i-core headful Mac launch on %ix%i, cpu %j", async (cores, width, height, cpu) => {
+		const { fixHardwareConcurrency } = utils.utilsDeps;
+		utils.utilsDeps.fixHardwareConcurrency = (config, canPin) =>
+			fixHardwareConcurrency(config, canPin, { cpuCount: cores as number });
 		utils.utilsDeps.hasDisplay = () => true;
 		utils.utilsDeps.getScreenCons = () =>
-			new fingerprints.Screen({ maxWidth: width, maxHeight: height });
+			new fingerprints.Screen({
+				maxWidth: width as number,
+				maxHeight: height as number,
+			});
 		utils.utilsDeps.visibleHeight = () => null;
 		for (const seed of SEEDS) {
 			const config = await launch(seed, {
