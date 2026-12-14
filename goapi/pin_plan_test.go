@@ -41,6 +41,8 @@ func TestPlanLaunchPinsTheCoreCount(t *testing.T) {
 		{"off, a 26-core host runs on 24", "windows", 26, nil, 24, 24},
 		{"a 3-core host reports 4 and pins nothing", "windows", 3, nil, 4, 0},
 		{"a 1-core host reports 4 and pins nothing", "windows", 1, []Option{pin}, 4, 0},
+		{"off, another navigator key keeps the drawn count and pins it", "windows", 16,
+			[]Option{WithConfig(&config.Config{NavigatorDoNotTrack: "1"})}, 8, 8},
 		{"a caller's lower count pins", "windows", 16, []Option{two}, 2, 2},
 		{"a caller's count on macOS", "macos", 16, []Option{two}, 2, 0},
 		{"a named AMD CPU never gets an Intel-only count", "windows", 10, []Option{pin, amd, windows(10)}, 8, 8},

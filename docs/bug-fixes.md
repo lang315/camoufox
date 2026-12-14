@@ -489,7 +489,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 
 ## #610 (core count): goapi reported a drawn core count, not the host's
 
-**Resolved by:** #610 (the `navigator.hardwareConcurrency` part; `cpu:arch`, `cpu:manufacturer`, `general.cpu_identity`, `cpu=` and `pin_cpu_cores=` stay open there). **Found by:** the launch conformance gate (#579), which listed `config:navigator.hardwareConcurrency` as differing from Python in 36 of 39 compared scenarios.
+**Resolved by:** #610 (the `navigator.hardwareConcurrency` part; `cpu:arch`, `cpu:manufacturer`, `general.cpu_identity` and `cpu=` came later, and `pin_cpu_cores=` in #659). **Found by:** the launch conformance gate (#579), which listed `config:navigator.hardwareConcurrency` as differing from Python in 36 of 39 compared scenarios.
 
 **Symptom.** A goapi identity reports the core count of the preset or fingerprint it drew (12 on one seed, 2 on another) while the browser runs on all of the host's cores, so a page that times parallel workers measures a count other than the one reported.
 
