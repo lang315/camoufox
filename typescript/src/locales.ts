@@ -183,6 +183,8 @@ export async function handleLocales(
 
 	// First, handle the first locale. This will be used for the intl api.
 	const intlLocale = await handleLocale(list[0]);
+	// One unit: a language with no default script must not keep an older one.
+	delete config["locale:script"];
 	Object.assign(config, intlLocale.asConfig());
 
 	if (list.length < 2) {

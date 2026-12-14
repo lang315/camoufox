@@ -1628,3 +1628,15 @@ rules:
       reinstall it.
       zstd comes from github.com/klauspost/compress, since Go's standard
       library has no decoder.
+
+  - id: caller-locale-is-one-unit
+    title: A caller's locale replaces language, region and script together; geoip fills none of a locale the caller started (#557)
+    check: manual   # python/tests/test_geoip_merge.py, typescript/tests/launch.test.ts, goapi/locale_test.go, goapi/geo_locale_test.go
+    evidence:
+      - "issue #557: locale=\"zh-TW\" over a geoip en-US asked for zh-Latn-TW"
+      - "issue #557, maintainer comment: geoip writes its three locale keys only when the caller set none of them, as goapi's applyGeo does"
+      - "applyGeo (goapi/launch.go) and warn_manual_config count the same fields as a caller's locale: any locale:* key, navigator.language, headers.Accept-Language"
+    rationale: >-
+      Filling the keys one by one pairs the caller's language with a region or
+      script geoip drew for another one. A caller who sets only locale:language
+      therefore gets no region from geoip.

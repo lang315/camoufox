@@ -30,8 +30,8 @@ func TestGeoIPDrawsTheLocaleFromTheCountry(t *testing.T) {
 
 // A locale the caller set in any field is kept whole: the drawn one is written
 // as a unit or not at all, so a caller's region never pairs with a drawn
-// language (the mix #557 describes in Python). Nothing is drawn, so a country
-// with no locale data is no error then.
+// language (#557; Python and TypeScript follow the same rule). Nothing is
+// drawn, so a country with no locale data is no error then.
 func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 	for name, cfg := range map[string]*config.Config{
 		"language": {LocaleLanguage: "fr"},

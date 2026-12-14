@@ -134,9 +134,10 @@ an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` 
 the launch. The last of `WithGeoIP` and `WithGeoIPAddress` wins. A timezone that a `WithPreset` preset
 carries stays over the exit's, as in Python.
 
-**Locale.** `WithLocale("fr-FR")` is Python's `locale=`: it writes `locale:language`, `locale:region` and, where
-the language has a default script, `locale:script`, over the config's and geoip's, and the launch asks for that UI
-language and search region. A territory (`"CA"`, upper case)
+**Locale.** `WithLocale("fr-FR")` is Python's `locale=`: it replaces the config's and geoip's `locale:language`,
+`locale:region` and `locale:script` as one unit, and the launch asks for that UI language and search region. A language
+with no default script (`zh`) leaves no `locale:script`, so `zh-TW` is asked for as `zh-TW`. Likewise geoip adds none of
+the three to a config that sets any `locale:*` key, `navigator.language` or `headers.Accept-Language`. A territory (`"CA"`, upper case)
 draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning. Several tags
 (`WithLocale("en-US", "fr-FR", "de")`) make the first the Intl locale and write the list to `locale:all`. One
 argument is treated as Python's `str` and split on commas; several as its list, whose elements are not split. An invalid tag fails the launch with `ErrInvalidLocale`.
