@@ -34,7 +34,7 @@ Planned goapi launches, x86, macOS host, headless, seeds `PCG(0..149, 679)`; "fa
 
 With several OSes on 22 or 23 cores, some seeds that launched before draw another identity now, because the candidate list changed.
 
-**Not covered.** A launch that pins the cores on such a host still caps a drawn count above it: a drawn 24 becomes 22 (`fix_hardware_concurrency` called directly), which no Intel Mac GPU fits. 33 of 3000 pythonlib Intel Mac draws are 24.
+**Not covered.** A launch that pins the cores on such a host still caps a drawn count above it: a drawn 24 becomes 22 (`fix_hardware_concurrency` called directly), which no Intel Mac GPU fits. 33 of 3000 pythonlib Intel Mac draws are 24. A launch with no `cpu` is not judged: on a stubbed 22-core host, `os='macos'` claimed an Apple Silicon Mac with 24 cores in 60 of 60 pythonlib launches, above the host's count.
 
 **What misled the investigation.** The message names the screen, which has nothing to do with it.
 
