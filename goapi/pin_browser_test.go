@@ -30,14 +30,15 @@ func TestRuntimeThePinnedBrowserRunsOnTheCoresItReports(t *testing.T) {
 	preset := camoufox.WithPreset(fingerprint.Preset{
 		Navigator: fingerprint.PresetNavigator{
 			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
-			Platform:  "Win32", HardwareConcurrency: 8},
+			Platform:  "Win32", HardwareConcurrency: 4},
 		Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080},
 	})
 	for name, c := range map[string]struct {
 		opt    camoufox.Option
 		narrow bool
 	}{
-		"WithPinCPUCores": {opt: camoufox.WithPinCPUCores(true)},
+		// The preset draws the table's floor, which narrows only a host with more cores.
+		"WithPinCPUCores": {camoufox.WithPinCPUCores(true), len(own) > 4},
 		// Below the table's floor, so narrower than the host, whatever its size.
 		"a count below the host's": {camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(2)}), true},
 	} {

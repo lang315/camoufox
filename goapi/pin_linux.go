@@ -7,14 +7,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// startPinned starts cmd on count of the cores it may use (0: all of them). A
-// child inherits the mask of the thread that forks it, so this thread takes the
-// mask for the length of the start. No other goroutine runs on a locked thread,
-// and a thread the runtime needs meanwhile is cloned from its template thread,
-// not from this one (runtime.newm and LockOSThread, proc.go), so the mask stays
-// here.
-//
-// A pin that fails starts cmd unpinned, as cpu_affinity.pin does.
+// startPinned starts cmd on count of the usable cores (0: all), unpinned if the
+// pin fails, as cpu_affinity.pin does. Only the locked forking thread takes the
+// mask: the runtime clones new threads from its template thread (runtime.newm).
 func startPinned(cmd *exec.Cmd, count int) error {
 	runtime.LockOSThread()
 	var before, pinned unix.CPUSet

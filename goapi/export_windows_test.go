@@ -9,11 +9,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-const processQueryLimitedInformation = 0x1000
-
 // ProcessCores is the cores the process pid may run on, in order.
 func ProcessCores(pid int) ([]int, error) {
-	h, err := syscall.OpenProcess(processQueryLimitedInformation, false, uint32(pid))
+	h, err := syscall.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
 	if err != nil {
 		return nil, err
 	}

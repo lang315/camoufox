@@ -108,7 +108,6 @@ type startupInfoEx struct {
 
 const (
 	_STARTF_USESTDHANDLES       = 0x00000100
-	_CREATE_SUSPENDED           = 0x00000004
 	_CREATE_UNICODE_ENVIRONMENT = 0x00000400
 	// msvcrt lowio per-fd flags used in the CRT inheritance block.
 	_FOPEN = 0x01
@@ -234,7 +233,7 @@ func startBrowser(cmd *exec.Cmd, pinCores int) (browserProc, error) {
 
 	creation := uintptr(_CREATE_UNICODE_ENVIRONMENT)
 	if pinCores > 0 {
-		creation |= _CREATE_SUSPENDED
+		creation |= windows.CREATE_SUSPENDED
 	}
 	var pi syscall.ProcessInformation
 	r1, _, e1 := procCreateProcessW.Call(
