@@ -55,17 +55,21 @@ def test_an_intel_mac_launch_always_draws_an_intel_mac(stub_host, cpu):
         assert fits_an_intel_mac(config)
 
 
-# #679: each seed's first draw is a Mac behind an Apple Silicon panel.
-@pytest.mark.parametrize("os_, seed", [(None, 6), (None, 11), (["macos", "linux"], 12), (["macos", "linux"], 14)])
-def test_an_x86_mac_drawn_among_several_oses_is_an_intel_mac(stub_host, os_, seed):
+def seeded(seed, draw):
     state = random.getstate()
     random.seed(seed)
     try:
-        config = config_of(utils.launch_options(
-            os=os_, cpu={"arch": "x86"}, canvas_noise=True, headless=True, i_know_what_im_doing=True,
-        ))
+        return draw()
     finally:
         random.setstate(state)
+
+
+# #679: each seed's first draw is a Mac behind an Apple Silicon panel.
+@pytest.mark.parametrize("os_, seed", [(None, 6), (None, 11), (["macos", "linux"], 12), (["macos", "linux"], 14)])
+def test_an_x86_mac_drawn_among_several_oses_is_an_intel_mac(stub_host, os_, seed):
+    config = config_of(seeded(seed, lambda: utils.launch_options(
+        os=os_, cpu={"arch": "x86"}, canvas_noise=True, headless=True, i_know_what_im_doing=True,
+    )))
     assert "Macintosh" in config["navigator.userAgent"]
     assert fits_an_intel_mac(config)
 

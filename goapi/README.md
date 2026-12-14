@@ -69,9 +69,8 @@ Python pins and draws from it with a byte-exact port of fpgen's sampler (`intern
 the monitor a headful window opens on: the host's, which goapi measures without cgo (Windows through user32, Linux through `xrandr` on X11, macOS through AppKit), or the one `WithDisplay` names.
 `WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
 headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
-is open. The bound steers the draw from the model and never fails it: with nothing inside, the draw is
-unbounded, and with both axes bounded only the height reaches the draw, as in Python, except an Intel
-Mac's (`WithCPU` x86 with macOS), which honours both. A preset or
+is open. The draw honours both axes and never fails on the bound: when no recorded screen of the OS
+fits, the whole bound is dropped without a message and the draw is unbounded, as in Python; a drawn screen smaller than 1366x768 is then raised to it. A preset or
 `WithFingerprint` is not drawn to it. A headful launch also shrinks the screen and window to the
 maxima (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
 only. `WithWindow(1280, 720)` fixes the outer window of a drawn identity, as Python's

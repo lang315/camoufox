@@ -1467,7 +1467,7 @@ rules:
       A guard that does not apply on one platform for that platform's reason
       (system-font-alias-stall on macOS, windows-keyboard on Windows) sits in NOT_ON
       with the reason, counted the same way. A guard that draws several identities,
-      one of which a platform cannot draw, is not in NOT_ON: the runner names that
+      one of which fits no display of a platform, is not in NOT_ON: the runner names that
       identity in CAMOUFOX_GUARD_SKIP_OS, logs it, and the guard runs the others
       (DRAWS_MACOS, #517).
 
@@ -1485,6 +1485,18 @@ rules:
       still runs what the pull request could not, the stealth check, and tests
       in full whenever its tree differs. A cut reuses main's own gate result,
       the same check a promotion already requires.
+
+  - id: a-screen-bound-nothing-fits-is-dropped-whole
+    title: A screen bound no recorded screen of the claimed OS fits is dropped whole, not relaxed to one axis and not an error
+    check: manual   # python/tests/test_screen_bound.py, typescript/tests/screen-axes.test.ts, goapi/screen_bound_test.go
+    evidence:
+      - "#677: with the model pinned, macOS has no screen within 1366x768 or 1280x720, and Windows none within 1024x768, and os=[macos, linux] none within 1152x864, where fpgen accepts the predicate and then samples from nothing; so the launchers ask fpgen's trace before the draw"
+    rationale: >-
+      A headed launch takes the bound from the real display, so failing would stop
+      launches on ordinary monitors. Keeping the height bound as a middle step was
+      rejected: it is a second fallback. The cost is that a headless caller's bound
+      is ignored without a message, and a headed Mac on such a display claims a
+      screen no recorded Mac has.
 
   # -------------------------------------------------------------------------
   # Build

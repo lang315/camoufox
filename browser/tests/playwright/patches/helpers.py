@@ -104,7 +104,7 @@ def check(failures: List[str], label: str, got: Any, want: Any) -> None:
 
 def drawable(identities: Iterable[str]) -> List[str]:
     """The identities a guard draws on this host: all but the one the runner names in
-    CAMOUFOX_GUARD_SKIP_OS, because no identity of that OS fits the host's display."""
+    CAMOUFOX_GUARD_SKIP_OS, because no recorded screen of that OS fits the host's display."""
     skipped = os.environ.get("CAMOUFOX_GUARD_SKIP_OS")
     if skipped:
         print(f"{skipped}: not applicable, the runner left this identity out on this host")
