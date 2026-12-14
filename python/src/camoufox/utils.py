@@ -1680,15 +1680,10 @@ def launch_options(
 
     if not _used_preset and fingerprint is None:
         # Default: synthetic generation via fpgen (infinite unique fingerprints)
-        # The GPU is drawn after the screen and must fit it, so an Intel Mac
-        # needs a screen and core count an Intel Mac has (#463).
-        intel_mac = cpu is not None and os == 'macos' and coherence.resolve_cpu(cpu, 'mac').get('cpu:arch') == 'x86'
-        fingerprint = generate_fingerprint(
-            screen=screen_cons,
-            window=window,
-            os=os,
-            machine=coherence.intel_mac_conditions() if intel_mac else None,
-        )
+        # `os` is one OS or several. resolve_cpu(cpu, 'mac') raises for a CPU no Mac has, so
+        # ask only while macOS is still a candidate.
+        intel_mac = cpu is not None and 'macos' in os and coherence.resolve_cpu(cpu, 'mac').get('cpu:arch') == 'x86'
+        fingerprint = generate_fingerprint(screen=screen_cons, window=window, os=os, intel_mac=intel_mac)
 
     if not _used_preset and fingerprint is not None:
         # Inject the generated fingerprint into the config

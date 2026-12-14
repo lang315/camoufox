@@ -104,6 +104,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "trusted-events",
         "ubo-lists-frozen",
         "ubo-speculative-loading",
+        "viewport-fractional-scale",
         "visible-automation-cues",
         "webdriver-bidi-tabs",
         "worker-promise-attach",

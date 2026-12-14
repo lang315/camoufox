@@ -1964,17 +1964,17 @@ export async function launchOptions({
 
 	if (!usedPreset && fingerprint == null) {
 		// Default: synthetic generation via fpgen (infinite unique fingerprints)
-		// The GPU is drawn after the screen and must fit it, so an Intel Mac
-		// needs a screen and core count an Intel Mac has (#463).
+		// resolveCpu(cpu, "mac") throws for a CPU no Mac has, so ask only while
+		// macOS is still a candidate.
 		const intelMac =
-			targetOsOption === "macos" &&
 			cpu != null &&
+			Boolean(targetOsOption?.includes("macos")) &&
 			coherence.resolveCpu(cpu, "mac")["cpu:arch"] === "x86";
 		fingerprint = await utilsDeps.generateFingerprint({
 			screen: screenCons ?? undefined,
 			window,
 			os: targetOsOption,
-			machine: intelMac ? coherence.intelMacConditions() : null,
+			intelMac,
 		});
 	}
 

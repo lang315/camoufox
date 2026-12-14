@@ -403,7 +403,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
-			if len(fits) == 1 && fits[0] == "macos" {
+			if slices.Contains(fits, "macos") {
 				resolved, err := fingerprint.ResolveCPU(*lc.cpu, "macos")
 				if err != nil {
 					return nil, fmt.Errorf("camoufox: %w", err)

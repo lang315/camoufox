@@ -1861,11 +1861,9 @@ export function generateContextFingerprint({
 		resolvedPreset = p;
 	} else {
 		if (!os && cpu_arch) os = drawOsForCpu(cpu_arch);
-		// An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
-		const intelMac = cpu_arch === "x86" && os === "macos";
 		const fp = generateFingerprint({
 			os: os ?? undefined,
-			machine: intelMac ? intelMacConditions() : null,
+			intelMac: cpu_arch === "x86",
 		});
 		config = fromFpgen(fp, ff_version);
 		// fpgen's Linux pool now and then pairs the Linux UA with a Windows
@@ -2228,8 +2226,8 @@ export interface GenerateFingerprintOptions {
 	screen?: Screen | null;
 	/** Camoufox OS name(s): 'linux', 'macos', 'windows' (or lin/mac/win). */
 	os?: string | readonly string[] | null;
-	/** fpgen conditions keyed by node, such as coherence.intelMacConditions(). */
-	machine?: Record<string, (value: any) => boolean> | null;
+	/** For an x86 CPU: a drawn Mac has an Intel Mac's screen and cores. */
+	intelMac?: boolean;
 	/** Any other fpgen conditions. */
 	[condition: string]: any;
 }
@@ -2239,17 +2237,28 @@ export interface GenerateFingerprintOptions {
  * `await ensureModel()` from fpgen).
  *
  * `screen` bounds the generated screen; `window` overrides the outer window
- * size afterwards; `os` is Camoufox's name for the platform; anything else is
- * passed to fpgen as a condition.
+ * size afterwards; `os` is Camoufox's name for the platform, or several;
+ * `intelMac` gives a Mac, if one is drawn, an Intel Mac's screen and cores,
+ * whose GPU fits no other (#463); anything else is passed to fpgen as a
+ * condition.
  */
 export function generateFingerprint({
 	window,
 	screen,
 	os,
-	machine,
+	intelMac,
 	...conditions
 }: GenerateFingerprintOptions = {}): Record<string, any> {
-	Object.assign(conditions, machine ?? {});
+	if (intelMac) {
+		if (os !== "macos") {
+			// fpgen conditions each node on its own, so "this screen only on a
+			// Mac" takes a second draw (#679).
+			const drawn = generateFingerprint({ window, screen, os, ...conditions });
+			if (drawn.os.toLowerCase() !== "macos") return drawn;
+			os = "macos";
+		}
+		Object.assign(conditions, intelMacConditions());
+	}
 	if (os?.length) {
 		const names = typeof os === "string" ? [os] : [...os];
 		const resolved = names.map((n) => {
