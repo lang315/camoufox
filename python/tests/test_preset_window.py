@@ -33,6 +33,10 @@ def outer(config):
     return config.get("window.outerWidth"), config.get("window.outerHeight")
 
 
+def screen(config):
+    return config["screen.width"], config["screen.height"]
+
+
 def preset_launch(preset=SMALL, display=None, headless=True, **kwargs):
     with host(display):
         return launch(fingerprint_preset=preset, headless=headless, **kwargs)
@@ -63,16 +67,47 @@ class TestPresetWindow:
             firefox_user_prefs={"layout.css.devPixelsPerPx": "2"},
         )
 
+        # Only the window: the screen is the preset's, as without the pref
+        assert screen(config) == (1366, 768)
         assert outer(config) == (960, 492)
+
+    def test_a_callers_page_scale_keeps_a_drawn_screen(self):
+        fingerprint = utils.generate_fingerprint(os="windows")
+        # A window the 1100x700 CSS monitor holds, on a screen it does not
+        fingerprint["window"].update(outerWidth=1000, outerHeight=600)
+
+        def drawn(**kwargs):
+            with host(Screen(max_width=2200, max_height=1400)):
+                return launch(fingerprint=copy.deepcopy(fingerprint), headless=False, **kwargs)
+
+        plain = drawn()
+        scaled = drawn(firefox_user_prefs={"layout.css.devPixelsPerPx": "2"})
+
+        assert screen(plain)[0] > 1100
+        assert screen(scaled) == screen(plain)
+
+    def test_a_bad_page_scale_fails_a_headed_launch(self):
+        with pytest.raises(ValueError, match="could not convert"):
+            preset_launch(display=Screen(max_width=1920, max_height=1080), headless=False,
+                          firefox_user_prefs={"layout.css.devPixelsPerPx": "abc"})
+
+    def test_a_bad_page_scale_does_not_fail_a_headless_launch(self):
+        # No monitor bounds a headless window, so nothing reads the pref
+        config = preset_launch(firefox_user_prefs={"layout.css.devPixelsPerPx": "abc"})
+
+        assert outer(config) == (1366, 720)
 
     def test_a_fingerprint_with_no_outer_size(self):
         with host(None):
             fingerprint = utils.generate_fingerprint(os="windows")
             fingerprint = copy.deepcopy(fingerprint)
             del fingerprint["window"]["outerWidth"], fingerprint["window"]["outerHeight"]
+            fingerprint["window"]["screenX"] = 40
             config = launch(fingerprint=fingerprint, headless=True)
 
         assert outer(config) == (config["screen.availWidth"], config["screen.availHeight"])
+        # A window as wide as the screen has no room to sit 40 px in
+        assert config["window.screenX"] == 0
 
 
 class TestCallerGeometry:

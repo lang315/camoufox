@@ -2,7 +2,7 @@
  * Port of python/tests/test_preset_window.py: a preset records no window size,
  * so launchOptions() fills window.outer* from the available screen (#671).
  */
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	BUNDLE_EXE,
 	configOf,
@@ -17,7 +17,6 @@ const windows = fingerprints.loadPresets("152")!.presets.windows;
 // 1366x768 at devicePixelRatio 1, so headed and headless claim the same screen
 const SMALL = windows[4];
 
-afterAll(() => restoreDeps());
 afterEach(() => restoreDeps());
 
 describe("a preset's window (#671)", () => {
@@ -67,6 +66,76 @@ describe("a preset's window (#671)", () => {
 			{ maxWidth: 1920, maxHeight: 1080 },
 		);
 		expect(got).toEqual([960, 492]);
+	});
+
+	const launched = async (
+		extra: Record<string, any>,
+		display = { maxWidth: 1920, maxHeight: 1080 },
+	) => {
+		deps.hasDisplay = () => true;
+		deps.getScreenCons = () => new fingerprints.Screen(display);
+		return configOf(
+			await utils.launchOptions({
+				headless: false,
+				i_know_what_im_doing: true,
+				executable_path: BUNDLE_EXE,
+				env: { DISPLAY: ":0" },
+				...extra,
+			}),
+		);
+	};
+	const pref = (value: string) => ({
+		firefox_user_prefs: { "layout.css.devPixelsPerPx": value },
+	});
+	const screen = (c: Record<string, any>) => [
+		c["screen.width"],
+		c["screen.height"],
+	];
+
+	it("leaves a preset's screen alone at a caller's page scale", async () => {
+		const got = await launched({ fingerprint_preset: SMALL, ...pref("2") });
+		expect(screen(got)).toEqual([1366, 768]);
+	});
+
+	it("leaves a drawn screen alone at a caller's page scale", async () => {
+		const drawn: any = fingerprints.generateFingerprint({ os: "windows" });
+		// A window the 1100x700 CSS monitor holds, on a screen it does not
+		Object.assign(drawn.window, { outerWidth: 1000, outerHeight: 600 });
+		const run = (extra: Record<string, any>) =>
+			launched(
+				{ fingerprint: structuredClone(drawn), ...extra },
+				{ maxWidth: 2200, maxHeight: 1400 },
+			);
+		const plain = await run({});
+		expect(screen(plain)[0]).toBeGreaterThan(1100);
+		expect(screen(await run(pref("2")))).toEqual(screen(plain));
+	});
+
+	it.each([
+		true,
+		false,
+	])("launches with a non-numeric page scale (headless=%s)", async (h) => {
+		const got = await launched({
+			fingerprint_preset: SMALL,
+			headless: h,
+			...pref("abc"),
+		});
+		expect(got["window.outerHeight"]).toBe(720);
+	});
+
+	it("fills a fingerprint= with no outer size", async () => {
+		const fp: any = structuredClone(
+			fingerprints.generateFingerprint({ os: "windows" }),
+		);
+		delete fp.window.outerWidth;
+		delete fp.window.outerHeight;
+		fp.window.screenX = 40;
+		const got = await launched({ fingerprint: fp, headless: true });
+		expect([got["window.outerWidth"], got["window.outerHeight"]]).toEqual([
+			got["screen.availWidth"],
+			got["screen.availHeight"],
+		]);
+		expect(got["window.screenX"]).toBe(0);
 	});
 
 	it.each([

@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -1728,16 +1728,15 @@ def launch_options(
         fix_navigator_arch(config, target_os)
     if not _user_set_navigator:
         fix_hardware_concurrency(config, can_pin=bool(pin_cpu_cores))
-    # Headful on a real monitor only: these bounds exist so the window fits the
-    # screen it is drawn on, in CSS pixels. headless has no window to overflow,
-    # and headless='virtual' reaches here as headless=False (see async_api) with
-    # a 1x1 Xvfb (virtdisplay.py) that is not a real screen.
-    fit = _physical_scale(config, firefox_user_prefs)
+    # The monitor in CSS pixels at the scale the fit check below reads, so a
+    # filled window cannot fail it. Read only when there is a bound to convert:
+    # a headless launch never parses the pref.
+    def css(pixels):
+        return pixels and int(pixels / _physical_scale(config, firefox_user_prefs))
+
     display_width = display_height = None
     if headless is False and not virtual_display and screen_cons:
-        display_width = screen_cons.max_width and int(screen_cons.max_width / fit)
-        display_height = screen_cons.max_height and int(screen_cons.max_height / fit)
-    visible = host_visible_height and int(host_visible_height / fit)
+        display_width, display_height = css(screen_cons.max_width), css(screen_cons.max_height)
 
     if not _user_set_screen_window:
         # Lift netbook-era geometry to something current hardware reports,
@@ -1758,14 +1757,25 @@ def launch_options(
                 config, target_os, _source_dpr, ff_version_str,
                 rng=Random(identity_seed(config, _identity_salt)),
             )
+        # Headful on a real monitor only: this bound exists so the window fits
+        # the screen it is drawn on. headless has no window to overflow, and
+        # headless='virtual' reaches here as headless=False (see async_api) with
+        # a 1x1 Xvfb (virtdisplay.py) that is not a real screen.
         if headless is False and not virtual_display and screen_cons:
-            clamp_screen_to_display(config, display_width, display_height)
+            fit = _physical_scale(config)
+            clamp_screen_to_display(config, screen_cons.max_width and int(screen_cons.max_width / fit),
+                                    screen_cons.max_height and int(screen_cons.max_height / fit))
         follow_baseline_protection(config, target_os)
-        fill_window_size(config, target_os)
-        clamp_window_dimensions(config, visible)
+        # At the caller's page scale the monitor can hold less than the screen
+        # the clamp above left; only the window is fitted to it.
+        fill_window_size(config, target_os, display_width,
+                         display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os])
+        clamp_window_dimensions(
+            config, host_visible_height and int(host_visible_height / _physical_scale(config))
+        )
         clamp_window_position(config)
     else:
-        heights = [h for h in (display_height, visible) if h]
+        heights = [h for h in (display_height, css(host_visible_height)) if h]
         fill_window_size(config, target_os, display_width, min(heights, default=None))
 
     # Deliberately NOT setting window.history.length. It used to be pinned to a

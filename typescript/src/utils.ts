@@ -22,6 +22,7 @@ import {
 	UnknownIPLocation,
 } from "./exceptions.js";
 import {
+	BASELINE_TASKBAR_HEIGHT,
 	clampScreenToDisplay,
 	clampWindowDimensions,
 	clampWindowPosition,
@@ -2035,17 +2036,16 @@ export async function launchOptions({
 	if (!userSetArch) utilsDeps.fixNavigatorArch(config, targetOs);
 	if (!userSetNavigator)
 		utilsDeps.fixHardwareConcurrency(config, Boolean(pin_cpu_cores));
-	// Headful on a real monitor only: these bounds exist so the window fits the
-	// screen it is drawn on, in CSS pixels. headless has no window to overflow,
-	// and headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
-	const fit = physicalScale(config, firefox_user_prefs);
+	// The monitor in CSS pixels at the scale the fit check below reads, so a
+	// filled window cannot fail it.
 	const css = (pixels: number | null | undefined) =>
-		pixels ? Math.trunc(pixels / fit) : undefined;
+		pixels
+			? Math.trunc(pixels / physicalScale(config, firefox_user_prefs))
+			: undefined;
 	const bounds =
 		headless === false && !virtual_display ? screenCons : undefined;
 	const displayWidth = css(bounds?.maxWidth);
 	const displayHeight = css(bounds?.maxHeight);
-	const visible = css(hostVisibleHeight);
 
 	if (!userSetScreenWindow) {
 		// Lift netbook-era geometry to something current hardware reports,
@@ -2054,19 +2054,39 @@ export async function launchOptions({
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
 		}
+		// Headful on a real monitor only: this bound exists so the window fits
+		// the screen it is drawn on. headless has no window to overflow, and
+		// headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
 		if (headless === false && !virtual_display && screenCons) {
+			const fit = physicalScale(config);
 			utilsDeps.clampScreenToDisplay(
 				config,
-				displayWidth as number,
-				displayHeight as number,
+				(screenCons.maxWidth &&
+					Math.trunc(screenCons.maxWidth / fit)) as number,
+				(screenCons.maxHeight &&
+					Math.trunc(screenCons.maxHeight / fit)) as number,
 			);
 		}
 		utilsDeps.followBaselineProtection(config, targetOs);
-		utilsDeps.fillWindowSize(config, targetOs);
-		utilsDeps.clampWindowDimensions(config, visible);
+		// At the caller's page scale the monitor can hold less than the screen
+		// the clamp above left; only the window is fitted to it.
+		utilsDeps.fillWindowSize(
+			config,
+			targetOs,
+			displayWidth,
+			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs],
+		);
+		utilsDeps.clampWindowDimensions(
+			config,
+			hostVisibleHeight
+				? Math.trunc(hostVisibleHeight / physicalScale(config))
+				: undefined,
+		);
 		utilsDeps.clampWindowPosition(config);
 	} else {
-		const heights = [displayHeight, visible].filter((h) => h !== undefined);
+		const heights = [displayHeight, css(hostVisibleHeight)].filter(
+			(h) => h !== undefined,
+		);
 		utilsDeps.fillWindowSize(
 			config,
 			targetOs,
