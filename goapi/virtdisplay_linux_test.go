@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -157,6 +158,56 @@ func TestVirtualDisplayStartsAndStopsXvfb(t *testing.T) {
 			t.Errorf("%s is left behind (%v)", path, err)
 		}
 	}
+}
+
+// Displays started at once each get their own number, the one -displayfd
+// reported, and every one stops.
+func TestVirtualDisplaysStartedAtOnce(t *testing.T) {
+	needPrograms(t, "Xvfb", "setpriv")
+	displays := make([]*virtualDisplay, 20)
+	var wg sync.WaitGroup
+	for i := range displays {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			var err error
+			if displays[i], err = startVirtualDisplay(context.Background(), false); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	taken := map[int]bool{}
+	for _, d := range displays {
+		if d == nil {
+			continue
+		}
+		defer d.kill()
+		if taken[d.number] {
+			t.Errorf("display %s was reported twice", d.name())
+		}
+		taken[d.number] = true
+		if _, err := os.Stat(x11Files(d.number)[1]); err != nil {
+			t.Errorf("display %s: %v", d.name(), err)
+		}
+	}
+	for _, d := range displays {
+		if d == nil {
+			continue
+		}
+		d.kill()
+		if err := syscall.Kill(d.cmd.Process.Pid, 0); err != syscall.ESRCH {
+			t.Errorf("display %s: kill(pid, 0) = %v", d.name(), err)
+		}
+		if _, err := os.Stat(x11Files(d.number)[1]); !os.IsNotExist(err) {
+			t.Errorf("display %s: its socket is left behind (%v)", d.name(), err)
+		}
+	}
+	next, err := startVirtualDisplay(context.Background(), false)
+	if err != nil {
+		t.Fatalf("after %d displays stopped: %v", len(displays), err)
+	}
+	next.kill()
 }
 
 // A SIGKILLed launcher reaches no kill(), so the kernel stops Xvfb, which then

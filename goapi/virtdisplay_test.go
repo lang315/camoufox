@@ -103,7 +103,7 @@ func TestLaunchManagedDisplayStopsXvfbWhenTheLaunchFails(t *testing.T) {
 			defer cancel()
 			if tc.cancel {
 				go func() {
-					for {
+					for ctx.Err() == nil {
 						if b, err := os.ReadFile(filepath.Join(dir, "display")); err == nil && len(b) > 0 {
 							cancel()
 							return
