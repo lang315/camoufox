@@ -1,6 +1,7 @@
 package camoufox
 
 import (
+	"math/rand/v2"
 	"strings"
 	"testing"
 
@@ -140,6 +141,48 @@ func TestPlanLaunchReadsTheExtraKeys(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		} else if plan.pinCores != c.pins {
 			t.Errorf("%s: pinned to %d cores, want %d", name, plan.pinCores, c.pins)
+		}
+	}
+}
+
+// #659 and #697: a pinned launch keeps the drawn count, so the host's 22 rules
+// no Mac out on a host that can pin. The caller's own count is still judged.
+func TestAPinnedLaunchDrawsAMacOnA22CoreHost(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostCPUCount(func() int { return 22 }))
+	plan := func(hostOS string, seed uint64, opts ...Option) (*launchPlan, error) {
+		return plannedFor(hostOS, append([]Option{WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+			WithCanvasPlaceholder(true), WithCPU(fingerprint.CPU{Arch: "x86"}), WithOS("macos"),
+			WithRand(rand.New(rand.NewPCG(seed, 679)))}, opts...)...)
+	}
+	pin := WithPinCPUCores(true)
+	for seed := range uint64(5) {
+		p, err := plan("windows", seed, pin)
+		if err != nil {
+			t.Errorf("seed %d, pinned: %v", seed, err)
+			continue
+		}
+		n := p.cfg.NavigatorHardwareConcurrency
+		if got := uaOSDir(p.cfg.NavigatorUserAgent, "windows"); got != "macos" || n == nil || int(*n) > 22 {
+			t.Errorf("seed %d, pinned: drew %q with %v cores", seed, got, n)
+		} else if want := int(*n) % 22; p.pinCores != want {
+			t.Errorf("seed %d, pinned: %d cores, pinned to %d", seed, *n, p.pinCores)
+		}
+	}
+	extra := WithConfig(&config.Config{Extra: map[string]any{"navigator.hardwareConcurrency": 22}})
+	for name, c := range map[string]struct {
+		os   string
+		opts []Option
+		want string
+	}{
+		"off":                 {"windows", nil, "Pass WithPinCPUCores(true)"},
+		"on, a macOS host":    {"macos", []Option{pin}, "This host cannot pin"},
+		"on, the caller's 22": {"windows", []Option{pin, WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(22)})}, "You set that count"},
+		"on, 22 in Extra":     {"windows", []Option{pin, extra}, "You set that count"},
+	} {
+		if _, err := plan(c.os, 1, c.opts...); err == nil || !strings.Contains(err.Error(), "no Intel Mac reports 22 logical cores") ||
+			!strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: error %v, want one saying %q", name, err, c.want)
 		}
 	}
 }

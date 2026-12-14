@@ -52,7 +52,7 @@ func Descendants(pid int) ([]int, error) {
 	for child, parent := range parents {
 		c, childErr := started(child)
 		p, parentErr := started(parent)
-		if childErr != nil || parentErr != nil || c < p {
+		if childErr == nil && parentErr == nil && c < p {
 			delete(parents, child)
 		}
 	}

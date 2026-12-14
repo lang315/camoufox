@@ -44,8 +44,10 @@ func ResolveCPU(cpu CPU, targetOS string) (CPU, error) {
 
 // OSForCPU is utils.py _os_for_cpu: the OSes a machine with this CPU can run,
 // among oses (every OS when empty). With no OS asked for, only OSes with a GPU
-// fpgen recorded beside such a CPU are drawn.
-func OSForCPU(cpu CPU, oses []string) ([]string, error) {
+// fpgen recorded beside such a CPU are drawn. cores is the count the identity
+// reports whatever it draws, or 0 when the drawn count stays: an x86 Mac is one
+// of Intel's, so a count none of those has rules macOS out, with coresNote.
+func OSForCPU(cpu CPU, oses []string, cores int, coresNote string) ([]string, error) {
 	asked := launcherOSes
 	if len(oses) > 0 {
 		for _, name := range oses {
@@ -60,6 +62,10 @@ func OSForCPU(cpu CPU, oses []string) ([]string, error) {
 		resolved, err := ResolveCPU(cpu, name)
 		if err != nil {
 			reasons = append(reasons, err.Error())
+			continue
+		}
+		if name == "macos" && resolved.Arch == "x86" && cores != 0 && !slices.Contains(intelMacDgpuCores, float64(cores)) {
+			reasons = append(reasons, fmt.Sprintf("no Intel Mac reports %d logical cores. %s", cores, coresNote))
 			continue
 		}
 		if len(oses) == 0 {

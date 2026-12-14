@@ -13,7 +13,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { generate, InvalidConstraints } from "fpgen-js";
+import { generate, type TraceResult, trace } from "fpgen-js";
 import * as random from "python-random";
 import { coresFitCpu, hardwareCpu, intelMacConditions } from "./coherence.js";
 import {
@@ -88,7 +88,8 @@ export interface ScreenBounds {
 
 /**
  * A bound on the screen a generated fingerprint may claim (the twin of the
- * Python dataclass that replaced browserforge's Screen).
+ * Python dataclass that replaced browserforge's Screen). When no recorded
+ * screen fits it, the bound is dropped.
  */
 export class Screen {
 	minWidth: number | null;
@@ -108,25 +109,27 @@ export class Screen {
 		this.maxHeight = maxHeight;
 	}
 
-	/** The bound as fpgen conditions: a predicate per field. */
-	asConditions(): Record<string, (value: unknown) => boolean> {
-		const conditions: Record<string, (value: unknown) => boolean> = {};
-		const {
-			minWidth: loW,
-			maxWidth: hiW,
-			minHeight: loH,
-			maxHeight: hiH,
-		} = this;
+	/**
+	 * The bound, as one fpgen condition on the screen node: fpgen keeps one
+	 * condition per node, so a second predicate on a field of the screen would
+	 * replace the first (#677).
+	 */
+	asConditions(): { screen?: (screen: any) => boolean } {
+		const axes = (
+			[
+				["width", this.minWidth, this.maxWidth],
+				["height", this.minHeight, this.maxHeight],
+			] as const
+		).filter(([, lo, hi]) => lo !== null || hi !== null);
+		if (!axes.length) return {};
 		const within = (v: unknown, lo: number | null, hi: number | null) =>
 			typeof v === "number" &&
 			Number.isInteger(v) &&
 			(lo === null || v >= lo) &&
 			(hi === null || v <= hi);
-		if (loW !== null || hiW !== null)
-			conditions["screen.width"] = (w) => within(w, loW, hiW);
-		if (loH !== null || hiH !== null)
-			conditions["screen.height"] = (h) => within(h, loH, hiH);
-		return conditions;
+		return {
+			screen: (s) => axes.every(([key, lo, hi]) => within(s?.[key], lo, hi)),
+		};
 	}
 
 	/** dataclasses.asdict(), with the Python field names (for identitySalt). */
@@ -913,6 +916,30 @@ export interface HostCpu {
 	canPinHost?: boolean;
 }
 
+/** `n` snapped DOWN into PLAUSIBLE_CORE_COUNTS; the floor is the table's even on a 1-3 core host. */
+function snapCoreCount(n: number): number {
+	const allowed = PLAUSIBLE_CORE_COUNTS.filter((c) => c <= n);
+	return allowed.length
+		? allowed[allowed.length - 1]
+		: PLAUSIBLE_CORE_COUNTS[0];
+}
+
+/**
+ * The navigator.hardwareConcurrency this launch reports whatever it draws, or
+ * null when the drawn count stays: fixHardwareConcurrency, asked before the draw.
+ */
+export function reportedCoreCount(
+	config: Config,
+	userSet: boolean,
+	pinCpuCores: boolean,
+	host: HostCpu = {},
+): unknown {
+	if (userSet) return config["navigator.hardwareConcurrency"];
+	const n = "cpuCount" in host ? host.cpuCount : hostCpuCount();
+	const pinned = pinCpuCores && (host.canPinHost ?? cpuAffinitySupported());
+	return !n || pinned ? null : snapCoreCount(Math.trunc(n));
+}
+
 /**
  * Where navigator.hardwareConcurrency came from and what changes it, for a
  * refusal that names the count. Mirrors fixHardwareConcurrency.
@@ -923,23 +950,23 @@ export function coreCountNote(
 	userSet: boolean,
 	pinCpuCores: boolean,
 	canPinHost: boolean = cpuAffinitySupported(),
+	machine = "an AMD CPU",
+	other = "pass an Intel cpu",
 ): string {
 	if (userSet) {
-		return "You set that count; set one an AMD CPU reports, or pass an Intel cpu.";
+		return `You set that count; set one ${machine} reports, or ${other}.`;
 	}
 	let fix: string;
 	if (!canPinHost) {
-		fix =
-			"This host cannot pin the browser to fewer cores, so pass an Intel cpu (or none)";
+		fix = `This host cannot pin the browser to fewer cores, so ${other} (or none)`;
 	} else if (pinCpuCores) {
-		return "pin_cpu_cores kept the count this identity drew; pass an Intel cpu (or none).";
+		return `pin_cpu_cores kept the count this identity drew; ${other} (or none).`;
 	} else {
-		fix =
-			"Pass pin_cpu_cores=True to draw a count and pin the browser to it, or pass an Intel cpu (or none)";
+		fix = `Pass pin_cpu_cores=True to draw a count and pin the browser to it, or ${other} (or none)`;
 	}
 	return (
 		"That is this host's logical core count: a page times parallel workers and measures it, " +
-		`so the launcher reports no other. ${fix}, or run on a host whose count an AMD CPU reports.`
+		`so the launcher reports no other. ${fix}, or run on a host whose count ${machine} reports.`
 	);
 }
 
@@ -963,11 +990,6 @@ export function fixHardwareConcurrency(
 		(host.canPinHost ?? cpuAffinitySupported()) && canPin !== false;
 
 	const cap = Math.trunc(n);
-	const hostAllowed = PLAUSIBLE_CORE_COUNTS.filter((c) => c <= cap);
-	const hostValue = hostAllowed.length
-		? hostAllowed[hostAllowed.length - 1]
-		: PLAUSIBLE_CORE_COUNTS[0];
-
 	let drawn = config["navigator.hardwareConcurrency"];
 	if (typeof drawn === "boolean") drawn = Number(drawn); // a Python bool is an int
 	if (
@@ -988,7 +1010,7 @@ export function fixHardwareConcurrency(
 			: PLAUSIBLE_CORE_COUNTS[0];
 		return;
 	}
-	config["navigator.hardwareConcurrency"] = hostValue;
+	config["navigator.hardwareConcurrency"] = snapCoreCount(cap);
 }
 
 /** Force navigator.platform AND navigator.oscpu to match the UA's arch (Linux). */
@@ -2278,40 +2300,29 @@ export function generateFingerprint({
 				? resolved[0]
 				: (v: unknown) => allowed.has(String(v).toLowerCase());
 	}
-	let screenConditions: Record<string, (value: any) => boolean> = screen
-		? screen.asConditions()
-		: {};
-	const machineScreen = conditions.screen;
-	if (machineScreen && Object.keys(screenConditions).length) {
-		// fpgen ignores a predicate on the screen node beside ones on its fields
-		// (#463), so the bound joins the machine's predicate.
-		const width = screenConditions["screen.width"];
-		const height = screenConditions["screen.height"];
-		screenConditions = {
-			screen: (s) =>
-				machineScreen(s) &&
-				(!width || width(s?.width)) &&
-				(!height || height(s?.height)),
-		};
-	}
-	let fingerprint: Record<string, any>;
-	try {
-		fingerprint = generate({
+	const bound = screen?.asConditions().screen;
+	if (bound) {
+		const machineScreen = conditions.screen;
+		// One condition per node, so the bound joins the machine's predicate.
+		const fits = machineScreen
+			? (s: any) => machineScreen(s) && bound(s)
+			: bound;
+		// The screen bound is best-effort: a display the model has nothing to fit
+		// must not stop a fingerprint being generated, and clampScreenToDisplay()
+		// still bounds the result afterwards. Asked before the draw: fpgen checks
+		// a predicate over several OSes against none of them, and then samples
+		// from nothing.
+		const { screen: _, ...others } = conditions;
+		const screens = trace("screen", {
 			browser: "Firefox",
-			...conditions,
-			...screenConditions,
-		});
-	} catch (err) {
-		if (
-			!Object.keys(screenConditions).length ||
-			!(err instanceof InvalidConstraints)
-		)
-			throw err;
-		// The screen bound is best-effort: a display the pool has nothing to fit
-		// must not stop a fingerprint being generated. clampScreenToDisplay()
-		// still bounds the result afterwards.
-		fingerprint = generate({ browser: "Firefox", ...conditions });
+			...others,
+		}) as TraceResult[];
+		if (screens.some((result) => fits(result.value))) conditions.screen = fits;
 	}
+	const fingerprint: Record<string, any> = generate({
+		browser: "Firefox",
+		...conditions,
+	});
 	if (window) handleWindowSize(fingerprint, window[0], window[1]);
 	return fingerprint;
 }

@@ -245,21 +245,22 @@ type launchPlan struct {
 // browser on a subset of its cores. macOS has no affinity API.
 func canPinCores(hostOS string) bool { return hostOS == "linux" || hostOS == "windows" }
 
-// coreCountNote is fingerprints.core_count_note: where the core count a CPU was
-// refused over came from, and what changes it.
-func coreCountNote(userSet, pin bool, hostOS string) string {
+// coreCountNote is fingerprints.core_count_note: where the core count a launch
+// was refused over came from, and what changes it. machine is what has to report
+// it, other what else to pass.
+func coreCountNote(userSet, pin bool, hostOS, machine, other string) string {
 	if userSet {
-		return "You set that count; set one an AMD CPU reports, or pass an Intel CPU to WithCPU."
+		return "You set that count; set one " + machine + " reports, or " + other + "."
 	}
-	fix := "Pass WithPinCPUCores(true) to draw a count and pin the browser to it, or pass an Intel CPU to WithCPU (or none)"
+	fix := "Pass WithPinCPUCores(true) to draw a count and pin the browser to it, or " + other + " (or none)"
 	switch {
 	case !canPinCores(hostOS):
-		fix = "This host cannot pin the browser to fewer cores, so pass an Intel CPU to WithCPU (or none)"
+		fix = "This host cannot pin the browser to fewer cores, so " + other + " (or none)"
 	case pin:
-		return "WithPinCPUCores kept the count this identity drew; pass an Intel CPU to WithCPU (or none)."
+		return "WithPinCPUCores kept the count this identity drew; " + other + " (or none)."
 	}
 	return "That is this host's logical core count: a page times parallel workers and measures it, " +
-		"so the launcher reports no other. " + fix + ", or run on a host whose count an AMD CPU reports."
+		"so the launcher reports no other. " + fix + ", or run on a host whose count " + machine + " reports."
 }
 
 // launchCPUArch is utils.launch_cpu_arch: the CPU architecture the launch's
@@ -420,11 +421,21 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			}
 			emitLeakWarnings(warn, leakWarning("custom_fingerprint"))
 		}
+		if userNavigator, err = fingerprint.DomainSet(cfg, "navigator."); err != nil {
+			return nil, err
+		}
 		// Python's _os_for_cpu: the OS a machine with the named CPU can run.
 		fits, intelMac := lc.os, false
 		if lc.cpu != nil {
-			var err error
-			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os); err != nil {
+			// A caller's fingerprint or preset brings its own OS, whatever WithOS draws.
+			var cores int
+			if lc.fingerprint == nil && lc.preset == nil {
+				if cores, err = reportedCoreCount(cfg, userNavigator, lc.pinCPUCores && canPinCores(hostOS)); err != nil {
+					return nil, err
+				}
+			}
+			note := coreCountNote(userNavigator, lc.pinCPUCores, hostOS, "an Intel Mac", "pass another os")
+			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os, cores, note); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 			if slices.Contains(fits, "macos") {
@@ -473,9 +484,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		userVoices, err := fingerprint.DomainSet(cfg, "voices")
 		if err != nil {
-			return nil, err
-		}
-		if userNavigator, err = fingerprint.DomainSet(cfg, "navigator."); err != nil {
 			return nil, err
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
@@ -599,7 +607,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// The CPU follows the GPU, so it is drawn once the GPU is final. A CPU the
 		// caller named that the GPU contradicts is no machine at all.
 		if lc.cpu != nil {
-			if err := fingerprint.CheckCPU(cfg, *lc.cpu, targetOS, coreCountNote(userNavigator, lc.pinCPUCores, hostOS)); err != nil {
+			if err := fingerprint.CheckCPU(cfg, *lc.cpu, targetOS, coreCountNote(userNavigator, lc.pinCPUCores, hostOS, "an AMD CPU", "pass an Intel CPU to WithCPU")); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 		}
@@ -675,8 +683,12 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
 	}
 	if canPinCores(hostOS) {
-		if plan.pinCores, err = fingerprint.PinnedCores(cfg, hostCPUCount()); err != nil {
+		n, err := fingerprint.ClaimedCores(cfg)
+		if err != nil {
 			return nil, err
+		}
+		if n >= 1 && n < hostCPUCount() {
+			plan.pinCores = n
 		}
 	}
 	return plan, nil
@@ -1117,6 +1129,20 @@ var locate = func(ctx context.Context, ip, db string, warn io.Writer) (*proxy.Ge
 		return nil, err
 	}
 	return &proxy.GeoInfo{IP: ip, Timezone: place.Timezone, CountryISO: place.Country, Latitude: place.Latitude, Longitude: place.Longitude}, nil
+}
+
+// reportedCoreCount is fingerprints.py reported_core_count: the
+// navigator.hardwareConcurrency the launch reports whatever it draws (the
+// caller's, else the host's unless the caller set another navigator key or the
+// browser is pinned), or 0 when the drawn count stays.
+func reportedCoreCount(cfg *config.Config, userSet, pinned bool) (int, error) {
+	if userSet {
+		return fingerprint.ClaimedCores(cfg)
+	}
+	if n := hostCPUCount(); n > 0 && !pinned {
+		return int(fingerprint.HostCoreCount(n)), nil
+	}
+	return 0, nil
 }
 
 // hostCPUCount is the cores this process may run on (runtime.NumCPU honours

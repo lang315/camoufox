@@ -60,7 +60,8 @@ def _generator():
 @dataclass
 class Screen:
     """A bound on the screen a generated fingerprint may claim: the generated
-    screen must fit inside the given fields."""
+    screen fits inside the given fields, or, when no recorded screen does, the
+    bound is dropped."""
 
     min_width: Optional[int] = None
     max_width: Optional[int] = None
@@ -68,23 +69,26 @@ class Screen:
     max_height: Optional[int] = None
 
     def as_conditions(self) -> Dict[str, Any]:
-        """The bound, as fpgen conditions.
+        """The bound, as one fpgen condition on the screen node.
 
-        fpgen takes a predicate per field and rejects a value the predicate
-        refuses, so a range is a closure rather than a list of allowed values.
+        fpgen keeps one condition per node, so a second predicate on a field of
+        the screen would replace the first (#677).
         """
-        conditions: Dict[str, Any] = {}
-        lo_w, hi_w = self.min_width, self.max_width
-        lo_h, hi_h = self.min_height, self.max_height
-        if lo_w is not None or hi_w is not None:
-            conditions['screen.width'] = lambda w: (
-                isinstance(w, int) and (lo_w is None or w >= lo_w) and (hi_w is None or w <= hi_w)
+        axes = [
+            (key, lo, hi)
+            for key, lo, hi in (
+                ('width', self.min_width, self.max_width),
+                ('height', self.min_height, self.max_height),
             )
-        if lo_h is not None or hi_h is not None:
-            conditions['screen.height'] = lambda h: (
-                isinstance(h, int) and (lo_h is None or h >= lo_h) and (hi_h is None or h <= hi_h)
-            )
-        return conditions
+            if lo is not None or hi is not None
+        ]
+        if not axes:
+            return {}
+
+        def within(value: Any, lo: Optional[int], hi: Optional[int]) -> bool:
+            return isinstance(value, int) and (lo is None or value >= lo) and (hi is None or value <= hi)
+
+        return {'screen': lambda s: all(within(s.get(key), lo, hi) for key, lo, hi in axes)}
 
 # Bundled real fingerprint presets
 PRESETS_FILE = Path(__file__).parent / 'fingerprint-presets.json'
@@ -777,6 +781,22 @@ def host_cpu_count() -> Optional[int]:
 PLAUSIBLE_CORE_COUNTS = tuple(LAUNCHER_CONSTANTS['plausibleCoreCounts'])
 
 
+def _snap_core_count(n: int) -> int:
+    """`n` snapped DOWN into PLAUSIBLE_CORE_COUNTS; the floor is the table's even on a 1-3 core host."""
+    return max((c for c in PLAUSIBLE_CORE_COUNTS if c <= n), default=PLAUSIBLE_CORE_COUNTS[0])
+
+
+def reported_core_count(config: Dict[str, Any], user_set: bool, pin_cpu_cores: bool) -> Optional[int]:
+    """The navigator.hardwareConcurrency this launch reports whatever it draws, or
+    None when the drawn count stays: fix_hardware_concurrency, asked before the draw."""
+    if user_set:
+        return config.get('navigator.hardwareConcurrency')
+    from .cpu_affinity import supported
+
+    n = host_cpu_count()
+    return None if not n or (pin_cpu_cores and supported()) else _snap_core_count(n)
+
+
 def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = None) -> None:
     """navigator.hardwareConcurrency = the host's parallelism, snapped DOWN
     into PLAUSIBLE_CORE_COUNTS.
@@ -818,9 +838,6 @@ def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = N
     pinnable = _can_pin() and can_pin is not False
 
     cap = int(n)
-    host_allowed = [c for c in PLAUSIBLE_CORE_COUNTS if c <= cap]
-    host_value = host_allowed[-1] if host_allowed else PLAUSIBLE_CORE_COUNTS[0]
-
     drawn = config.get('navigator.hardwareConcurrency')
     if pinnable and isinstance(drawn, int) and drawn >= 1:
         # The draw is kept for diversity, snapped down into the table and capped
@@ -835,25 +852,28 @@ def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = N
             allowed[-1] if allowed else PLAUSIBLE_CORE_COUNTS[0]
         )
         return
-    config['navigator.hardwareConcurrency'] = host_value
+    config['navigator.hardwareConcurrency'] = _snap_core_count(cap)
 
 
-def core_count_note(user_set: bool, pin_cpu_cores: bool) -> str:
+def core_count_note(
+    user_set: bool, pin_cpu_cores: bool, machine: str = 'an AMD CPU', other: str = 'pass an Intel cpu'
+) -> str:
     """Where navigator.hardwareConcurrency came from and what changes it, for a
-    refusal that names the count. Mirrors fix_hardware_concurrency."""
+    refusal that names the count. `machine` is what has to report it and `other`
+    what else to pass. Mirrors fix_hardware_concurrency."""
     from .cpu_affinity import supported
 
     if user_set:
-        return 'You set that count; set one an AMD CPU reports, or pass an Intel cpu.'
+        return f'You set that count; set one {machine} reports, or {other}.'
     if not supported():
-        fix = 'This host cannot pin the browser to fewer cores, so pass an Intel cpu (or none)'
+        fix = f'This host cannot pin the browser to fewer cores, so {other} (or none)'
     elif pin_cpu_cores:
-        return 'pin_cpu_cores kept the count this identity drew; pass an Intel cpu (or none).'
+        return f'pin_cpu_cores kept the count this identity drew; {other} (or none).'
     else:
-        fix = 'Pass pin_cpu_cores=True to draw a count and pin the browser to it, or pass an Intel cpu (or none)'
+        fix = f'Pass pin_cpu_cores=True to draw a count and pin the browser to it, or {other} (or none)'
     return (
         "That is this host's logical core count: a page times parallel workers and measures it, "
-        f'so the launcher reports no other. {fix}, or run on a host whose count an AMD CPU reports.'
+        f'so the launcher reports no other. {fix}, or run on a host whose count {machine} reports.'
     )
 
 
@@ -2081,24 +2101,26 @@ def generate_fingerprint(
         # hands a predicate the casefolded value ('macos', not 'macOS').
         allowed = {name.casefold() for name in resolved}
         conditions['os'] = resolved[0] if len(resolved) == 1 else (lambda v: v in allowed)
-    screen_conditions = screen.as_conditions() if screen is not None else {}
-    machine_screen = conditions.get('screen')
-    if machine_screen and screen_conditions:
-        # fpgen ignores a predicate on the screen node beside ones on its fields
-        # (#463), so the bound joins the machine's predicate.
-        width, height = screen_conditions.get('screen.width'), screen_conditions.get('screen.height')
-        screen_conditions = {'screen': lambda s: (
-            machine_screen(s) and (width is None or width(s.get('width'))) and (height is None or height(s.get('height')))
-        )}
-    try:
-        fingerprint = _generator().generate(browser='Firefox', **{**conditions, **screen_conditions})
-    except Exception as exc:  # fpgen.exceptions.InvalidConstraints
-        if not screen_conditions or type(exc).__name__ != 'InvalidConstraints':
-            raise
-        # The screen bound is best-effort: a display the model has nothing to
-        # fit (a 1x1 Xvfb, a small panel) must not stop generation, and
-        # clamp_screen_to_display() still bounds the result afterwards.
-        fingerprint = _generator().generate(browser='Firefox', **conditions)
+    bound = screen.as_conditions().get('screen') if screen is not None else None
+    if bound:
+        machine_screen = conditions.get('screen', lambda s: True)
+
+        # One condition per node, so the bound joins the machine's predicate.
+        def fits(s: Any) -> bool:
+            return machine_screen(s) and bound(s)
+
+        # The screen bound is best-effort: a display the model has nothing to fit
+        # (a 1x1 Xvfb, a small panel) must not stop generation, and
+        # clamp_screen_to_display() still bounds the result afterwards. Asked
+        # before the draw: fpgen checks a predicate over several OSes against
+        # none of them, and then samples from nothing.
+        from .fpgen_model import load_fpgen
+
+        others = {key: value for key, value in conditions.items() if key != 'screen'}
+        screens = load_fpgen().trace(target='screen', browser='Firefox', **others)
+        if any(fits(result.value) for result in screens):
+            conditions['screen'] = fits
+    fingerprint = _generator().generate(browser='Firefox', **conditions)
 
     if window:  # User-specified outer window size
         handle_window_size(fingerprint, *window)

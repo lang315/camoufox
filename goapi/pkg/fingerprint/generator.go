@@ -439,18 +439,19 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	}
 }
 
-// PinnedCores is utils.pinned_core_count: the cores a browser on a host that
-// can pin must run on. That is the count the identity reports, in its named
-// field or Extra, when it is below the usable ones, and else 0 (no pin).
-func PinnedCores(cfg *config.Config, usable int) (int, error) {
+// HostCoreCount is the count a launch that does not pin reports on a host of n
+// usable cores.
+func HostCoreCount(n int) uint32 { return coreCount(nil, n, false, "", "") }
+
+// ClaimedCores is the navigator.hardwareConcurrency the browser receives, from
+// its named field or Extra, or 0 for none.
+func ClaimedCores(cfg *config.Config) (int, error) {
 	c, err := identityOf(cfg)
 	if err != nil {
 		return 0, err
 	}
-	if n, ok := integer(c["navigator.hardwareConcurrency"]); ok && n >= 1 && int(n) < usable {
-		return int(n), nil
-	}
-	return 0, nil
+	n, _ := integer(c["navigator.hardwareConcurrency"])
+	return int(n), nil
 }
 
 // coreCount is fix_hardware_concurrency. A page times parallel workers and

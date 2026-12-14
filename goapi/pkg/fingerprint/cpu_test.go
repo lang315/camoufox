@@ -25,6 +25,7 @@ type cpuVectors struct {
 	OSFor []struct {
 		CPU    map[string]string `json:"cpu"`
 		OS     *string           `json:"os"`
+		Cores  int               `json:"cores"`
 		Result []string          `json:"result"`
 		Error  string            `json:"error"`
 	} `json:"osFor"`
@@ -93,9 +94,9 @@ func TestOSForCPUMatchesPythonlib(t *testing.T) {
 			osName = *c.OS
 			oses = []string{osName}
 		}
-		got, err := OSForCPU(CPU{c.CPU["arch"], c.CPU["manufacturer"]}, oses)
+		got, err := OSForCPU(CPU{c.CPU["arch"], c.CPU["manufacturer"]}, oses, c.Cores, "")
 		if kind := pythonKind(err); kind != c.Error {
-			t.Errorf("cpu %v on %q: error %v, want %q", c.CPU, osName, err, c.Error)
+			t.Errorf("cpu %v on %q with %d cores: error %v, want %q", c.CPU, osName, c.Cores, err, c.Error)
 			continue
 		}
 		if !slices.Equal(got, c.Result) {
