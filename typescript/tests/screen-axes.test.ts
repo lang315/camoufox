@@ -85,6 +85,21 @@ describe.skipIf(!MODEL.ok)("a screen bound", () => {
 		}
 	});
 
+	// A Windows screen fits this bound, so fpgen accepts it beside the two OSes
+	// and then has nothing to sample for either.
+	it.each([
+		false,
+		true,
+	])("is dropped whole when none of several OSes fits (intelMac %s)", (intelMac) => {
+		const screen = new fingerprints.Screen({ maxWidth: 1152, maxHeight: 864 });
+		const os = ["macos", "linux"];
+		for (const seed of SEEDS) {
+			expect(seededDraw(seed, { os, screen, intelMac })).toEqual(
+				seededDraw(seed, { os, intelMac }),
+			);
+		}
+	});
+
 	it("lets an error the bound did not cause reach the caller", () => {
 		const screen = new fingerprints.Screen({ maxWidth: 1366, maxHeight: 768 });
 		expect(() =>

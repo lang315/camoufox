@@ -60,7 +60,8 @@ def _generator():
 @dataclass
 class Screen:
     """A bound on the screen a generated fingerprint may claim: the generated
-    screen must fit inside the given fields."""
+    screen fits inside the given fields, or, when no recorded screen does, the
+    bound is dropped."""
 
     min_width: Optional[int] = None
     max_width: Optional[int] = None
@@ -2084,24 +2085,26 @@ def generate_fingerprint(
         # hands a predicate the casefolded value ('macos', not 'macOS').
         allowed = {name.casefold() for name in resolved}
         conditions['os'] = resolved[0] if len(resolved) == 1 else (lambda v: v in allowed)
-    from .fpgen_model import load_fpgen
+    bound = screen.as_conditions().get('screen') if screen is not None else None
+    if bound:
+        machine_screen = conditions.get('screen', lambda s: True)
 
-    screen_conditions = screen.as_conditions() if screen is not None else {}
-    machine_screen = conditions.get('screen')
-    if machine_screen and screen_conditions:
         # One condition per node, so the bound joins the machine's predicate.
-        bound = screen_conditions['screen']
-        screen_conditions = {'screen': lambda s: machine_screen(s) and bound(s)}
-    try:
-        fingerprint = _generator().generate(browser='Firefox', **{**conditions, **screen_conditions})
-    # InvalidConstraints: no recorded screen fits. Its subclass RestrictiveConstraints: none of this OS does.
-    except load_fpgen().exceptions.InvalidConstraints:
-        if not screen_conditions:
-            raise
-        # The screen bound is best-effort: a display the model has nothing to
-        # fit (a 1x1 Xvfb, a small panel) must not stop generation, and
-        # clamp_screen_to_display() still bounds the result afterwards.
-        fingerprint = _generator().generate(browser='Firefox', **conditions)
+        def fits(s: Any) -> bool:
+            return machine_screen(s) and bound(s)
+
+        # The screen bound is best-effort: a display the model has nothing to fit
+        # (a 1x1 Xvfb, a small panel) must not stop generation, and
+        # clamp_screen_to_display() still bounds the result afterwards. Asked
+        # before the draw: fpgen checks a predicate over several OSes against
+        # none of them, and then samples from nothing.
+        from .fpgen_model import load_fpgen
+
+        others = {key: value for key, value in conditions.items() if key != 'screen'}
+        screens = load_fpgen().trace(target='screen', browser='Firefox', **others)
+        if any(fits(result.value) for result in screens):
+            conditions['screen'] = fits
+    fingerprint = _generator().generate(browser='Firefox', **conditions)
 
     if window:  # User-specified outer window size
         handle_window_size(fingerprint, *window)

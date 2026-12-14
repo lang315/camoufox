@@ -1490,7 +1490,7 @@ rules:
     title: A screen bound no recorded screen of the claimed OS fits is dropped whole, not relaxed to one axis and not an error
     check: manual   # python/tests/test_screen_bound.py, typescript/tests/screen-axes.test.ts, goapi/screen_bound_test.go
     evidence:
-      - "#677: with the model pinned, macOS has no screen within 1366x768 or 1280x720, and Windows none within 1024x768; fpgen raises RestrictiveConstraints for these, which Python and goapi did not catch"
+      - "#677: with the model pinned, macOS has no screen within 1366x768 or 1280x720, and Windows none within 1024x768, and os=[macos, linux] none within 1152x864, where fpgen accepts the predicate and then samples from nothing; so the launchers ask fpgen's trace before the draw"
     rationale: >-
       A headed launch takes the bound from the real display, so failing would stop
       launches on ordinary monitors. Keeping the height bound as a middle step was

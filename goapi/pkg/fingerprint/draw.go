@@ -2,7 +2,6 @@ package fingerprint
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -24,10 +23,11 @@ var fpgenOS = map[string]string{
 // claim, inclusive. Zero leaves a side open.
 type Screen struct{ MinWidth, MaxWidth, MinHeight, MaxHeight uint32 }
 
-// conditions is Screen.as_conditions: one predicate on fpgen's screen node, as
-// fpgen keeps one condition per node (#677). With intelMac it also excludes the
-// panels only Apple Silicon Macs have (coherence.intel_mac_conditions).
-func (b Screen) conditions(intelMac bool) []fpgen.Condition {
+// fits is Screen.as_conditions: one predicate on fpgen's screen node, as fpgen
+// keeps one condition per node (#677); nil when nothing is bounded. With
+// intelMac it also excludes the panels only Apple Silicon Macs have
+// (coherence.intel_mac_conditions).
+func (b Screen) fits(intelMac bool) func(any) bool {
 	if b == (Screen{}) && !intelMac {
 		return nil
 	}
@@ -38,13 +38,32 @@ func (b Screen) conditions(intelMac bool) []fpgen.Condition {
 		n, ok := v.(int64)
 		return ok && (lo == 0 || n >= int64(lo)) && (hi == 0 || n <= int64(hi))
 	}
-	return []fpgen.Condition{fpgen.Where("screen", func(v any) bool {
+	return func(v any) bool {
 		s, _ := v.(map[string]any)
 		w, _ := s["width"].(int64)
 		h, _ := s["height"].(int64)
 		return !(intelMac && slices.Contains(appleSiliconPanels, [2]float64{float64(w), float64(h)})) &&
 			within(s["width"], b.MinWidth, b.MaxWidth) && within(s["height"], b.MinHeight, b.MaxHeight)
-	})}
+	}
+}
+
+// anyScreenFits reports whether fpgen has a screen fits accepts beside the
+// other conditions.
+func anyScreenFits(m *fpgen.Model, conds []fpgen.Condition, fits func(any) bool) (bool, error) {
+	results, err := m.Trace("screen", conds, nil)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range results {
+		v, err := m.Fingerprint(fpgen.Sample{{Node: "screen", Index: r.Index}})
+		if err != nil {
+			return false, err
+		}
+		if fits(v["screen"]) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // generateFingerprint is fingerprints.py generate_fingerprint for the OSes it
@@ -93,14 +112,22 @@ func generateFingerprint(rng *pyrandom.Random, oses []string, bound Screen, inte
 			return ok && slices.Contains(intelMacDgpuCores, float64(n))
 		}))
 	}
-	bounded := append(slices.Clip(conds), bound.conditions(intelMac)...)
-	sample, err := m.Generate(rng, bounded, "")
-	var invalid *fpgen.InvalidConstraints
-	var restrictive *fpgen.RestrictiveConstraints
-	// InvalidConstraints: no recorded screen fits. RestrictiveConstraints: none of this OS does.
-	if bound != (Screen{}) && (errors.As(err, &invalid) || errors.As(err, &restrictive)) {
-		sample, err = m.Generate(rng, append(slices.Clip(conds), Screen{}.conditions(intelMac)...), "")
+	fits := bound.fits(intelMac)
+	if bound != (Screen{}) {
+		// Asked before the draw: fpgen checks a predicate over several OSes
+		// against none of them, and then samples from nothing.
+		ok, err := anyScreenFits(m, conds, fits)
+		if err != nil {
+			return nil, fmt.Errorf("fingerprint: %w", err)
+		}
+		if !ok {
+			fits = Screen{}.fits(intelMac)
+		}
 	}
+	if fits != nil {
+		conds = append(conds, fpgen.Where("screen", fits))
+	}
+	sample, err := m.Generate(rng, conds, "")
 	if err != nil {
 		return nil, fmt.Errorf("fingerprint: %w", err)
 	}

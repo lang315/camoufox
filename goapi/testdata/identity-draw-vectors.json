@@ -4932,6 +4932,66 @@
     "max_width": 1366
    },
    "seed": 405
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (Macintosh)",
+    "navigator.hardwareConcurrency": 8,
+    "navigator.oscpu": "Intel Mac OS X 10.15",
+    "navigator.platform": "MacIntel",
+    "navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 875,
+    "screen.availTop": 25,
+    "screen.availWidth": 1440,
+    "screen.colorDepth": 30,
+    "screen.height": 900,
+    "screen.pixelDepth": 30,
+    "screen.width": 1440,
+    "window.outerHeight": 875,
+    "window.outerWidth": 1440,
+    "window.screenY": 25
+   },
+   "machine": null,
+   "os": [
+    "macos",
+    "linux"
+   ],
+   "screen": {
+    "max_height": 864,
+    "max_width": 1152
+   },
+   "seed": 406
+  },
+  {
+   "config": {
+    "headers.Accept-Encoding": "gzip, deflate, br, zstd",
+    "navigator.appVersion": "5.0 (X11; Ubuntu)",
+    "navigator.hardwareConcurrency": 4,
+    "navigator.oscpu": "Linux x86_64",
+    "navigator.platform": "Linux x86_64",
+    "navigator.userAgent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+    "screen.availHeight": 1080,
+    "screen.availWidth": 1920,
+    "screen.colorDepth": 24,
+    "screen.height": 1080,
+    "screen.pixelDepth": 24,
+    "screen.width": 1920,
+    "window.outerHeight": 999,
+    "window.outerWidth": 1920,
+    "window.screenX": 0,
+    "window.screenY": 0
+   },
+   "machine": "intel_mac",
+   "os": [
+    "macos",
+    "linux"
+   ],
+   "screen": {
+    "max_height": 864,
+    "max_width": 1152
+   },
+   "seed": 407
   }
  ],
  "gpu": [

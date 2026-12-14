@@ -6,7 +6,6 @@ instead of being dropped.
 """
 
 import os
-import random
 import sys
 from unittest import mock
 
@@ -17,18 +16,9 @@ import pytest  # noqa: E402
 from camoufox import coherence, fingerprints, utils  # noqa: E402
 from camoufox.fingerprints import Screen, generate_fingerprint  # noqa: E402
 from camoufox.fpgen_model import load_fpgen  # noqa: E402
-from test_intel_mac_draw import config_of, stub_host  # noqa: E402,F401
+from test_intel_mac_draw import config_of, seeded, stub_host  # noqa: E402,F401
 
 SEEDS = range(20)
-
-
-def seeded(seed, draw):
-    state = random.getstate()
-    random.seed(seed)
-    try:
-        return draw()
-    finally:
-        random.setstate(state)
 
 
 @pytest.mark.parametrize("bound", [
@@ -56,6 +46,19 @@ def test_a_bound_nothing_fits_is_dropped_whole(os_, width, height):
         )
 
 
+# A Windows screen fits this bound, so fpgen accepts it beside the two OSes and
+# then has nothing to sample for either.
+@pytest.mark.parametrize("intel_mac", [False, True])
+def test_a_bound_none_of_several_oses_fits_is_dropped_whole(intel_mac):
+    bound = Screen(max_width=1152, max_height=864)
+
+    def draw(screen):
+        return generate_fingerprint(os=["macos", "linux"], screen=screen, intel_mac=intel_mac)
+
+    for seed in SEEDS:
+        assert seeded(seed, lambda: draw(bound)) == seeded(seed, lambda: draw(None))
+
+
 def test_an_error_the_bound_did_not_cause_reaches_the_caller():
     with pytest.raises(load_fpgen().exceptions.RestrictiveConstraints):
         generate_fingerprint(os="macos", screen=Screen(max_width=1366, max_height=768), navigator={"platform": "Win32"})
@@ -76,6 +79,8 @@ def test_a_headful_mac_launch_on_a_display_no_mac_screen_fits(  # noqa: F811
     stub_host, monkeypatch, cores, cpu, width, height
 ):
     monkeypatch.setattr(fingerprints, "host_cpu_count", lambda: cores)
+    # A Linux host divides its pixels by the identity's ratio, which is not this test's subject.
+    monkeypatch.setattr(utils, "_physical_scale", lambda config, prefs=None: 1.0)
     display = Screen(max_width=width, max_height=height)
     with mock.patch.object(utils, "has_display", lambda env: True), mock.patch.object(
         utils, "get_screen_cons", lambda headless: display

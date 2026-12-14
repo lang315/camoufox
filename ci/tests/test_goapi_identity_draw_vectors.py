@@ -79,6 +79,10 @@ def _generate_cases():
                                          (403, "linux", 1024, 768), (404, None, 1024, 768)):
         out.append(case(seed, os_name, {"max_width": width, "max_height": height}))
     out.append({**case(405, "macos", {"max_width": 1366, "max_height": 768}, intel_mac=True), "machine": "intel_mac"})
+    # Nor one that none of several OSes fits, though a screen of another OS is inside it.
+    for seed, machine in ((406, None), (407, "intel_mac")):
+        bound = {"max_width": 1152, "max_height": 864}
+        out.append({**case(seed, ["macos", "linux"], bound, intel_mac=bool(machine)), "machine": machine})
     return out
 
 

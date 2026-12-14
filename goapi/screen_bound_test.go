@@ -97,6 +97,33 @@ func droppedBoundLaunches(t *testing.T, exe string) {
 	}
 }
 
+// #677: a Windows screen fits this bound, so the sampler accepts it beside two
+// other OSes and then has nothing to sample for either.
+func TestAScreenBoundNoneOfSeveralOSesFitsIsDropped(t *testing.T) {
+	exe := fakeBuild(t, "159.0")
+	t.Cleanup(camoufox.SetHostGPU("", ""))
+	// The gate pins an OS (CAMOUFOX_TEST_OS, #345); this launch names several.
+	t.Cleanup(camoufox.SetDefaultOS(""))
+	for i := uint64(0); i < 10; i++ {
+		for _, cpu := range []fingerprint.CPU{{}, {Arch: "x86"}} {
+			draw := func(more ...camoufox.Option) *config.Config {
+				opts := []camoufox.Option{camoufox.WithOS("macos", "linux"), camoufox.WithCanvasPlaceholder(true),
+					camoufox.WithHeadless(true), camoufox.WithRand(rand.New(rand.NewPCG(i, 677)))}
+				if cpu.Arch != "" {
+					opts = append(opts, camoufox.WithCPU(cpu))
+				}
+				return drawnConfig(t, exe, append(opts, more...)...)
+			}
+			bounded := draw(camoufox.WithScreen(camoufox.Screen{MaxWidth: 1152, MaxHeight: 864}))
+			free := draw()
+			if *bounded.ScreenWidth != *free.ScreenWidth || *bounded.ScreenHeight != *free.ScreenHeight {
+				t.Fatalf("draw %d, cpu %v: screen %dx%d, unbounded %dx%d", i, cpu,
+					*bounded.ScreenWidth, *bounded.ScreenHeight, *free.ScreenWidth, *free.ScreenHeight)
+			}
+		}
+	}
+}
+
 func scaledPreset(platform, userAgent string, width, height int, ratio float64) fingerprint.Preset {
 	return fingerprint.Preset{
 		Navigator: fingerprint.PresetNavigator{Platform: platform, UserAgent: userAgent, HardwareConcurrency: 8},

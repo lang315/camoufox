@@ -211,7 +211,7 @@ def not_applicable_reason(stem: str, platform: str) -> Optional[str]:
     return NOT_ON.get(platform, {}).get(stem)
 
 
-# These guards draw a macOS identity beside others. Where no macOS identity fits the
+# These guards draw a macOS identity beside others. Where no recorded Mac screen fits the
 # display, the guard is told to leave that one out and runs the rest (#517).
 DRAWS_MACOS = frozenset({"driven-click-count", "driven-input-timestamp-grid", "driven-key-repeat",
                          "driven-move-device-pixels", "driven-right-click-order"})
