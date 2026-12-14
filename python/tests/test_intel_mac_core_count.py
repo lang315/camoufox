@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pytest  # noqa: E402
 
 from camoufox import cpu_affinity, fingerprints, utils  # noqa: E402
+from camoufox.fingerprints import get_random_preset  # noqa: E402
 
 from test_intel_mac_draw import config_of, fits_an_intel_mac, stub_host  # noqa: E402,F401
 
@@ -35,7 +36,14 @@ def launch(cores, os_, seed, **kwargs):
 @pytest.mark.parametrize("cores", [22, 23])
 @pytest.mark.parametrize("os_, seed", [(None, 6), (None, 11), (["macos", "linux"], 0), (["macos", "linux"], 3)])
 def test_no_mac_is_drawn_beside_a_count_no_intel_mac_has(stub_host, cores, os_, seed):
+    assert "Macintosh" in launch(16, os_, seed)["navigator.userAgent"]
     assert "Macintosh" not in launch(cores, os_, seed)["navigator.userAgent"]
+
+
+def test_a_source_that_fixes_the_os_is_not_judged(stub_host):
+    # A preset dict's OS is its own, so `os` draws no Mac here to refuse.
+    preset = get_random_preset(os="windows", ff_version="159")
+    assert "Windows" in launch(22, "macos", 0, fingerprint_preset=preset)["navigator.userAgent"]
 
 
 @pytest.mark.parametrize("os_", ["macos", ["macos"]])

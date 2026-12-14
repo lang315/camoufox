@@ -9,6 +9,7 @@ import {
 	HOME,
 	quietly,
 	restoreDeps,
+	seedRandom,
 	stubHost,
 	utils,
 } from "./launch-host.js";
@@ -21,6 +22,7 @@ vi.mock("../src/cpu_affinity.js", async (original) => ({
 }));
 
 const coherence = await import("../src/coherence.js");
+const { getRandomPreset } = await import("../src/fingerprints.js");
 const { MODEL } = await import("./fpgen-setup.js");
 
 beforeEach(() => {
@@ -32,17 +34,6 @@ afterEach(() => {
 	restoreDeps();
 	vi.restoreAllMocks();
 });
-
-/** A seeded Math.random, which fpgen-js draws from (mulberry32). */
-function seedRandom(seed: number): void {
-	let a = seed;
-	vi.spyOn(Math, "random").mockImplementation(() => {
-		a = (a + 0x6d2b79f5) | 0;
-		let t = Math.imul(a ^ (a >>> 15), 1 | a);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	});
-}
 
 async function launch(
 	os: string | string[] | undefined,
@@ -88,6 +79,13 @@ describe.skipIf(!MODEL.ok)("an x86 launch on a 22-core host", () => {
 			const config = await launch(os, seed);
 			expect(config["navigator.userAgent"]).not.toContain("Macintosh");
 		}
+	});
+
+	// A preset object's OS is its own, so `os` draws no Mac here to refuse.
+	it("does not judge a source that fixes the OS", async () => {
+		const preset = await getRandomPreset("windows", "152");
+		const config = await launch("macos", 0, { fingerprint_preset: preset });
+		expect(config["navigator.userAgent"]).toContain("Windows");
 	});
 
 	it.each([

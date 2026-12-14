@@ -399,9 +399,14 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// Python's _os_for_cpu: the OS a machine with the named CPU can run.
 		fits, intelMac := lc.os, false
 		if lc.cpu != nil {
-			cores, note, err := reportedCoreCount(cfg)
-			if err != nil {
-				return nil, err
+			// A caller's fingerprint or preset brings its own OS, whatever WithOS draws.
+			var cores int
+			var note string
+			if lc.fingerprint == nil && lc.preset == nil {
+				var err error
+				if cores, note, err = reportedCoreCount(cfg); err != nil {
+					return nil, err
+				}
 			}
 			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os, cores, note); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
@@ -1093,7 +1098,7 @@ var locate = func(ctx context.Context, ip, db string, warn io.Writer) (*proxy.Ge
 	return &proxy.GeoInfo{IP: ip, Timezone: place.Timezone, CountryISO: place.Country, Latitude: place.Latitude, Longitude: place.Longitude}, nil
 }
 
-// reportedCoreCount is utils.py reported_core_count and its note: the
+// reportedCoreCount is fingerprints.py reported_core_count and its note: the
 // navigator.hardwareConcurrency the launch reports whatever it draws (the
 // caller's, else the host's unless the caller set another navigator key), or 0
 // when the drawn count stays, and where that count came from.

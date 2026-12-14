@@ -1597,8 +1597,10 @@ def launch_options(
         warn_manual_config(config)
     _user_set_navigator = is_domain_set(config, 'navigator.')
     if cpu is not None:
+        # A caller's fingerprint or preset dict brings its own OS, whatever `os` draws.
+        source = fingerprint is not None or (isinstance(fingerprint_preset, dict) and bool(fingerprint_preset))
         os = _os_for_cpu(
-            cpu, os, reported_core_count(config, _user_set_navigator, bool(pin_cpu_cores)),
+            cpu, os, None if source else reported_core_count(config, _user_set_navigator, bool(pin_cpu_cores)),
             core_count_note(_user_set_navigator, bool(pin_cpu_cores), 'an Intel Mac', 'pass another os'),
         )
     _caller_keys = frozenset(config)

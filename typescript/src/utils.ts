@@ -889,6 +889,9 @@ const CPU_OS_NAMES: Record<string, string> = {
  * them can. With no OS asked for, only OSes with a GPU fpgen recorded beside
  * such a CPU are drawn: an ARM identity is a Mac, or Linux rendering with
  * llvmpipe, until Windows-on-ARM or Linux-on-ARM GPUs are recorded.
+ * `cores` is the count the identity reports whatever it draws
+ * (reportedCoreCount): an x86 Mac is one of Intel's, so a count none of those
+ * has rules macOS out, with `coresNote`.
  */
 export async function osForCpu(
 	cpu: unknown,
@@ -1871,12 +1874,18 @@ export async function launchOptions({
 	const userSetNavigator = isDomainSet(config, "navigator.");
 	if (cpu !== undefined && cpu !== null) {
 		const pin = Boolean(pin_cpu_cores);
+		// A caller's fingerprint or preset object brings its own OS, whatever `os` draws.
+		const source =
+			fingerprint != null ||
+			(isPlainObject(fingerprint_preset) && pyTruthy(fingerprint_preset));
 		targetOsOption = await osForCpu(
 			cpu,
 			targetOsOption,
-			reportedCoreCount(config, userSetNavigator, pin, {
-				cpuCount: utilsDeps.hostCpuCount(),
-			}),
+			source
+				? null
+				: reportedCoreCount(config, userSetNavigator, pin, {
+						cpuCount: utilsDeps.hostCpuCount(),
+					}),
 			coreCountNote(
 				userSetNavigator,
 				pin,

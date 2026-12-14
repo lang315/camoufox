@@ -47,6 +47,16 @@ func TestAnX86LaunchOnA22CoreHostDrawsNoMac(t *testing.T) {
 		}
 	}
 
+	// A preset's OS is its own, so WithOS draws no Mac here to refuse.
+	cores = 22
+	preset := fingerprint.Preset{Navigator: fingerprint.PresetNavigator{
+		UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0",
+		Platform:  "Win32", HardwareConcurrency: 8,
+	}}
+	if p, err := plan(1, []string{"macos"}, WithPreset(preset)); err != nil || uaOSDir(p.cfg.NavigatorUserAgent, "macos") != "windows" {
+		t.Errorf("a Windows preset WithOS(macos): %v", err)
+	}
+
 	wantRefusal := func(err error, parts ...string) {
 		t.Helper()
 		if err == nil || slices.ContainsFunc(parts, func(p string) bool { return !strings.Contains(err.Error(), p) }) {
