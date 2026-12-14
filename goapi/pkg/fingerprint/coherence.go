@@ -322,13 +322,23 @@ func repairAppleSiliconCores(c identity, _ string) {
 	if !ok {
 		return
 	}
-	// Snap UP to the nearest count Apple ships: a machine claiming an M-series
-	// GPU has at least 8 cores, and a page timing workers can see how many.
-	snapped := appleSiliconCores[len(appleSiliconCores)-1]
-	if i := slices.IndexFunc(appleSiliconCores, func(n float64) bool { return n >= cores }); i >= 0 {
-		snapped = appleSiliconCores[i]
+	// Snap DOWN to a count Apple ships: a page times workers and measures the
+	// cores, and the browser can be pinned below the host's count, never above.
+	// Below 8 there is no lower Apple count.
+	snapped := appleSiliconCores[0]
+	for _, n := range appleSiliconCores {
+		if n <= cores {
+			snapped = n
+		}
 	}
 	c["navigator.hardwareConcurrency"] = snapped
+}
+
+// coresFitOS is coherence.cores_fit_os: whether some machine running targetOS
+// reports this count. A Mac is Apple Silicon or one of Intel's.
+func coresFitOS(cores int, targetOS string) bool {
+	n := float64(cores)
+	return osKey(targetOS) != "mac" || slices.Contains(appleSiliconCores, n) || slices.Contains(intelMacDgpuCores, n)
 }
 
 // gpuFitsOS is coherence.gpu_fits_os: whether the OS can report this renderer.
@@ -727,9 +737,12 @@ func hardwareCPU(c identity, targetOS string) (string, string) {
 		}
 		return arch, ""
 	}
-	vendor := coresCPUVendor(c["navigator.hardwareConcurrency"])
+	vendor := ""
 	if len(makers) > 0 {
 		vendor = makers[0]
+	} else if claimed, _ := c["cpu:arch"].(string); claimed != "arm" {
+		// A count says nothing about an ARM CPU, so it never turns a claimed one into x86.
+		vendor = coresCPUVendor(c["navigator.hardwareConcurrency"])
 	}
 	if vendor != "" || arch != "" {
 		return "x86", vendor

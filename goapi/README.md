@@ -111,8 +111,8 @@ warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.j
 
 Every identity claims the CPU its page computes as, `cpu:arch` and `cpu:manufacturer`, and the launch sets
 `general.cpu_identity` to match (and `media.libvpx.realtime_only` for ARM Windows and Linux), as Python does:
-the GPU decides where it can, then a core count only Intel ships, and any other x86 identity draws its vendor
-at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "amd"})`
+the GPU decides where it can, then a core count only Intel ships (which never makes an ARM CPU x86), and any
+other x86 identity draws its vendor at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "amd"})`
 names it, as Python's `cpu=`; either side may be left empty, and a manufacturer alone implies its architecture.
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
 contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
@@ -126,7 +126,10 @@ set or with `WithPinCPUCores(true)` on Linux or Windows. `WithCPU` cannot combin
 **Core count.** A page times parallel workers and measures the cores the browser may use, so
 `navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with
 (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32). `WithPinCPUCores(true)`, Python's `pin_cpu_cores=True`, keeps the
-drawn count instead, capped by the host's, on Linux and Windows. It is off by default.
+drawn count instead, capped by the host's, on Linux and Windows. It is off by default. A launched Apple Silicon Mac
+claims a count Apple ships: one Apple does not ship becomes the next lower one (18 is 16, 22 is 20), and one below 8
+becomes 8. A Mac's pinned draw lands on a count a Mac reports: a 22 drawn, or capped by the host, becomes 20. A count
+you set stays.
 
 On Linux and Windows the browser, with every process it starts, runs on as many of the host's cores as the identity
 reports when that is fewer than the launching process may use: adjacent cores from a random start. This happens with

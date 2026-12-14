@@ -226,7 +226,7 @@ The launcher sets the pref from `cpu:arch` and `cpu:manufacturer`, which the
 Intel for an Intel iGPU or any x86 Mac, AMD for a
 Radeon APU's graphics, Intel for a hardwareConcurrency of 10, 14, 18, 22 or 28
 (no AMD CPU reports those; Intel's hybrids do, e.g. the Core Ultra 5 125H's
-18), and otherwise 81.4% Intel, the Intel share among x86
+18; a count never makes an ARM `cpu` x86), and otherwise 81.4% Intel, the Intel share among x86
 CPUs in Firefox's hardware report (data.firefox.com, week of 2026-11-02:
 Intel 76.86%, AMD 17.61%, Apple 5.04%). The report has no per-OS split;
 Steam's survey puts AMD far higher, so the share is a choice, kept in

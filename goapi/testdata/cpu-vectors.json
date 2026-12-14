@@ -2248,8 +2248,7 @@
     "screen.width": 1920
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "win",
    "pref": 3,
@@ -3380,8 +3379,7 @@
     "webGl:renderer": "NVIDIA GeForce RTX 3060"
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "win",
    "pref": 3,
@@ -3569,8 +3567,7 @@
     "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "win",
    "pref": 3,
@@ -3751,8 +3748,7 @@
     "screen.width": 1920
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "mac",
    "pref": 3,
@@ -5256,8 +5252,7 @@
     "screen.width": 1920
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "lin",
    "pref": 3,
@@ -6388,8 +6383,7 @@
     "webGl:renderer": "NVIDIA GeForce RTX 3060"
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "lin",
    "pref": 3,
@@ -6577,8 +6571,7 @@
     "webGl:renderer": "llvmpipe (LLVM 15.0.7, 256 bits)"
    },
    "cpu": {
-    "cpu:arch": "arm",
-    "cpu:manufacturer": "intel"
+    "cpu:arch": "arm"
    },
    "os": "lin",
    "pref": 3,

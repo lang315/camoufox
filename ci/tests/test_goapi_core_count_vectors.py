@@ -2,7 +2,8 @@
 
 fingerprints.fix_hardware_concurrency snaps navigator.hardwareConcurrency to
 the host's count, or keeps the drawn one when the launch will pin the browser
-to it, never as a count only Intel reports for another maker's CPU (#506). The
+to it, never as a count only Intel reports for another maker's CPU (#506), nor
+as one no Mac reports for a Mac (#710). The
 cases run through pythonlib and are committed as vectors that goapi's own test
 replays.
 """
@@ -18,19 +19,20 @@ COPY = "goapi/testdata/core-count-vectors.json"
 HOSTS = [1, 3, 4, 9, 10, 11, 14, 16, 17, 22, 26, 32, 64]
 DRAWN = [None, 1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 16, 18, 22, 24, 28, 32, 48]
 CPUS = [("", ""), ("x86", "amd"), ("x86", "intel"), ("arm", "apple"), ("", "amd"), ("x86", "")]
+OSES = ["mac", "lin"]
 
 
 def core_count_vectors() -> str:
     from camoufox import cpu_affinity, fingerprints
 
     rows = []
-    for host, can_pin, drawn, (arch, maker) in itertools.product(HOSTS, (True, False), DRAWN, CPUS):
+    for host, can_pin, drawn, (arch, maker), os in itertools.product(HOSTS, (True, False), DRAWN, CPUS, OSES):
         config = {k: v for k, v in (("navigator.hardwareConcurrency", drawn), ("cpu:arch", arch),
                                     ("cpu:manufacturer", maker)) if v}
         with mock.patch.object(fingerprints, "host_cpu_count", lambda: host), \
                 mock.patch.object(cpu_affinity, "supported", lambda: True):
-            fingerprints.fix_hardware_concurrency(config, can_pin=can_pin)
-        rows.append([host, can_pin, drawn or 0, arch, maker, config["navigator.hardwareConcurrency"]])
+            fingerprints.fix_hardware_concurrency(config, can_pin=can_pin, target_os=os)
+        rows.append([host, can_pin, drawn or 0, arch, maker, os, config["navigator.hardwareConcurrency"]])
     return "[\n" + ",\n".join(json.dumps(row) for row in rows) + "\n]\n"
 
 

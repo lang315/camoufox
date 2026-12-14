@@ -12,6 +12,35 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #707, #710: a drawn identity claimed a core count its machine does not have
+
+**Resolved by:** #707, #710. **Related:** #697 left both open; #463 added the Intel Mac tables.
+
+**Symptom.** Three, all on `cfd1aa43`:
+
+- On a host with 18 or 22 logical CPUs, an Apple Silicon Mac claimed 20 or 24, more than the browser has to run on.
+- A pinned launch on a 22-core host capped a Mac's draw to 22: an x86 Mac failed with `No recorded mac GPU fits a 1536x960 screen`, and an Apple Silicon Mac claimed 24.
+- `os='linux'`, `cpu={'arch': 'arm'}` came out x86 and Intel on a count of 10, 14, 18, 22 or 28.
+
+**Root cause.**
+
+- The `apple-silicon-cores` repair (`coherence.py`, and its ports) snapped a count Apple does not ship up to the next one it does.
+- `fix_hardware_concurrency` capped a pinned draw into `plausibleCoreCounts`, which holds 22. No Mac, Intel or Apple Silicon, reports 22.
+- `hardware_cpu` took the Intel vendor, and so x86, from the count alone when the GPU named no CPU (llvmpipe). `set_cpu_default` wrote `intel` beside `arm`, and the `cpu-matches-hardware` repair then wrote x86 over the caller's `arm`.
+
+**Fix.** The repair snaps down, so a launch that can pin runs the browser on the claimed count; below 8 there is no lower Apple count and it stays 8. A pinned Mac's cap takes only a count some Mac reports (`cores_fit_os`, from the existing tables). A count no longer names a vendor for a claimed ARM CPU. No draw is added or moved. The decision is `core-count-takes-the-lower-count` in `ci/tribal-rules.yml`.
+
+**Behaviour change for a caller-set count.** With `os='linux'` and a count only Intel has set in `config`, an ARM CPU stays ARM too: `cpu={'arch': 'arm'}` came out x86 and Intel, and `config={'cpu:arch': 'arm'}` claimed an Intel ARM CPU with a `LEAK: config sets cpu:arch` warning, which is gone. The count stays the caller's, and an x86 CPU is judged as before.
+
+**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches seeded alike on `f3586336` and after, in pythonlib and goapi, give the same `window.outer*` in every one and:
+
+- Hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM (5760 pythonlib and 8640 goapi launches): only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and one failing pythonlib launch that now works differ.
+- Pinned on 22 and 23 cores (12000 launches each): the Mac GPU failure goes from 30 launches to none, every Mac count of 24 is 20, and only ARM Linux identities differ besides.
+
+**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. Where the launch cannot pin (macOS, `launch_server`, a caller's own `launch(**launch_options())`), a page measures every host core, more than the lower count claimed. A pinned launch whose source draws no count reports the host's, 22 included. `NewContext` and goapi's per-context identity run no core-count rule: a context claims the count its identity drew, whatever the host has, so an Apple Silicon Mac context can claim 2 or 6. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
+
+**What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
+
 ## #708: a headless TypeScript launch kept a scaled preset's screen
 
 **Resolved by:** #708. **Related:** #40 (the Python resample), #671 (the window fill).
@@ -65,6 +94,7 @@ later change should read first.
 **Evidence.** `python/tests/test_preset_window.py`, `typescript/tests/preset-window.test.ts` and `goapi/preset_window_test.go` each have tests that fail on `a342600c`; the rest of each file is regression guards that pass there. All three files pass on the fix, and the launch conformance gate passes with its `#671` entries removed.
 
 **What misled the investigation.** The issue named goapi as right. It was, only while the caller set no `screen.*` or `window.*` key.
+
 
 ## #704: goapi tests that launch with no OS failed under `CAMOUFOX_TEST_OS`
 

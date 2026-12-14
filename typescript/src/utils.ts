@@ -1693,8 +1693,8 @@ export interface LaunchOptions {
 	 * throws ValueError. Without `os`, the OS is drawn among those with a
 	 * recorded GPU for the CPU. By default the CPU follows the GPU (Apple GPU:
 	 * Apple ARM; Intel iGPU or Intel Mac: Intel; Radeon iGPU: AMD) and a core
-	 * count only Intel ships, otherwise x86 drawn 81% Intel, as among
-	 * Firefox's x86 users. */
+	 * count only Intel ships (which never makes an ARM CPU x86), otherwise x86
+	 * drawn 81% Intel, as among Firefox's x86 users. */
 	cpu?: { arch?: "x86" | "arm"; manufacturer?: string };
 	/** Calculate longitude, latitude, timezone, country, & locale based on the IP
 	 * address. Pass the target IP address to use, or `true` to find it. Unset, it
@@ -2077,7 +2077,12 @@ export async function launchOptions({
 	// impossible-geometry tells, unless the user is driving these themselves.
 	if (!userSetArch) utilsDeps.fixNavigatorArch(config, targetOs);
 	if (!userSetNavigator)
-		utilsDeps.fixHardwareConcurrency(config, Boolean(pin_cpu_cores));
+		utilsDeps.fixHardwareConcurrency(
+			config,
+			Boolean(pin_cpu_cores),
+			{},
+			targetOs,
+		);
 	// The monitor in CSS pixels at the scale the fit check below reads, so a
 	// filled window cannot fail it.
 	const css = (pixels: number | null | undefined) => {

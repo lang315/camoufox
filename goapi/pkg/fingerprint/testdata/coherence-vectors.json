@@ -54,6 +54,131 @@
    "os": "mac",
    "config": {
     "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 6
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 6; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 8
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 6
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 9
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 9; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 8
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 9
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 13
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 13; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 12
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 13
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 18
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 18; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 16
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 18
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 22
+   },
+   "keep": [],
+   "validate": [
+    [
+     "apple-silicon-cores",
+     "'Apple M1, or similar' with hardwareConcurrency 22; Apple Silicon starts at 8",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 20
+   },
+   "drop": [],
+   "dropped": {
+    "webGl:renderer": "Apple M1, or similar",
+    "navigator.hardwareConcurrency": 22
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "webGl:renderer": "Apple M1, or similar",
     "navigator.hardwareConcurrency": 2
    },
    "keep": [

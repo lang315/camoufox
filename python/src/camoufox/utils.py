@@ -1529,8 +1529,8 @@ def launch_options(
             ValueError. Without `os`, the OS is drawn among those with a
             recorded GPU for the CPU. By default the CPU follows the GPU (Apple
             GPU: Apple ARM; Intel iGPU or Intel Mac: Intel; Radeon iGPU: AMD)
-            and a core count only Intel ships, otherwise x86 drawn 81% Intel,
-            as among Firefox's x86 users.
+            and a core count only Intel ships (which never makes an ARM CPU
+            x86), otherwise x86 drawn 81% Intel, as among Firefox's x86 users.
         canvas_noise (Optional[bool]):
             Replace canvas and WebGL readback with random data, as
             privacy.resistFingerprinting does in LibreWolf, Tor Browser and
@@ -1747,7 +1747,7 @@ def launch_options(
     if not _user_set_arch:
         fix_navigator_arch(config, target_os)
     if not _user_set_navigator:
-        fix_hardware_concurrency(config, can_pin=bool(pin_cpu_cores))
+        fix_hardware_concurrency(config, can_pin=bool(pin_cpu_cores), target_os=target_os)
     # The monitor in CSS pixels at the scale the fit check below reads, so a
     # filled window cannot fail it. Read only when there is a bound to convert:
     # a headless launch never parses the pref.
