@@ -9,6 +9,7 @@ import hashlib
 import subprocess
 import sys
 
+import pytest
 import yaml
 
 from ci._util import REPO_ROOT
@@ -101,3 +102,12 @@ def test_a_carried_run_relays_the_digest_and_never_records_its_own():
     check = next(i for i, u in enumerate(uses) if "dist_digest.py check" in u)
     assert all(i > check for i, u in enumerate(uses) if "cache/save" in u or "upload-artifact" in u)
     assert any("actions/checkout@" in u for u in uses[:check])
+
+
+@pytest.mark.parametrize("command", ["check", "record"])
+def test_nothing_on_disk_fails(tmp_path, command):
+    """Two missing files are not two equal digests."""
+    proc = _run(tmp_path, command)
+    assert proc.returncode == 1
+    assert "::error::" in proc.stdout
+    assert not (tmp_path / SIDECAR).exists()
