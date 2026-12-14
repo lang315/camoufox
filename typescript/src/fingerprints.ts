@@ -1043,6 +1043,37 @@ export function followBaselineProtection(
 }
 
 /**
+ * Give a missing window.outer* the available screen the browser will report. A
+ * preset records no window, so it would open at browser-init.patch's 1280x1040
+ * on any screen (#671). max* are the headed monitor's bounds, for the launch
+ * whose geometry no clamp touches.
+ */
+export function fillWindowSize(
+	config: Config,
+	targetOs: string,
+	maxWidth?: number,
+	maxHeight?: number,
+): void {
+	for (const [axis, taken, cap] of [
+		["Width", 0, maxWidth],
+		["Height", BASELINE_TASKBAR_HEIGHT[targetOs], maxHeight],
+	] as const) {
+		if ((config[`window.outer${axis}`] ?? null) !== null) continue;
+		const screen = config[`screen.${axis.toLowerCase()}`];
+		// A caller's screen.* can be smaller than the recorded screen.avail*
+		const bounds = [
+			config[`screen.avail${axis}`],
+			pyTruthy(screen) ? Math.max(1, num(screen) - taken) : null,
+		]
+			.filter(pyTruthy)
+			.map(num);
+		if (bounds.length) {
+			config[`window.outer${axis}`] = Math.min(...bounds, cap || Infinity);
+		}
+	}
+}
+
+/**
  * Enforce inner <= outer <= avail <= screen on both axes, and outer height <=
  * maxOuterHeight (the host's visible frame, #514).
  */

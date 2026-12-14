@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #671: a preset launch opened a window larger than the screen it claims
+
+**Resolved by:** #671. **Related:** #166 and #571 (goapi's fill), #514 (the macOS visible frame), #164 (`NewContext` reads the launch window).
+
+**Symptom.** With a fingerprint preset, or a `fingerprint=` with no outer size, Python and TypeScript set no `window.outerWidth`/`outerHeight`, so the browser opened at `browser-init.patch`'s 1280x1040 on any screen: a 1366x768 identity had a window taller than its screen. Over the 398 bundled presets, 127 did headless and 217 on a 1920x1080 display. goapi filled the size, but from the preset's `screen.avail*` when the caller had set a `screen.*` or `window.*` key, so `screen.width` 800 on a 1920x1080 preset got a 1920 window.
+
+**Root cause.** `from_preset` writes no `window.*` key, and the window block in `launch_options` only clamped a size that was already there. goapi's caller-set branch (`pkg/fingerprint/generator.go`) filled from `screen.avail*`, which a caller's `screen.*` does not bound, and applied no display bound, so `checkWindowFits` refused the launch over a size nobody had set.
+
+**Fix.** `fill_window_size` (all three launchers) gives a missing outer axis the available screen the browser will report: the smallest of `screen.avail*`, `screen.width` and `screen.height` less the OS's taskbar. With a caller's key, a headful launch also bounds the filled axis by the display and the visible frame. A size that is set still raises when the monitor cannot hold it. Filling without the display bound was tried: a headed launch that set only a position then raised for 99 of 398 presets on 1920x1080. Bounding by `screen.height` alone was rejected: the browser reports `availHeight` as the screen less the taskbar whatever the config holds. Python and TypeScript also clamp now at the caller's `layout.css.devPixelsPerPx` on Linux, as goapi did; they clamped at the identity's ratio and checked at the caller's.
+
+**Who can see a different identity.** Only `window.outer*` changes: compared key by key over the 398 presets, headless and on three display sizes.
+
+**Evidence.** Red on `a342600c`: `python/tests/test_preset_window.py`, `typescript/tests/preset-window.test.ts` and `goapi/preset_window_test.go`. The launch conformance gate's `#671` entries are removed.
+
+**What misled the investigation.** The issue named goapi as right. It was, only while the caller set no `screen.*` or `window.*` key.
+
 ## #677: a screen bound on both axes held only the height, and one nothing fitted failed the launch
 
 **Resolved by:** #677. **Related:** #590 ported the bug to goapi on purpose; #463 and #679 hit the same fpgen rule for the Intel Mac screen.

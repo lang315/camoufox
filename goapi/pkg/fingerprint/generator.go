@@ -111,6 +111,40 @@ func applyWindow(cfg *config.Config, targetOS string) {
 	}
 }
 
+// fillWindowSize is fingerprints.py fill_window_size: a missing outer size is
+// the available screen the browser will report, which a caller's screen can
+// make smaller than the preset's screen.avail* (#671). d is the headful monitor,
+// nil for none.
+func fillWindowSize(cfg *config.Config, targetOS string, d *Display) {
+	var maxW, maxH uint32
+	if d != nil {
+		maxW, maxH = d.MaxWidth, d.MaxHeight
+		if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
+			maxH = d.MaxOuterHeight
+		}
+	}
+	fill := func(outer **uint32, screen, avail *uint32, taken, monitor uint32) {
+		if *outer != nil {
+			return
+		}
+		var bound uint32
+		if screen != nil && *screen > 0 {
+			bound = max(*screen, taken+1) - taken
+		}
+		if avail != nil && *avail > 0 && (bound == 0 || *avail < bound) {
+			bound = *avail
+		}
+		if monitor > 0 && monitor < bound {
+			bound = monitor
+		}
+		if bound > 0 {
+			*outer = config.Uint32(bound)
+		}
+	}
+	fill(&cfg.WindowOuterWidth, cfg.ScreenWidth, cfg.ScreenAvailWidth, 0, maxW)
+	fill(&cfg.WindowOuterHeight, cfg.ScreenHeight, cfg.ScreenAvailHeight, launcher.BaselineTaskbarHeight[osKey(targetOS)], maxH)
+}
+
 // setWindowSize is fingerprints.py handle_window_size: the outer window of the
 // fingerprint is the size asked for, centred vertically on its screen, and
 // horizontally offset from the centre by the drawn screenX. The inner size is
@@ -227,23 +261,17 @@ func Generate(cfg *config.Config, opts Options) error {
 	if opts.Headless && opts.Bound == nil && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
 	}
+	var d *Display
+	if opts.Display != nil {
+		d = opts.Display(cfg.WindowDevicePixelRatio)
+	}
 	// A screen or window the caller set is theirs, as utils.py leaves it when
 	// _user_set_screen_window: nothing below resizes it, and the available screen
-	// and touch points stay the preset's. A missing outer size is still filled
-	// from the available screen, so a window the browser would otherwise open at
-	// its own 1280x1040 can be checked against the display.
+	// and touch points stay the preset's. A missing outer size is still filled,
+	// inside the monitor, so no launch fails over a size nobody set.
 	if callerScreen {
-		if cfg.WindowOuterWidth == nil && cfg.ScreenAvailWidth != nil {
-			cfg.WindowOuterWidth = config.Uint32(*cfg.ScreenAvailWidth)
-		}
-		if cfg.WindowOuterHeight == nil && cfg.ScreenAvailHeight != nil {
-			cfg.WindowOuterHeight = config.Uint32(*cfg.ScreenAvailHeight)
-		}
+		fillWindowSize(cfg, targetOS, d)
 	} else {
-		var d *Display
-		if opts.Display != nil {
-			d = opts.Display(cfg.WindowDevicePixelRatio)
-		}
 		if d != nil {
 			clampScreenToDisplay(cfg, d)
 		}

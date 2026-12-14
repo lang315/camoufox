@@ -28,6 +28,7 @@ import {
 	coreCountNote,
 	drawVoiceConfig,
 	dropAudioSeed,
+	fillWindowSize,
 	fixHardwareConcurrency,
 	fixNavigatorArch,
 	followBaselineProtection,
@@ -286,6 +287,7 @@ export const utilsDeps = {
 	getRandomPreset,
 	fixNavigatorArch,
 	fixHardwareConcurrency,
+	fillWindowSize,
 	followBaselineProtection,
 	clampScreenToDisplay,
 	clampWindowDimensions,
@@ -2033,6 +2035,18 @@ export async function launchOptions({
 	if (!userSetArch) utilsDeps.fixNavigatorArch(config, targetOs);
 	if (!userSetNavigator)
 		utilsDeps.fixHardwareConcurrency(config, Boolean(pin_cpu_cores));
+	// Headful on a real monitor only: these bounds exist so the window fits the
+	// screen it is drawn on, in CSS pixels. headless has no window to overflow,
+	// and headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
+	const fit = physicalScale(config, firefox_user_prefs);
+	const css = (pixels: number | null | undefined) =>
+		pixels ? Math.trunc(pixels / fit) : undefined;
+	const bounds =
+		headless === false && !virtual_display ? screenCons : undefined;
+	const displayWidth = css(bounds?.maxWidth);
+	const displayHeight = css(bounds?.maxHeight);
+	const visible = css(hostVisibleHeight);
+
 	if (!userSetScreenWindow) {
 		// Lift netbook-era geometry to something current hardware reports,
 		// before the display clamp below so a genuinely small real monitor still
@@ -2040,27 +2054,25 @@ export async function launchOptions({
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
 		}
-		// Headful on a real monitor only: this bound exists so the window fits
-		// the screen it is drawn on. headless has no window to overflow, and
-		// headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
-		if (headless === false && !virtual_display && screenCons) {
-			const fit = physicalScale(config);
+		if (bounds) {
 			utilsDeps.clampScreenToDisplay(
 				config,
-				(screenCons.maxWidth &&
-					Math.trunc(screenCons.maxWidth / fit)) as number,
-				(screenCons.maxHeight &&
-					Math.trunc(screenCons.maxHeight / fit)) as number,
+				displayWidth as number,
+				displayHeight as number,
 			);
 		}
 		utilsDeps.followBaselineProtection(config, targetOs);
-		utilsDeps.clampWindowDimensions(
-			config,
-			hostVisibleHeight
-				? Math.trunc(hostVisibleHeight / physicalScale(config))
-				: undefined,
-		);
+		utilsDeps.fillWindowSize(config, targetOs);
+		utilsDeps.clampWindowDimensions(config, visible);
 		utilsDeps.clampWindowPosition(config);
+	} else {
+		const heights = [displayHeight, visible].filter((h) => h !== undefined);
+		utilsDeps.fillWindowSize(
+			config,
+			targetOs,
+			displayWidth,
+			heights.length ? Math.min(...heights) : undefined,
+		);
 	}
 
 	// Deliberately NOT setting window.history.length: browser/settings/camoufox.cfg runs

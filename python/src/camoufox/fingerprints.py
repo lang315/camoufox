@@ -950,6 +950,24 @@ def follow_baseline_protection(config: Dict[str, Any], target_os: str) -> None:
         config['navigator.maxTouchPoints'] = BASELINE_MULTI_TOUCH_POINTS
 
 
+def fill_window_size(
+    config: Dict[str, Any], target_os: str,
+    max_width: Optional[int] = None, max_height: Optional[int] = None,
+) -> None:
+    """Give a missing window.outer* the available screen the browser will
+    report. A preset records no window, so it would open at browser-init.patch's
+    1280x1040 on any screen (#671). max_* are the headed monitor's bounds, for
+    the launch whose geometry no clamp touches."""
+    for axis, taken, cap in (('Width', 0, max_width), ('Height', BASELINE_TASKBAR_HEIGHT[target_os], max_height)):
+        if config.get(f'window.outer{axis}') is not None:
+            continue
+        screen = config.get(f'screen.{axis.lower()}')
+        # A caller's screen.* can be smaller than the recorded screen.avail*
+        bounds = [b for b in (config.get(f'screen.avail{axis}'), screen and max(1, screen - taken)) if b]
+        if bounds:
+            config[f'window.outer{axis}'] = min(bounds + [cap] if cap else bounds)
+
+
 _DPR1_SCREENS: Dict[Tuple[Path, str], List[Dict[str, Any]]] = {}
 
 
