@@ -64,11 +64,19 @@ func TestTheCoreCountRefusalSaysWhatChangesTheCount(t *testing.T) {
 	t.Cleanup(SetHostCPUCount(func() int { return 10 }))
 	amd := []Option{WithExecutablePath(exe), WithOS("windows"), WithCPU(fingerprint.CPU{Manufacturer: "amd"})}
 	ten := WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(10)})
+	// A source that draws no count leaves the host's, pinned launch or not.
+	noCount := WithPreset(fingerprint.Preset{
+		Navigator: fingerprint.PresetNavigator{
+			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+			Platform:  "Win32"},
+		Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080},
+	})
 	for _, c := range []struct {
 		os   string
 		opts []Option
 		want string
 	}{
+		{"windows", []Option{noCount, WithPinCPUCores(true)}, "WithPinCPUCores kept the count"},
 		{"windows", nil, "Pass WithPinCPUCores(true)"},
 		{"macos", nil, "This host cannot pin"},
 		{"windows", []Option{ten}, "You set that count"},
