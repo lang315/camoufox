@@ -123,6 +123,21 @@ describe("a preset's window (#671)", () => {
 		expect(got["window.outerHeight"]).toBe(720);
 	});
 
+	// 960x540 CSS pixels; a window holds its viewport plus 86px of chrome
+	it.each([
+		[800, 500, [960, undefined]],
+		[1000, 400, [undefined, 540]],
+		[960, 454, [960, 540]],
+		[961, 455, [undefined, undefined]],
+	])("leaves unset an axis that cannot hold a pinned %ix%i viewport", async (width, height, want) => {
+		const got = await launched({
+			fingerprint_preset: SMALL,
+			config: { "window.innerWidth": width, "window.innerHeight": height },
+			...pref("2"),
+		});
+		expect([got["window.outerWidth"], got["window.outerHeight"]]).toEqual(want);
+	});
+
 	it("fills a fingerprint= with no outer size", async () => {
 		const fp: any = structuredClone(
 			fingerprints.generateFingerprint({ os: "windows" }),

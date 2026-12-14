@@ -150,6 +150,22 @@ class TestCallerGeometry:
 
         assert outer(config) == (1366, 640)
 
+    # 960x540 CSS pixels; a window holds its viewport plus 86px of chrome
+    @pytest.mark.parametrize("inner,want", [
+        ((800, 500), (960, None)),
+        ((1000, 400), (None, 540)),
+        ((960, 454), (960, 540)),
+        ((961, 455), (None, None)),
+    ])
+    def test_an_axis_that_cannot_hold_a_pinned_viewport_stays_unset(self, inner, want):
+        config = preset_launch(
+            display=Screen(max_width=1920, max_height=1080), headless=False,
+            firefox_user_prefs={"layout.css.devPixelsPerPx": "2"},
+            config={"window.innerWidth": inner[0], "window.innerHeight": inner[1]},
+        )
+
+        assert outer(config) == want
+
     def test_a_pinned_size_that_does_not_fit_raises(self):
         with pytest.raises(ValueError, match="window.outerHeight 900 at display scale 1 needs 900 pixels"):
             preset_launch(display=Screen(max_width=1280, max_height=720), headless=False,

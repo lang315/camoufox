@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"strings"
 	"testing"
@@ -75,6 +76,37 @@ func TestPresetWindowFitsTheMonitor(t *testing.T) {
 			t.Errorf("error %v, want %q", err, want)
 		}
 	})
+}
+
+// An axis whose filled size could not hold the caller's viewport stays unset,
+// so the launch is not refused over a size nobody set. 86px is the chrome.
+func TestPresetWindowLeavesAPinnedViewportItCannotHold(t *testing.T) {
+	preset := fingerprint.Preset{
+		Navigator: fingerprint.PresetNavigator{
+			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+			Platform:  "Win32", HardwareConcurrency: 8,
+		},
+		Screen: fingerprint.PresetScreen{Width: 1366, Height: 768, AvailWidth: 1366, AvailHeight: 720},
+	}
+	for _, tc := range []struct {
+		innerWidth, innerHeight uint32
+		width, height           any
+	}{
+		{800, 500, uint32(960), nil},
+		{1000, 400, nil, uint32(540)},
+		{960, 454, uint32(960), uint32(540)},
+		{961, 455, nil, nil},
+	} {
+		t.Run(fmt.Sprintf("%dx%d", tc.innerWidth, tc.innerHeight), func(t *testing.T) {
+			cfg := config.Config{WindowInnerWidth: config.Uint32(tc.innerWidth), WindowInnerHeight: config.Uint32(tc.innerHeight)}
+			plan, _ := planWith(t, WithPreset(preset), WithConfig(&cfg), WithDisplay(Display{Width: 960, Height: 540}),
+				WithHeadless(false), WithIKnowWhatImDoing())
+			w, h := deref(plan.cfg.WindowOuterWidth), deref(plan.cfg.WindowOuterHeight)
+			if w != tc.width || h != tc.height {
+				t.Errorf("window %v x %v, want %v x %v", w, h, tc.width, tc.height)
+			}
+		})
+	}
 }
 
 func deref(p *uint32) any {

@@ -15,7 +15,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { generate, type TraceResult, trace } from "fpgen-js";
 import * as random from "python-random";
-import { coresFitCpu, hardwareCpu, intelMacConditions } from "./coherence.js";
+import {
+	BROWSER_CHROME_HEIGHT,
+	coresFitCpu,
+	hardwareCpu,
+	intelMacConditions,
+} from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
 	hostCoreCount,
@@ -1053,10 +1058,16 @@ export function fillWindowSize(
 	targetOs: string,
 	maxWidth?: number,
 	maxHeight?: number,
+	keepViewport = false,
 ): void {
-	for (const [axis, taken, cap] of [
-		["Width", 0, maxWidth],
-		["Height", BASELINE_TASKBAR_HEIGHT[targetOs], maxHeight],
+	for (const [axis, taken, chrome, cap] of [
+		["Width", 0, 0, maxWidth],
+		[
+			"Height",
+			BASELINE_TASKBAR_HEIGHT[targetOs],
+			BROWSER_CHROME_HEIGHT,
+			maxHeight,
+		],
 	] as const) {
 		if ((config[`window.outer${axis}`] ?? null) !== null) continue;
 		const screen = config[`screen.${axis.toLowerCase()}`];
@@ -1067,8 +1078,11 @@ export function fillWindowSize(
 		]
 			.filter(pyTruthy)
 			.map(num);
-		if (bounds.length) {
-			config[`window.outer${axis}`] = Math.min(...bounds, cap || Infinity);
+		if (!bounds.length) continue;
+		const size = Math.min(...bounds, cap || Infinity);
+		const inner = keepViewport && config[`window.inner${axis}`];
+		if (!(inner && num(inner) + chrome > size)) {
+			config[`window.outer${axis}`] = size;
 		}
 	}
 }

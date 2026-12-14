@@ -123,7 +123,9 @@ func fillWindowSize(cfg *config.Config, targetOS string, d *Display) {
 			maxH = d.MaxOuterHeight
 		}
 	}
-	fill := func(outer **uint32, screen, avail *uint32, taken, monitor uint32) {
+	// An axis that cannot hold the caller's viewport plus its chrome stays unset,
+	// so no launch is refused over a size nobody set.
+	fill := func(outer **uint32, inner, screen, avail *uint32, taken, chrome, monitor uint32) {
 		if *outer != nil {
 			return
 		}
@@ -137,12 +139,13 @@ func fillWindowSize(cfg *config.Config, targetOS string, d *Display) {
 		if monitor > 0 && monitor < bound {
 			bound = monitor
 		}
-		if bound > 0 {
+		if bound > 0 && (inner == nil || *inner+chrome <= bound) {
 			*outer = config.Uint32(bound)
 		}
 	}
-	fill(&cfg.WindowOuterWidth, cfg.ScreenWidth, cfg.ScreenAvailWidth, 0, maxW)
-	fill(&cfg.WindowOuterHeight, cfg.ScreenHeight, cfg.ScreenAvailHeight, launcher.BaselineTaskbarHeight[osKey(targetOS)], maxH)
+	fill(&cfg.WindowOuterWidth, cfg.WindowInnerWidth, cfg.ScreenWidth, cfg.ScreenAvailWidth, 0, 0, maxW)
+	fill(&cfg.WindowOuterHeight, cfg.WindowInnerHeight, cfg.ScreenHeight, cfg.ScreenAvailHeight,
+		launcher.BaselineTaskbarHeight[osKey(targetOS)], browserChromeHeight, maxH)
 }
 
 // setWindowSize is fingerprints.py handle_window_size: the outer window of the

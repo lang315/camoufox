@@ -2092,6 +2092,7 @@ export async function launchOptions({
 			targetOs,
 			displayWidth,
 			heights.length ? Math.min(...heights) : undefined,
+			true,
 		);
 	}
 

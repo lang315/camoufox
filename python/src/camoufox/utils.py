@@ -1776,7 +1776,7 @@ def launch_options(
         clamp_window_position(config)
     else:
         heights = [h for h in (display_height, css(host_visible_height)) if h]
-        fill_window_size(config, target_os, display_width, min(heights, default=None))
+        fill_window_size(config, target_os, display_width, min(heights, default=None), keep_viewport=True)
 
     # Deliberately NOT setting window.history.length. It used to be pinned to a
     # random 1-5 because browser.sessionhistory.max_entries=0 left the real
