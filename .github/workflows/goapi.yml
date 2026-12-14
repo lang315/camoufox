@@ -47,6 +47,10 @@ jobs:
       - name: go build
         run: go build ./...
 
+      # The managed display's tests start a real Xvfb, and fail without one in CI.
+      - name: Install Xvfb
+        run: python3 ../ci/apt_install.py xvfb
+
       - name: go test
         # The tests that drive a browser run in tests.yml (the goapi job), which
         # has one; here they skip, and the helper fails a skip in CI unless allowed.

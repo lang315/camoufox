@@ -43,6 +43,8 @@ type Browser struct {
 	profileDir     string
 	ownsProfileDir bool
 
+	display *virtualDisplay // nil: no display of this Browser's own
+
 	mu       sync.Mutex
 	contexts map[string]*BrowserContext
 	pages    map[string]*Page // by targetId
@@ -118,6 +120,28 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	_ = runtime.GOOS // pipe wiring is build-tag dispatched
 
+	// The display is up before the launch is planned, because the plan's host
+	// GPU probe renders on it, and every failure from here on stops it.
+	var display *virtualDisplay
+	launched := false
+	if lc.managedDisplay {
+		if lc.headless {
+			return nil, errors.New("camoufox: WithManagedDisplay runs a headful browser and cannot be combined with WithHeadless(true)")
+		}
+		if lc.virtualDisplay != "" {
+			return nil, errors.New("camoufox: WithManagedDisplay starts its own display and cannot be combined with WithVirtualDisplay")
+		}
+		if display, err = startVirtualDisplay(ctx, lc.debug); err != nil {
+			return nil, err
+		}
+		defer func() {
+			if !launched {
+				display.kill()
+			}
+		}()
+		lc.virtualDisplay = display.name()
+	}
+
 	hostOS := config.HostOS()
 	plan, err := planLaunch(ctx, lc, hostOS, os.Stderr)
 	if err != nil {
@@ -145,7 +169,6 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 		ownsProfileDir = true
 	}
-	launched := false
 	defer func() {
 		if ownsProfileDir && !launched {
 			_ = os.RemoveAll(profileDir)
@@ -199,6 +222,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		debug:          lc.debug,
 		profileDir:     profileDir,
 		ownsProfileDir: ownsProfileDir,
+		display:        display,
 		contexts:       make(map[string]*BrowserContext),
 		pages:          make(map[string]*Page),
 		pageAwaiters:   make(map[string]chan *Page),
@@ -1362,6 +1386,7 @@ func (b *Browser) awaitPage(ctx context.Context, targetID string) (*Page, error)
 
 // Close terminates the browser process and tears down the connection.
 func (b *Browser) Close() error {
+	defer b.display.kill() // after the browser, however its close went
 	// Try a graceful Browser.close first; ignore errors because the
 	// connection may already be torn down.
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

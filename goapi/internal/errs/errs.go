@@ -23,6 +23,10 @@ var (
 	InvalidPropertyType   = &Kind{name: "InvalidPropertyType"}
 	NonFirefoxFingerprint = &Kind{name: "NonFirefoxFingerprint"}
 	CamoufoxNotInstalled  = &Kind{name: "CamoufoxNotInstalled"}
+
+	CannotFindXvfb             = &Kind{name: "CannotFindXvfb"}
+	CannotExecuteXvfb          = &Kind{name: "CannotExecuteXvfb"}
+	VirtualDisplayNotSupported = &Kind{name: "VirtualDisplayNotSupported"}
 )
 
 // Name is the Python exception's name.

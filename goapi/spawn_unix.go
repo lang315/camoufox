@@ -5,7 +5,12 @@ package camoufox
 import (
 	"os"
 	"os/exec"
+	"syscall"
 )
+
+// newSession keeps the child out of a process-group kill, Python's
+// start_new_session.
+func newSession(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 // cmdProc adapts *exec.Cmd to browserProc on Unix.
 type cmdProc struct{ cmd *exec.Cmd }

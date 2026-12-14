@@ -183,6 +183,7 @@ rules:
     evidence:
       - "issue #868: 113 orphaned Xvfb processes after SIGTERMed launchers"
       - "browser/tests/native/test_crash_recovery.py::test_launcher_sigkill_leaves_nothing_on_its_display"
+      - "goapi/virtdisplay_linux_test.go::TestVirtualDisplayDiesWithItsLauncher and ::TestVirtualDisplayOutlivesItsCallersThread (#588)"
       - "dbus-launch(1): --autolaunch implies --exit-with-session, whose babysitter kills the bus when it loses its X connection"
     rationale: >-
       kill() runs on the close path, which a launcher killed by a signal never
@@ -193,7 +194,9 @@ rules:
       dies with the X connection, taking its helpers with it. setpriv rather
       than prctl in a preexec_fn: it is the same in both packages, and
       preexec_fn is unsafe in a threaded parent. The signal fires when the
-      thread that spawned Xvfb exits, which is the thread that owns the browser.
+      thread that spawned Xvfb exits, which in pythonlib is the thread that owns
+      the browser. Go ends threads under a live process, so goapi spawns Xvfb
+      from a goroutine that keeps its thread locked until Xvfb is reaped.
   - id: gpu-display-shares-the-vt
     title: The GPU display's Xorg always runs with -sharevts and -novtswitch
     check: automated

@@ -68,3 +68,6 @@ func Descendants(pid int) ([]int, error) {
 	}
 	return below(pid, parents), nil
 }
+
+// ManagedDisplay is the pid and number of the Xvfb Launch started for b.
+func ManagedDisplay(b *Browser) (pid, number int) { return b.display.cmd.Process.Pid, b.display.number }
