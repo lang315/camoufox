@@ -16,6 +16,8 @@ import (
 // #614: a config decoded from JSON reaches the browser whole, as launch_options
 // passes the keys of its config dict: one this version has no field for, too.
 func TestPlanLaunchPassesUnknownConfigKeysThrough(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the host's own would probe its GPU.
+	t.Cleanup(SetDefaultOS(""))
 	exe := plannedBuild(t)
 	var cfg config.Config
 	in := `{"not.a.real.property": {"a": [1, "b", null, true]}, "also.unknown": "x"}`
@@ -81,6 +83,8 @@ func planJSONConfig(t *testing.T, in string) (*launchPlan, error) {
 // InvalidPropertyType, as validate_config does. An integer key takes a float
 // with no fraction, and a key the build no longer reads is not checked.
 func TestPlanLaunchChecksConfigValueTypes(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the host's own would probe its GPU.
+	t.Cleanup(SetDefaultOS(""))
 	for in, wantErr := range map[string]bool{
 		`{"screen.width": "wide"}`:            true,
 		`{"screen.width": 1920.5}`:            true,
