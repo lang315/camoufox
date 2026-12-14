@@ -399,8 +399,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// Python's _os_for_cpu: the OS a machine with the named CPU can run.
 		fits, intelMac := lc.os, false
 		if lc.cpu != nil {
-			var err error
-			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os); err != nil {
+			// A caller's fingerprint or preset brings its own OS, whatever WithOS draws.
+			var cores int
+			var note string
+			if lc.fingerprint == nil && lc.preset == nil {
+				var err error
+				if cores, note, err = reportedCoreCount(cfg); err != nil {
+					return nil, err
+				}
+			}
+			if fits, err = fingerprint.OSForCPU(*lc.cpu, lc.os, cores, note); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 			if slices.Contains(fits, "macos") {
@@ -1088,6 +1096,29 @@ var locate = func(ctx context.Context, ip, db string, warn io.Writer) (*proxy.Ge
 		return nil, err
 	}
 	return &proxy.GeoInfo{IP: ip, Timezone: place.Timezone, CountryISO: place.Country, Latitude: place.Latitude, Longitude: place.Longitude}, nil
+}
+
+// reportedCoreCount is fingerprints.py reported_core_count and its note: the
+// navigator.hardwareConcurrency the launch reports whatever it draws (the
+// caller's, else the host's unless the caller set another navigator key), or 0
+// when the drawn count stays, and where that count came from.
+func reportedCoreCount(cfg *config.Config) (int, string, error) {
+	callerNavigator, err := fingerprint.DomainSet(cfg, "navigator.")
+	if err != nil {
+		return 0, "", fmt.Errorf("camoufox: %w", err)
+	}
+	if callerNavigator {
+		if n := cfg.NavigatorHardwareConcurrency; n != nil {
+			return int(*n), "You set that count; set one an Intel Mac reports, or pass another os.", nil
+		}
+		return 0, "", nil
+	}
+	if n := hostCPUCount(); n > 0 {
+		return int(fingerprint.HostCoreCount(n)), "That is this host's logical core count: a page times parallel workers " +
+			"and measures it, so the launcher reports no other. Pass another os (or none), or run on a host whose " +
+			"count an Intel Mac reports.", nil
+	}
+	return 0, "", nil
 }
 
 // hostCPUCount is the cores this process may run on (runtime.NumCPU honours

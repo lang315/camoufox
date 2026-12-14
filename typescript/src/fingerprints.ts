@@ -916,6 +916,30 @@ export interface HostCpu {
 	canPinHost?: boolean;
 }
 
+/** `n` snapped DOWN into PLAUSIBLE_CORE_COUNTS; the floor is the table's even on a 1-3 core host. */
+function snapCoreCount(n: number): number {
+	const allowed = PLAUSIBLE_CORE_COUNTS.filter((c) => c <= n);
+	return allowed.length
+		? allowed[allowed.length - 1]
+		: PLAUSIBLE_CORE_COUNTS[0];
+}
+
+/**
+ * The navigator.hardwareConcurrency this launch reports whatever it draws, or
+ * null when the drawn count stays: fixHardwareConcurrency, asked before the draw.
+ */
+export function reportedCoreCount(
+	config: Config,
+	userSet: boolean,
+	pinCpuCores: boolean,
+	host: HostCpu = {},
+): unknown {
+	if (userSet) return config["navigator.hardwareConcurrency"];
+	const n = "cpuCount" in host ? host.cpuCount : hostCpuCount();
+	const pinned = pinCpuCores && (host.canPinHost ?? cpuAffinitySupported());
+	return !n || pinned ? null : snapCoreCount(Math.trunc(n));
+}
+
 /**
  * Where navigator.hardwareConcurrency came from and what changes it, for a
  * refusal that names the count. Mirrors fixHardwareConcurrency.
@@ -926,23 +950,23 @@ export function coreCountNote(
 	userSet: boolean,
 	pinCpuCores: boolean,
 	canPinHost: boolean = cpuAffinitySupported(),
+	machine = "an AMD CPU",
+	other = "pass an Intel cpu",
 ): string {
 	if (userSet) {
-		return "You set that count; set one an AMD CPU reports, or pass an Intel cpu.";
+		return `You set that count; set one ${machine} reports, or ${other}.`;
 	}
 	let fix: string;
 	if (!canPinHost) {
-		fix =
-			"This host cannot pin the browser to fewer cores, so pass an Intel cpu (or none)";
+		fix = `This host cannot pin the browser to fewer cores, so ${other} (or none)`;
 	} else if (pinCpuCores) {
-		return "pin_cpu_cores kept the count this identity drew; pass an Intel cpu (or none).";
+		return `pin_cpu_cores kept the count this identity drew; ${other} (or none).`;
 	} else {
-		fix =
-			"Pass pin_cpu_cores=True to draw a count and pin the browser to it, or pass an Intel cpu (or none)";
+		fix = `Pass pin_cpu_cores=True to draw a count and pin the browser to it, or ${other} (or none)`;
 	}
 	return (
 		"That is this host's logical core count: a page times parallel workers and measures it, " +
-		`so the launcher reports no other. ${fix}, or run on a host whose count an AMD CPU reports.`
+		`so the launcher reports no other. ${fix}, or run on a host whose count ${machine} reports.`
 	);
 }
 
@@ -966,11 +990,6 @@ export function fixHardwareConcurrency(
 		(host.canPinHost ?? cpuAffinitySupported()) && canPin !== false;
 
 	const cap = Math.trunc(n);
-	const hostAllowed = PLAUSIBLE_CORE_COUNTS.filter((c) => c <= cap);
-	const hostValue = hostAllowed.length
-		? hostAllowed[hostAllowed.length - 1]
-		: PLAUSIBLE_CORE_COUNTS[0];
-
 	let drawn = config["navigator.hardwareConcurrency"];
 	if (typeof drawn === "boolean") drawn = Number(drawn); // a Python bool is an int
 	if (
@@ -991,7 +1010,7 @@ export function fixHardwareConcurrency(
 			: PLAUSIBLE_CORE_COUNTS[0];
 		return;
 	}
-	config["navigator.hardwareConcurrency"] = hostValue;
+	config["navigator.hardwareConcurrency"] = snapCoreCount(cap);
 }
 
 /** Force navigator.platform AND navigator.oscpu to match the UA's arch (Linux). */

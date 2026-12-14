@@ -115,8 +115,10 @@ names it, as Python's `cpu=`; either side may be left empty, and a manufacturer 
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
 contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
 `os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. A Mac on an x86 CPU,
-named or drawn, gets a screen and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
-counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
+named or drawn, gets a screen and core count an Intel Mac has. On a host with 22 or 23 logical CPUs, a count no
+Intel Mac has, an x86 `WithCPU` draws no Mac, and `WithOS("macos")` alone fails with that reason, unless the config
+sets `navigator.hardwareConcurrency`. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no
+goapi counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
 **Fonts.** `WithFonts("Arial", "Helvetica")` is the identity's whole font list, as Python's `fonts=`: it
 takes the place of the drawn list and of `Config.Fonts`, and is not checked against the bundle. No names is no

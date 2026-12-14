@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -643,13 +643,17 @@ def vpx_realtime_only(config: Dict[str, Any], target_os: str) -> bool:
 _CPU_OS_NAMES = {'windows': 'win', 'macos': 'mac', 'linux': 'lin'}
 
 
-def _os_for_cpu(cpu: Any, os: Optional[ListOrString]) -> ListOrString:
+def _os_for_cpu(
+    cpu: Any, os: Optional[ListOrString], cores: Any = None, cores_note: str = ''
+) -> ListOrString:
     """The OSes a machine with this CPU can run, among those asked for.
 
     Raises ValueError when the CPU is malformed or none of them can. With no
     OS asked for, only OSes with a GPU fpgen recorded beside such a CPU are
     drawn: an ARM identity is a Mac, or Linux rendering with llvmpipe, until
-    Windows-on-ARM or Linux-on-ARM GPUs are recorded.
+    Windows-on-ARM or Linux-on-ARM GPUs are recorded. `cores` is the count the
+    identity reports whatever it draws (reported_core_count): an x86 Mac is one of
+    Intel's, so a count none of those has rules macOS out, with `cores_note`.
     """
     asked = [os] if isinstance(os, str) else list(os or _CPU_OS_NAMES)
     check_valid_os(asked)
@@ -659,6 +663,12 @@ def _os_for_cpu(cpu: Any, os: Optional[ListOrString]) -> ListOrString:
             resolved = coherence.resolve_cpu(cpu, _CPU_OS_NAMES[name])
         except ValueError as exc:
             errors.append(str(exc))
+            continue
+        if (
+            name == 'macos' and resolved.get('cpu:arch') == 'x86'
+            and isinstance(cores, int) and cores not in coherence.INTEL_MAC_DGPU_CORES
+        ):
+            errors.append(f'no Intel Mac reports {cores} logical cores. {cores_note}')
             continue
         if os is None and not any(
             coherence.gpu_fits_cpu(r, _CPU_OS_NAMES[name], resolved.get('cpu:arch'), resolved.get('cpu:manufacturer'))
@@ -1585,14 +1595,19 @@ def launch_options(
     # Warn the user for manual config settings
     if not i_know_what_im_doing:
         warn_manual_config(config)
+    _user_set_navigator = is_domain_set(config, 'navigator.')
     if cpu is not None:
-        os = _os_for_cpu(cpu, os)
+        # A caller's fingerprint or preset dict brings its own OS, whatever `os` draws.
+        source = fingerprint is not None or (isinstance(fingerprint_preset, dict) and bool(fingerprint_preset))
+        os = _os_for_cpu(
+            cpu, os, None if source else reported_core_count(config, _user_set_navigator, bool(pin_cpu_cores)),
+            core_count_note(_user_set_navigator, bool(pin_cpu_cores), 'an Intel Mac', 'pass another os'),
+        )
     _caller_keys = frozenset(config)
 
     # Snapshot which domains the USER set before fingerprint generation fills in
     # the rest. The post-generation fix-ups below must
     # only touch generated values, never override what the user passed.
-    _user_set_navigator = is_domain_set(config, 'navigator.')
     _user_set_arch = is_domain_set(config, 'navigator.platform', 'navigator.oscpu')
     _user_set_screen_window = is_domain_set(config, 'screen.', 'window.')
     _user_set_media_devices = is_domain_set(config, 'mediaDevices:')
