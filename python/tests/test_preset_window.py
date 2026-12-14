@@ -73,8 +73,10 @@ class TestPresetWindow:
 
     def test_a_callers_page_scale_keeps_a_drawn_screen(self):
         fingerprint = utils.generate_fingerprint(os="windows")
-        # A window the 1100x700 CSS monitor holds, on a screen it does not
-        fingerprint["window"].update(outerWidth=1000, outerHeight=600)
+        # A window the 1100x700 CSS monitor holds, on a screen it does not. The
+        # ratio is pinned: a drawn browser zoom moves to the pref's scale.
+        fingerprint["window"].update(outerWidth=1000, outerHeight=600, devicePixelRatio=1)
+        fingerprint["screen"].update(width=1920, height=1080, availWidth=1920, availHeight=1032)
 
         def drawn(**kwargs):
             with host(Screen(max_width=2200, max_height=1400)):
@@ -83,8 +85,7 @@ class TestPresetWindow:
         plain = drawn()
         scaled = drawn(firefox_user_prefs={"layout.css.devPixelsPerPx": "2"})
 
-        assert screen(plain)[0] > 1100
-        assert screen(scaled) == screen(plain)
+        assert screen(plain) == screen(scaled) == (1920, 1080)
 
     def test_a_bad_page_scale_fails_a_headed_launch(self):
         with pytest.raises(ValueError, match="could not convert"):

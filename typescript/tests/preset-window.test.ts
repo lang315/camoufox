@@ -12,6 +12,10 @@ import {
 	utils,
 } from "./launch-host.js";
 
+// After launch-host.js has moved the cache: the tests that draw an identity
+// themselves must not depend on an earlier one having installed the model.
+await import("./fpgen-setup.js");
+
 const deps = utils.utilsDeps;
 const windows = fingerprints.loadPresets("152")!.presets.windows;
 // 1366x768 at devicePixelRatio 1, so headed and headless claim the same screen
@@ -142,16 +146,27 @@ describe("a preset's window (#671)", () => {
 
 	it("leaves a drawn screen alone at a caller's page scale", async () => {
 		const drawn: any = fingerprints.generateFingerprint({ os: "windows" });
-		// A window the 1100x700 CSS monitor holds, on a screen it does not
-		Object.assign(drawn.window, { outerWidth: 1000, outerHeight: 600 });
+		// A window the 1100x700 CSS monitor holds, on a screen it does not. The
+		// ratio is pinned: a drawn browser zoom moves to the pref's scale.
+		Object.assign(drawn.window, {
+			outerWidth: 1000,
+			outerHeight: 600,
+			devicePixelRatio: 1,
+		});
+		Object.assign(drawn.screen, {
+			width: 1920,
+			height: 1080,
+			availWidth: 1920,
+			availHeight: 1032,
+		});
 		const run = (extra: Record<string, any>) =>
 			launched(
 				{ fingerprint: structuredClone(drawn), ...extra },
 				{ maxWidth: 2200, maxHeight: 1400 },
 			);
 		const plain = await run({});
-		expect(screen(plain)[0]).toBeGreaterThan(1100);
-		expect(screen(await run(pref("2")))).toEqual(screen(plain));
+		expect(screen(plain)).toEqual([1920, 1080]);
+		expect(screen(await run(pref("2")))).toEqual([1920, 1080]);
 	});
 
 	it.each([
