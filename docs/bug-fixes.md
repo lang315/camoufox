@@ -16,11 +16,11 @@ later change should read first.
 
 **Resolved by:** #704. **Related:** #672, the same root cause in two other tests; #345.
 
-**Symptom.** `TestALaunchClaimsTheGPUWithWebGLConfigNames` failed in e2e's Windows leg: `no windows machine has a CPU made by 'apple'`. Run on macOS with the variable set, three more tests failed: `TestPlanLaunchPassesUnknownConfigKeysThrough` and `TestPlanLaunchChecksConfigValueTypes` (`macos`), and `TestPlanLaunchLocaleOverGeoIP` (`linux`).
+**Symptom.** `TestALaunchClaimsTheGPUWithWebGLConfigNames` failed in e2e's Windows leg: `no windows machine has a CPU made by 'apple'`. Run on macOS with the variable set, five more tests failed: `TestPlanLaunchPassesUnknownConfigKeysThrough`, `TestPlanLaunchChecksConfigValueTypes`, `TestPlanLaunchPinsTheCoreCount` and `TestACPUIsWrittenForTheUserAgentsOS` (`macos`), and `TestPlanLaunchLocaleOverGeoIP` (`linux`). The pinned-core tests arrived with #659.
 
-**Root cause.** `goapi/export_test.go` makes `CAMOUFOX_TEST_OS` the default OS of every launch with no `WithOS`. These tests launch with none, so the variable gave them an OS they must not have: a CPU or a WebGL pair it has no record of or the planned host's own OS, which probes the host GPU by running the fake build.
+**Root cause.** `goapi/export_test.go` makes `CAMOUFOX_TEST_OS` the default OS of every launch with no `WithOS`. These tests launch with none, so the variable gave them an OS they must not have. That OS had no record of the CPU or the WebGL pair the launch named. Or it was the planned host's own OS, so the plan probed the host GPU by running the fake build.
 
-**Fix.** The four tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`). All only plan a launch. This supersedes #672's note that the two config tests fail under `macos`.
+**Fix.** The six tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`). All only plan a launch. This supersedes #672's note that the two config tests fail under `macos`.
 
 `TestTheOSContextsLaunchTakesEveryOSItAsksFor` still fails under `macos`, and is left so: it plans the launch `TestContextsClaimTheOSTheyAskFor` makes, which keeps the pinned OS, and a launch pinned to macOS can draw an ARM Mac, which has no Windows context. No CI leg pins `macos`.
 
