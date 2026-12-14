@@ -939,6 +939,18 @@ rules:
       module: camoufox.utils
       has_callables: [spoofs_window_dimensions, attach_no_viewport_default]
 
+  - id: filled-window-never-refuses
+    title: A filled window axis is fitted; only a size that is set raises (#671)
+    check: manual   # python/tests/test_preset_window.py, typescript/tests/preset-window.test.ts, goapi/preset_window_test.go
+    evidence:
+      - "issue #671: a preset records no window, so it opened at 1280x1040 on any screen"
+      - "PR #703 review: filling without a bound refused launches that worked before"
+    rationale: >-
+      An outer size the launcher fills is fitted to the monitor, so no launch
+      fails over a size nobody set. One the caller or the identity sets still
+      raises when the monitor cannot hold it. An axis that cannot hold a pinned
+      window.inner* plus the chrome stays unset.
+
   - id: virtual-display-skips-screen-clamp
     title: A virtual display never clamps the generated screen
     check: automated

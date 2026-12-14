@@ -16,6 +16,8 @@ import (
 func TestADrawnIdentityClaimsACountItsMachineHas(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
+	// The x86 Mac names no OS, which CAMOUFOX_TEST_OS would pin (#704).
+	t.Cleanup(SetDefaultOS(""))
 	host := 0
 	t.Cleanup(SetHostCPUCount(func() int { return host }))
 	plan := func(t *testing.T, cores int, seed uint64, opts ...Option) *launchPlan {

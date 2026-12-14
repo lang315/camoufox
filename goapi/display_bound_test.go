@@ -87,14 +87,14 @@ func TestPinnedWindowThatDoesNotFitFailsTheLaunch(t *testing.T) {
 			t.Errorf("%s: Launch error = %v, want %q", name, err, c.want)
 		}
 	}
-	// A caller who sets only the ratio gets the preset's window, unresized, and
+	// A caller who sets only the ratio gets the drawn window, unresized, and
 	// a launch refused when it does not fit (the browser would otherwise open
 	// its own 1280x1040 window, checked by nothing).
 	ratio := &config.Config{WindowDevicePixelRatio: config.Float64(2)}
 	_, err := camoufox.Launch(context.Background(), camoufox.WithExecutablePath(exe), camoufox.WithOS("windows"),
 		camoufox.WithDisplay(camoufox.Display{Width: 800, Height: 600}), camoufox.WithConfig(ratio), camoufox.WithRand(rand.New(rand.NewPCG(4, 4))))
 	if err == nil || !strings.Contains(err.Error(), "window.outerWidth ") || !strings.Contains(err.Error(), "this monitor has 800") {
-		t.Errorf("ratio only: Launch error = %v; want the preset's window refused by the 800 px monitor", err)
+		t.Errorf("ratio only: Launch error = %v; want the drawn window refused by the 800 px monitor", err)
 	}
 
 	// The same window fits headless, where there is no monitor to overflow.

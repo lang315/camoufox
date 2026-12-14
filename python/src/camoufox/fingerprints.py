@@ -10,7 +10,7 @@ from random import Random, choice, randint, randrange
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, _warn_from_caller
-from camoufox.coherence import cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
+from camoufox.coherence import BROWSER_CHROME_HEIGHT, cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 
@@ -970,6 +970,33 @@ def follow_baseline_protection(config: Dict[str, Any], target_os: str) -> None:
         config['screen.availHeight'] = height - BASELINE_TASKBAR_HEIGHT[target_os]
     if (config.get('navigator.maxTouchPoints') or 0) > 1:
         config['navigator.maxTouchPoints'] = BASELINE_MULTI_TOUCH_POINTS
+
+
+def fill_window_size(
+    config: Dict[str, Any], target_os: str,
+    max_width: Optional[int] = None, max_height: Optional[int] = None,
+    keep_viewport: bool = False,
+) -> None:
+    """Give a missing window.outer* the available screen the browser will report,
+    no larger than max_*: a preset records no window, so it would open at
+    browser-init.patch's 1280x1040 on any screen (#671). keep_viewport leaves an
+    axis unset when it cannot hold window.inner* plus the chrome, so no launch is
+    refused over a size nobody set."""
+    for axis, taken, chrome, cap in (
+        ('Width', 0, 0, max_width),
+        ('Height', BASELINE_TASKBAR_HEIGHT[target_os], BROWSER_CHROME_HEIGHT, max_height),
+    ):
+        if config.get(f'window.outer{axis}') is not None:
+            continue
+        screen = config.get(f'screen.{axis.lower()}')
+        # A caller's screen.* can be smaller than the recorded screen.avail*
+        bounds = [b for b in (config.get(f'screen.avail{axis}'), screen and max(1, screen - taken)) if b]
+        if not bounds:
+            continue
+        size = min(bounds + [cap] if cap else bounds)
+        inner = keep_viewport and config.get(f'window.inner{axis}')
+        if not (inner and inner + chrome > size):
+            config[f'window.outer{axis}'] = size
 
 
 _DPR1_SCREENS: Dict[Tuple[Path, str], List[Dict[str, Any]]] = {}
