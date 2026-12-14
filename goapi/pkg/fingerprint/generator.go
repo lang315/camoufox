@@ -50,8 +50,8 @@ type Options struct {
 	// essential fonts are claimed.
 	HostOS string
 	// HostCPUs is the host's logical CPU count; navigator.hardwareConcurrency is
-	// that count snapped down into the plausible ones, unless the caller set a
-	// navigator. key. 0 keeps the drawn count.
+	// that count snapped down into the plausible ones, unless PinCPUCores is set
+	// or the caller set a navigator. key. 0 keeps the drawn count.
 	HostCPUs int
 	// PinCPUCores says the launch pins the browser to the count the identity
 	// reports, so the drawn count is kept, capped by the host's.
@@ -215,7 +215,15 @@ func Generate(cfg *config.Config, opts Options) error {
 	}
 	// Before the core count, which never is one only another maker's CPU reports.
 	if opts.CPU != nil {
-		if err := WriteCPU(cfg, *opts.CPU, targetOS); err != nil {
+		// For the OS of the user agent the identity ends up with, the host's for
+		// none, as get_target_os: a source's platform may say another.
+		cpuTarget := opts.HostOS
+		if ua := cfg.NavigatorUserAgent; ua != "" {
+			if cpuTarget, err = fingerprintOS(ua); err != nil {
+				cpuTarget = "linux"
+			}
+		}
+		if err := WriteCPU(cfg, *opts.CPU, cpuTarget); err != nil {
 			return err
 		}
 	}
@@ -228,8 +236,14 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 	}
 	if !callerNavigator && opts.HostCPUs > 0 {
+		claimed, err := identityOf(cfg) // a caller's cpu: key may be in Extra
+		if err != nil {
+			return err
+		}
+		arch, _ := claimed["cpu:arch"].(string)
+		maker, _ := claimed["cpu:manufacturer"].(string)
 		cfg.NavigatorHardwareConcurrency = config.Uint32(coreCount(cfg.NavigatorHardwareConcurrency,
-			opts.HostCPUs, opts.PinCPUCores, cfg.CPUArch, cfg.CPUManufacturer))
+			opts.HostCPUs, opts.PinCPUCores, arch, maker))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -423,6 +437,20 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	if cfg.ScreenHeight != nil && d.MaxHeight > 0 && *cfg.ScreenHeight > d.MaxHeight {
 		cfg.ScreenHeight = config.Uint32(d.MaxHeight)
 	}
+}
+
+// PinnedCores is utils.pinned_core_count: the cores a browser on a host that
+// can pin must run on. That is the count the identity reports, in its named
+// field or Extra, when it is below the usable ones, and else 0 (no pin).
+func PinnedCores(cfg *config.Config, usable int) (int, error) {
+	c, err := identityOf(cfg)
+	if err != nil {
+		return 0, err
+	}
+	if n, ok := integer(c["navigator.hardwareConcurrency"]); ok && n >= 1 && int(n) < usable {
+		return int(n), nil
+	}
+	return 0, nil
 }
 
 // coreCount is fix_hardware_concurrency. A page times parallel workers and

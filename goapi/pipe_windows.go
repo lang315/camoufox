@@ -256,6 +256,7 @@ func startBrowser(cmd *exec.Cmd, pinCores int) (browserProc, error) {
 			_ = syscall.TerminateProcess(pi.Process, 1)
 			syscall.CloseHandle(pi.Thread)
 			syscall.CloseHandle(pi.Process)
+			releaseChildSide(cmd)
 			return nil, fmt.Errorf("camoufox: ResumeThread: %w", err)
 		}
 	}

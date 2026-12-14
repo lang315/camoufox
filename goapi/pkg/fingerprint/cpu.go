@@ -106,10 +106,7 @@ func CheckCPU(cfg *config.Config, cpu CPU, targetOS, coresNote string) error {
 	if err != nil {
 		return err
 	}
-	if conflict := cpuConflict(c, targetOS); conflict != "" {
-		if coresNote != "" && strings.HasSuffix(conflict, "only an Intel CPU reports") {
-			conflict += ". " + coresNote
-		}
+	if conflict := cpuConflict(c, targetOS, coresNote); conflict != "" {
 		return fmt.Errorf("cpu=%+v: %s", cpu, conflict)
 	}
 	return nil

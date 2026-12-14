@@ -79,3 +79,59 @@ func TestTheCoreCountRefusalSaysWhatChangesTheCount(t *testing.T) {
 		}
 	}
 }
+
+// cpu= is judged on the OS of the user agent the identity ends up with, as
+// get_target_os, whatever platform its source names.
+func TestACPUIsWrittenForTheUserAgentsOS(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostCPUCount(func() int { return 16 }))
+	const windowsUA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+	screen := fingerprint.PresetScreen{Width: 1920, Height: 1080}
+	amd := WithCPU(fingerprint.CPU{Manufacturer: "amd"})
+	for name, opts := range map[string][]Option{
+		"a preset with no platform": {WithPreset(fingerprint.Preset{
+			Navigator: fingerprint.PresetNavigator{UserAgent: windowsUA}, Screen: screen})},
+		"a Mac preset under the caller's user agent": {
+			WithPreset(fingerprint.Preset{Navigator: fingerprint.PresetNavigator{Platform: "MacIntel"}, Screen: screen}),
+			WithConfig(&config.Config{NavigatorUserAgent: windowsUA})},
+	} {
+		plan, err := plannedFor("windows", append(opts, WithExecutablePath(exe), amd)...)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		} else if got := plan.cfg.CPUManufacturer; got != "amd" {
+			t.Errorf("%s: cpu:manufacturer %q, want amd", name, got)
+		}
+	}
+}
+
+// #659: a count or CPU in Config.Extra reaches the browser, so the launch reads
+// it there too, as Python reads the whole config.
+func TestPlanLaunchReadsTheExtraKeys(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostCPUCount(func() int { return 10 }))
+	preset := func(cores int) Option {
+		return WithPreset(fingerprint.Preset{
+			Navigator: fingerprint.PresetNavigator{
+				UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+				Platform:  "Win32", HardwareConcurrency: cores},
+			Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080},
+		})
+	}
+	extra := func(key string, v any) Option { return WithConfig(&config.Config{Extra: map[string]any{key: v}}) }
+	// A source's own count would take the named field, which wins over Extra.
+	for name, c := range map[string]struct {
+		opts []Option
+		pins int
+	}{
+		"a count":                         {[]Option{preset(0), extra("navigator.hardwareConcurrency", 2)}, 2},
+		"a count with no fingerprint":     {[]Option{WithNoFingerprint(), extra("navigator.hardwareConcurrency", 2)}, 2},
+		"a maker without the drawn count": {[]Option{preset(10), extra("cpu:manufacturer", "amd"), WithPinCPUCores(true)}, 8},
+	} {
+		plan, err := plannedFor("windows", append(c.opts, WithExecutablePath(exe))...)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		} else if plan.pinCores != c.pins {
+			t.Errorf("%s: pinned to %d cores, want %d", name, plan.pinCores, c.pins)
+		}
+	}
+}

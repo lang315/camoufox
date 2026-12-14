@@ -674,10 +674,10 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {
 		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
 	}
-	// utils.pinned_core_count: whatever set the count, one below the cores this
-	// process may use is what the browser must run on.
-	if n := cfg.NavigatorHardwareConcurrency; canPinCores(hostOS) && n != nil && *n >= 1 && int(*n) < hostCPUCount() {
-		plan.pinCores = int(*n)
+	if canPinCores(hostOS) {
+		if plan.pinCores, err = fingerprint.PinnedCores(cfg, hostCPUCount()); err != nil {
+			return nil, err
+		}
 	}
 	return plan, nil
 }

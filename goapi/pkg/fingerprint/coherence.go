@@ -745,8 +745,8 @@ func optionalString(c identity, key string) *string {
 }
 
 // cpuConflict is coherence.cpu_conflict: why the claimed CPU cannot sit in this
-// machine, or "".
-func cpuConflict(c identity, targetOS string) string {
+// machine, or "". coresNote says where a contradicting core count came from.
+func cpuConflict(c identity, targetOS, coresNote string) string {
 	arch, maker := optionalString(c, "cpu:arch"), optionalString(c, "cpu:manufacturer")
 	if arch == nil && maker == nil {
 		return ""
@@ -766,13 +766,17 @@ func cpuConflict(c identity, targetOS string) string {
 		return fmt.Sprintf("CPU %s beside %s", claimed, PyRepr(renderer))
 	}
 	if cores := c["navigator.hardwareConcurrency"]; !coresFitCPU(cores, a, m) {
-		return fmt.Sprintf("CPU %s with hardwareConcurrency %s, which only an Intel CPU reports", claimed, pyStr(cores))
+		conflict := fmt.Sprintf("CPU %s with hardwareConcurrency %s, which only an Intel CPU reports", claimed, pyStr(cores))
+		if coresNote != "" {
+			conflict += ". " + coresNote
+		}
+		return conflict
 	}
 	return ""
 }
 
 func checkCPU(c identity, targetOS string) string {
-	if conflict := cpuConflict(c, targetOS); conflict != "" {
+	if conflict := cpuConflict(c, targetOS, ""); conflict != "" {
 		return conflict
 	}
 	return gpuCoresMisfit(rendererOf(c), targetOS, c["navigator.hardwareConcurrency"])
@@ -790,7 +794,7 @@ func repairCPU(c identity, targetOS string) {
 		c["cpu:manufacturer"] = maker
 		return
 	}
-	if m, _ := c["cpu:manufacturer"].(string); !slices.Contains(cpuManufacturers(targetOS, arch), m) || cpuConflict(c, targetOS) != "" {
+	if m, _ := c["cpu:manufacturer"].(string); !slices.Contains(cpuManufacturers(targetOS, arch), m) || cpuConflict(c, targetOS, "") != "" {
 		delete(c, "cpu:manufacturer")
 	}
 }

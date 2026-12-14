@@ -48,5 +48,27 @@ func Descendants(pid int) ([]int, error) {
 	if err != windows.ERROR_NO_MORE_FILES {
 		return nil, err
 	}
+	// A "child" older than its parent only has the ID of a dead parent, reused.
+	for child, parent := range parents {
+		c, childErr := started(child)
+		p, parentErr := started(parent)
+		if childErr != nil || parentErr != nil || c < p {
+			delete(parents, child)
+		}
+	}
 	return below(pid, parents), nil
+}
+
+// started is when the process pid was created.
+func started(pid int) (int64, error) {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+	if err != nil {
+		return 0, err
+	}
+	defer windows.CloseHandle(h)
+	var created, exited, kernel, user windows.Filetime
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return 0, err
+	}
+	return created.Nanoseconds(), nil
 }
