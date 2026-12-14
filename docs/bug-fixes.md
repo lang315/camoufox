@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #704: goapi tests that launch with no OS failed under `CAMOUFOX_TEST_OS`
+
+**Resolved by:** #704. **Related:** #672, the same root cause in two other tests; #345.
+
+**Symptom.** `TestALaunchClaimsTheGPUWithWebGLConfigNames` failed in e2e's Windows leg: `no windows machine has a CPU made by 'apple'`. Run on macOS with the variable set, five more tests failed: `TestPlanLaunchPassesUnknownConfigKeysThrough`, `TestPlanLaunchChecksConfigValueTypes`, `TestPlanLaunchPinsTheCoreCount` and `TestACPUIsWrittenForTheUserAgentsOS` (`macos`), and `TestPlanLaunchLocaleOverGeoIP` (`linux`). The pinned-core tests arrived with #659.
+
+**Root cause.** `goapi/export_test.go` makes `CAMOUFOX_TEST_OS` the default OS of every launch with no `WithOS`. These tests launch with none, so the variable gave them an OS they must not have. That OS had no record of the CPU or the WebGL pair the launch named. Or it was the planned host's own OS, so the plan probed the host GPU by running the fake build.
+
+**Fix.** The six tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`). All only plan a launch. This supersedes #672's note that the two config tests fail under `macos`.
+
+`TestTheOSContextsLaunchTakesEveryOSItAsksFor` still fails under `macos`, and is left so: it plans the launch `TestContextsClaimTheOSTheyAskFor` makes, which keeps the pinned OS, and a launch pinned to macOS can draw an ARM Mac, which has no Windows context. No CI leg pins `macos`.
+
+**Evidence.** `go test ./...` in `goapi` with the variable unset, `windows`, `macos` and `linux`: before, unset passed and the other three failed; after, unset, `windows` and `linux` pass, and `macos` fails only that contexts test. Taking the clear out of the WebGL config test turns it red again under `windows`.
+
+**What misled.** Under `macos` the WebGL config test passed, because the pin handed it the OS its CPU would have drawn. The Linux gate sets no default OS, so pull request CI was green.
+
 ## #697: an x86 Mac failed on a host with 22 logical CPUs
 
 **Resolved by:** #697. **Related:** #498 refuses an AMD CPU on a host count only Intel reports.
