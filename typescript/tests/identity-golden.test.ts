@@ -574,8 +574,6 @@ describe("fromFpgen", () => {
 		}
 	});
 	it("Screen.asConditions", () => {
-		// Python's 1080.0 is a float (rejected); JavaScript's 1080 is not.
-		const probes = [800, 1366, 1920, 2560, null, "1920", null];
 		for (const c of fx.screens) {
 			const [minWidth, maxWidth, minHeight, maxHeight] = c.bounds;
 			const conds = new fp.Screen({
@@ -585,16 +583,8 @@ describe("fromFpgen", () => {
 				maxHeight,
 			}).asConditions();
 			expect(Object.keys(conds).sort()).toEqual(c.keys);
-			for (const [key, want] of [
-				["screen.width", c.width],
-				["screen.height", c.height],
-			]) {
-				if (want === null) continue;
-				probes.forEach((p, i) => {
-					if (i === 4) return;
-					expect(conds[key](p)).toBe(want[i]);
-				});
-			}
+			if (c.screen === null) continue;
+			expect(c.probes.map(conds.screen)).toEqual(c.screen);
 		}
 	});
 });

@@ -1467,7 +1467,7 @@ rules:
       A guard that does not apply on one platform for that platform's reason
       (system-font-alias-stall on macOS, windows-keyboard on Windows) sits in NOT_ON
       with the reason, counted the same way. A guard that draws several identities,
-      one of which a platform cannot draw, is not in NOT_ON: the runner names that
+      one of which fits no display of a platform, is not in NOT_ON: the runner names that
       identity in CAMOUFOX_GUARD_SKIP_OS, logs it, and the guard runs the others
       (DRAWS_MACOS, #517).
 

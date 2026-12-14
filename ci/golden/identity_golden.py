@@ -618,12 +618,12 @@ def record_from_fpgen_inputs():
             windows.append({'input': i, 'w': w, 'h': hh, 'out': d})
     screens = []
     for bounds in ((None, None, None, None), (100, 2000, None, None), (None, 1920, None, 1080), (1366, 1366, 768, 768)):
-        s = fp.Screen(*bounds)
-        conds = s.as_conditions()
-        probes = [800, 1366, 1920, 2560, 1080.0, '1920', None]
-        screens.append({'bounds': list(bounds), 'keys': sorted(conds),
-                        'width': [conds['screen.width'](p) for p in probes] if 'screen.width' in conds else None,
-                        'height': [conds['screen.height'](p) for p in probes] if 'screen.height' in conds else None})
+        conds = fp.Screen(*bounds).as_conditions()
+        # No float probe: Python refuses 1080.0, and JavaScript cannot tell it from 1080.
+        probes = [{'width': w, 'height': hh} for w in (800, 1366, 1920, 2560, '1920', None) for hh in (768, 1080)]
+        probes += [{'width': 1366}, {'height': 1080}]
+        screens.append({'bounds': list(bounds), 'keys': sorted(conds), 'probes': probes,
+                        'screen': [conds['screen'](p) for p in probes] if conds else None})
     write('from-fpgen.json', {'inputs': inputs, 'cases': cases, 'windowSize': windows, 'screens': screens})
 
 

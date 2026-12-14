@@ -12,6 +12,24 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #677: a screen bound on both axes held only the height, and one nothing fitted failed the launch
+
+**Resolved by:** #677. **Related:** #590 ported the bug to goapi on purpose; #463 and #679 hit the same fpgen rule for the Intel Mac screen.
+
+**Symptom.** `Screen(max_width=1366, max_height=1080)` drew screens up to 1920 wide. A macOS identity bounded to 1366x768 or 1280x720, such as a headful launch on such a display, failed with fpgen's `RestrictiveConstraints`.
+
+**Root cause.** `Screen.as_conditions` returned one predicate on `screen.width` and one on `screen.height`. fpgen keeps one condition per node, so the second replaced the first. The best-effort fallback dropped the bound only on `InvalidConstraints`, which fpgen raises when no recorded screen fits at all. When some fit but none of the claimed OS, it raises the subclass `RestrictiveConstraints`: Python compared the class name and goapi's two error types are unrelated, so both failed. TypeScript's `instanceof` already covered it.
+
+**Fix.** The bound is one predicate on the `screen` node in all three launchers, and the Intel Mac rule joins it. The fallback also takes `RestrictiveConstraints` and drops the whole bound. Checking both axes without it would have failed launches that worked: Windows or no `os` on 1000x700, 1024x768 and 1080x1920, Linux on 1024x768 and 1080x1920, macOS on 1080x1920. Keeping the height bound as a middle step was rejected: it is a second fallback.
+
+**Who sees a different identity.** A seeded launch whose screen bound has both axes, which includes every headful launch bounded by the real display.
+
+**What it costs.** A headless caller's bound that nothing fits is ignored without a message. A headful launch still shrinks the screen to the display, so a Mac on a 1366x768 or 1280x720 display claims that size, which no recorded Mac screen is. `clamp_screen_to_display` keeps that job, and bounds presets and caller fingerprints. On a 1080x1920 portrait display the screen still ends 1080 wide with a drawn height (1080x1080 and 1080x1440 are the commonest), before and after.
+
+**Evidence.** Red on `72693aa8`, green with the fix: `python/tests/test_screen_bound.py` (11 of 12), `typescript/tests/screen-axes.test.ts` (6 of 11; the macOS cases already passed there) and `goapi/screen_axes_test.go`. In `goapi/testdata/identity-draw-vectors.json` only cases that bound both axes changed (11), and five nothing-fits cases are new.
+
+**What misled the investigation.** The fallback's comment says a display the model has nothing to fit is covered. It was only when no recorded screen of any OS fitted, such as a 1x1 Xvfb.
+
 ## #679: an x86 launch that drew macOS among several OSes failed
 
 **Resolved by:** #679. **Related:** #463 added the Intel Mac screen rule; this is the case it missed.

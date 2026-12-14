@@ -12,6 +12,7 @@ import {
 	HOME,
 	quietly,
 	restoreDeps,
+	seedRandom,
 	stubHost,
 	utils,
 } from "./launch-host.js";
@@ -35,17 +36,6 @@ afterEach(() => {
 	restoreDeps();
 	vi.restoreAllMocks();
 });
-
-/** A seeded Math.random, which fpgen-js draws from (mulberry32). */
-function seedRandom(seed: number): void {
-	let a = seed;
-	vi.spyOn(Math, "random").mockImplementation(() => {
-		a = (a + 0x6d2b79f5) | 0;
-		let t = Math.imul(a ^ (a >>> 15), 1 | a);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	});
-}
 
 async function intelMacLaunch(
 	cpu: Record<string, string>,

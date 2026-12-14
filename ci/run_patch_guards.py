@@ -184,11 +184,11 @@ LINUX_ONLY = frozenset({
 # apart from the passes with the reason in the log. windows-keyboard compares a
 # Windows identity with Windows' keyboard, which a Windows host has natively, and
 # on a macOS host runs its caret arm alone (the rest is GTK); driven-wheel-notches-macos
-# needs a macOS identity, and a hosted Windows (1366x768) or macOS (1280x720) display fits
-# none (fpgen raises RestrictiveConstraints).
+# needs a macOS identity, and no recorded Mac screen fits a hosted Windows (1366x768) or
+# macOS (1280x720) display: the identity would claim the display's size (#677).
 _NO_MACOS_ON = {
-    "darwin": "a hosted macOS display, 1280x720, fits no macOS identity, so the identity cannot be drawn there",
-    "win32": "no macOS identity fits a hosted Windows display, so the identity cannot be drawn there",
+    "darwin": "a hosted macOS display, 1280x720, fits no recorded Mac screen, so the identity would claim that size",
+    "win32": "no recorded Mac screen fits a hosted Windows display, so the identity would claim that size",
 }
 
 NOT_ON = {

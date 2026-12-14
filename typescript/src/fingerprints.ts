@@ -108,25 +108,27 @@ export class Screen {
 		this.maxHeight = maxHeight;
 	}
 
-	/** The bound as fpgen conditions: a predicate per field. */
-	asConditions(): Record<string, (value: unknown) => boolean> {
-		const conditions: Record<string, (value: unknown) => boolean> = {};
-		const {
-			minWidth: loW,
-			maxWidth: hiW,
-			minHeight: loH,
-			maxHeight: hiH,
-		} = this;
+	/**
+	 * The bound, as one fpgen condition on the screen node: fpgen keeps one
+	 * condition per node, so a second predicate on a field of the screen would
+	 * replace the first (#677).
+	 */
+	asConditions(): { screen?: (screen: any) => boolean } {
+		const axes = (
+			[
+				["width", this.minWidth, this.maxWidth],
+				["height", this.minHeight, this.maxHeight],
+			] as const
+		).filter(([, lo, hi]) => lo !== null || hi !== null);
+		if (!axes.length) return {};
 		const within = (v: unknown, lo: number | null, hi: number | null) =>
 			typeof v === "number" &&
 			Number.isInteger(v) &&
 			(lo === null || v >= lo) &&
 			(hi === null || v <= hi);
-		if (loW !== null || hiW !== null)
-			conditions["screen.width"] = (w) => within(w, loW, hiW);
-		if (loH !== null || hiH !== null)
-			conditions["screen.height"] = (h) => within(h, loH, hiH);
-		return conditions;
+		return {
+			screen: (s) => axes.every(([key, lo, hi]) => within(s?.[key], lo, hi)),
+		};
 	}
 
 	/** dataclasses.asdict(), with the Python field names (for identitySalt). */
@@ -2278,21 +2280,12 @@ export function generateFingerprint({
 				? resolved[0]
 				: (v: unknown) => allowed.has(String(v).toLowerCase());
 	}
-	let screenConditions: Record<string, (value: any) => boolean> = screen
-		? screen.asConditions()
-		: {};
+	const screenConditions = screen ? screen.asConditions() : {};
 	const machineScreen = conditions.screen;
-	if (machineScreen && Object.keys(screenConditions).length) {
-		// fpgen ignores a predicate on the screen node beside ones on its fields
-		// (#463), so the bound joins the machine's predicate.
-		const width = screenConditions["screen.width"];
-		const height = screenConditions["screen.height"];
-		screenConditions = {
-			screen: (s) =>
-				machineScreen(s) &&
-				(!width || width(s?.width)) &&
-				(!height || height(s?.height)),
-		};
+	const bound = screenConditions.screen;
+	if (machineScreen && bound) {
+		// One condition per node, so the bound joins the machine's predicate.
+		screenConditions.screen = (s) => machineScreen(s) && bound(s);
 	}
 	let fingerprint: Record<string, any>;
 	try {
@@ -2304,6 +2297,7 @@ export function generateFingerprint({
 	} catch (err) {
 		if (
 			!Object.keys(screenConditions).length ||
+			// Its subclass RestrictiveConstraints too: nothing of this OS fits.
 			!(err instanceof InvalidConstraints)
 		)
 			throw err;
