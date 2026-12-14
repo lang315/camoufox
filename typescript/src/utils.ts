@@ -45,6 +45,7 @@ import {
 	loadOsFonts,
 	raiseScreenToModernFloor,
 	reportedCoreCount,
+	resampleScreenForDpr1,
 	Screen,
 	setCpuDefault,
 	setMediaDevicesDefaults,
@@ -297,6 +298,7 @@ export const utilsDeps = {
 	clampWindowDimensions,
 	clampWindowPosition,
 	raiseScreenToModernFloor,
+	resampleScreenForDpr1,
 	generateRandomFontSubset,
 	generateRandomVoiceSubset,
 	drawVoiceConfig,
@@ -1971,6 +1973,7 @@ export async function launchOptions({
 
 	// Generate a fingerprint
 	let usedPreset = false;
+	let sourceDpr: number | undefined;
 	if (fingerprint != null) {
 		// User passed a custom fingerprint
 		if (!i_know_what_im_doing) {
@@ -1987,6 +1990,7 @@ export async function launchOptions({
 				await utilsDeps.fromPreset(preset as any, ffVersionStr, salt),
 			);
 			usedPreset = true;
+			sourceDpr = (preset as any).screen?.devicePixelRatio;
 		}
 	}
 
@@ -2099,6 +2103,17 @@ export async function launchOptions({
 		// wins (#729). Synthetic draws only: a preset is a real device.
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
+		}
+		// Headless has no display, so it reports devicePixelRatio 1. Before the
+		// clamps below, which only shrink.
+		if (headless && !screen) {
+			utilsDeps.resampleScreenForDpr1(
+				config,
+				targetOs,
+				sourceDpr,
+				ffVersionStr,
+				utilsDeps.identitySeed(config, salt),
+			);
 		}
 		// Headful on a real monitor only: this bound exists so the window fits
 		// the screen it is drawn on. headless has no window to overflow, and

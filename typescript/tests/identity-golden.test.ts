@@ -628,6 +628,13 @@ describe("presets", () => {
 			expect(hashedLists(config)).toEqual(c.config);
 		}
 	});
+	it(`resampleScreenForDpr1 over ${fx.dpr1.length} cases`, () => {
+		for (const c of fx.dpr1) {
+			const config = clone(c.input);
+			fp.resampleScreenForDpr1(config, c.os, c.sourceDpr, c.ffVersion, c.seed);
+			expect(config, JSON.stringify(c)).toEqual(c.config);
+		}
+	});
 	it("synthetic presets", () => {
 		for (const c of fx.synthetic) {
 			random.seed(c.moduleSeed);

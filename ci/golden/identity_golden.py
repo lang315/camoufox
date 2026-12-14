@@ -681,7 +681,17 @@ def record_presets():
             'Mozilla/5.0 (X11; Linux x86_64)', 'Mozilla/5.0 (rv:1.0)', 'Mozilla/5.0 ()', None}
     for ua in sorted(uas, key=lambda x: x or ''):
         app_versions.append([ua, fp._app_version_from_user_agent(ua)])
-    write('presets.json', {'cases': cases, 'full': full, 'synthetic': synth, 'random': rand,
+    dpr1 = []
+    for os_key in OS_KEYS:
+        for ffv in (None, '152'):
+            for source in (None, 0, 1, 1.01, 1.5, 2):
+                for seed in (0, 1, 2**31, 2**32 - 1):
+                    for before in ({'screen.width': 1280, 'screen.height': 720}, {'screen.width': 1280}):
+                        config = dict(before)
+                        fp.resample_screen_for_dpr1(config, os_key, source, ffv, rng=random.Random(seed))
+                        dpr1.append({'os': os_key, 'ffVersion': ffv, 'sourceDpr': source, 'seed': seed,
+                                     'input': before, 'config': config})
+    write('presets.json', {'dpr1': dpr1, 'cases': cases, 'full': full, 'synthetic': synth, 'random': rand,
                            'appVersions': app_versions,
                            'presetsFile': {str(v): Path(fp._select_presets_file(v)).name
                                            for v in (None, '148', '149', '150.0.2', 'abc', 152, '', ' 150')}})

@@ -20,6 +20,8 @@ const deps = utils.utilsDeps;
 const windows = fingerprints.loadPresets("152")!.presets.windows;
 // 1366x768 at devicePixelRatio 1, so headed and headless claim the same screen
 const SMALL = windows[4];
+// 1280x720 at 1.5, a size no device reports at ratio 1
+const SCALED = windows[7];
 
 afterEach(() => restoreDeps());
 
@@ -71,6 +73,48 @@ describe("a preset's window (#671)", () => {
 			{ maxWidth: 1920, maxHeight: 1080 },
 		);
 		expect(got).toEqual([960, 492]);
+	});
+
+	it("claims a ratio-1 screen headless for a scaled preset, Python's choice (#708)", async () => {
+		// The host's core count would otherwise move the seed
+		deps.fixHardwareConcurrency = () => undefined;
+		const config = configOf(
+			await utils.launchOptions({
+				fingerprint_preset: SCALED,
+				headless: true,
+				i_know_what_im_doing: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		);
+		// What python/ draws for this preset
+		expect([config["screen.width"], config["screen.height"]]).toEqual([
+			1920, 1080,
+		]);
+		expect([config["window.outerWidth"], config["window.outerHeight"]]).toEqual(
+			[1920, 1032],
+		);
+	});
+
+	it.each([
+		["headed", { headless: false }],
+		["with a screen bound", { screen: { maxWidth: 1920, maxHeight: 1080 } }],
+	])("keeps a scaled preset's recorded screen %s (#708)", async (_, extra) => {
+		deps.hasDisplay = () => true;
+		deps.getScreenCons = () =>
+			new fingerprints.Screen({ maxWidth: 1920, maxHeight: 1080 });
+		const config = configOf(
+			await utils.launchOptions({
+				fingerprint_preset: SCALED,
+				headless: true,
+				i_know_what_im_doing: true,
+				executable_path: BUNDLE_EXE,
+				env: { DISPLAY: ":0" },
+				...extra,
+			}),
+		);
+		expect([config["screen.width"], config["screen.height"]]).toEqual([
+			1280, 720,
+		]);
 	});
 
 	// String(ratio) keeps every digit here, so these are a pixel above Python's

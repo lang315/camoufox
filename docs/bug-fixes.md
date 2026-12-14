@@ -41,6 +41,38 @@ later change should read first.
 
 **What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
 
+## #708: a headless TypeScript launch kept a scaled preset's screen
+
+**Resolved by:** #708. **Related:** #40 (the Python resample), #671 (the window fill).
+
+**Symptom.** Headless, a preset recorded at a ratio other than 1 claimed its CSS screen at `devicePixelRatio` 1: a 1280x720 screen recorded at 1.5 stayed 1280x720, where Python and goapi claim one recorded at ratio 1.
+
+**Root cause.** The TypeScript `launchOptions` had no counterpart of `resample_screen_for_dpr1`.
+
+**Fix.** `resampleScreenForDpr1` (`typescript/src/fingerprints.ts`), called where Python calls it, with the same pool, filter and `identitySeed` draw, so one identity gets the same screen from both. No alternative was tried: this is a straight port of Python's function. Draws seeded from the identity (fonts, voices, media devices, WebGL) follow the new screen, as in Python. So an existing TypeScript identity of this kind (a headless launch of a scaled preset with no `screen`) changes once, to what Python already gave it.
+
+**Evidence.** `typescript/tests/preset-window.test.ts` claimed 1280x720 on `f3586336` where Python claims 1920x1080, and passes on the fix; `identity-golden.test.ts` replays the draw against pythonlib. Over every bundled v150 preset, headless and headed, only headless scaled launches without `screen` differ from `f3586336`.
+
+**What misled the investigation.** The Python test's `outer == avail` assertion: ported as it was, it would have passed before the fix, because #671 fills the window from whatever screen is there.
+
+## #712: a job failed while preparing, on a short browser download or a third-party apt source
+
+**Fixed by:** #712. **Found by:** Tests run 49272125506, attempt 1 (jobs 151608093567, 151608093719, 151594629159), and run 49240993814.
+
+**Symptom.** Two jobs failed in `Unpack` with `camoufox-dist.tar.zst : Read error (39) : premature end`, after `actions/download-artifact` had reported success. Other jobs of the run unpacked the same artifact. Separately, `apt-get update` failed with `403  Forbidden` from `packages.microsoft.com`.
+
+**Root cause, download.** `download-artifact@v4` (`@actions/artifact` 2.3.2), `streamExtractExternal`: after 30 s without a chunk its timer calls `response.message.destroy()` and never rejects. The promise never settles, node runs out of work and exits 0, so the step is a success with a partial file. The digest is compared only after the unzip closes, so it is never compared. Had it been, v4 only warns on a mismatch and the step still succeeds. The failed jobs have no `SHA256 digest of downloaded artifact` line; healthy ones do. **Not known:** why the stream stopped. A connection closed early and one that stays open and sends nothing give the same log.
+
+**Root cause, apt.** `ci/apt_install.py` updated every source the hosted image lists, and one refusing third-party source fails `update`. The packages CI installs with it are all Ubuntu's.
+
+**Fix.** The jobs that pack the browser write `camoufox-dist.tar.zst.sha256` into the same artifact (`ci/dist_digest.py record`), and `prepare-browser` and `carry-browser` check it right after the download, naming both digests and the size. `carry-browser` relays the file it was given and never records its own. `ci/apt_install.py` reads `/etc/apt/sources.list.d/ubuntu.sources` alone, and fails if that file is missing. `playwright install --with-deps` and the `apt-get update` steps that do not go through the script still read every source.
+
+**Alternative not taken.** `download-artifact@v6` and later reject on the timer, and v8 also fails on a digest mismatch, but v6 to v8 then download again, up to five times with only a debug line: a short download that succeeds the second time would pass unseen (`browser-artifact-is-checked-not-downloaded-again` in `ci/tribal-rules.yml`).
+
+**Evidence.** The v4 bundle against a stand-in results service that promises the whole artifact and sends part of it: exit 0 after 30 s with half the file, for both a closed and a stalled connection; `ci/dist_digest.py check` then exits 1. v8 against the same service: five downloads, then exit 1. The tests in `ci/tests/test_apt_install.py` and `ci/tests/test_dist_digest.py` failed before the fix (12 failed).
+
+**What misled the investigation.** The step's `outcome=success`, and the digest printed before the download, which is the one expected, not the one received.
+
 ## #671: a preset launch opened a window larger than the screen it claims
 
 **Resolved by:** #671. **Related:** #166 and #571 (goapi's fill), #514 (the macOS visible frame), #164 (`NewContext` reads the launch window).

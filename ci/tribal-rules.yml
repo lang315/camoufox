@@ -1678,3 +1678,15 @@ rules:
       so only a lower claim can be made true. Below 8 there is no lower Apple
       count, and 8 stays. A count only Intel ships names an x86 vendor, but
       says nothing about an ARM CPU the caller asked for.
+
+  - id: browser-artifact-is-checked-not-downloaded-again
+    title: A short browser artifact fails the job that downloads it; nothing downloads it again (#712)
+    check: manual   # ci/tests/test_dist_digest.py
+    evidence:
+      - "run 49272125506: download-artifact@v4 reported success and zstd then read a premature end"
+      - "issue #712: the v4 bundle against a server that sends half the artifact exits 0 after 30 s; v8 downloads up to five times and passes when the second is whole"
+    rationale: >-
+      The maintainer chose a digest check over upgrading the action. v6 and
+      later would make the same fault pass in silence whenever a second
+      download succeeds. Changing download-artifact's version needs that
+      behaviour read again.
