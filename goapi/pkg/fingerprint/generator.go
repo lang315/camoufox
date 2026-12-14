@@ -53,6 +53,11 @@ type Options struct {
 	// that count snapped down into the plausible ones, unless the caller set a
 	// navigator. key. 0 keeps the drawn count.
 	HostCPUs int
+	// PinCPUCores says the launch pins the browser to the count the identity
+	// reports, so the drawn count is kept, capped by the host's.
+	PinCPUCores bool
+	// CPU, if set, is the CPU the caller named; the identity claims it.
+	CPU *CPU
 	// Preset, if set, is the device used instead of a drawn one, as Python's
 	// fingerprint_preset dict.
 	Preset *Preset
@@ -208,6 +213,12 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	// Before the core count, which never is one only another maker's CPU reports.
+	if opts.CPU != nil {
+		if err := WriteCPU(cfg, *opts.CPU, targetOS); err != nil {
+			return err
+		}
+	}
 	if !callerArch {
 		fixNavigatorArch(cfg, targetOS)
 	}
@@ -217,7 +228,8 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 	}
 	if !callerNavigator && opts.HostCPUs > 0 {
-		cfg.NavigatorHardwareConcurrency = config.Uint32(hostCoreCount(opts.HostCPUs))
+		cfg.NavigatorHardwareConcurrency = config.Uint32(coreCount(cfg.NavigatorHardwareConcurrency,
+			opts.HostCPUs, opts.PinCPUCores, cfg.CPUArch, cfg.CPUManufacturer))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -413,14 +425,21 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	}
 }
 
-// hostCoreCount is fix_hardware_concurrency without pinning: a page times
-// parallel workers and measures the usable cores, so the identity reports the
-// host's count, snapped down into the counts real machines ship with.
-func hostCoreCount(n int) uint32 {
+// coreCount is fix_hardware_concurrency. A page times parallel workers and
+// measures the cores the browser may use, so the identity reports the host's
+// count. A launch that pins the browser keeps the drawn count instead, capped by
+// the host's. Either is snapped down into the counts real machines ship with.
+func coreCount(drawn *uint32, host int, pin bool, arch, maker string) uint32 {
+	fits := func(int) bool { return true }
+	if pin && drawn != nil && *drawn >= 1 {
+		host = min(host, int(*drawn))
+		// A count only Intel reports is no count for another maker's CPU.
+		fits = func(c int) bool { return coresFitCPU(c, arch, maker) }
+	}
 	counts := launcher.PlausibleCoreCounts
 	out := counts[0]
 	for _, c := range counts {
-		if int(c) <= n {
+		if int(c) <= host && fits(int(c)) {
 			out = c
 		}
 	}

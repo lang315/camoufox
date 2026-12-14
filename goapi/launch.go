@@ -181,7 +181,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	// the child-side pipe handles. On Windows this is a raw
 	// CreateProcessW that wires the juggler pipe to CRT fds 3/4; on Unix
 	// it is cmd.Start() with fd 3/4 inherited via ExtraFiles.
-	proc, err := startBrowser(cmd)
+	proc, err := startBrowser(cmd, plan.pinCores)
 	if err != nil {
 		_ = closePipes()
 		return nil, fmt.Errorf("camoufox: start: %w", err)
@@ -237,7 +237,13 @@ type launchPlan struct {
 	// the rendering plan, as a caller who chose it keeps their contexts as
 	// they ask.
 	contextHost *contextHost
+	// The cores the browser is pinned to (0: all of them).
+	pinCores int
 }
+
+// canPinCores is cpu_affinity.supported: whether a host of hostOS can run the
+// browser on a subset of its cores. macOS has no affinity API.
+func canPinCores(hostOS string) bool { return hostOS == "linux" || hostOS == "windows" }
 
 // launchCPUArch is utils.launch_cpu_arch: the CPU architecture the launch's
 // general.cpu_identity computes as, or "" for the host's own.
@@ -427,6 +433,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
+			PinCPUCores:    lc.pinCPUCores && canPinCores(hostOS),
+			CPU:            lc.cpu,
 			FreshSalt:      freshSalt,
 			Preset:         lc.preset,
 			RandomPreset:   lc.randomPreset,
@@ -455,11 +463,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if !userVoices {
 			voicesOS = uaOSDir(cfg.NavigatorUserAgent, hostOS)
 			voiceSeed = uint64(fingerprint.IdentitySeed(cfg, salt))
-		}
-		if lc.cpu != nil {
-			if err := fingerprint.WriteCPU(cfg, *lc.cpu, uaOSDir(cfg.NavigatorUserAgent, hostOS)); err != nil {
-				return nil, fmt.Errorf("camoufox: %w", err)
-			}
 		}
 	} else if lc.webglConfig != nil {
 		return nil, errors.New("camoufox: WithWebGLConfig names the identity's GPU, so it cannot combine with WithNoFingerprint")
@@ -649,6 +652,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
 	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {
 		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
+	}
+	// utils.pinned_core_count: whatever set the count, one below the cores this
+	// process may use is what the browser must run on.
+	if n := cfg.NavigatorHardwareConcurrency; canPinCores(hostOS) && n != nil && *n >= 1 && int(*n) < hostCPUCount() {
+		plan.pinCores = int(*n)
 	}
 	return plan, nil
 }

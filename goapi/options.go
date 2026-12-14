@@ -44,6 +44,7 @@ type launchConfig struct {
 	enableCache      bool
 	fonts            []string
 	customFontsOnly  bool
+	pinCPUCores      bool
 	allowAddonNewTab bool
 
 	customFingerprint bool // disables auto preset injection
@@ -358,6 +359,15 @@ func WithAddons(paths ...string) Option {
 func WithFonts(fonts ...string) Option {
 	return func(c *launchConfig) { c.fonts = slices.Clone(fonts) }
 }
+
+// WithPinCPUCores is Python's pin_cpu_cores. A page times parallel workers and
+// measures the cores the browser may use, so the identity reports the host's
+// count. With true, on Linux and Windows, it keeps the drawn count, capped by
+// the host's, and the browser is pinned to that many cores.
+//
+// Whatever this says, a browser on Linux or Windows is pinned when the identity
+// reports fewer cores than the process may use, as Python's is.
+func WithPinCPUCores(pin bool) Option { return func(c *launchConfig) { c.pinCPUCores = pin } }
 
 // WithCustomFontsOnly is Python's custom_fonts_only: it sets the
 // gfx.bundled-fonts.activate pref to 0, over a caller's value. It needs

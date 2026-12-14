@@ -80,7 +80,3 @@
   issue: 623
   scenarios: [persistent_passthrough]
 
-# #659: pin_cpu_cores
-- key: "kwarg:pin_cpu_cores"
-  issue: 659
-  scenarios: [pin_cpu_cores]

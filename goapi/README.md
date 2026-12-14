@@ -116,8 +116,22 @@ names it, as Python's `cpu=`; either side may be left empty, and a manufacturer 
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
 contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
 `os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. A Mac on an x86 CPU,
-named or drawn, gets a screen and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`. `pin_cpu_cores` has no goapi
-counterpart yet (#659). `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
+named or drawn, gets a screen and core count an Intel Mac has. `WithCPU` cannot combine with `WithNoFingerprint`.
+`ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
+
+**Core count.** A page times parallel workers and measures the cores the browser may use, so
+`navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with
+(4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32). `WithPinCPUCores(true)`, Python's `pin_cpu_cores=True`, keeps the
+drawn count instead, capped by the host's, on Linux and Windows. It is off by default.
+
+On Linux and Windows the browser, with every process it starts, runs on as many of the host's cores as the identity
+reports when that is fewer than the launching process may use: adjacent cores from a random start. This happens with
+the option off too, as in Python, on a host with 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25-27, 29-31 or more than 32
+cores (a 64-core host reports 32 and the browser gets 32), and for a lower `navigator.hardwareConcurrency` the caller
+set. A host with 1-3 cores reports 4 and nothing is pinned. macOS has no affinity API, so nothing is pinned there.
+A pin the OS refuses is silent, as in Python: the browser runs on every core while the identity reports fewer.
+Launches need no lock: Linux pins only the thread that starts the browser, Windows only the new process.
+`ci/tests/test_goapi_core_count_vectors.py` holds the counts to pythonlib's.
 
 **Fonts.** `WithFonts("Arial", "Helvetica")` is the identity's whole font list, as Python's `fonts=`: it
 takes the place of the drawn list and of `Config.Fonts`, and is not checked against the bundle. No names is no
