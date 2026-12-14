@@ -8,6 +8,7 @@ count only Intel has turned an ARM identity into an x86 one.
 import os
 import random
 import sys
+import warnings
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -64,3 +65,30 @@ def test_a_core_count_only_intel_has_leaves_an_arm_identity_arm(stub_host, host)
     config, _ = launch(host, 0, os="linux", cpu={"arch": "arm"})
     assert config["navigator.hardwareConcurrency"] == host
     assert config["cpu:arch"] == "arm" and "cpu:manufacturer" not in config
+
+
+K = "navigator.hardwareConcurrency"
+
+
+def launch_and_warnings(**kwargs):
+    """One launch on an 8-core host: its count and CPU, and what coherence warned about."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        config, _ = launch(8, 0, os="linux", **kwargs)
+    cpu = (config[K], config.get("cpu:arch"), config.get("cpu:manufacturer"))
+    return cpu, [str(w.message) for w in caught if "config sets cpu:" in str(w.message)]
+
+
+@pytest.mark.parametrize("cores", [14, 22])
+def test_a_callers_intel_only_count_leaves_an_arm_identity_arm(stub_host, cores):
+    assert launch_and_warnings(cpu={"arch": "arm"}, config={K: cores}) == ((cores, "arm", None), [])
+    assert launch_and_warnings(config={K: cores, "cpu:arch": "arm"}) == ((cores, "arm", None), [])
+
+
+@pytest.mark.parametrize("cores", [14, 22])
+def test_a_callers_intel_only_count_judges_an_x86_cpu_as_before(stub_host, cores):
+    assert launch_and_warnings(cpu={"arch": "x86"}, config={K: cores}) == ((cores, "x86", "intel"), [])
+    cpu, warned = launch_and_warnings(config={K: cores, "cpu:manufacturer": "amd"})
+    assert cpu == (cores, "x86", "amd") and len(warned) == 1 and "only an Intel CPU reports" in warned[0]
+    with pytest.raises(ValueError, match="only an Intel CPU reports"):
+        launch_and_warnings(cpu={"manufacturer": "amd"}, config={K: cores})

@@ -1,9 +1,13 @@
 package camoufox
 
 import (
+	"bytes"
+	"context"
 	"math/rand/v2"
+	"strings"
 	"testing"
 
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
@@ -52,6 +56,49 @@ func TestADrawnIdentityClaimsACountItsMachineHas(t *testing.T) {
 		p := plan(t, cores, 0, WithOS("linux"), arm)
 		if p.cfg.CPUArch != "arm" || p.cfg.CPUManufacturer != "" || int(*p.cfg.NavigatorHardwareConcurrency) != cores {
 			t.Errorf("ARM Linux on %d cores: %q %q CPU, %d cores", cores, p.cfg.CPUManufacturer, p.cfg.CPUArch, *p.cfg.NavigatorHardwareConcurrency)
+		}
+	}
+}
+
+// A count the caller set, beside a CPU the caller asked for: an ARM one stays ARM,
+// and an x86 one is judged as before.
+func TestACallersIntelOnlyCountKeepsItsCPU(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostGPU("", ""))
+	t.Cleanup(SetHostCPUCount(func() int { return 8 }))
+	plan := func(opts ...Option) (*launchPlan, string, error) {
+		var warned bytes.Buffer
+		p, err := planLaunch(context.Background(), newLaunchConfig(append([]Option{WithExecutablePath(exe), WithHeadless(true),
+			WithEnv("PATH=/usr/bin"), WithCanvasPlaceholder(true), WithOS("linux"),
+			WithRand(rand.New(rand.NewPCG(0, 707)))}, opts...)...), "windows", &warned)
+		return p, warned.String(), err
+	}
+	for _, cores := range []uint32{14, 22} {
+		count := WithConfig(&config.Config{NavigatorHardwareConcurrency: &cores})
+		for _, c := range []struct {
+			name, arch, maker, warning string
+			opts                       []Option
+		}{
+			{"cpu arm", "arm", "", "", []Option{WithCPU(fingerprint.CPU{Arch: "arm"}), count}},
+			{"config cpu:arch arm", "arm", "", "",
+				[]Option{WithConfig(&config.Config{NavigatorHardwareConcurrency: &cores, CPUArch: "arm"})}},
+			{"cpu x86", "x86", "intel", "", []Option{WithCPU(fingerprint.CPU{Arch: "x86"}), count}},
+			{"config cpu:manufacturer amd", "x86", "amd", "only an Intel CPU reports",
+				[]Option{WithConfig(&config.Config{NavigatorHardwareConcurrency: &cores, CPUManufacturer: "amd"})}},
+		} {
+			p, warned, err := plan(c.opts...)
+			if err != nil {
+				t.Fatalf("%s, %d cores: %v", c.name, cores, err)
+			}
+			if p.cfg.CPUArch != c.arch || p.cfg.CPUManufacturer != c.maker || orZeroU(p.cfg.NavigatorHardwareConcurrency) != cores {
+				t.Errorf("%s, %d cores: %q %q CPU", c.name, cores, p.cfg.CPUManufacturer, p.cfg.CPUArch)
+			}
+			if said := strings.Contains(warned, "config sets cpu:"); said != (c.warning != "") || !strings.Contains(warned, c.warning) {
+				t.Errorf("%s, %d cores: warned %q", c.name, cores, warned)
+			}
+		}
+		if _, _, err := plan(WithCPU(fingerprint.CPU{Manufacturer: "amd"}), count); err == nil || !strings.Contains(err.Error(), "only an Intel CPU reports") {
+			t.Errorf("cpu amd, %d cores: %v", cores, err)
 		}
 	}
 }

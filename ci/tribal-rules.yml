@@ -1659,6 +1659,7 @@ rules:
     evidence:
       - "issue #707, maintainer comment: an Apple Silicon identity takes the nearest lower Apple count, so 22 claims 20 and 18 claims 16; this replaces the earlier 'refuse, or draw another OS'"
       - "issue #710, maintainer comment: a pinned cap takes the nearest lower count the claimed machine has, so a draw of 24 on a 22-core host becomes 20"
+      - "issue #707, maintainer comment: a core count says nothing about an ARM CPU, so it never replaces one the caller asked for"
     rationale: >-
       A page times parallel workers and measures the cores the browser may
       use. A launch can pin the browser below the host's count, never above it,

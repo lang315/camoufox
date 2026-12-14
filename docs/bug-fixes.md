@@ -35,7 +35,7 @@ later change should read first.
 - Hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM (5760 pythonlib and 8640 goapi launches): only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and one failing pythonlib launch that now works differ.
 - Pinned on 22 and 23 cores (12000 launches each): the Mac GPU failure goes from 30 launches to none, every Mac count of 24 is 20, and only ARM Linux identities differ besides.
 
-**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. A pinned launch whose source draws no count reports the host's, 22 included. `NewContext` and goapi's per-context identity run no core-count rule: a context claims the count its identity drew, whatever the host has, so an Apple Silicon Mac context can claim 2 or 6. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
+**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. Where the launch cannot pin (macOS, `launch_server`, a caller's own `launch(**launch_options())`), a page measures every host core, more than the lower count claimed. A pinned launch whose source draws no count reports the host's, 22 included. `NewContext` and goapi's per-context identity run no core-count rule: a context claims the count its identity drew, whatever the host has, so an Apple Silicon Mac context can claim 2 or 6. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
 
 **What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
 

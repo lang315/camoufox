@@ -21,6 +21,7 @@ vi.mock("../src/cpu_affinity.js", async (original) => ({
 }));
 
 const coherence = await import("../src/coherence.js");
+const { recordWarnings } = await import("../src/warnings.js");
 const { MODEL } = await import("./fpgen-setup.js");
 
 beforeEach(stubHost);
@@ -103,5 +104,64 @@ describe.skipIf(!MODEL.ok)("a core count the machine has", () => {
 		expect(count(config)).toBe(cores);
 		expect(config["cpu:arch"]).toBe("arm");
 		expect(config).not.toHaveProperty("cpu:manufacturer");
+	});
+
+	const K = "navigator.hardwareConcurrency";
+
+	/** One launch on an 8-core host: its count and CPU, and what coherence warned about. */
+	async function launchAndWarnings(options: Record<string, any>) {
+		host.cores = 8;
+		seedRandom(0);
+		const { result, error, warnings } = await recordWarnings(() =>
+			utils.launchOptions({
+				os: "linux",
+				canvas_noise: true,
+				headless: true,
+				env: { HOME },
+				i_know_what_im_doing: true,
+				...options,
+			}),
+		);
+		if (error) throw error;
+		const config = configOf(result as NonNullable<typeof result>);
+		return [
+			[count(config), config["cpu:arch"], config["cpu:manufacturer"]],
+			warnings
+				.map((w) => w.message)
+				.filter((m) => m.includes("config sets cpu:")),
+		];
+	}
+
+	it.each([
+		14, 22,
+	])("a caller's %i-core count leaves an ARM identity ARM", async (cores) => {
+		const arm = [[cores, "arm", undefined], []];
+		expect(
+			await launchAndWarnings({ cpu: { arch: "arm" }, config: { [K]: cores } }),
+		).toEqual(arm);
+		expect(
+			await launchAndWarnings({ config: { [K]: cores, "cpu:arch": "arm" } }),
+		).toEqual(arm);
+	});
+
+	it.each([
+		14, 22,
+	])("a caller's %i-core count judges an x86 CPU as before", async (cores) => {
+		expect(
+			await launchAndWarnings({ cpu: { arch: "x86" }, config: { [K]: cores } }),
+		).toEqual([[cores, "x86", "intel"], []]);
+		const [cpu, warned] = await launchAndWarnings({
+			config: { [K]: cores, "cpu:manufacturer": "amd" },
+		});
+		expect(cpu).toEqual([cores, "x86", "amd"]);
+		expect(warned).toEqual([
+			expect.stringContaining("only an Intel CPU reports"),
+		]);
+		await expect(
+			launchAndWarnings({
+				cpu: { manufacturer: "amd" },
+				config: { [K]: cores },
+			}),
+		).rejects.toThrow("only an Intel CPU reports");
 	});
 });
