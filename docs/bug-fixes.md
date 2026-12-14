@@ -61,6 +61,20 @@ later change should read first.
 
 **What misled the investigation.** The issue expected the page to read a neighbouring integer. It read the request exactly at every hung call; only `visualViewport` showed the fraction. And at 175 % the ratio is 60/34, not 1.75.
 
+## #557: a caller's locale kept the script geoip drew
+
+**Resolved by:** #557.
+
+**Symptom.** With geoip drawing `en-US`, `locale="zh-TW"` launched with `locale:script` `Latn` and asked for `zh-Latn-TW`, a tag no Firefox reports. A locale set in `config` (`locale:language` fr, `locale:region` FR) got geoip's script too.
+
+**Root cause.** Two paths wrote the three `locale:*` keys one by one. `handle_locales` (`locales.py`, and `handleLocales` in the port) did `config.update(...)`, and `Locale.as_config` writes no `locale:script` for a language with no default one, so geoip's stayed. The geoip merge in `launch_options` used `setdefault` per key, so a caller's language and region still received a drawn script. goapi's `applyLocale` copied the first path for parity.
+
+**Fix.** The three keys are one unit in Python, TypeScript and goapi: a `locale` drops any older `locale:script` before writing, and geoip writes its three only when the config sets no `locale:*` key, `navigator.language` or `headers.Accept-Language`, as goapi's `applyGeo` already did. One behaviour changes: a config with any of those, such as only `locale:language`, no longer receives geoip's locale keys.
+
+**Evidence.** `test_callers_locale_replaces_geoips_as_one_unit` (`test_geoip_merge.py`), its twin in `launch.test.ts` and `TestPlanLaunchLocaleOverGeoIP` fail on the old code and pass on the new one. Before the fix the goapi test read `intl.locale.requested zh-Latn-TW, want zh-TW`. The two `geoip_manual_timezone` entries left `ci/conformance-diffs.yml`. The rule is `caller-locale-is-one-unit` in `ci/tribal-rules.yml`.
+
+**What misled.** goapi's `TestPlanLaunchLocaleOverGeoIP` and `applyLocale`'s comment pinned `zh-Latn-CN` as parity with Python, so the wrong tag read as intended. The browser builds its own locale only from `locale:language` plus `locale:region`, or `navigator.language` (`locale-spoofing.patch`, `GetCamouLocale`), so a config with only `locale:language` gets no C++ override, with geoip or without.
+
 ## #686: geoip moved a seeded or pinned goapi identity
 
 **Resolved by:** #686. **Related:** #615's `WithLocale` (PR #681) had the same two problems and fixed them the same way.

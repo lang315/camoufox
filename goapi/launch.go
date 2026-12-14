@@ -1151,9 +1151,9 @@ func uniformDraw(rng *rand.Rand) func() float64 {
 // draws as launch_golden.py pins numpy's.
 var localeDraw = uniformDraw
 
-// applyLocale writes WithLocale's keys onto cfg. A key pythonlib's
-// config.update does not write (no script, one locale) is kept: so Python keeps
-// geoip's script for a tag without one (zh-CN). Refs #685.
+// applyLocale writes WithLocale's keys onto cfg. Language, region and script are
+// replaced as one unit, so a tag with no default script (zh-CN) clears an older
+// one; locale:all is written only for several locales.
 func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.Writer) error {
 	l, err := fingerprint.HandleLocales(locales, localeDraw(rng))
 	if err != nil {
@@ -1162,10 +1162,7 @@ func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.W
 	for range l.NoRegion {
 		emitLeakWarnings(warn, leakWarning("no_region"))
 	}
-	cfg.LocaleLanguage, cfg.LocaleRegion = l.Language, l.Region
-	if l.Script != "" {
-		cfg.LocaleScript = l.Script
-	}
+	cfg.LocaleLanguage, cfg.LocaleRegion, cfg.LocaleScript = l.Language, l.Region, l.Script
 	if l.All != "" {
 		cfg.LocaleAll = l.All
 	}

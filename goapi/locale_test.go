@@ -16,8 +16,8 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
-// #615: Python's locale= writes its keys over geoip's, key by key, so a locale
-// with no script of its own (zh-CN) keeps the one geoip drew.
+// #557: a caller's locale replaces geoip's language, region and script as one
+// unit, so a language with no default script (zh) is asked for without one.
 func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
 	old := geoLookup
 	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
@@ -30,7 +30,7 @@ func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
 		language, script, region, all, ui string
 	}{
 		{[]string{"es-MX"}, "es", "Latn", "MX", "", "es-Latn-MX"},
-		{[]string{"zh-CN"}, "zh", "Latn", "CN", "", "zh-Latn-CN"},
+		{[]string{"zh-TW"}, "zh", "", "TW", "", "zh-TW"},
 		{[]string{"ja-JP, en"}, "ja", "Jpan", "JP", "ja-JP, en", "ja-Jpan-JP"},
 		{[]string{"en-US", "fr-FR", "de", "en-US"}, "en", "Latn", "US", "en-US, fr-FR, de", "en-Latn-US"},
 	} {
@@ -49,6 +49,13 @@ func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
 		if cfg.Timezone != "Europe/Berlin" {
 			t.Errorf("%q: timezone %q, want geoip's", c.locales, cfg.Timezone)
 		}
+	}
+
+	// The same for a locale given in the config: geoip adds no script to it.
+	plan, _ := planWith(t, WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}),
+		WithConfig(&config.Config{LocaleLanguage: "fr", LocaleRegion: "FR"}))
+	if got := plan.prefs["intl.locale.requested"]; plan.cfg.LocaleScript != "" || got != "fr-FR" {
+		t.Errorf("config fr-FR: script %q, intl.locale.requested %v", plan.cfg.LocaleScript, got)
 	}
 
 	// A bare language draws a region and warns, whatever WithIKnowWhatImDoing says.
