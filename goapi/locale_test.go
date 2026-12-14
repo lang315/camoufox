@@ -19,6 +19,8 @@ import (
 // #557: a caller's locale replaces geoip's language, region and script as one
 // unit, so a language with no default script (zh) is asked for without one.
 func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the host's own would probe its GPU.
+	t.Cleanup(SetDefaultOS(""))
 	old := geoLookup
 	geoLookup = func(context.Context, *proxy.Proxy, string, time.Duration, io.Writer) (*proxy.GeoInfo, error) {
 		return &proxy.GeoInfo{CountryISO: "DE", Timezone: "Europe/Berlin", Latitude: 52.52, Longitude: 13.4}, nil

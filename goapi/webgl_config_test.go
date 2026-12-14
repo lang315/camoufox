@@ -14,6 +14,8 @@ import (
 
 // #620: WithWebGLConfig is launch_options' webgl_config.
 func TestALaunchClaimsTheGPUWithWebGLConfigNames(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): two cases draw the OS.
+	t.Cleanup(SetDefaultOS(""))
 	const (
 		vendor = "Google Inc. (Intel)"
 		arc    = "ANGLE (Intel, Intel(R) Arc(TM) A750 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"

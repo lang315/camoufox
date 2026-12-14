@@ -127,6 +127,8 @@ func ContextsTestLaunch(exe string, headless bool) []Option {
 
 // #678: whatever that launch draws, its browser takes the contexts the test asks for.
 func TestTheOSContextsLaunchTakesEveryOSItAsksFor(t *testing.T) {
+	// Not the OS the gate pins (CAMOUFOX_TEST_OS, #345): the test is about the launch's own OS list.
+	t.Cleanup(SetDefaultOS(""))
 	exe := plannedBuild(t)
 	seedContexts(t)
 	t.Cleanup(SetHostGPU("", ""))

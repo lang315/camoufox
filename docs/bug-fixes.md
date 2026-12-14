@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #704: goapi tests that launch with no OS failed under `CAMOUFOX_TEST_OS`
+
+**Resolved by:** #704. **Related:** #672, the same root cause in two other tests; #345.
+
+**Symptom.** `TestALaunchClaimsTheGPUWithWebGLConfigNames` failed in e2e's Windows leg: `no windows machine has a CPU made by 'apple'`. Run on macOS with the variable set, four more tests failed: `TestTheOSContextsLaunchTakesEveryOSItAsksFor` (`macos`), `TestPlanLaunchPassesUnknownConfigKeysThrough` and `TestPlanLaunchChecksConfigValueTypes` (`macos`), and `TestPlanLaunchLocaleOverGeoIP` (`linux`).
+
+**Root cause.** `goapi/export_test.go` makes `CAMOUFOX_TEST_OS` the default OS of every launch with no `WithOS`. These tests launch with none, so the variable gave them an OS they must not have: a CPU or a WebGL pair it has no record of, a Mac that can draw an ARM CPU, or the planned host's own OS, which probes the host GPU by running the fake build.
+
+**Fix.** The five tests clear the default OS (`SetDefaultOS("")`, restored by `t.Cleanup`). All only plan a launch.
+
+**Evidence.** `go test ./...` in `goapi` with the variable unset, `windows`, `macos` and `linux`: before, unset passed and the other three failed; after, all four pass. Taking the clear out of the WebGL config test turns it red again under `windows`.
+
+**What misled.** Under `macos` the WebGL config test passed, because the pin handed it the OS its CPU would have drawn. The Linux gate sets no default OS, so pull request CI was green.
+
 ## #697: an x86 Mac failed on a host with 22 logical CPUs
 
 **Resolved by:** #697. **Related:** #498 refuses an AMD CPU on a host count only Intel reports.
