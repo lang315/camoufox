@@ -30,6 +30,33 @@ later change should read first.
 
 **What misled the investigation.** The issue named goapi as right. It was, only while the caller set no `screen.*` or `window.*` key.
 
+## #697: an x86 Mac failed on a host with 22 logical CPUs
+
+**Resolved by:** #697. **Related:** #498 refuses an AMD CPU on a host count only Intel reports.
+
+**Symptom.** On a host with 22 or 23 logical CPUs, a launch with an x86 `cpu` that claimed macOS failed with `No recorded mac GPU fits a 1440x900 screen`: an `os='macos'` launch, and each one that drew a Mac with no `os` or several. With `block_webgl=True` or a `webgl_config` there is no GPU draw to fail, so it launched a 22-core Intel Mac.
+
+**Root cause.** The launch claims the host's core count, snapped into `plausibleCoreCounts` (`fix_hardware_concurrency`, and its ports), and 22 is in that table but in neither `intelMacIgpCores` nor `intelMacDgpuExtraCores`. No Intel Mac GPU sits beside it (`_intel_mac_misfit`), and the GPU draw's message named the screen.
+
+**Fix.** The count is judged before the draw, in `_os_for_cpu` (`osForCpu`, `OSForCPU`): when the launch will report a count no Intel Mac has whatever it draws, an x86 launch does not draw macOS, and `os='macos'` alone fails naming the count. The count judged is the caller's `navigator.hardwareConcurrency` when set, else the host's. None is judged when the drawn count stays: the launch pins the cores, or the caller set another `navigator.` key. `NewContext` reports the count it draws, not the host's, so it did not fail this way. A count of 22 is never written in the code: it follows from the two lists. A caller's `fingerprint` or preset dict brings its own OS, so no count is judged there. **Behaviour change:** the `block_webgl` and `webgl_config` launches above are refused now, as no Intel Mac reports their count.
+
+**Evidence.** `python/tests/test_intel_mac_core_count.py`, `typescript/tests/intel-mac-core-count.test.ts` and `goapi/intel_mac_core_count_test.go` stub a 22-core host and fail on the old code. Over the same seeds, launches on 10 and 16 cores are identical before and after, in all three.
+
+Planned goapi launches, x86, macOS host, headless, seeds `PCG(0..149, 679)`; "failed" is the screen message before and, for `os='macos'`, the core-count refusal after:
+
+| `os` | 10 and 16 cores, before and after | 22 and 23 cores, before | 22 and 23 cores, after |
+|---|---|---|---|
+| none | 31 Mac, 80 Windows, 39 Linux | 31 failed, 80 Windows, 39 Linux | 101 Windows, 49 Linux |
+| `macos`, `linux` | 72 Mac, 78 Linux | 72 failed, 78 Linux | 150 Linux |
+| `macos` | 150 Mac | 150 failed | 150 failed |
+
+With several OSes on 22 or 23 cores, some seeds that launched before draw another identity now, because the candidate list changed.
+
+**Not covered.** A launch that pins the cores on such a host still caps a drawn count above it: a drawn 24 becomes 22 (`fix_hardware_concurrency` called directly), which no Intel Mac GPU fits. 33 of 3000 pythonlib Intel Mac draws are 24. A launch with no `cpu` is not judged: on a stubbed 22-core host, `os='macos'` claimed an Apple Silicon Mac with 24 cores in 60 of 60 pythonlib launches, above the host's count. A Mac `fingerprint` or preset dict on a 22-core host is not judged either, and fails with the screen message as before.
+
+**What misled the investigation.** The message names the screen, which has nothing to do with it.
+
+
 ## #677: a screen bound on both axes held only the height, and one nothing fitted failed the launch
 
 **Resolved by:** #677. **Related:** #590 ported the bug to goapi on purpose; #463 and #679 hit the same fpgen rule for the Intel Mac screen.

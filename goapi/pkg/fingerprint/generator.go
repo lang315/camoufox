@@ -254,7 +254,7 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 	}
 	if !callerNavigator && opts.HostCPUs > 0 {
-		cfg.NavigatorHardwareConcurrency = config.Uint32(hostCoreCount(opts.HostCPUs))
+		cfg.NavigatorHardwareConcurrency = config.Uint32(HostCoreCount(opts.HostCPUs))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -444,10 +444,10 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	}
 }
 
-// hostCoreCount is fix_hardware_concurrency without pinning: a page times
+// HostCoreCount is fix_hardware_concurrency without pinning: a page times
 // parallel workers and measures the usable cores, so the identity reports the
 // host's count, snapped down into the counts real machines ship with.
-func hostCoreCount(n int) uint32 {
+func HostCoreCount(n int) uint32 {
 	counts := launcher.PlausibleCoreCounts
 	out := counts[0]
 	for _, c := range counts {
