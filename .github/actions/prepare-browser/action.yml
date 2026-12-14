@@ -44,6 +44,10 @@ runs:
         name: camoufox-dist
         path: ${{ github.workspace }}
 
+    - name: Check the download
+      shell: bash
+      run: python3 ci/dist_digest.py check
+
     - name: Unpack
       id: unpack
       shell: bash
