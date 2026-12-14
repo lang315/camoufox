@@ -17,7 +17,7 @@ SCRIPT = REPO_ROOT / "ci" / "apt_install.py"
 WORKFLOWS = REPO_ROOT / ".github"
 
 
-def _run(tmp_path, update="exit 0", install="exit 0"):
+def _run(tmp_path, update="exit 0", install="exit 0", sources=True):
     """Run the script with a stand-in `sudo` and `apt-get`; return the process and the apt-get calls."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -29,9 +29,12 @@ def _run(tmp_path, update="exit 0", install="exit 0"):
     )
     for tool in bin_dir.iterdir():
         tool.chmod(0o755)
+    listed = tmp_path / "ubuntu.sources"
+    if sources:
+        listed.write_text("")
     proc = subprocess.run(
         [sys.executable, str(SCRIPT), "xvfb", "zstd"],
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "APT_TIMEOUT": "900"},
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "APT_TIMEOUT": "900", "APT_SOURCES": str(listed)},
         capture_output=True,
         text=True,
         timeout=60,
@@ -42,7 +45,23 @@ def _run(tmp_path, update="exit 0", install="exit 0"):
 def test_updates_then_installs_the_packages_it_is_given(tmp_path):
     proc, calls = _run(tmp_path)
     assert proc.returncode == 0, proc.stderr
-    assert calls == ["update", "install -y --no-install-recommends xvfb zstd"]
+    only = f"-o Dir::Etc::SourceList={tmp_path / 'ubuntu.sources'} -o Dir::Etc::SourceParts=/dev/null"
+    assert calls == [f"update {only}", f"install -y --no-install-recommends xvfb zstd {only}"]
+
+
+def test_a_third_party_source_that_refuses_does_not_fail_the_step(tmp_path):
+    """The hosted image lists packages.microsoft.com beside Ubuntu's sources; a
+    403 from it failed jobs that install nothing from it (#712). The stand-in's
+    update fails unless the other source files are left unread."""
+    proc, _ = _run(tmp_path, update='case "$*" in *Dir::Etc::SourceParts=/dev/null*) exit 0;; *) exit 100;; esac')
+    assert proc.returncode == 0, proc.stdout
+
+
+def test_a_host_without_the_ubuntu_sources_fails_and_names_the_file(tmp_path):
+    proc, calls = _run(tmp_path, sources=False)
+    assert proc.returncode == 1
+    assert f"::error::{tmp_path / 'ubuntu.sources'} is missing" in proc.stdout
+    assert calls == []
 
 
 def _stall(monkeypatch, command):
@@ -56,6 +75,7 @@ def _stall(monkeypatch, command):
         return subprocess.CompletedProcess(argv, 0)
 
     monkeypatch.setattr(apt_install, "LIMIT", 7)
+    monkeypatch.setattr(apt_install, "SOURCES", __file__)
     monkeypatch.setattr(apt_install.subprocess, "run", run)
     return calls
 
