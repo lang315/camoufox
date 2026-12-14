@@ -4,12 +4,14 @@ package camoufox_test
 
 import (
 	"context"
+	"os"
 	"slices"
 	"testing"
 	"time"
 
 	camoufox "github.com/lang315/camoufox/goapi"
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
 // #659: the browser and every process it starts run on as many cores as
@@ -17,15 +19,32 @@ import (
 // it.
 func TestRuntimeThePinnedBrowserRunsOnTheCoresItReports(t *testing.T) {
 	exe := browserBinary(t)
-	for name, opt := range map[string]camoufox.Option{
-		"WithPinCPUCores": camoufox.WithPinCPUCores(true),
-		// Below the table's floor, so narrower than a runner of any size.
-		"a count below the host's": camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(2)}),
+	own, err := camoufox.ProcessCores(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(own) < 3 {
+		t.Fatalf("this test needs 3 cores to pin 2 of them, the host gives %d", len(own))
+	}
+	// A preset, so that every run draws the same identity.
+	preset := camoufox.WithPreset(fingerprint.Preset{
+		Navigator: fingerprint.PresetNavigator{
+			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+			Platform:  "Win32", HardwareConcurrency: 8},
+		Screen: fingerprint.PresetScreen{Width: 1920, Height: 1080},
+	})
+	for name, c := range map[string]struct {
+		opt    camoufox.Option
+		narrow bool
+	}{
+		"WithPinCPUCores": {opt: camoufox.WithPinCPUCores(true)},
+		// Below the table's floor, so narrower than the host, whatever its size.
+		"a count below the host's": {camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(2)}), true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 			defer cancel()
-			b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithHeadless(true), opt)
+			b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithHeadless(true), preset, c.opt)
 			if err != nil {
 				t.Fatalf("launch: %v", err)
 			}
@@ -44,8 +63,9 @@ func TestRuntimeThePinnedBrowserRunsOnTheCoresItReports(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(cores) != reported {
-				t.Errorf("the browser runs on cores %v and reports %d", cores, reported)
+			t.Logf("host cores %d, browser cores %v, hardwareConcurrency %d", len(own), cores, reported)
+			if len(cores) != reported || c.narrow && len(cores) >= len(own) {
+				t.Errorf("the browser runs on cores %v of %d and reports %d", cores, len(own), reported)
 			}
 			children, err := camoufox.Descendants(pid)
 			if err != nil {

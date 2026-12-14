@@ -1,6 +1,7 @@
 package camoufox
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -53,5 +54,28 @@ func TestPlanLaunchPinsTheCoreCount(t *testing.T) {
 				t.Errorf("hardwareConcurrency %d, pinned to %d cores; want %d, %d", got, plan.pinCores, c.count, c.pins)
 			}
 		})
+	}
+}
+
+// #498: a CPU refused over the core count says where the count came from, as
+// core_count_note does.
+func TestTheCoreCountRefusalSaysWhatChangesTheCount(t *testing.T) {
+	exe := plannedBuild(t)
+	t.Cleanup(SetHostCPUCount(func() int { return 10 }))
+	amd := []Option{WithExecutablePath(exe), WithOS("windows"), WithCPU(fingerprint.CPU{Manufacturer: "amd"})}
+	ten := WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(10)})
+	for _, c := range []struct {
+		os   string
+		opts []Option
+		want string
+	}{
+		{"windows", nil, "Pass WithPinCPUCores(true)"},
+		{"macos", nil, "This host cannot pin"},
+		{"windows", []Option{ten}, "You set that count"},
+	} {
+		_, err := plannedFor(c.os, append(c.opts, amd...)...)
+		if err == nil || !strings.Contains(err.Error(), "which only an Intel CPU reports. ") || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s host: error %v, want the refusal to say %q", c.os, err, c.want)
+		}
 	}
 }

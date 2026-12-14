@@ -245,6 +245,23 @@ type launchPlan struct {
 // browser on a subset of its cores. macOS has no affinity API.
 func canPinCores(hostOS string) bool { return hostOS == "linux" || hostOS == "windows" }
 
+// coreCountNote is fingerprints.core_count_note: where the core count a CPU was
+// refused over came from, and what changes it.
+func coreCountNote(userSet, pin bool, hostOS string) string {
+	if userSet {
+		return "You set that count; set one an AMD CPU reports, or pass an Intel CPU to WithCPU."
+	}
+	fix := "Pass WithPinCPUCores(true) to draw a count and pin the browser to it, or pass an Intel CPU to WithCPU (or none)"
+	switch {
+	case !canPinCores(hostOS):
+		fix = "This host cannot pin the browser to fewer cores, so pass an Intel CPU to WithCPU (or none)"
+	case pin:
+		return "WithPinCPUCores kept the count this identity drew; pass an Intel CPU to WithCPU (or none)."
+	}
+	return "That is this host's logical core count: a page times parallel workers and measures it, " +
+		"so the launcher reports no other. " + fix + ", or run on a host whose count an AMD CPU reports."
+}
+
 // launchCPUArch is utils.launch_cpu_arch: the CPU architecture the launch's
 // general.cpu_identity computes as, or "" for the host's own.
 func launchCPUArch(prefs map[string]any) string {
@@ -378,6 +395,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	var salt uint64
+	userNavigator := false // the caller set a navigator. key
 	// A drawn locale's voices are drawn again below, with the seed Generate used.
 	var voiceSeed uint64
 	voicesOS := ""
@@ -455,6 +473,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		userVoices, err := fingerprint.DomainSet(cfg, "voices")
 		if err != nil {
+			return nil, err
+		}
+		if userNavigator, err = fingerprint.DomainSet(cfg, "navigator."); err != nil {
 			return nil, err
 		}
 		if err := fingerprint.Generate(cfg, fpOpts); err != nil {
@@ -578,7 +599,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// The CPU follows the GPU, so it is drawn once the GPU is final. A CPU the
 		// caller named that the GPU contradicts is no machine at all.
 		if lc.cpu != nil {
-			if err := fingerprint.CheckCPU(cfg, *lc.cpu, targetOS); err != nil {
+			if err := fingerprint.CheckCPU(cfg, *lc.cpu, targetOS, coreCountNote(userNavigator, lc.pinCPUCores, hostOS)); err != nil {
 				return nil, fmt.Errorf("camoufox: %w", err)
 			}
 		}
