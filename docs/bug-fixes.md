@@ -12,6 +12,28 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #671: a preset launch opened a window larger than the screen it claims
+
+**Resolved by:** #671. **Related:** #166 and #571 (goapi's fill), #514 (the macOS visible frame), #164 (`NewContext` reads the launch window).
+
+**Symptom.** With a fingerprint preset, or a `fingerprint=` with no outer size, Python and TypeScript set no `window.outerWidth`/`outerHeight`, so the browser opened at `browser-init.patch`'s 1280x1040 on any screen: a 1366x768 identity had a window taller than its screen. Over the 398 bundled presets, 127 did headless and 217 on a 1920x1080 display. goapi filled the size, but from the preset's `screen.avail*` when the caller had set a `screen.*` or `window.*` key, so `screen.width` 800 on a 1920x1080 preset got a 1920 window.
+
+**Root cause.** `from_preset` writes no `window.*` key, and the window block in `launch_options` only clamped a size that was already there. goapi's caller-set branch (`pkg/fingerprint/generator.go`) filled from `screen.avail*`, which a caller's `screen.*` does not bound, and applied no display bound, so `checkWindowFits` refused the launch over a size nobody had set.
+
+**Fix.** `fill_window_size` (all three launchers) gives a missing outer axis the available screen the browser will report: the smallest of `screen.avail*`, `screen.width` and `screen.height` less the OS's taskbar. With a caller's key, a headful launch also bounds the filled axis by the display and the visible frame. A size that is set still raises when the monitor cannot hold it. An axis whose filled size could not hold a pinned `window.inner*` plus its chrome stays unset: filled, `coherence` grew it back to the viewport plus 86px, past the monitor, and the fit check refused a launch that worked before. Filling without the display bound was tried: a headed launch that set only a position then raised for 99 of 398 presets on 1920x1080. Bounding by `screen.height` alone was rejected: the browser reports `availHeight` as the screen less the taskbar whatever the config holds. The caller's `layout.css.devPixelsPerPx` bounds the filled window on Linux, and nothing else. Passing it to the screen clamp too was tried and taken out: it changed `screen.*` for drawn identities. The bound uses the scale the fit check reads: Python writes the pref at six digits, so dividing by the full `window.devicePixelRatio` filled a window that 1.0909090909090908, 5/3 or 8/3 then refused. It also steps down a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`). goapi's preset fill goes through the same `fillWindowSize` for both kinds of launch, so a hand-written preset with part of a screen gets a window there as in the other two.
+
+**Remaining limits.** With a pinned viewport the monitor cannot hold, the browser still opens at its own 1280x1040 on that axis. A caller's `window.screenX`/`screenY` is kept and the filled size ignores it, so the window can reach past the screen's edge. goapi still refuses a preset at pref `1.1` on a 1430-wide monitor, the float product above, as it did before this change: its clamp sets the screen to that width. goapi clamps the screen at the caller's `layout.css.devPixelsPerPx` and Python and TypeScript do not, so a 1366x768 preset at `2` on a 1920x1080 display claims 960x540 from goapi and 1366x768 from the other two, both with a 960x492 window.
+
+**Who can see a different identity.** Only `window.*` changes, in a launch that sets no outer size; no `screen.*` key does, and no identity that carries its window size changes. What follows from a preset launch now carrying `window.*` keys, in Python and TypeScript:
+
+- new pages default to `no_viewport=True`, not Playwright's 1280x720 (`spoofs_window_dimensions`), as the `no-viewport-when-window-is-spoofed` rule wants;
+- so `device_scale_factor` without a `viewport` now gets Playwright's `"deviceScaleFactor" option is not supported with null "viewport"`, as with a drawn identity (read in the driver's `validateBrowserContextOptions`, not run); pass a `viewport` too;
+- `NewContext` reads the filled launch window instead of 1280x1040, so a context whose screen cannot hold it claims the launch's screen.
+
+**Evidence.** `python/tests/test_preset_window.py`, `typescript/tests/preset-window.test.ts` and `goapi/preset_window_test.go` each have tests that fail on `a342600c`; the rest of each file is regression guards that pass there. All three files pass on the fix, and the launch conformance gate passes with its `#671` entries removed.
+
+**What misled the investigation.** The issue named goapi as right. It was, only while the caller set no `screen.*` or `window.*` key.
+
 ## #704: goapi tests that launch with no OS failed under `CAMOUFOX_TEST_OS`
 
 **Resolved by:** #704. **Related:** #672, the same root cause in two other tests; #345.

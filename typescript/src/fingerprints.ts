@@ -15,7 +15,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { generate, type TraceResult, trace } from "fpgen-js";
 import * as random from "python-random";
-import { coresFitCpu, hardwareCpu, intelMacConditions } from "./coherence.js";
+import {
+	BROWSER_CHROME_HEIGHT,
+	coresFitCpu,
+	hardwareCpu,
+	intelMacConditions,
+} from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
 	hostCoreCount,
@@ -1058,6 +1063,47 @@ export function followBaselineProtection(
 	}
 	if (num(config["navigator.maxTouchPoints"] ?? 0) > 1) {
 		config["navigator.maxTouchPoints"] = BASELINE_MULTI_TOUCH_POINTS;
+	}
+}
+
+/**
+ * Give a missing window.outer* the available screen the browser will report, no
+ * larger than max*: a preset records no window, so it would open at
+ * browser-init.patch's 1280x1040 on any screen (#671). keepViewport leaves an
+ * axis unset when it cannot hold window.inner* plus the chrome, so no launch is
+ * refused over a size nobody set.
+ */
+export function fillWindowSize(
+	config: Config,
+	targetOs: string,
+	maxWidth?: number,
+	maxHeight?: number,
+	keepViewport = false,
+): void {
+	for (const [axis, taken, chrome, cap] of [
+		["Width", 0, 0, maxWidth],
+		[
+			"Height",
+			BASELINE_TASKBAR_HEIGHT[targetOs],
+			BROWSER_CHROME_HEIGHT,
+			maxHeight,
+		],
+	] as const) {
+		if ((config[`window.outer${axis}`] ?? null) !== null) continue;
+		const screen = config[`screen.${axis.toLowerCase()}`];
+		// A caller's screen.* can be smaller than the recorded screen.avail*
+		const bounds = [
+			config[`screen.avail${axis}`],
+			pyTruthy(screen) ? Math.max(1, num(screen) - taken) : null,
+		]
+			.filter(pyTruthy)
+			.map(num);
+		if (!bounds.length) continue;
+		const size = Math.min(...bounds, cap || Infinity);
+		const inner = keepViewport && config[`window.inner${axis}`];
+		if (!(inner && num(inner) + chrome > size)) {
+			config[`window.outer${axis}`] = size;
+		}
 	}
 }
 

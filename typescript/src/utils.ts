@@ -22,12 +22,14 @@ import {
 	UnknownIPLocation,
 } from "./exceptions.js";
 import {
+	BASELINE_TASKBAR_HEIGHT,
 	clampScreenToDisplay,
 	clampWindowDimensions,
 	clampWindowPosition,
 	coreCountNote,
 	drawVoiceConfig,
 	dropAudioSeed,
+	fillWindowSize,
 	fixHardwareConcurrency,
 	fixNavigatorArch,
 	followBaselineProtection,
@@ -288,6 +290,7 @@ export const utilsDeps = {
 	getRandomPreset,
 	fixNavigatorArch,
 	fixHardwareConcurrency,
+	fillWindowSize,
 	hostCpuCount,
 	followBaselineProtection,
 	clampScreenToDisplay,
@@ -2071,6 +2074,20 @@ export async function launchOptions({
 	if (!userSetArch) utilsDeps.fixNavigatorArch(config, targetOs);
 	if (!userSetNavigator)
 		utilsDeps.fixHardwareConcurrency(config, Boolean(pin_cpu_cores));
+	// The monitor in CSS pixels at the scale the fit check below reads, so a
+	// filled window cannot fail it.
+	const css = (pixels: number | null | undefined) => {
+		if (!pixels) return undefined;
+		const scale = physicalScale(config, firefox_user_prefs);
+		const size = Math.trunc(pixels / scale);
+		// The float product can pass the monitor: Math.trunc(1430 / 1.1) * 1.1 > 1430
+		return size * scale > pixels ? size - 1 : size;
+	};
+	const bounds =
+		headless === false && !virtual_display ? screenCons : undefined;
+	const displayWidth = css(bounds?.maxWidth);
+	const displayHeight = css(bounds?.maxHeight);
+
 	if (!userSetScreenWindow) {
 		// Lift netbook-era geometry to something current hardware reports,
 		// before the display clamp below so a genuinely small real monitor still
@@ -2092,6 +2109,14 @@ export async function launchOptions({
 			);
 		}
 		utilsDeps.followBaselineProtection(config, targetOs);
+		// At the caller's page scale the monitor can hold less than the screen
+		// the clamp above left; only the window is fitted to it.
+		utilsDeps.fillWindowSize(
+			config,
+			targetOs,
+			displayWidth,
+			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs],
+		);
 		utilsDeps.clampWindowDimensions(
 			config,
 			hostVisibleHeight
@@ -2099,6 +2124,17 @@ export async function launchOptions({
 				: undefined,
 		);
 		utilsDeps.clampWindowPosition(config);
+	} else {
+		const heights = [displayHeight, css(hostVisibleHeight)].filter(
+			(h) => h !== undefined,
+		);
+		utilsDeps.fillWindowSize(
+			config,
+			targetOs,
+			displayWidth,
+			heights.length ? Math.min(...heights) : undefined,
+			true,
+		);
 	}
 
 	// Deliberately NOT setting window.history.length: browser/settings/camoufox.cfg runs

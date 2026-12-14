@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -87,6 +87,11 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
         return 1.0
     pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
     return pref if pref > 0 else float(config.get('window.devicePixelRatio') or 1)
+
+
+def _dpr_pref(ratio: Any) -> str:
+    """The layout.css.devPixelsPerPx that launch_options writes for a ratio."""
+    return f'{float(ratio):g}'
 
 
 def _host_os_key() -> Optional[str]:
@@ -1743,6 +1748,22 @@ def launch_options(
         fix_navigator_arch(config, target_os)
     if not _user_set_navigator:
         fix_hardware_concurrency(config, can_pin=bool(pin_cpu_cores))
+    # The monitor in CSS pixels at the scale the fit check below reads, so a
+    # filled window cannot fail it. Read only when there is a bound to convert:
+    # a headless launch never parses the pref.
+    def css(pixels):
+        if not pixels:
+            return pixels
+        ratio = _dpr_pref(config.get('window.devicePixelRatio') or 1)
+        scale = _physical_scale(config, {'layout.css.devPixelsPerPx': ratio, **firefox_user_prefs})
+        size = int(pixels / scale)
+        # The float product can pass the monitor: int(1430 / 1.1) * 1.1 > 1430
+        return size - (size * scale > pixels)
+
+    display_width = display_height = None
+    if headless is False and not virtual_display and screen_cons:
+        display_width, display_height = css(screen_cons.max_width), css(screen_cons.max_height)
+
     if not _user_set_screen_window:
         # Lift netbook-era geometry to something current hardware reports,
         # before the display clamp below so a genuinely small real monitor
@@ -1771,10 +1792,17 @@ def launch_options(
             clamp_screen_to_display(config, screen_cons.max_width and int(screen_cons.max_width / fit),
                                     screen_cons.max_height and int(screen_cons.max_height / fit))
         follow_baseline_protection(config, target_os)
+        # At the caller's page scale the monitor can hold less than the screen
+        # the clamp above left; only the window is fitted to it.
+        fill_window_size(config, target_os, display_width,
+                         display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os])
         clamp_window_dimensions(
             config, host_visible_height and int(host_visible_height / _physical_scale(config))
         )
         clamp_window_position(config)
+    else:
+        heights = [h for h in (display_height, css(host_visible_height)) if h]
+        fill_window_size(config, target_os, display_width, min(heights, default=None), keep_viewport=True)
 
     # Deliberately NOT setting window.history.length. It used to be pinned to a
     # random 1-5 because browser.sessionhistory.max_entries=0 left the real
@@ -2223,7 +2251,7 @@ def launch_options(
     # agree with devicePixelRatio as on the real machine (#933). That includes 1:
     # on a HiDPI host the host's own scale would otherwise reach (resolution).
     if config.get('window.devicePixelRatio'):
-        firefox_user_prefs.setdefault('layout.css.devPixelsPerPx', f"{float(config['window.devicePixelRatio']):g}")
+        firefox_user_prefs.setdefault('layout.css.devPixelsPerPx', _dpr_pref(config['window.devicePixelRatio']))
     if headless is False and not virtual_display and screen_cons:
         fit = _physical_scale(config, firefox_user_prefs)
         for axis, cap in (('Width', screen_cons.max_width), ('Height', screen_cons.max_height)):
