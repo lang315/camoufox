@@ -44,7 +44,7 @@ in full.
 | `typescript` | `ci.run_typescript` | Type check, lint, vitest, byte-for-byte parity with `python/` |
 | `conformance` | `ci.run_conformance` | goapi's launch plan for every scenario of the launch goldens (`ci/golden/launch_golden.py`), against Python's, key by key: config, prefs, environment, arguments, the warning count and whether it fails. Every difference must be listed in `ci/conformance-diffs.yml` with the issue that closes it; an unlisted difference fails, and so does an entry that no longer differs. Linux only, as the goldens are |
 | `install` | `ci.run_install` | The packed packages install into clean environments, fetch a real browser, and launch it and the browser under test through the installed package: the User-Agent claims the launched Firefox, the page and the request agree on it, the bundled fonts render, and a click and typed text reach the page as trusted events |
-| `build` / `fetch-browser` | `ci.run_prepare`, `ci.run_build` | The browser under test: built and packaged from this branch by the command a release's build runs, or the published release built from the same sources |
+| `build` / `fetch-browser` | `ci.run_prepare`, `ci.run_build` | The browser under test: built and packaged from this branch by the command a release's build runs, or the published release built from the same sources. The artifact carries its own SHA-256, which every job that downloads it checks before unpacking (`ci/dist_digest.py`); a short download fails there and is not downloaded again |
 | `preflight` | `ci.run_prepare`, `ci.run_build --preflight` | Each target only a release builds (linux arm64, windows x86_64 and i686, macos x86_64 and arm64) configures, passes the export tiers, and compiles every source file a patch or an addition touches ([below](#what-a-release-builds)) |
 | `patch-guards` | `ci.run_patch_guards --group spoofing\|automation\|parity`, `ci.run_skiplist_audit` | One guard per shipped behaviour ([`browser/tests/playwright/`](../browser/tests/playwright/README.md)); every skiplist entry still fails |
 | `build-tester` | `ci.run_build_tester` | The raw binary against the anti-detect checks ([README](../browser/tests/build-tester/README.md)) |
@@ -54,7 +54,7 @@ in full.
 | `playwright` | `ci.run_playwright --shard i/6` | Upstream playwright-python's suite, plus [`browser/tests/playwright/camoufox/`](../browser/tests/playwright/camoufox/README.md) |
 | `native` | `ci.run_native --subset browser` | Leaks, context isolation, crash recovery ([below](#camoufoxs-own-suite)) |
 | `growth` | `ci.run_native --subset growth --shard i/7` | Memory growth, one test per runner |
-| `carry-browser` | | A carried push to `main`: the pull request run's browser, cached for `main` when it was built |
+| `carry-browser` | | A carried push to `main`: the pull request run's browser, cached for `main` when it was built, its recorded digest checked and relayed |
 | `sundial` | `ci.run_sundial` | The stealth grade ([below](#stealth-grade)) |
 | `summary` | `ci.summarize` | Folds every result into one table and a pull request comment. Each result artifact's name ends with the attempt (`results-<job>-attempt<N>`), because the download keeps one artifact per name, so a re-run job's result reaches the summary and replaces the first attempt's |
 | `gate` | | The required check, **`All tests passed`** |

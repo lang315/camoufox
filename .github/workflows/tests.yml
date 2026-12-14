@@ -790,10 +790,15 @@ jobs:
           r.finish(results.PASS).save()
           "
 
+      - name: Record the browser's digest
+        run: python3 ci/dist_digest.py record
+
       - uses: actions/upload-artifact@v4
         with:
           name: camoufox-dist
-          path: camoufox-dist.tar.zst
+          path: |
+            camoufox-dist.tar.zst
+            camoufox-dist.tar.zst.sha256
           retention-days: 3
 
       - uses: actions/upload-artifact@v4
@@ -966,10 +971,15 @@ jobs:
           tar -C pack -cf - bin | zstd -3 -T0 -o camoufox-dist.tar.zst
           ls -lh camoufox-dist.tar.zst
 
+      - name: Record the browser's digest
+        run: python3 ci/dist_digest.py record
+
       - uses: actions/upload-artifact@v4
         with:
           name: camoufox-dist
-          path: camoufox-dist.tar.zst
+          path: |
+            camoufox-dist.tar.zst
+            camoufox-dist.tar.zst.sha256
           retention-days: 3
 
   # ---------------------------------------------------------------------------
@@ -1439,16 +1449,24 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: read
+      contents: read
     steps:
+      # Before the download: a checkout empties the workspace.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: camoufox-dist
           run-id: ${{ needs.resolve.outputs.carried }}
           github-token: ${{ github.token }}
+      - run: python3 ci/dist_digest.py check
       - uses: actions/upload-artifact@v4
         with:
           name: camoufox-dist
-          path: camoufox-dist.tar.zst
+          path: |
+            camoufox-dist.tar.zst
+            camoufox-dist.tar.zst.sha256
           retention-days: 3
       - if: needs.resolve.outputs.browser_changed == 'true'
         uses: actions/cache/save@v4

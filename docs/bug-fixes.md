@@ -12,6 +12,24 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #712: a job failed while preparing, on a short browser download or a third-party apt source
+
+**Fixed by:** #712. **Found by:** Tests run 49272125506, attempt 1 (jobs 151608093567, 151608093719, 151594629159), and run 49240993814.
+
+**Symptom.** Two jobs failed in `Unpack` with `camoufox-dist.tar.zst : Read error (39) : premature end`, after `actions/download-artifact` had reported success. Other jobs of the run unpacked the same artifact. Separately, `apt-get update` failed with `403  Forbidden` from `packages.microsoft.com`.
+
+**Root cause, download.** `download-artifact@v4` (`@actions/artifact` 2.3.2), `streamExtractExternal`: after 30 s without a chunk its timer calls `response.message.destroy()` and never rejects. The promise never settles, node runs out of work and exits 0, so the step is a success with a partial file. The digest is compared only after the unzip closes, so it is never compared. The failed jobs have no `SHA256 digest of downloaded artifact` line; healthy ones do. **Not known:** why the stream stopped. A connection closed early and one that stays open and sends nothing give the same log.
+
+**Root cause, apt.** `ci/apt_install.py` updated every source the hosted image lists, and one refusing third-party source fails `update`. The packages CI installs with it are all Ubuntu's.
+
+**Fix.** The jobs that pack the browser write `camoufox-dist.tar.zst.sha256` into the same artifact (`ci/dist_digest.py record`), and `prepare-browser` and `carry-browser` check it right after the download, naming both digests and the size. `carry-browser` relays the file it was given and never records its own. `ci/apt_install.py` reads `/etc/apt/sources.list.d/ubuntu.sources` alone, and fails if that file is missing.
+
+**Alternative not taken.** `download-artifact@v6` and later reject on the timer, and v8 also fails on a digest mismatch, but v6 to v8 then download again, up to five times with only a debug line: a short download that succeeds the second time would pass unseen (`browser-artifact-is-checked-not-downloaded-again` in `ci/tribal-rules.yml`).
+
+**Evidence.** The v4 bundle against a stand-in results service that promises the whole artifact and sends part of it: exit 0 after 30 s with half the file, for both a closed and a stalled connection; `ci/dist_digest.py check` then exits 1. v8 against the same service: five downloads, then exit 1. The tests in `ci/tests/test_apt_install.py` and `ci/tests/test_dist_digest.py` failed before the fix (12 failed).
+
+**What misled the investigation.** The step's `outcome=success`, and the digest printed before the download, which is the one expected, not the one received.
+
 ## #671: a preset launch opened a window larger than the screen it claims
 
 **Resolved by:** #671. **Related:** #166 and #571 (goapi's fill), #514 (the macOS visible frame), #164 (`NewContext` reads the launch window).
