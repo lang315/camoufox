@@ -1,0 +1,42 @@
+"""goapi's core count against pythonlib's (#659).
+
+fingerprints.fix_hardware_concurrency snaps navigator.hardwareConcurrency to
+the host's count, or keeps the drawn one when the launch will pin the browser
+to it, never as a count only Intel reports for another maker's CPU (#506). The
+cases run through pythonlib and are committed as vectors that goapi's own test
+replays.
+"""
+
+import itertools
+import json
+from unittest import mock
+
+from ci._util import REPO_ROOT
+
+COPY = "goapi/testdata/core-count-vectors.json"
+
+HOSTS = [1, 3, 4, 9, 10, 11, 14, 16, 17, 22, 26, 32, 64]
+DRAWN = [None, 1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 16, 18, 22, 24, 28, 32, 48]
+CPUS = [("", ""), ("x86", "amd"), ("x86", "intel"), ("arm", "apple"), ("", "amd"), ("x86", "")]
+
+
+def core_count_vectors() -> str:
+    from camoufox import cpu_affinity, fingerprints
+
+    rows = []
+    for host, can_pin, drawn, (arch, maker) in itertools.product(HOSTS, (True, False), DRAWN, CPUS):
+        config = {k: v for k, v in (("navigator.hardwareConcurrency", drawn), ("cpu:arch", arch),
+                                    ("cpu:manufacturer", maker)) if v}
+        with mock.patch.object(fingerprints, "host_cpu_count", lambda: host), \
+                mock.patch.object(cpu_affinity, "supported", lambda: True):
+            fingerprints.fix_hardware_concurrency(config, can_pin=can_pin)
+        rows.append([host, can_pin, drawn or 0, arch, maker, config["navigator.hardwareConcurrency"]])
+    return "[\n" + ",\n".join(json.dumps(row) for row in rows) + "\n]\n"
+
+
+def test_goapi_core_count_vectors_match_pythonlib():
+    assert (REPO_ROOT / COPY).read_text(encoding="utf-8") == core_count_vectors(), (
+        f"{COPY} differs from pythonlib; regenerate it: python3 -c "
+        f"\"from ci.tests.test_goapi_core_count_vectors import core_count_vectors; "
+        f"print(core_count_vectors(), end='')\" > {COPY}"
+    )

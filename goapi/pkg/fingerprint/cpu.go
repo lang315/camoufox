@@ -105,13 +105,14 @@ func WriteCPU(cfg *config.Config, cpu CPU, targetOS string) error {
 }
 
 // CheckCPU is coherence.cpu_conflict for a CPU the caller named: it fails when
-// the identity's GPU or core count contradicts it.
-func CheckCPU(cfg *config.Config, cpu CPU, targetOS string) error {
+// the identity's GPU or core count contradicts it. coresNote says where a
+// contradicting core count came from.
+func CheckCPU(cfg *config.Config, cpu CPU, targetOS, coresNote string) error {
 	c, err := identityOf(cfg)
 	if err != nil {
 		return err
 	}
-	if conflict := cpuConflict(c, targetOS); conflict != "" {
+	if conflict := cpuConflict(c, targetOS, coresNote); conflict != "" {
 		return fmt.Errorf("cpu=%+v: %s", cpu, conflict)
 	}
 	return nil

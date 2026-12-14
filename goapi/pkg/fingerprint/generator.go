@@ -50,9 +50,14 @@ type Options struct {
 	// essential fonts are claimed.
 	HostOS string
 	// HostCPUs is the host's logical CPU count; navigator.hardwareConcurrency is
-	// that count snapped down into the plausible ones, unless the caller set a
-	// navigator. key. 0 keeps the drawn count.
+	// that count snapped down into the plausible ones, unless PinCPUCores is set
+	// or the caller set a navigator. key. 0 keeps the drawn count.
 	HostCPUs int
+	// PinCPUCores says the launch pins the browser to the count the identity
+	// reports, so the drawn count is kept, capped by the host's.
+	PinCPUCores bool
+	// CPU, if set, is the CPU the caller named; the identity claims it.
+	CPU *CPU
 	// Preset, if set, is the device used instead of a drawn one, as Python's
 	// fingerprint_preset dict.
 	Preset *Preset
@@ -208,6 +213,20 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	// Before the core count, which never is one only another maker's CPU reports.
+	if opts.CPU != nil {
+		// For the OS of the user agent the identity ends up with, the host's for
+		// none, as get_target_os: a source's platform may say another.
+		cpuTarget := opts.HostOS
+		if ua := cfg.NavigatorUserAgent; ua != "" {
+			if cpuTarget, err = fingerprintOS(ua); err != nil {
+				cpuTarget = "linux"
+			}
+		}
+		if err := WriteCPU(cfg, *opts.CPU, cpuTarget); err != nil {
+			return err
+		}
+	}
 	if !callerArch {
 		fixNavigatorArch(cfg, targetOS)
 	}
@@ -217,7 +236,14 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 	}
 	if !callerNavigator && opts.HostCPUs > 0 {
-		cfg.NavigatorHardwareConcurrency = config.Uint32(HostCoreCount(opts.HostCPUs))
+		claimed, err := identityOf(cfg) // a caller's cpu: key may be in Extra
+		if err != nil {
+			return err
+		}
+		arch, _ := claimed["cpu:arch"].(string)
+		maker, _ := claimed["cpu:manufacturer"].(string)
+		cfg.NavigatorHardwareConcurrency = config.Uint32(coreCount(cfg.NavigatorHardwareConcurrency,
+			opts.HostCPUs, opts.PinCPUCores, arch, maker))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -413,14 +439,36 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 	}
 }
 
-// HostCoreCount is fix_hardware_concurrency without pinning: a page times
-// parallel workers and measures the usable cores, so the identity reports the
-// host's count, snapped down into the counts real machines ship with.
-func HostCoreCount(n int) uint32 {
+// HostCoreCount is the count a launch that does not pin reports on a host of n
+// usable cores.
+func HostCoreCount(n int) uint32 { return coreCount(nil, n, false, "", "") }
+
+// ClaimedCores is the navigator.hardwareConcurrency the browser receives, from
+// its named field or Extra, or 0 for none.
+func ClaimedCores(cfg *config.Config) (int, error) {
+	c, err := identityOf(cfg)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := integer(c["navigator.hardwareConcurrency"])
+	return int(n), nil
+}
+
+// coreCount is fix_hardware_concurrency. A page times parallel workers and
+// measures the cores the browser may use, so the identity reports the host's
+// count. A launch that pins the browser keeps the drawn count instead, capped by
+// the host's. Either is snapped down into the counts real machines ship with.
+func coreCount(drawn *uint32, host int, pin bool, arch, maker string) uint32 {
+	fits := func(int) bool { return true }
+	if pin && drawn != nil && *drawn >= 1 {
+		host = min(host, int(*drawn))
+		// A count only Intel reports is no count for another maker's CPU.
+		fits = func(c int) bool { return coresFitCPU(c, arch, maker) }
+	}
 	counts := launcher.PlausibleCoreCounts
 	out := counts[0]
 	for _, c := range counts {
-		if int(c) <= n {
+		if int(c) <= host && fits(int(c)) {
 			out = c
 		}
 	}
