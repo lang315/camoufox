@@ -30,7 +30,9 @@ later change should read first.
 
 **Fix.** The repair snaps down, so a launch that can pin runs the browser on the claimed count; below 8 there is no lower Apple count and it stays 8. A pinned Mac's cap takes only a count some Mac reports (`cores_fit_os`, from the existing tables). A count no longer names a vendor for a claimed ARM CPU. No draw is added or moved. The decision is `core-count-takes-the-lower-count` in `ci/tribal-rules.yml`.
 
-**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches seeded alike on `cfd1aa43` and after, in pythonlib and goapi:
+**Behaviour change for a caller-set count.** With `os='linux'` and a count only Intel has set in `config`, an ARM CPU stays ARM too: `cpu={'arch': 'arm'}` came out x86 and Intel, and `config={'cpu:arch': 'arm'}` claimed an Intel ARM CPU with a `LEAK: config sets cpu:arch` warning, which is gone. The count stays the caller's, and an x86 CPU is judged as before.
+
+**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches seeded alike on `f3586336` and after, in pythonlib and goapi, give the same `window.outer*` in every one and:
 
 - Hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM (5760 pythonlib and 8640 goapi launches): only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and one failing pythonlib launch that now works differ.
 - Pinned on 22 and 23 cores (12000 launches each): the Mac GPU failure goes from 30 launches to none, every Mac count of 24 is 20, and only ARM Linux identities differ besides.
