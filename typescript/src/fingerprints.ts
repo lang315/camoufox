@@ -1506,6 +1506,39 @@ const OS_TO_PRESET_KEY: Readonly<Record<string, string>> = {
 };
 
 /**
+ * A preset's screen is CSS pixels for the ratio it was recorded at, and headless
+ * reports 1: 1280x720 recorded at 1.5 would read as a size no device ships at 1.
+ * Swaps in one of the bundle's own screens recorded at 1 (Python:
+ * resample_screen_for_dpr1); only the size, the available screen follows later.
+ */
+export function resampleScreenForDpr1(
+	config: Config,
+	targetOs: string,
+	sourceDpr: number | null | undefined,
+	ffVersion: string | number | null | undefined,
+	seed: number,
+): void {
+	if (!sourceDpr || Math.abs(sourceDpr - 1) < 0.02) return;
+	if (isNone(config["screen.width"]) || isNone(config["screen.height"])) return;
+	const bundle = loadPresets(ffVersion)?.presets as
+		| Record<string, Preset[]>
+		| undefined;
+	const pool = (bundle?.[OS_TO_PRESET_KEY[targetOs] ?? targetOs] ?? [])
+		.map((p) => p.screen ?? {})
+		.filter(
+			(s) =>
+				s.width &&
+				s.devicePixelRatio &&
+				Math.abs(s.devicePixelRatio - 1) < 0.02,
+		);
+	// No bundled screen at 1: keep the preset's rather than invent one
+	if (!pool.length) return;
+	const screen = rng(seed).choice(pool);
+	config["screen.width"] = screen.width;
+	config["screen.height"] = screen.height;
+}
+
+/**
  * A random preset for the given OS (or OSes), or null when none is bundled.
  * Draws from python-random's module-level `choice` (Python's random.choice).
  */

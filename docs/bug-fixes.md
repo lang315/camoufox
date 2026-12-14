@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #708: a headless TypeScript launch kept a scaled preset's screen
+
+**Resolved by:** #708. **Related:** #40 (the Python resample), #671 (the window fill).
+
+**Symptom.** Headless, a preset recorded at a ratio other than 1 claimed its CSS screen at `devicePixelRatio` 1: a 1280x720 screen recorded at 1.5 stayed 1280x720, where Python and goapi claim one recorded at ratio 1.
+
+**Root cause.** The TypeScript `launchOptions` had no counterpart of `resample_screen_for_dpr1`.
+
+**Fix.** `resampleScreenForDpr1` (`typescript/src/fingerprints.ts`), called where Python calls it, with the same pool, filter and `identitySeed` draw, so one identity gets the same screen from both. No alternative was tried: this is a straight port of Python's function. Draws seeded from the identity (fonts, voices, media devices, WebGL) follow the new screen, as in Python. So an existing TypeScript identity of this kind (a headless launch of a scaled preset with no `screen`) changes once, to what Python already gave it.
+
+**Evidence.** `typescript/tests/preset-window.test.ts` claimed 1280x720 on `f3586336` where Python claims 1920x1080, and passes on the fix; `identity-golden.test.ts` replays the draw against pythonlib. Over every bundled v150 preset, headless and headed, only headless scaled launches without `screen` differ from `f3586336`.
+
+**What misled the investigation.** The Python test's `outer == avail` assertion: ported as it was, it would have passed before the fix, because #671 fills the window from whatever screen is there.
+
 ## #712: a job failed while preparing, on a short browser download or a third-party apt source
 
 **Fixed by:** #712. **Found by:** Tests run 49272125506, attempt 1 (jobs 151608093567, 151608093719, 151594629159), and run 49240993814.
