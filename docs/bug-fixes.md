@@ -22,11 +22,11 @@ later change should read first.
 
 **Fix.** The bound is one predicate on the `screen` node in all three launchers, and the Intel Mac rule joins it. The fallback also takes `RestrictiveConstraints` and drops the whole bound. Checking both axes without it would have failed launches that worked: Windows or no `os` on 1000x700, 1024x768 and 1080x1920, Linux on 1024x768 and 1080x1920, macOS on 1080x1920. Keeping the height bound as a middle step was rejected: it is a second fallback.
 
-**Who sees a different identity.** A seeded launch whose screen bound has both axes, which includes every headful launch bounded by the real display.
+**Who can see a different identity.** A seeded launch whose screen bound has both axes, which includes every headful launch bounded by the real display.
 
-**What it costs.** A headless caller's bound that nothing fits is ignored without a message. A headful launch still shrinks the screen to the display, so a Mac on a 1366x768 or 1280x720 display claims that size, which no recorded Mac screen is. `clamp_screen_to_display` keeps that job, and bounds presets and caller fingerprints. On a 1080x1920 portrait display the screen still ends 1080 wide with a drawn height (1080x1080 and 1080x1440 are the commonest), before and after.
+**What it costs.** A headless caller's bound that nothing fits is ignored without a message. A headful launch still caps each axis of the screen to the display, so a Mac on a 1366x768 or 1280x720 display usually claims that size; no recorded Mac screen is that short. `clamp_screen_to_display` keeps that job, and bounds presets and caller fingerprints. On a 1080x1920 portrait display the screen still ends 1080 wide with a drawn height (1080x1080 and 1080x1440 are the commonest), before and after.
 
-**Evidence.** Red on `72693aa8`, green with the fix: `python/tests/test_screen_bound.py` (11 of 12), `typescript/tests/screen-axes.test.ts` (6 of 11; the macOS cases already passed there) and `goapi/screen_axes_test.go`. In `goapi/testdata/identity-draw-vectors.json` only cases that bound both axes changed (11), and five nothing-fits cases are new.
+**Evidence.** Red on `72693aa8`, green with the fix: `python/tests/test_screen_bound.py` (15 of 16), `typescript/tests/screen-axes.test.ts` (6 of 16; its macOS cases already passed there) and `goapi/screen_bound_test.go`. In `goapi/testdata/identity-draw-vectors.json` only cases that bound both axes changed (11), and five nothing-fits cases are new.
 
 **What misled the investigation.** The fallback's comment says a display the model has nothing to fit is covered. It was only when no recorded screen of any OS fitted, such as a 1x1 Xvfb.
 

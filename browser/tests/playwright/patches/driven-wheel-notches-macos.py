@@ -10,7 +10,7 @@ what an arrow key scrolls: a fractional line (16.5 px) gives events of the round
 One mouse.wheel(dx, dy) call is one wheel event. On a macOS identity it is one event of round(px / 16)
 lines, at least one. This is the macOS arm of driven-wheel-notches.py, apart from it because a
 macOS identity does not fit every host: no recorded Mac screen fits a hosted Windows runner's 1366x768 display or
-a hosted macOS runner's 1280x720, so the identity would claim the display's size (#677). The runner
+a hosted macOS runner's 1280x720, so the identity's screen would be capped to it (#677). The runner
 counts it not applicable on both, so it runs on Linux, on Xvfb at 1920x1080.
 
 The scroller is driven-wheel-notches.py's, 1200 px tall. Gecko limits one wheel scroll to a page of the

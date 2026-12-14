@@ -185,10 +185,10 @@ LINUX_ONLY = frozenset({
 # Windows identity with Windows' keyboard, which a Windows host has natively, and
 # on a macOS host runs its caret arm alone (the rest is GTK); driven-wheel-notches-macos
 # needs a macOS identity, and no recorded Mac screen fits a hosted Windows (1366x768) or
-# macOS (1280x720) display: the identity would claim the display's size (#677).
+# macOS (1280x720) display: the identity's screen would be capped to it (#677).
 _NO_MACOS_ON = {
-    "darwin": "a hosted macOS display, 1280x720, fits no recorded Mac screen, so the identity would claim that size",
-    "win32": "no recorded Mac screen fits a hosted Windows display, so the identity would claim that size",
+    "darwin": "a hosted macOS display, 1280x720, fits no recorded Mac screen, so an identity's screen is capped to it",
+    "win32": "no recorded Mac screen fits a hosted Windows display, so the identity's screen would be capped to it",
 }
 
 NOT_ON = {
