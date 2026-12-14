@@ -15,7 +15,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { generate, type TraceResult, trace } from "fpgen-js";
 import * as random from "python-random";
-import { coresFitCpu, hardwareCpu, intelMacConditions } from "./coherence.js";
+import {
+	coresFitCpu,
+	coresFitOs,
+	hardwareCpu,
+	intelMacConditions,
+} from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
 	hostCoreCount,
@@ -983,6 +988,7 @@ export function fixHardwareConcurrency(
 	config: Config,
 	canPin?: boolean | null,
 	host: HostCpu = {},
+	targetOs?: string,
 ): void {
 	const n = "cpuCount" in host ? host.cpuCount : hostCpuCount();
 	if (!n) return;
@@ -1002,8 +1008,10 @@ export function fixHardwareConcurrency(
 		// A count only Intel reports is no count for a CPU the caller named that is not Intel.
 		const arch = config["cpu:arch"];
 		const maker = config["cpu:manufacturer"];
+		// Nor is one no Mac reports a count for a Mac.
 		const allowed = PLAUSIBLE_CORE_COUNTS.filter(
-			(c) => c <= target && coresFitCpu(c, arch, maker),
+			(c) =>
+				c <= target && coresFitCpu(c, arch, maker) && coresFitOs(c, targetOs),
 		);
 		config["navigator.hardwareConcurrency"] = allowed.length
 			? allowed[allowed.length - 1]

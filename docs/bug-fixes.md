@@ -12,6 +12,30 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #707, #710: a drawn identity claimed a core count its machine does not have
+
+**Resolved by:** #707, #710. **Related:** #697 left both open; #463 added the Intel Mac tables.
+
+**Symptom.** Three, all on `cfd1aa43`:
+
+- On a host with 18 or 22 logical CPUs, an Apple Silicon Mac claimed 20 or 24, more than the browser has to run on.
+- A pinned launch on a 22-core host capped a Mac's draw to 22: an x86 Mac failed with `No recorded mac GPU fits a 1536x960 screen`, and an Apple Silicon Mac claimed 24.
+- `os='linux'`, `cpu={'arch': 'arm'}` came out x86 and Intel on a count of 10, 14, 18, 22 or 28.
+
+**Root cause.**
+
+- The `apple-silicon-cores` repair (`coherence.py`, and its ports) snapped a count Apple does not ship up to the next one it does.
+- `fix_hardware_concurrency` capped a pinned draw into `plausibleCoreCounts`, which holds 22. No Mac, Intel or Apple Silicon, reports 22.
+- `hardware_cpu` took the Intel vendor, and so x86, from the count alone when the GPU named no CPU (llvmpipe). `set_cpu_default` wrote `intel` beside `arm`, and the `cpu-matches-hardware` repair then wrote x86 over the caller's `arm`.
+
+**Fix.** The repair snaps down, so a launch that can pin runs the browser on the claimed count; below 8 there is no lower Apple count and it stays 8. A pinned Mac's cap takes only a count some Mac reports (`cores_fit_os`, from the existing tables). A count no longer names a vendor for a claimed ARM CPU. No draw is added or moved. The decision is `drawn-core-count-never-rounds-up` in `ci/tribal-rules.yml`.
+
+**Evidence.** `python/tests/test_core_count_of_the_machine.py`, `typescript/tests/core-count-of-the-machine.test.ts` and `goapi/core_count_machine_test.go` fail on the old code. Planned launches over hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM, seeded alike on `cfd1aa43` and after: only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and the one pinned launch that failed differ, in pythonlib (5760 launches) and goapi (8640).
+
+**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. `NewContext` claims the count its identity drew, not the host's, as before. A pinned launch whose source draws no count reports the host's, 22 included.
+
+**What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
+
 ## #697: an x86 Mac failed on a host with 22 logical CPUs
 
 **Resolved by:** #697. **Related:** #498 refuses an AMD CPU on a host count only Intel reports.

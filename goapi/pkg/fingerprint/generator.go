@@ -243,7 +243,7 @@ func Generate(cfg *config.Config, opts Options) error {
 		arch, _ := claimed["cpu:arch"].(string)
 		maker, _ := claimed["cpu:manufacturer"].(string)
 		cfg.NavigatorHardwareConcurrency = config.Uint32(coreCount(cfg.NavigatorHardwareConcurrency,
-			opts.HostCPUs, opts.PinCPUCores, arch, maker))
+			opts.HostCPUs, opts.PinCPUCores, arch, maker, targetOS))
 	}
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
@@ -441,7 +441,7 @@ func clampScreenToDisplay(cfg *config.Config, d *Display) {
 
 // HostCoreCount is the count a launch that does not pin reports on a host of n
 // usable cores.
-func HostCoreCount(n int) uint32 { return coreCount(nil, n, false, "", "") }
+func HostCoreCount(n int) uint32 { return coreCount(nil, n, false, "", "", "") }
 
 // ClaimedCores is the navigator.hardwareConcurrency the browser receives, from
 // its named field or Extra, or 0 for none.
@@ -458,12 +458,13 @@ func ClaimedCores(cfg *config.Config) (int, error) {
 // measures the cores the browser may use, so the identity reports the host's
 // count. A launch that pins the browser keeps the drawn count instead, capped by
 // the host's. Either is snapped down into the counts real machines ship with.
-func coreCount(drawn *uint32, host int, pin bool, arch, maker string) uint32 {
+func coreCount(drawn *uint32, host int, pin bool, arch, maker, targetOS string) uint32 {
 	fits := func(int) bool { return true }
 	if pin && drawn != nil && *drawn >= 1 {
 		host = min(host, int(*drawn))
-		// A count only Intel reports is no count for another maker's CPU.
-		fits = func(c int) bool { return coresFitCPU(c, arch, maker) }
+		// A count only Intel reports is no count for another maker's CPU, and one
+		// no Mac reports is no count for a Mac.
+		fits = func(c int) bool { return coresFitCPU(c, arch, maker) && coresFitOS(c, targetOS) }
 	}
 	counts := launcher.PlausibleCoreCounts
 	out := counts[0]

@@ -127,9 +127,28 @@ function repairAppleSiliconCores(config: Config, _targetOs: string): void {
 	const cores = config["navigator.hardwareConcurrency"];
 	if (!isPyInt(cores)) return;
 	const n = Number(cores);
-	const sorted = [...APPLE_SILICON_CORES].sort((a, b) => a - b);
-	config["navigator.hardwareConcurrency"] =
-		sorted.find((c) => c >= n) ?? Math.max(...sorted);
+	// Snap DOWN to a count Apple ships: a page times workers and measures the
+	// cores, and the browser can be pinned below the host's count, never above.
+	// Below 8 there is no lower Apple count.
+	const lower = [...APPLE_SILICON_CORES].filter((c) => c <= n);
+	config["navigator.hardwareConcurrency"] = lower.length
+		? Math.max(...lower)
+		: Math.min(...APPLE_SILICON_CORES);
+}
+
+/**
+ * Whether some machine running `targetOs` reports this count: a Mac is Apple
+ * Silicon or one of Intel's.
+ */
+export function coresFitOs(
+	cores: number,
+	targetOs: string | null | undefined,
+): boolean {
+	return (
+		targetOs !== "mac" ||
+		APPLE_SILICON_CORES.has(cores) ||
+		INTEL_MAC_DGPU_CORES.has(cores)
+	);
 }
 
 /**
@@ -697,9 +716,12 @@ export function hardwareCpu(
 ): [CpuArch | null, string | null] {
 	const [arch, makers] = gpuCpu(renderer(config), targetOs);
 	if (arch === "arm") return [arch, makers.length === 1 ? makers[0] : null];
+	// A count says nothing about an ARM CPU, so it never turns a claimed one into x86.
 	const vendor =
 		(makers.length ? makers[0] : null) ||
-		coresCpuVendor(config["navigator.hardwareConcurrency"]);
+		(config["cpu:arch"] === "arm"
+			? null
+			: coresCpuVendor(config["navigator.hardwareConcurrency"]));
 	return [vendor || arch ? "x86" : null, vendor];
 }
 

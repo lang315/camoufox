@@ -10,7 +10,7 @@ from random import Random, choice, randint, randrange
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, _warn_from_caller
-from camoufox.coherence import cores_fit_cpu, hardware_cpu, intel_mac_conditions
+from camoufox.coherence import cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 
@@ -797,7 +797,9 @@ def reported_core_count(config: Dict[str, Any], user_set: bool, pin_cpu_cores: b
     return None if not n or (pin_cpu_cores and supported()) else _snap_core_count(n)
 
 
-def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = None) -> None:
+def fix_hardware_concurrency(
+    config: Dict[str, Any], can_pin: Optional[bool] = None, target_os: Optional[str] = None
+) -> None:
     """navigator.hardwareConcurrency = the host's parallelism, snapped DOWN
     into PLAUSIBLE_CORE_COUNTS.
 
@@ -845,7 +847,11 @@ def fix_hardware_concurrency(config: Dict[str, Any], can_pin: Optional[bool] = N
         target = min(drawn, cap)
         # A count only Intel reports is no count for a CPU the caller named that is not Intel.
         arch, maker = config.get('cpu:arch'), config.get('cpu:manufacturer')
-        allowed = [c for c in PLAUSIBLE_CORE_COUNTS if c <= target and cores_fit_cpu(c, arch, maker)]
+        # Nor is one no Mac reports a count for a Mac.
+        allowed = [
+            c for c in PLAUSIBLE_CORE_COUNTS
+            if c <= target and cores_fit_cpu(c, arch, maker) and cores_fit_os(c, target_os)
+        ]
         # The floor is the table's even on a 1-3 core host: reporting the host's
         # own 1, 2 or 3 would contradict the drawn GPU (see the table above).
         config['navigator.hardwareConcurrency'] = (

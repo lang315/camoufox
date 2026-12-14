@@ -1652,3 +1652,16 @@ rules:
       Filling the keys one by one pairs the caller's language with a region or
       script geoip drew for another one. A caller who sets only locale:language
       therefore gets no region from geoip.
+
+  - id: drawn-core-count-never-rounds-up
+    title: A drawn core count the machine does not have becomes the next lower one, and never changes a claimed ARM CPU (#707, #710)
+    check: manual   # python/tests/test_core_count_of_the_machine.py, typescript/tests/core-count-of-the-machine.test.ts, goapi/core_count_machine_test.go
+    evidence:
+      - "issue #707, maintainer comment: an Apple Silicon identity takes the nearest lower Apple count, so 22 claims 20 and 18 claims 16; this replaces the earlier 'refuse, or draw another OS'"
+      - "issue #710, maintainer comment: a pinned cap takes the nearest lower count the claimed machine has, so a draw of 24 on a 22-core host becomes 20"
+    rationale: >-
+      A page times parallel workers and measures the cores the browser may
+      use. A launch can pin the browser below the host's count, never above it,
+      so only a lower claim can be made true. Below 8 there is no lower Apple
+      count, and 8 stays. A count only Intel ships names an x86 vendor, but
+      says nothing about an ARM CPU the caller asked for.
