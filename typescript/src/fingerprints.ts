@@ -13,7 +13,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { generate, InvalidConstraints } from "fpgen-js";
+import { generate, type TraceResult, trace } from "fpgen-js";
 import * as random from "python-random";
 import { coresFitCpu, hardwareCpu, intelMacConditions } from "./coherence.js";
 import {
@@ -88,7 +88,8 @@ export interface ScreenBounds {
 
 /**
  * A bound on the screen a generated fingerprint may claim (the twin of the
- * Python dataclass that replaced browserforge's Screen).
+ * Python dataclass that replaced browserforge's Screen). When no recorded
+ * screen fits it, the bound is dropped.
  */
 export class Screen {
 	minWidth: number | null;
@@ -108,25 +109,27 @@ export class Screen {
 		this.maxHeight = maxHeight;
 	}
 
-	/** The bound as fpgen conditions: a predicate per field. */
-	asConditions(): Record<string, (value: unknown) => boolean> {
-		const conditions: Record<string, (value: unknown) => boolean> = {};
-		const {
-			minWidth: loW,
-			maxWidth: hiW,
-			minHeight: loH,
-			maxHeight: hiH,
-		} = this;
+	/**
+	 * The bound, as one fpgen condition on the screen node: fpgen keeps one
+	 * condition per node, so a second predicate on a field of the screen would
+	 * replace the first (#677).
+	 */
+	asConditions(): { screen?: (screen: any) => boolean } {
+		const axes = (
+			[
+				["width", this.minWidth, this.maxWidth],
+				["height", this.minHeight, this.maxHeight],
+			] as const
+		).filter(([, lo, hi]) => lo !== null || hi !== null);
+		if (!axes.length) return {};
 		const within = (v: unknown, lo: number | null, hi: number | null) =>
 			typeof v === "number" &&
 			Number.isInteger(v) &&
 			(lo === null || v >= lo) &&
 			(hi === null || v <= hi);
-		if (loW !== null || hiW !== null)
-			conditions["screen.width"] = (w) => within(w, loW, hiW);
-		if (loH !== null || hiH !== null)
-			conditions["screen.height"] = (h) => within(h, loH, hiH);
-		return conditions;
+		return {
+			screen: (s) => axes.every(([key, lo, hi]) => within(s?.[key], lo, hi)),
+		};
 	}
 
 	/** dataclasses.asdict(), with the Python field names (for identitySalt). */
@@ -2278,40 +2281,29 @@ export function generateFingerprint({
 				? resolved[0]
 				: (v: unknown) => allowed.has(String(v).toLowerCase());
 	}
-	let screenConditions: Record<string, (value: any) => boolean> = screen
-		? screen.asConditions()
-		: {};
-	const machineScreen = conditions.screen;
-	if (machineScreen && Object.keys(screenConditions).length) {
-		// fpgen ignores a predicate on the screen node beside ones on its fields
-		// (#463), so the bound joins the machine's predicate.
-		const width = screenConditions["screen.width"];
-		const height = screenConditions["screen.height"];
-		screenConditions = {
-			screen: (s) =>
-				machineScreen(s) &&
-				(!width || width(s?.width)) &&
-				(!height || height(s?.height)),
-		};
-	}
-	let fingerprint: Record<string, any>;
-	try {
-		fingerprint = generate({
+	const bound = screen?.asConditions().screen;
+	if (bound) {
+		const machineScreen = conditions.screen;
+		// One condition per node, so the bound joins the machine's predicate.
+		const fits = machineScreen
+			? (s: any) => machineScreen(s) && bound(s)
+			: bound;
+		// The screen bound is best-effort: a display the model has nothing to fit
+		// must not stop a fingerprint being generated, and clampScreenToDisplay()
+		// still bounds the result afterwards. Asked before the draw: fpgen checks
+		// a predicate over several OSes against none of them, and then samples
+		// from nothing.
+		const { screen: _, ...others } = conditions;
+		const screens = trace("screen", {
 			browser: "Firefox",
-			...conditions,
-			...screenConditions,
-		});
-	} catch (err) {
-		if (
-			!Object.keys(screenConditions).length ||
-			!(err instanceof InvalidConstraints)
-		)
-			throw err;
-		// The screen bound is best-effort: a display the pool has nothing to fit
-		// must not stop a fingerprint being generated. clampScreenToDisplay()
-		// still bounds the result afterwards.
-		fingerprint = generate({ browser: "Firefox", ...conditions });
+			...others,
+		}) as TraceResult[];
+		if (screens.some((result) => fits(result.value))) conditions.screen = fits;
 	}
+	const fingerprint: Record<string, any> = generate({
+		browser: "Firefox",
+		...conditions,
+	});
 	if (window) handleWindowSize(fingerprint, window[0], window[1]);
 	return fingerprint;
 }

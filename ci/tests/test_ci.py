@@ -3470,7 +3470,7 @@ def test_a_guard_that_has_nothing_to_compare_is_not_applicable_on_that_platform_
 
 
 def test_a_guard_that_draws_a_macos_identity_runs_its_other_identities_off_linux(tmp_path, monkeypatch):
-    """No hosted Windows or macOS display fits a macOS identity, so only that identity is left out (#517)."""
+    """No recorded Mac screen fits a hosted Windows or macOS display, so only that identity is left out (#517)."""
     import sys
 
     from ci import run_patch_guards
