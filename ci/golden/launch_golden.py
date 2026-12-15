@@ -367,9 +367,12 @@ scenario('cpu_gpu_contradicts', fingerprint=FP['windows'], os='windows',
 
 # fonts / voices
 scenario('fonts_custom', fingerprint=FP['linux'], os='linux', fonts=['Arial', 'Helvetica', 'Comic Sans MS'])
+scenario('fonts_duplicates', fingerprint=FP['linux'], os='linux', fonts=['Arial', 'My Font', 'My Font', 'arial'])
 scenario('fonts_custom_only', fingerprint=FP['windows'], os='windows', fonts=['Arial'], custom_fonts_only=True)
 scenario('fonts_custom_only_missing', fingerprint=FP['windows'], os='windows', custom_fonts_only=True)
 scenario('fonts_config', fingerprint=FP['macos'], os='macos', config={'fonts': ['Helvetica', 'Menlo']})
+scenario('fonts_config_custom', fingerprint=FP['macos'], os='macos', config={'fonts': ['Helvetica', 'Menlo']},
+         fonts=['Menlo', 'My Font'])
 scenario('fonts_config_empty', fingerprint=FP['macos'], os='macos', config={'fonts': []})
 scenario('voices_config', fingerprint=FP['macos'], os='macos', config={'voices': [
     {'lang': 'en-US', 'name': 'Samantha', 'voiceUri': 'com.apple.voice.compact.en-US.Samantha', 'isDefault': True,
@@ -432,6 +435,14 @@ scenario('canvas_noise_true_host_os', {'host_gpu': LIN_GPU}, fingerprint=FP['lin
 scenario('host_os_claims_host_gpu', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True)
 scenario('host_os_pinned_gpu', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux',
          webgl_config=OTHER_LIN_GPU)
+
+# webgl.disabled set to true in the caller's prefs turns WebGL off as block_webgl does; the string is the control: any other value does not
+scenario('webgl_disabled_pref', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True,
+         firefox_user_prefs={'webgl.disabled': True})
+scenario('webgl_disabled_pref_webgl_config', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True,
+         firefox_user_prefs={'webgl.disabled': True}, webgl_config=OTHER_LIN_GPU)
+scenario('webgl_disabled_pref_string', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True,
+         firefox_user_prefs={'webgl.disabled': 'true'})
 
 # chunking: a config bigger than one env var chunk
 scenario('config_large', fingerprint=FP['linux'], os='linux', i_know_what_im_doing=True,

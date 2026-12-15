@@ -70,7 +70,7 @@ def first_and_settled(binary, identity, names):
     from camoufox import launch_options
     from playwright.sync_api import sync_playwright
 
-    opts = launch_options(headless=True, os=identity, fonts=names, executable_path=str(binary),
+    opts = launch_options(headless=True, os=identity, config={"fonts": names}, executable_path=str(binary),
                           i_know_what_im_doing=True)
     with sync_playwright() as p:
         browser = p.firefox.launch(**opts)

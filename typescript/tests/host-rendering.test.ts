@@ -179,6 +179,83 @@ describe.skipIf(!MODEL.ok)("the host's OS", () => {
 	});
 });
 
+const webglKeys = (config: Record<string, any>) =>
+	Object.keys(config)
+		.filter((k) => k.startsWith("webGl:") || k.startsWith("webGl2:"))
+		.sort();
+
+// #690: webgl.disabled set to true in the caller's prefs turns WebGL off for the
+// launch as block_webgl does: no probe, no device, no refused GPU name.
+describe.skipIf(!MODEL.ok)("WebGL off by pref", () => {
+	it("the pref probes and draws nothing", async () => {
+		const probes = onHost(HOST_GPU);
+		const { options, config } = await launch({
+			os: "linux",
+			firefox_user_prefs: { "webgl.disabled": true },
+		});
+
+		expect(probes).toEqual([]);
+		expect(webglKeys(config)).toEqual([]);
+		expect(options.firefoxUserPrefs["webgl.disabled"]).toBe(true);
+	});
+
+	it("the pref matches block_webgl", async () => {
+		onHost(HOST_GPU);
+		const byPref = await launch({
+			os: "linux",
+			firefox_user_prefs: { "webgl.disabled": true },
+		});
+		const byOption = await launch({ os: "linux", block_webgl: true });
+
+		expect(webglKeys(byPref.config)).toEqual(webglKeys(byOption.config));
+		expect(webglKeys(byPref.config)).toEqual([]);
+	});
+
+	it("the pref does not refuse a GPU fpgen never recorded", async () => {
+		onHost(HOST_GPU);
+		const { config } = await launch({
+			os: "linux",
+			config: {
+				"webGl:vendor": UNRECORDED_GPU[0],
+				"webGl:renderer": UNRECORDED_GPU[1],
+			},
+			firefox_user_prefs: { "webgl.disabled": true },
+		});
+
+		expect(webglKeys(config)).toEqual(["webGl:renderer", "webGl:vendor"]);
+	});
+
+	it("the pref leaves webgl_config unused as block_webgl does", async () => {
+		const probes = onHost(HOST_GPU);
+		const byPref = await launch({
+			os: "linux",
+			webgl_config: OTHER_GPU,
+			firefox_user_prefs: { "webgl.disabled": true },
+		});
+		const byOption = await launch({
+			os: "linux",
+			webgl_config: OTHER_GPU,
+			block_webgl: true,
+		});
+
+		expect(probes).toEqual([]);
+		expect(webglKeys(byPref.config)).toEqual([]);
+		expect(webglKeys(byOption.config)).toEqual([]);
+		expect(placeholder(byPref.options)).toBe(placeholder(byOption.options));
+	});
+
+	it("only a real true counts", async () => {
+		const probes = onHost(HOST_GPU);
+		const { config } = await launch({
+			os: "linux",
+			firefox_user_prefs: { "webgl.disabled": "true" },
+		});
+
+		expect(probes).toEqual([[BUNDLE_EXE, false]]);
+		expect(gpuOf(config)).toEqual(HOST_GPU);
+	});
+});
+
 describe.skipIf(!MODEL.ok)("another OS", () => {
 	it("the canvas is covered without a probe", async () => {
 		const probes = onHost(HOST_GPU);
@@ -490,8 +567,9 @@ describe("hostIdentity", () => {
 		noised: boolean,
 		canvasNoise: boolean | undefined,
 		gpu: Gpu = HOST_GPU,
+		extraPrefs: Record<string, any> = {},
 	) => {
-		const prefs: Record<string, any> = {};
+		const prefs: Record<string, any> = { ...extraPrefs };
 		if (noised)
 			prefs[BASELINE_OVERRIDES_PREF] = CANVAS_PLACEHOLDER_TARGETS.join(",");
 		deps.hostOsKey = () => "lin";
@@ -527,6 +605,19 @@ describe("hostIdentity", () => {
 
 	it("a noised browser records nothing", async () => {
 		expect(await identity(true, undefined)).toBeNull();
+	});
+
+	it("a browser with WebGL off by pref records no GPU", async () => {
+		expect(
+			await identity(false, undefined, HOST_GPU, { "webgl.disabled": true }),
+		).toEqual(["lin", null]);
+	});
+
+	it("only a real true turns WebGL off", async () => {
+		// The launch plan reads the pref the same way (#690).
+		expect(
+			await identity(false, undefined, HOST_GPU, { "webgl.disabled": "true" }),
+		).toEqual(["lin", HOST_GPU]);
 	});
 
 	it.each([

@@ -1162,6 +1162,11 @@ def plan_rendering(
     return canvas_noise is None, None
 
 
+def webgl_pref_off(prefs: Dict[str, Any]) -> bool:
+    """Whether the caller's prefs turn WebGL off: only a real True does, as in goapi (#690)."""
+    return prefs.get('webgl.disabled') is True
+
+
 def host_identity(from_options: Dict[str, Any], canvas_noise: Optional[bool]) -> Optional[Tuple[str, Optional[Gpu]]]:
     """For a launch without the canvas placeholder, the machine its contexts must
     claim: the host's OS, and the host GPU it claims (plan_rendering). Only for
@@ -1174,7 +1179,7 @@ def host_identity(from_options: Dict[str, Any], canvas_noise: Optional[bool]) ->
     # Without the placeholder, the launch claimed the host's OS and no named GPU.
     host_os = _host_os_key()
     covered, gpu = plan_rendering(
-        host_os, None, False, bool(prefs.get('webgl.disabled')),
+        host_os, None, False, webgl_pref_off(prefs),
         lambda: host_gpu(from_options['executable_path'], from_options['headless'], from_options['env'], prefs),
     )
     return None if covered else (host_os, gpu)
@@ -1432,6 +1437,8 @@ def launch_options(
             Whether to block WebRTC entirely.
         block_webgl (Optional[bool]):
             Whether to block WebGL. To prevent leaks, only use this for special cases.
+            `webgl.disabled: True` in `firefox_user_prefs` turns WebGL off for the launch the same way,
+            without the warning.
         disable_coop (Optional[bool]):
             Disables the Cross-Origin-Opener-Policy, allowing elements in cross-origin iframes,
             such as the Turnstile checkbox, to be clicked.
@@ -1454,10 +1461,10 @@ def launch_options(
         addons (Optional[List[str]]):
             List of Firefox addons to use.
         fonts (Optional[List[str]]):
-            Fonts to load into Camoufox (in addition to the default fonts for the target `os`).
-            Takes a list of font family names that are installed on the system.
+            Font families to claim in addition to the identity's drawn list for the target `os`
+            (or to `config['fonts']`, when set). A family the list holds is not repeated.
         custom_fonts_only (Optional[bool]):
-            If enabled, OS-specific system fonts will be not be passed to Camoufox.
+            If enabled, claim `fonts` alone, and do not pass OS-specific system fonts to Camoufox.
         exclude_addons (Optional[List[DefaultAddons]]):
             Default addons to exclude. Passed as a list of camoufox.DefaultAddons enums.
         screen (Optional[Screen]):
@@ -1624,7 +1631,7 @@ def launch_options(
     _user_set_arch = is_domain_set(config, 'navigator.platform', 'navigator.oscpu')
     _user_set_screen_window = is_domain_set(config, 'screen.', 'window.')
     _user_set_media_devices = is_domain_set(config, 'mediaDevices:')
-    _user_set_fonts = bool(fonts) or is_domain_set(config, 'fonts')
+    _user_set_fonts = is_domain_set(config, 'fonts')
     _user_set_voices = is_domain_set(config, 'voices', 'voices:speechd')
     _user_set_dnt = 'navigator.doNotTrack' in config
     _user_set_gpc = 'navigator.globalPrivacyControl' in config
@@ -1834,10 +1841,6 @@ def launch_options(
     # history -- does nothing. Any page can check that pair. The property stays
     # in properties.json for callers who want to override it by hand.
 
-    # Update fonts list
-    if fonts:
-        config['fonts'] = fonts
-
     if custom_fonts_only:
         firefox_user_prefs['gfx.bundled-fonts.activate'] = 0
         if fonts:
@@ -1865,6 +1868,12 @@ def launch_options(
                 config.get('navigator.userAgent'),
             )
             update_fonts(config, target_os)
+
+    # `fonts` adds to the identity's list (the draw, or the caller's own config);
+    # custom_fonts_only claims the caller's alone.
+    if fonts:
+        config['fonts'] = fonts if custom_fonts_only else list(
+            dict.fromkeys([*(config.get('fonts') or []), *fonts]))
 
     # CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook: it lets the browser-side #162
     # fix be measured without these prefs hiding it.
@@ -2179,11 +2188,13 @@ def launch_options(
     # the screen, which the host core count and the display clamp replace.
     warn_kept_incoherent(coherence.drop_incoherent_source_values(config, target_os, _caller_keys))
 
+    # block_webgl, or the caller's own pref: either turns WebGL off for the plan.
+    webgl_off = bool(block_webgl) or webgl_pref_off(firefox_user_prefs)
     cover_canvas, host = plan_rendering(
         target_os,
         canvas_noise,
         bool(webgl_config or (config.get('webGl:vendor') and config.get('webGl:renderer'))),
-        bool(block_webgl),
+        webgl_off,
         lambda: host_gpu(browser_binary, headless, env, firefox_user_prefs),
     )
     if cover_canvas:
@@ -2196,9 +2207,10 @@ def launch_options(
         set_into(config, 'canvas:seed', randint(1, 4_294_967_295))  # nosec
 
     gpu_drawn = not (webgl_config or config.get('webGl:renderer') or host)
-    if block_webgl:
+    if webgl_off:
         firefox_user_prefs['webgl.disabled'] = True
-        LeakWarning.warn('block_webgl', i_know_what_im_doing)
+        if block_webgl:
+            LeakWarning.warn('block_webgl', i_know_what_im_doing)
     else:
         # A pair the caller named, or the preset's own GPU, keeps its name and
         # gets that device's recorded parameters. webgl_for_gpu raises for a GPU

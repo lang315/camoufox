@@ -45,6 +45,108 @@ A mutation check: making the removal throw (it removed `SCRATCH/nope`) turned `t
 
 **What misled.** The issue counts 13 importing test files, the tree now has 16, and the unfixed run left 10 directories, not 16: six of the files (`apple-silicon-cores-warning`, `canvas-seed`, `context-core-count`, `host-rendering`, `launch`, `socks5-auth`) already removed `SCRATCH` in an `afterAll` of their own, and the other ten did not. Those six copies are gone now that the module removes it, so a new test file that imports `launch-host.ts` cannot forget it. A count of importing files is not a count of leaks, so the check asserts that nothing is left, not a number.
 
+## #690: `webgl.disabled` in the caller's prefs did not turn WebGL off in Python and TypeScript
+
+**Resolved by:** #690. **Related:** `host_identity` already read the pref for contexts, truthily (`bool(prefs.get('webgl.disabled'))`), so a pref of `'true'` left the launch drawing a GPU while its contexts treated WebGL as off; goapi read it for the launch plan, bool only.
+
+**Symptom.** `firefox_user_prefs={'webgl.disabled': True}` still probed the host GPU, drew a device (`webGl:*` and `webGl2:*` keys, `webgl.enable-webgl2`, `webgl.force-enabled`), and failed with `No recorded WebGL data` for a GPU name fpgen never recorded. `block_webgl=True` did none of that, and goapi did none of that for the pref.
+
+**Root cause.** The launch plan read the option only:
+
+```python
+cover_canvas, host = plan_rendering(..., bool(block_webgl), lambda: host_gpu(...))
+...
+if block_webgl:
+    firefox_user_prefs['webgl.disabled'] = True
+```
+
+**Fix.** `webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True` (`webglOff` in `utils.ts`) is computed once and read at both sites, and `host_identity` asks the same predicate (`webgl_pref_off`, `webglPrefOff`). Only a real `True` counts, as in goapi (`.(bool)`): the string `'true'` does not. The `block_webgl` LeakWarning stays on the option. goapi is unchanged.
+
+**Alternative tried.** A truthy read, `bool(prefs.get('webgl.disabled'))`, which is what `host_identity` already did. Rejected: goapi reads only a real bool (`.(bool)`), so a truthy read would make the same `firefox_user_prefs` mean WebGL off in Python and TypeScript and on in goapi, and `'true'` left a launch drawing a GPU while its contexts treated WebGL as off. The review caught the mismatch; the tests `test_only_a_real_true_turns_webgl_off` and its TypeScript twin fail on the truthy read.
+
+**Evidence.** The Python and TypeScript tests, with the launcher sources as they were before this change (my `utils.py` and `utils.ts` diff reversed) and then with the fix:
+
+```text
+$ pytest python/tests/test_host_rendering.py -k "WebglOffByPref or HostIdentity"     # before
+FAILED ...TestWebglOffByPref::test_the_pref_probes_and_draws_nothing - assert [('/nonexistent/camoufox', False)] == []
+FAILED ...TestWebglOffByPref::test_the_pref_matches_block_webgl - assert ['webGl2:para...Formats', ...] == []
+FAILED ...TestWebglOffByPref::test_the_pref_does_not_refuse_a_gpu_fpgen_never_recorded - ValueError: No recorded WebGL data for vendor 'AMD' and renderer 'Radeon Unrecorded, or similar' from Firefox on Linux.
+FAILED ...TestWebglOffByPref::test_the_pref_leaves_webgl_config_unused_as_block_webgl_does - assert ['webGl2:para...Formats', ...] == []
+FAILED ...TestHostIdentity::test_only_a_real_true_turns_webgl_off - assert ('lin', None) == ('lin', ('AMD'...
+5 failed, 8 passed, 33 deselected
+pytest exit 1
+$ vitest run tests/host-rendering.test.ts                                              # before
+ × the pref probes and draws nothing
+ × the pref matches block_webgl
+ × the pref does not refuse a GPU fpgen never recorded
+ × the pref leaves webgl_config unused as block_webgl does
+ × only a real true turns WebGL off
+ Tests  5 failed | 41 passed (46)
+vitest exit 1
+
+$ pytest python/tests/test_host_rendering.py -k "WebglOffByPref or HostIdentity"     # with the fix
+13 passed, 33 deselected
+pytest exit 0
+$ vitest run tests/host-rendering.test.ts                                              # with the fix
+ Tests  46 passed (46)
+vitest exit 0
+```
+
+`test_only_a_real_true_counts` (the string `'true'` as a launch pref) passes both ways: it is the control. A mutation check: with the pref dropped from `webgl_off`, the `webgl_config` test fails on `webGl2:*` keys. The launch goldens `webgl_disabled_pref`, `webgl_disabled_pref_string` and `webgl_disabled_pref_webgl_config` put the same inputs through the `conformance` gate: against pythonlib before the change, goapi's plan for the first differed on `config:webGl:*`, `config:webGl2:*`, `pref:webgl.enable-webgl2` and `pref:webgl.force-enabled`, and with the fix none of the three differs on a WebGL key.
+
+**What misled the investigation.** Run on a Mac, the conformance comparison lists dozens of differences unrelated to WebGL (fonts, `cssMedia`, `ui.font.*`), because the goldens are recorded for Linux. Only the WebGL keys carry the pref's evidence; the string scenario, which differs on the same unrelated keys and none of the WebGL ones, is the control.
+
+## #684: `fonts=` replaced the identity's font list instead of adding to it
+
+**Resolved by:** #684. **Related:** #617 (`WithFonts`).
+
+**Symptom.** `launch_options(fonts=["My Font"])` claimed `["My Font"]` and nothing else, a font list no real device reports, while the README, the docstrings and the TypeScript types all said the families are added to the OS's own.
+
+**Root cause.** daijro/camoufox#519 replaced the `else` branch of `custom_fonts_only`, which called `update_fonts` (a merge of the OS's list into the caller's), with the seeded font draw. The draw was gated on the caller not having set fonts, and `fonts=` counted as having set them:
+
+```python
+_user_set_fonts = bool(fonts) or is_domain_set(config, 'fonts')
+...
+if fonts:
+    config['fonts'] = fonts
+...
+elif not _user_set_fonts or not config.get('fonts'):
+    config['fonts'] = _generate_random_font_subset(...)
+```
+
+TypeScript (`userSetFonts`) and goapi (`WithFonts` assigned over `cfg.Fonts` after the draw) copied that. The docs were never updated.
+
+**Fix.** `fonts=` no longer skips the draw. After the draw, the caller's families are appended to the identity's list without repeats, in the caller's order (an exact-string match: `Arial` and `arial` are two families, as in all three ports):
+
+```python
+if fonts:
+    config['fonts'] = fonts if custom_fonts_only else list(
+        dict.fromkeys([*(config.get('fonts') or []), *fonts]))
+```
+
+All three launchers change together. Drawn lists are not sorted (one OS-version base, then the essentials, the addition units and the marker fonts), so the merge appends rather than sorting as the old `update_fonts` merge did. `custom_fonts_only=True` claims `fonts` alone, as before. A `config` that sets `fonts` itself is a manual identity key: it still skips the draw, and `fonts=` now adds to it where it used to replace it (the same rule as for the drawn list). With goapi's `WithNoFingerprint()` no draw runs, so the list is `Config.Fonts` plus `WithFonts`.
+
+**Every launch that passes `fonts` now claims more fonts than before:** the drawn list plus the caller's. A Linux identity's drawn list holds 276 to 316 families (mean 286.8 over seeds 0 to 199, `_generate_random_font_subset('linux', seed=s)`). Callers who relied on the replacement pass `custom_fonts_only=True`, or `config={'fonts': [...]}` for a launch that must claim exactly their list without the leak warning `custom_fonts_only` prints; the e2e journey, two patch guards (`legacy-family-names-first-measure.py`, `system-font-alias-stall.py`) and one probe (`other_names_stall.py`) that claim an exact list now do the latter. The other callers pass a launch list that contains their contexts' lists, which the drawn list does not break.
+
+**Windows 11 draws.** `fonts=` used to replace the list, which dropped the Windows 11 marker fonts and so gave classic scrollbars (`ui.useOverlayScrollbars` 0). The drawn list keeps them now, which gives overlay scrollbars for a draw that holds them. A caller font that is itself a marker flips a Windows 10 draw to Windows 11 scrollbars.
+
+**Alternative tried.** None: the first design was the one shipped. The sorted merge `update_fonts` uses (`np.unique`) was not used, because it would reorder a drawn list that is not sorted.
+
+**Evidence.** The font tests of each port, with the merge line replaced by the old plain assignment (`config['fonts'] = fonts`, `config.fonts = fonts`, `cfg.Fonts = lc.fonts`), and then as shipped:
+
+```
+python     fix reverted (old replace)  exit=1  5 failed, 2 passed in 0.12s
+typescript fix reverted (old replace)  exit=1  Tests  3 failed | 2 passed | 190 skipped (195)
+goapi      fix reverted (old replace)  exit=1  --- FAIL: TestPlanLaunchFonts, TestPlanLaunchFontsWithoutAFingerprint
+python     with the fix                exit=0  7 passed in 0.06s
+typescript with the fix                exit=0  Tests  5 passed | 190 skipped (195)
+goapi      with the fix                exit=0  ok  github.com/lang315/camoufox/goapi
+```
+
+(`pytest python/tests/test_fonts_option.py`; `vitest run tests/launch.test.ts -t "fonts adds"`; `go test -run 'TestPlanLaunchFonts|TestPlanLaunchCustomFontsOnly'`.) The conformance scenarios `fonts_custom`, `fonts_config_custom` and `fonts_duplicates` (`fonts=['Arial', 'My Font', 'My Font', 'arial']`) agree across the three ports on `config:fonts`.
+
+**What misled.** `fonts_custom` and `fonts_custom_only` had passed the conformance gate all along: with `fonts=` replacing the list in all three ports, they agreed on a behaviour the docs contradict. A gate that compares ports cannot see a bug they share.
+
 ## #628: the geoip locale was an unseeded draw
 
 **Resolved by:** #628.
