@@ -155,15 +155,31 @@ def _repair_apple_silicon_cores(config: Dict[str, Any], target_os: str) -> None:
     # Snap DOWN to a count Apple ships: a page times workers and measures the
     # cores, and the browser can be pinned below the host's count, never above.
     # Below 8 there is no lower Apple count.
-    config['navigator.hardwareConcurrency'] = max(
-        (c for c in APPLE_SILICON_CORES if c <= cores), default=min(APPLE_SILICON_CORES)
-    )
+    config['navigator.hardwareConcurrency'] = fit_core_count(cores, 'mac', None, 'arm')
 
 
 def cores_fit_os(cores: int, target_os: Optional[str]) -> bool:
     """Whether some machine running `target_os` reports this count: a Mac is
     Apple Silicon or one of Intel's."""
     return target_os != 'mac' or cores in APPLE_SILICON_CORES or cores in INTEL_MAC_DGPU_CORES
+
+
+def fit_core_count(cores: int, target_os: str, renderer: Optional[str], arch: Optional[str]) -> int:
+    """`cores`, or the next lower count this machine has (#717), and its lowest
+    where it has none as low: Apple Silicon starts at 8. `renderer` and `arch`
+    are None while unknown."""
+    apple = 'Apple M' in str(renderer or '') or (target_os == 'mac' and arch == 'arm')
+
+    def has(count: int) -> bool:
+        if apple:
+            return count in APPLE_SILICON_CORES
+        if target_os == 'mac' and arch == 'x86' and not renderer:
+            return count in INTEL_MAC_DGPU_CORES
+        return cores_fit_os(count, target_os) and gpu_fits_machine(renderer, target_os, count)
+
+    # A lower count is one the Mac tables hold, never 21 because 22 is Intel's alone.
+    counts = [c for c in APPLE_SILICON_CORES | INTEL_MAC_DGPU_CORES | {cores} if has(c)]
+    return max((c for c in counts if c <= cores), default=min(counts))
 
 
 def gpu_fits_os(renderer: Optional[str], target_os: str) -> bool:

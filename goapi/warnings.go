@@ -40,6 +40,25 @@ func warnKeptIncoherent(w io.Writer, found []fingerprint.Violation) {
 	}
 }
 
+// warnAppleSiliconOverHost is fingerprints.warn_apple_silicon_over_host: an
+// Apple Silicon Mac has 8 cores at the least, so on a smaller host it claims
+// more than a page measures (#711). gpuDrawn: nothing named or claimed the
+// identity's GPU, so an x86 CPU can still be asked for.
+func warnAppleSiliconOverHost(w io.Writer, cfg *config.Config, targetOS string, caller map[string]bool, gpuDrawn bool, usable int) {
+	claimed := cfg.NavigatorHardwareConcurrency
+	if fingerprint.OSKey(targetOS) != "mac" || cfg.CPUArch != "arm" || caller["navigator.hardwareConcurrency"] ||
+		claimed == nil || usable < 1 || int(*claimed) <= usable {
+		return
+	}
+	hint := ""
+	// Below the table's floor an x86 identity claims more than the host has too.
+	if gpuDrawn && usable >= fingerprint.LowestCoreCount() {
+		hint = " " + goapiNames.Replace(warningTexts["apple_silicon_cores_x86"])
+	}
+	printLeak(w, strings.NewReplacer("{claimed}", fmt.Sprint(*claimed), "{usable}", fmt.Sprint(usable), "{hint}", hint).
+		Replace(leakWarning("apple_silicon_cores").text()))
+}
+
 // leakWarning is a warnings.yml key.
 type leakWarning string
 
@@ -56,6 +75,7 @@ var goapiNames = strings.NewReplacer(
 	"`geoip=True`", "`WithGeoIP(true)`",
 	"`geoip=False`", "`WithGeoIP(false)`",
 	"`canvas_noise=False`", "`WithCanvasPlaceholder(false)`",
+	"`cpu={'arch': 'x86'}`", "`WithCPU(fingerprint.CPU{Arch: \"x86\"})`",
 	"`os`", "`WithOS`",
 	"`screen`", "`WithScreen`",
 	"exclude_addons", "`WithExcludeAddons`",

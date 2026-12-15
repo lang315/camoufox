@@ -147,6 +147,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		if targetOS == "" {
 			targetOS = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
 		}
+		// Before the draw, so the GPU is one that sits beside these cores.
+		b.fitCores(cfg, targetOS)
 		if _, err := fingerprint.DrawWebGLBeside(cfg, targetOS, rng.Uint64(), b.cpuArch); err != nil {
 			if b.cpuArch != "" {
 				return nil, cpuMismatch(b.cpuArch, fmt.Sprintf("no %s GPU fpgen recorded can stand beside it (%s)", fingerprint.OSKey(targetOS), strings.TrimPrefix(err.Error(), "fingerprint: ")))
@@ -155,6 +157,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		}
 	}
 	seedUncoveredCanvas(cfg, b.canvasCovered, nil)
+	// Again now the GPU is final: an Apple Silicon one drawn beside a count below 8 starts at 8.
+	b.fitCores(cfg, fingerprint.OSFromPlatform(cfg.NavigatorPlatform))
 	if err := b.checkContextCPU(cfg, co.preset); err != nil {
 		return nil, err
 	}
@@ -179,9 +183,6 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	v.ScreenColorDepth = orZeroU(cfg.ScreenColorDepth)
 	if p := co.preset; p != nil {
 		v.NavigatorPlatform = nonEmpty(p.Navigator.Platform)
-		if p.Navigator.HardwareConcurrency > 0 {
-			v.HardwareConcurrency = config.Uint32(uint32(p.Navigator.HardwareConcurrency))
-		}
 		v.WebGLVendor, v.WebGLRenderer = nonEmpty(p.WebGL.UnmaskedVendor), nonEmpty(p.WebGL.UnmaskedRenderer)
 		screen = [2]uint32{uint32(p.Screen.Width), uint32(p.Screen.Height)}
 		v.ScreenColorDepth = uint32(p.Screen.ColorDepth)
@@ -208,6 +209,15 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	return plan, nil
 }
 
+// fitCores gives a context identity its browser's core count (#717): every
+// context runs on the same cores.
+func (b *Browser) fitCores(cfg *config.Config, targetOS string) {
+	if b.launchCores > 0 {
+		cfg.NavigatorHardwareConcurrency = config.Uint32(
+			fingerprint.FitCoreCount(b.launchCores, targetOS, cfg.WebGLRenderer, b.cpuArch))
+	}
+}
+
 // cpuMismatch is fingerprints.py cpu_mismatch.
 func cpuMismatch(arch, why string) error {
 	return fmt.Errorf("camoufox: This browser computes as an %s CPU (its launch's general.cpu_identity), so its contexts "+
@@ -223,9 +233,6 @@ func (b *Browser) checkContextCPU(cfg *config.Config, preset *fingerprint.Preset
 	claim := *cfg
 	if preset != nil {
 		claim.WebGLVendor, claim.WebGLRenderer = preset.WebGL.UnmaskedVendor, preset.WebGL.UnmaskedRenderer
-		if preset.Navigator.HardwareConcurrency > 0 {
-			claim.NavigatorHardwareConcurrency = config.Uint32(uint32(preset.Navigator.HardwareConcurrency))
-		}
 		claim.NavigatorPlatform = preset.Navigator.Platform
 	}
 	claimed, err := fingerprint.ClaimedCPUArch(&claim, fingerprint.OSFromPlatform(claim.NavigatorPlatform))

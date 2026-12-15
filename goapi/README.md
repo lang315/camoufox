@@ -129,7 +129,8 @@ set or with `WithPinCPUCores(true)` on Linux or Windows. `WithCPU` cannot combin
 drawn count instead, capped by the host's, on Linux and Windows. It is off by default. A launched Apple Silicon Mac
 claims a count Apple ships: one Apple does not ship becomes the next lower one (18 is 16, 22 is 20), and one below 8
 becomes 8. A Mac's pinned draw lands on a count a Mac reports: a 22 drawn, or capped by the host, becomes 20. A count
-you set stays.
+you set stays. A launched Apple Silicon Mac on a host with fewer than 8 logical CPUs claims 8 and prints a
+`LeakWarning`; `WithCPU(fingerprint.CPU{Arch: "x86"})` gives an Intel Mac, which exists with 4 and 6.
 
 On Linux and Windows the browser, with every process it starts, runs on as many of the host's cores as the identity
 reports when that is fewer than the launching process may use: adjacent cores from a random start. This happens with
@@ -176,7 +177,8 @@ no option for it.
 **Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
-`navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
+`navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, an Apple Silicon Mac
+claiming more cores than the host has, a proxy off
 localhost with `WithGeoIP(false)` and no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
 value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL`, `WithDisableCOOP` and
 `WithCustomFontsOnly`. The texts name goapi's options. An `audio:seed` in
@@ -287,6 +289,7 @@ mac, _ := b.NewContext(ctx,
 - `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.
 - A context claims the CPU architecture its browser computes as (`general.cpu_identity`, set by the launch's identity or `WithCPU`), as Python's `NewContext` does: it draws a GPU that sits beside that CPU, an OS that CPU runs when none is given (an x86 browser gives a macOS context an Intel Mac, an ARM one an Apple Silicon Mac), and `NewContext` fails, with Python's reason, when no recorded GPU fits or a preset or the host's GPU claims the other architecture. Launch a separate browser for an identity with another CPU.
+- A context claims the `navigator.hardwareConcurrency` its browser's launch reports, as every context runs on the same cores; a preset's count is replaced. A context whose machine does not have that count takes the next lower one it has (an Apple Silicon Mac claims 20 for 22, an Intel Mac with Intel graphics 16), and an Apple Silicon Mac claims 8 below 8. A `WithNoFingerprint` launch with no count of its own records none, so its contexts keep their draws.
 - The launch's font list is a whitelist for the whole process: a context's fonts that the launch dropped cannot render, and `NewContext` prints a warning naming them.
 
 ## Pages a context opens
