@@ -59,6 +59,7 @@ var (
 		CachePrefs               map[string]any                 `json:"cachePrefs"`
 		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
 		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
+		MinDesktopScreenWidth    uint32                         `json:"minDesktopScreenWidth"`
 		AppleSiliconCores        []float64                      `json:"appleSiliconCores"`
 		AppleSiliconPanels       map[string][][2]float64        `json:"appleSiliconPanels"`
 		IntelMacIgpCores         []float64                      `json:"intelMacIgpCores"`

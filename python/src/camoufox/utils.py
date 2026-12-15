@@ -1788,18 +1788,20 @@ def launch_options(
         # headless='virtual' reaches here as headless=False (see async_api) with
         # a 1x1 Xvfb (virtdisplay.py) that is not a real screen.
         if headless is False and not virtual_display and screen_cons:
-            fit = _physical_scale(config)
+            fit = _physical_scale(config, firefox_user_prefs)
             clamp_screen_to_display(config, screen_cons.max_width and int(screen_cons.max_width / fit),
-                                    screen_cons.max_height and int(screen_cons.max_height / fit))
+                                    screen_cons.max_height and int(screen_cons.max_height / fit),
+                                    measured=screen is None)
         follow_baseline_protection(config, target_os)
-        # At the caller's page scale the monitor can hold less than the screen
-        # the clamp above left; only the window is fitted to it.
-        fill_window_size(config, target_os, display_width,
-                         display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os])
+        # The screen the clamp left can be larger than the monitor, so the
+        # window is fitted to the monitor itself.
+        below_taskbar = display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os]
+        fill_window_size(config, target_os, display_width, below_taskbar)
+        visible = host_visible_height and int(host_visible_height / _physical_scale(config, firefox_user_prefs))
         clamp_window_dimensions(
-            config, host_visible_height and int(host_visible_height / _physical_scale(config))
+            config, min((h for h in (visible, below_taskbar) if h), default=None), display_width
         )
-        clamp_window_position(config)
+        clamp_window_position(config, display_width, display_height)
     else:
         heights = [h for h in (display_height, css(host_visible_height)) if h]
         fill_window_size(config, target_os, display_width, min(heights, default=None), keep_viewport=True)

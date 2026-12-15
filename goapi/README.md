@@ -67,12 +67,17 @@ device, with the host's adapter only when the identity claims the host's hardwar
 The identity is generated from the fpgen model by default, as Python's is: goapi embeds the model
 Python pins and draws from it with a byte-exact port of fpgen's sampler (`internal/fpgen`), bounded by
 the monitor a headful window opens on: the host's, which goapi measures without cgo (Windows through user32, Linux through `xrandr` on X11, macOS through AppKit), or the one `WithDisplay` names.
+A headful launch shrinks the claimed screen to that monitor only when the result is landscape and at
+least 1024 wide. Otherwise (a portrait monitor, or a high pixel ratio on a small one) the screen keeps
+its size and only the window is fitted, so a page that goes fullscreen measures a monitor unlike the
+claimed one. A Linux host's monitor is measured at the window's scale: the
+`layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio`.
 `WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
 headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
 is open. The draw honours both axes and never fails on the bound: when no recorded screen of the OS
 fits, the whole bound is dropped without a message and the draw is unbounded, as in Python; a drawn screen smaller than 1366x768 is then raised to it. A preset or
 `WithFingerprint` is not drawn to it. A headful launch also shrinks the screen and window to the
-maxima (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
+maxima, whatever shape that leaves the screen (macOS's visible height still applies to the window), and `WithVirtualDisplay` bounds the draw
 only. `WithWindow(1280, 720)` fixes the outer window of a drawn identity, as Python's
 `window=(1280, 720)`: it is centred vertically on the drawn screen and offset horizontally from the
 centre by the drawn `window.screenX`, then shrunk to fit the screen like any

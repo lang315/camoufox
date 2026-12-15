@@ -1,0 +1,230 @@
+/**
+ * A headful launch shrinks the claimed screen to the monitor only when the
+ * result is a size a desktop has (#699, #700); otherwise only the window is
+ * fitted. On Linux the monitor is measured at the caller's page scale (#706).
+ * The port of python/tests/test_claimed_screen.py.
+ */
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import {
+	BUNDLE_EXE,
+	configOf,
+	fingerprints,
+	restoreDeps,
+	stubHost,
+	utils,
+} from "./launch-host.js";
+
+const deps = utils.utilsDeps;
+
+beforeEach(() => {
+	stubHost();
+	// Only a Linux host reports the monitor at the window's scale
+	deps.osName = () => "lin";
+	deps.visibleHeight = () => null;
+});
+afterEach(restoreDeps);
+
+const DRAWN: Record<string, any> = {};
+// The launcher's own draw, which installs the fpgen model first
+beforeAll(async () => {
+	for (const os of ["windows", "macos"] as const) {
+		DRAWN[os] = await deps.generateFingerprint({ os });
+	}
+});
+
+function fingerprint({
+	os = "windows",
+	screen = [1920, 1080],
+	window = [1900, 1000],
+	ratio = 1,
+	x = 0,
+} = {}): any {
+	const fp: any = structuredClone(DRAWN[os]);
+	Object.assign(fp.screen, {
+		width: screen[0],
+		height: screen[1],
+		availWidth: screen[0],
+		availHeight: screen[1] - 48,
+	});
+	Object.assign(fp.window, {
+		outerWidth: window[0],
+		outerHeight: window[1],
+		devicePixelRatio: ratio,
+		screenX: x,
+		screenY: 0,
+	});
+	return fp;
+}
+
+async function headful(
+	extra: Record<string, any>,
+	monitor: [number, number] | null = [1920, 1080],
+) {
+	deps.hasDisplay = () => true;
+	deps.getScreenCons = () =>
+		monitor
+			? new fingerprints.Screen({
+					maxWidth: monitor[0],
+					maxHeight: monitor[1],
+				})
+			: null;
+	return configOf(
+		await utils.launchOptions({
+			headless: false,
+			i_know_what_im_doing: true,
+			executable_path: BUNDLE_EXE,
+			env: { DISPLAY: ":0" },
+			...extra,
+		}),
+	);
+}
+
+const screen = (c: Record<string, any>) => [
+	c["screen.width"],
+	c["screen.height"],
+];
+const pref = (value: string) => ({
+	firefox_user_prefs: { "layout.css.devPixelsPerPx": value },
+});
+
+function expectWindowOnMonitor(
+	c: Record<string, any>,
+	width: number,
+	height: number,
+) {
+	const w = c["window.outerWidth"];
+	const h = c["window.outerHeight"];
+	expect(w).toBeLessThanOrEqual(Math.min(width, c["screen.availWidth"]));
+	expect(h).toBeLessThanOrEqual(c["screen.availHeight"]);
+	// Less the Windows taskbar
+	expect(h).toBeLessThanOrEqual(height - 48);
+	expect(c["window.screenX"]).toBeGreaterThanOrEqual(0);
+	expect(c["window.screenX"]).toBeLessThanOrEqual(width - w);
+	expect(c["window.screenY"]).toBeLessThanOrEqual(height - h);
+}
+
+describe("the claimed screen on a monitor smaller than it", () => {
+	it("is not made portrait by a portrait monitor", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ x: 15 }) },
+			[1080, 1920],
+		);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(1080);
+		expectWindowOnMonitor(got, 1080, 1920);
+	});
+
+	it("keeps a position inside the screen on the monitor", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ window: [1000, 900], x: 500 }) },
+			[1080, 1920],
+		);
+		expect(got["window.screenX"]).toBe(80);
+	});
+
+	it("fits a window the caller asked for to a portrait monitor", async () => {
+		// The pref pins the scale a drawn browser zoom would otherwise move
+		const got = await headful(
+			{ os: "windows", window: [1600, 900], ...pref("1") },
+			[1080, 1920],
+		);
+		expect(got["screen.width"]).toBeGreaterThan(got["screen.height"]);
+		expect(got["window.outerWidth"]).toBe(1080);
+		expectWindowOnMonitor(got, 1080, 1920);
+	});
+
+	it("is not halved by a ratio of 2", async () => {
+		// 1745x982 at 2.2 is a 1920x1080 screen at 2 seen through a 110% zoom
+		const got = await headful({
+			fingerprint: fingerprint({
+				os: "macos",
+				screen: [1745, 982],
+				window: [1600, 900],
+				ratio: 2.2,
+			}),
+		});
+		expect(got["window.devicePixelRatio"]).toBe(2);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(960);
+		expect(got["window.outerHeight"]).toBeLessThanOrEqual(540);
+	});
+
+	it.each([
+		// 960x540 CSS pixels is no desktop's screen: kept
+		["2", [2560, 1440], [2560, 1440]],
+		// 1536x864 is
+		["1.25", [1920, 1080], [1536, 864]],
+	])("measures the monitor at a page scale of %s", async (value, drawn, want) => {
+		const got = await headful({
+			fingerprint: fingerprint({ screen: drawn }),
+			...pref(value),
+		});
+		expect(screen(got)).toEqual(want);
+		expectWindowOnMonitor(
+			got,
+			Math.trunc(1920 / Number(value)),
+			Math.trunc(1080 / Number(value)),
+		);
+	});
+
+	it.each([
+		// Narrower than 1024, then square, each with the other condition met
+		[
+			[1023, 1000],
+			[1920, 1080],
+		],
+		[
+			[1080, 1080],
+			[1920, 1080],
+		],
+		[
+			[1024, 1023],
+			[1024, 1023],
+		],
+	])("on a %s monitor is %s", async (monitor, want) => {
+		const got = await headful(
+			{ fingerprint: fingerprint() },
+			monitor as [number, number],
+		);
+		expect(screen(got)).toEqual(want);
+	});
+
+	it("shrinks to a caller's screen bound whatever its shape", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint(),
+				screen: { maxWidth: 1080, maxHeight: 1920 },
+			},
+			null,
+		);
+		expect(screen(got)).toEqual([1080, 1080]);
+	});
+
+	it.each(
+		["1.09091", "1.66667", "2.66667"].flatMap((value) =>
+			[
+				[1080, 1920],
+				[1366, 768],
+				[3840, 2160],
+			].map((monitor) => [value, monitor] as const),
+		),
+	)("never fails over a drawn window at %s on %s", async (value, monitor) => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [3840, 2160],
+					window: [3840, 2112],
+				}),
+				...pref(value),
+			},
+			monitor as [number, number],
+		);
+		expect(got["window.outerWidth"] * Number(value)).toBeLessThanOrEqual(
+			monitor[0],
+		);
+		expect(got["window.outerHeight"] * Number(value)).toBeLessThanOrEqual(
+			monitor[1],
+		);
+	});
+});

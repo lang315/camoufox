@@ -565,7 +565,7 @@ func checkScreenShape(c identity, _ string) string {
 		return ""
 	case height > width:
 		return fmt.Sprintf("portrait screen %sx%s; desktop panels are landscape", pyStr(width), pyStr(height))
-	case width < 1024:
+	case width < float64(launcher.MinDesktopScreenWidth):
 		return fmt.Sprintf("screen %sx%s is smaller than any current desktop panel", pyStr(width), pyStr(height))
 	}
 	return ""

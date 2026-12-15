@@ -1,0 +1,125 @@
+"""
+A headful launch shrinks the claimed screen to the monitor only when the result
+is a size a desktop has (#699, #700); otherwise only the window is fitted. On
+Linux the monitor is measured at the caller's page scale (#706).
+"""
+
+import copy
+
+import pytest
+from camoufox.fingerprints import BASELINE_TASKBAR_HEIGHT, Screen, generate_fingerprint
+
+from camoufox import utils
+from test_launch_geometry import host, launch
+
+
+@pytest.fixture(autouse=True)
+def linux_host(monkeypatch):
+    """Only a Linux host reports the monitor at the window's scale."""
+    monkeypatch.setattr(utils, "OS_NAME", "lin")
+    monkeypatch.setattr(utils, "visible_height", lambda: None)
+
+
+FINGERPRINTS = {name: generate_fingerprint(os=name) for name in ("windows", "macos")}
+
+
+def fingerprint(os_="windows", screen=(1920, 1080), window=(1900, 1000), ratio=1, x=0):
+    fp = copy.deepcopy(FINGERPRINTS[os_])
+    fp["screen"].update(width=screen[0], height=screen[1], availWidth=screen[0], availHeight=screen[1] - 48)
+    fp["window"].update(outerWidth=window[0], outerHeight=window[1], devicePixelRatio=ratio, screenX=x, screenY=0)
+    return fp
+
+
+def headful(fp, monitor=(1920, 1080), **kwargs):
+    with host(Screen(max_width=monitor[0], max_height=monitor[1])):
+        return launch(os=None, fingerprint=fp, headless=False, **kwargs)
+
+
+def screen(config):
+    return config["screen.width"], config["screen.height"]
+
+
+def assert_window_on_monitor(config, width, height):
+    outer_w, outer_h = config["window.outerWidth"], config["window.outerHeight"]
+    assert outer_w <= min(width, config["screen.availWidth"])
+    assert outer_h <= config["screen.availHeight"]
+    assert outer_h <= height - BASELINE_TASKBAR_HEIGHT["win"]
+    assert 0 <= config["window.screenX"] <= width - outer_w
+    assert 0 <= config["window.screenY"] <= height - outer_h
+
+
+def test_a_portrait_monitor_does_not_make_the_screen_portrait():
+    config = headful(fingerprint(x=15), monitor=(1080, 1920))
+
+    assert screen(config) == (1920, 1080)
+    assert_window_on_monitor(config, 1080, 1920)
+    assert config["window.outerWidth"] == 1080
+
+
+def test_a_position_inside_the_screen_is_kept_on_the_monitor():
+    config = headful(fingerprint(window=(1000, 900), x=500), monitor=(1080, 1920))
+
+    assert config["window.screenX"] == 80
+
+
+def test_a_window_the_caller_asked_for_fits_a_portrait_monitor():
+    with host(Screen(max_width=1080, max_height=1920)):
+        # The pref pins the scale a drawn browser zoom would otherwise move
+        config = launch(headless=False, window=(1600, 900),
+                        firefox_user_prefs={"layout.css.devPixelsPerPx": "1"})
+
+    assert config["screen.width"] > config["screen.height"]
+    assert config["window.outerWidth"] == 1080
+    assert_window_on_monitor(config, 1080, 1920)
+
+
+def test_a_ratio_of_2_does_not_halve_the_screen():
+    # 1745x982 at 2.2 is a 1920x1080 screen at 2 seen through a 110% zoom
+    config = headful(fingerprint("macos", screen=(1745, 982), window=(1600, 900), ratio=2.2))
+
+    assert config["window.devicePixelRatio"] == 2
+    assert screen(config) == (1920, 1080)
+    assert config["window.outerWidth"] == 960
+    assert config["window.outerHeight"] <= 540
+
+
+@pytest.mark.parametrize("pref,drawn,want", [
+    # 960x540 CSS pixels is no desktop's screen: kept
+    ("2", (2560, 1440), (2560, 1440)),
+    # 1536x864 is
+    ("1.25", (1920, 1080), (1536, 864)),
+])
+def test_the_monitor_is_measured_at_the_callers_page_scale(pref, drawn, want):
+    config = headful(fingerprint(screen=drawn), firefox_user_prefs={"layout.css.devPixelsPerPx": pref})
+
+    assert screen(config) == want
+    css = int(1920 / float(pref)), int(1080 / float(pref))
+    assert_window_on_monitor(config, *css)
+
+
+@pytest.mark.parametrize("monitor,want", [
+    # Narrower than 1024, then square, each with the other condition met
+    ((1023, 1000), (1920, 1080)),
+    ((1080, 1080), (1920, 1080)),
+    ((1024, 1023), (1024, 1023)),
+])
+def test_the_shape_that_keeps_the_screen(monitor, want):
+    assert screen(headful(fingerprint(), monitor=monitor)) == want
+
+
+def test_a_callers_screen_bound_shrinks_the_claim_to_any_shape():
+    with host(None):
+        config = launch(os=None, fingerprint=fingerprint(), headless=False,
+                        screen=Screen(max_width=1080, max_height=1920))
+
+    assert screen(config) == (1080, 1080)
+
+
+@pytest.mark.parametrize("pref", ["1.09091", "1.66667", "2.66667"])
+@pytest.mark.parametrize("monitor", [(1080, 1920), (1366, 768), (3840, 2160)])
+def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pref):
+    fp = fingerprint(screen=(3840, 2160), window=(3840, 2112))
+    config = headful(fp, monitor=monitor, firefox_user_prefs={"layout.css.devPixelsPerPx": pref})
+
+    assert config["window.outerWidth"] * float(pref) <= monitor[0]
+    assert config["window.outerHeight"] * float(pref) <= monitor[1]

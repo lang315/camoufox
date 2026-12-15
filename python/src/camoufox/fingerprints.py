@@ -10,7 +10,7 @@ from random import Random, choice, randint, randrange
 from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, _warn_from_caller
-from camoufox.coherence import BROWSER_CHROME_HEIGHT, cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
+from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 
@@ -1068,9 +1068,13 @@ def resample_screen_for_dpr1(
     config['screen.height'] = screen['height']
 
 
-def clamp_window_dimensions(config: Dict[str, Any], max_outer_height: Optional[int] = None) -> None:
+def clamp_window_dimensions(
+    config: Dict[str, Any],
+    max_outer_height: Optional[int] = None,
+    max_outer_width: Optional[int] = None,
+) -> None:
     """Enforce inner <= outer <= avail <= screen on BOTH axes, and
-    outer height <= max_outer_height (the host's visible frame, #514).
+    outer <= max_outer_* (what the monitor and its visible frame hold, #514).
 
     The browser faithfully reports whatever we inject, so a generated
     fingerprint that ships e.g. outerWidth > screen.width or innerWidth >
@@ -1091,8 +1095,9 @@ def clamp_window_dimensions(config: Dict[str, Any], max_outer_height: Optional[i
 
         # outer must not exceed avail (or screen if avail is unknown)
         outer_cap = avail_clamped if avail_clamped is not None else screen
-        if axis == 'Height' and max_outer_height:
-            outer_cap = min(outer_cap, max_outer_height) if outer_cap else max_outer_height
+        limit = max_outer_height if axis == 'Height' else max_outer_width
+        if limit:
+            outer_cap = min(outer_cap, limit) if outer_cap else limit
         if outer and outer_cap and outer > outer_cap:
             chrome = max(0, outer - inner) if inner else 0
             config[f'window.outer{axis}'] = outer_cap
@@ -1110,6 +1115,7 @@ def clamp_screen_to_display(
     config: Dict[str, Any],
     max_width: Optional[int],
     max_height: Optional[int],
+    measured: bool = False,
 ) -> None:
     """Shrink screen.width/height down to the bounds of the real display.
 
@@ -1118,11 +1124,23 @@ def clamp_screen_to_display(
     bounded at all. CamoufoxWindow.sys.mjs resizes the real chrome window to window.outerWidth/outerHeight, so an unbounded value
     renders past the edge of the monitor (daijro/camoufox#499).
 
+    With measured bounds (the monitor, not a caller's screen=), the screen is
+    left alone when shrinking would make it a size no desktop has: portrait,
+    square or too narrow (#699, #700). Only the window has to fit then.
+
     Keeps the taskbar delta (screen - avail) intact. Callers must run
     clamp_window_dimensions afterwards to cascade the new bounds down to
     avail/outer/inner.
     """
-    for axis, cap in (('width', max_width), ('height', max_height)):
+    caps = (('width', max_width), ('height', max_height))
+    if measured:
+        width, height = (
+            min(config.get(f'screen.{axis}') or 0, cap or config.get(f'screen.{axis}') or 0)
+            for axis, cap in caps
+        )
+        if width and height and (height >= width or width < MIN_DESKTOP_SCREEN_WIDTH):
+            return
+    for axis, cap in caps:
         screen = config.get(f'screen.{axis}')
         if not (screen and cap) or screen <= cap:
             continue
@@ -1133,15 +1151,22 @@ def clamp_screen_to_display(
             config[avail_key] = max(1, cap - max(0, screen - avail))
 
 
-def clamp_window_position(config: Dict[str, Any]) -> None:
-    """Keep the window box inside the screen: 0 <= screenX/Y <= screen - outer.
+def clamp_window_position(
+    config: Dict[str, Any], max_width: Optional[int] = None, max_height: Optional[int] = None,
+) -> None:
+    """Keep the window box inside the screen: 0 <= screenX/Y <= screen - outer,
+    and inside the monitor's max_*: CamoufoxWindow.sys.mjs moves the real
+    window there.
 
     A generated screenX/screenY is consistent with the screen it was generated
     against, so clamp_screen_to_display invalidates it. A window
     positioned partly off its own reported screen is an impossible geometry.
     """
-    for axis, pos_key in (('Width', 'window.screenX'), ('Height', 'window.screenY')):
+    for axis, pos_key, cap in (
+        ('Width', 'window.screenX', max_width), ('Height', 'window.screenY', max_height),
+    ):
         screen = config.get(f'screen.{axis.lower()}')
+        screen = min(screen, cap) if screen and cap else screen
         outer = config.get(f'window.outer{axis}')
         pos = config.get(pos_key)
         if pos is None or not (screen and outer):

@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #699, #700, #706: a headful launch claimed a screen no desktop has
+
+**Resolved by:** #699, #700, #706.
+
+**Symptom.** A headful launch on a 1080x1920 monitor claimed 1080x1080 or 1080x1440. On a Linux host, an identity with a `devicePixelRatio` of 2 claimed 960x540 on a 1920x1080 monitor. With a caller's `layout.css.devPixelsPerPx`, pythonlib and the TypeScript port claimed a screen larger than the monitor holds at that scale, and failed the launch when the drawn window did not fit it.
+
+**Root cause.** `clamp_screen_to_display` (`fingerprints.py`, and its ports) capped each axis by itself, after `repair_screen_orientation` had run, so nothing repaired what it left. The same clamp was all that bounded a drawn window to the monitor. pythonlib and TypeScript passed it `_physical_scale(config)` without the caller's prefs; the window fit check read them.
+
+**Fix.** The clamp leaves the screen alone when the result would not be landscape and at least 1024 wide (`claimed-screen-keeps-a-desktop-size` in `ci/tribal-rules.yml`). The window is now bounded by the monitor itself (size, and the position `CamoufoxWindow.sys.mjs` moves it to), not only through the screen. The screen clamp measures the monitor at the caller's scale. A caller's `screen` bound shrinks the screen as before.
+
+**Behaviour change.** A launch whose screen is now kept, or measured at the caller's scale, has another screen than before, and so other fonts, media devices and GPU draws (`identity_seed` reads the screen). Seeded launches on 4dbc9207 and after, in pythonlib and goapi, differ in no other case, and none raises that did not before.
+
+**Evidence.** `python/tests/test_claimed_screen.py`, `typescript/tests/claimed-screen.test.ts` and `goapi/claimed_screen_test.go` fail on the old code.
+
+**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor.
+
 ## #707, #710: a drawn identity claimed a core count its machine does not have
 
 **Resolved by:** #707, #710. **Related:** #697 left both open; #463 added the Intel Mac tables.

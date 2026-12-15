@@ -2119,31 +2119,35 @@ export async function launchOptions({
 		// the screen it is drawn on. headless has no window to overflow, and
 		// headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
 		if (headless === false && !virtual_display && screenCons) {
-			const fit = physicalScale(config);
+			const fit = physicalScale(config, firefox_user_prefs);
 			utilsDeps.clampScreenToDisplay(
 				config,
 				(screenCons.maxWidth &&
 					Math.trunc(screenCons.maxWidth / fit)) as number,
 				(screenCons.maxHeight &&
 					Math.trunc(screenCons.maxHeight / fit)) as number,
+				!screen,
 			);
 		}
 		utilsDeps.followBaselineProtection(config, targetOs);
-		// At the caller's page scale the monitor can hold less than the screen
-		// the clamp above left; only the window is fitted to it.
-		utilsDeps.fillWindowSize(
-			config,
-			targetOs,
-			displayWidth,
-			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs],
-		);
+		// The screen the clamp left can be larger than the monitor, so the window
+		// is fitted to the monitor itself.
+		const belowTaskbar =
+			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs];
+		utilsDeps.fillWindowSize(config, targetOs, displayWidth, belowTaskbar);
+		const outerHeights = [
+			hostVisibleHeight &&
+				Math.trunc(
+					hostVisibleHeight / physicalScale(config, firefox_user_prefs),
+				),
+			belowTaskbar,
+		].filter((h): h is number => Boolean(h));
 		utilsDeps.clampWindowDimensions(
 			config,
-			hostVisibleHeight
-				? Math.trunc(hostVisibleHeight / physicalScale(config))
-				: undefined,
+			outerHeights.length ? Math.min(...outerHeights) : undefined,
+			displayWidth,
 		);
-		utilsDeps.clampWindowPosition(config);
+		utilsDeps.clampWindowPosition(config, displayWidth, displayHeight);
 	} else {
 		const heights = [displayHeight, css(hostVisibleHeight)].filter(
 			(h) => h !== undefined,

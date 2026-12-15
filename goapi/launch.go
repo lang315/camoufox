@@ -386,7 +386,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
-			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
+			d := displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
+			d.CallerBound = lc.screen != nil
+			return d
 		}
 	}
 

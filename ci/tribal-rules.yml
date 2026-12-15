@@ -951,6 +951,22 @@ rules:
       raises when the monitor cannot hold it. An axis that cannot hold a pinned
       window.inner* plus the chrome stays unset.
 
+  - id: claimed-screen-keeps-a-desktop-size
+    title: A monitor shrinks the claimed screen only to a size a desktop has (#699, #700, #706)
+    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
+    evidence:
+      - "issue #699: a 1080x1920 monitor claimed 1080x1080 or 1080x1440"
+      - "issue #700: a ratio of 2 on a 1920x1080 monitor claimed 960x540"
+      - "issue #706: pythonlib and the TypeScript port ignored the caller's layout.css.devPixelsPerPx for the screen"
+    rationale: >-
+      When shrinking to the measured monitor would leave a screen as tall as it
+      is wide, or narrower than minDesktopScreenWidth, the claimed screen keeps
+      the size the identity drew and only the window is fitted: a real window can
+      be small on a large screen, while no desktop has such a screen. A caller's
+      screen bound is a request about the claim and shrinks it to any shape. On
+      Linux the monitor is measured at the caller's layout.css.devPixelsPerPx.
+      Known limit: a fullscreen page measures the monitor.
+
   - id: virtual-display-skips-screen-clamp
     title: A virtual display never clamps the generated screen
     check: automated
