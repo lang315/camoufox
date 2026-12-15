@@ -2538,12 +2538,15 @@ export async function launchOptions({
 		? String(executable_path)
 		: utilsDeps.launchPath();
 
+	// block_webgl, or the caller's own pref: either turns WebGL off for the plan.
+	const webglOff =
+		Boolean(block_webgl) || firefox_user_prefs["webgl.disabled"] === true;
 	const [coverCanvas, host] = await planRendering(
 		targetOs,
 		canvas_noise,
 		pyTruthy(webgl_config) ||
 			(pyTruthy(config["webGl:vendor"]) && pyTruthy(config["webGl:renderer"])),
-		Boolean(block_webgl),
+		webglOff,
 		() =>
 			utilsDeps.hostGpu(resolvedExecutable, headless, env, firefox_user_prefs),
 	);
@@ -2562,9 +2565,11 @@ export async function launchOptions({
 		pyTruthy(config["webGl:renderer"]) ||
 		host
 	);
-	if (block_webgl) {
+	if (webglOff) {
 		firefox_user_prefs["webgl.disabled"] = true;
-		LeakWarning.warn("block_webgl", i_know_what_im_doing);
+		if (block_webgl) {
+			LeakWarning.warn("block_webgl", i_know_what_im_doing);
+		}
 	} else {
 		let webglFp: Record<string, any>;
 		const seed = () =>

@@ -142,6 +142,47 @@ class TestHostOs:
         assert probes == []
 
 
+def webgl_keys(config):
+    return sorted(k for k in config if k.startswith(("webGl:", "webGl2:")))
+
+
+class TestWebglOffByPref:
+    """#690: webgl.disabled set to True in the caller's prefs turns WebGL off for
+    the launch as block_webgl does: no probe, no device, no refused GPU name."""
+
+    def test_the_pref_probes_and_draws_nothing(self):
+        with on_host(HOST_GPU) as probes:
+            options, config = launch(os="linux", firefox_user_prefs={"webgl.disabled": True})
+
+        assert probes == []
+        assert webgl_keys(config) == []
+        assert options["firefox_user_prefs"]["webgl.disabled"] is True
+
+    def test_the_pref_matches_block_webgl(self):
+        with on_host(HOST_GPU):
+            _, by_pref = launch(os="linux", firefox_user_prefs={"webgl.disabled": True})
+            _, by_option = launch(os="linux", block_webgl=True)
+
+        assert webgl_keys(by_pref) == webgl_keys(by_option) == []
+
+    def test_the_pref_does_not_refuse_a_gpu_fpgen_never_recorded(self):
+        with on_host(HOST_GPU):
+            _, config = launch(
+                os="linux",
+                config={"webGl:vendor": UNRECORDED_GPU[0], "webGl:renderer": UNRECORDED_GPU[1]},
+                firefox_user_prefs={"webgl.disabled": True},
+            )
+
+        assert webgl_keys(config) == ["webGl:renderer", "webGl:vendor"]
+
+    def test_only_a_real_true_counts(self):
+        with on_host(HOST_GPU) as probes:
+            _, config = launch(os="linux", firefox_user_prefs={"webgl.disabled": "true"})
+
+        assert probes == [("/nonexistent/camoufox", False)]
+        assert (config["webGl:vendor"], config["webGl:renderer"]) == HOST_GPU
+
+
 class TestAnotherOs:
     def test_the_canvas_is_covered_without_a_probe(self):
         with on_host(HOST_GPU) as probes:

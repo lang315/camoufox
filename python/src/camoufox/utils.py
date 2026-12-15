@@ -1432,6 +1432,8 @@ def launch_options(
             Whether to block WebRTC entirely.
         block_webgl (Optional[bool]):
             Whether to block WebGL. To prevent leaks, only use this for special cases.
+            `webgl.disabled: True` in `firefox_user_prefs` turns WebGL off for the launch the same way,
+            without the warning.
         disable_coop (Optional[bool]):
             Disables the Cross-Origin-Opener-Policy, allowing elements in cross-origin iframes,
             such as the Turnstile checkbox, to be clicked.
@@ -2177,11 +2179,13 @@ def launch_options(
     # the screen, which the host core count and the display clamp replace.
     warn_kept_incoherent(coherence.drop_incoherent_source_values(config, target_os, _caller_keys))
 
+    # block_webgl, or the caller's own pref: either turns WebGL off for the plan.
+    webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True
     cover_canvas, host = plan_rendering(
         target_os,
         canvas_noise,
         bool(webgl_config or (config.get('webGl:vendor') and config.get('webGl:renderer'))),
-        bool(block_webgl),
+        webgl_off,
         lambda: host_gpu(browser_binary, headless, env, firefox_user_prefs),
     )
     if cover_canvas:
@@ -2194,9 +2198,10 @@ def launch_options(
         set_into(config, 'canvas:seed', randint(1, 4_294_967_295))  # nosec
 
     gpu_drawn = not (webgl_config or config.get('webGl:renderer') or host)
-    if block_webgl:
+    if webgl_off:
         firefox_user_prefs['webgl.disabled'] = True
-        LeakWarning.warn('block_webgl', i_know_what_im_doing)
+        if block_webgl:
+            LeakWarning.warn('block_webgl', i_know_what_im_doing)
     else:
         # A pair the caller named, or the preset's own GPU, keeps its name and
         # gets that device's recorded parameters. webgl_for_gpu raises for a GPU
