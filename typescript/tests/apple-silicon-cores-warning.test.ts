@@ -2,7 +2,6 @@
  * A launch warns when its Apple Silicon Mac claims more cores than the host has
  * (#711). Twin of python/tests/test_apple_silicon_cores_warning.py.
  */
-import * as fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configOf, HOME, restoreDeps, stubHost, utils } from "./launch-host.js";
 

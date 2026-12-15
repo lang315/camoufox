@@ -3,7 +3,6 @@
  * host's GPU, and one on another OS gets the canvas placeholder.
  * Twin of python/tests/test_host_rendering.py.
  */
-import * as fs from "node:fs";
 import { firefox } from "playwright-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

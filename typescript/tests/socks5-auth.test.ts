@@ -3,7 +3,6 @@
  * Playwright. Twin of python/tests/test_socks5_auth.py.
  */
 
-import * as fs from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	HOME,

@@ -4,7 +4,6 @@
  * reach the browser. Twin of
  * python/tests/test_canvas_seed_follows_rendering_plan.py.
  */
-import * as fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	configOf,
