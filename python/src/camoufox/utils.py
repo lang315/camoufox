@@ -1865,7 +1865,8 @@ def launch_options(
     # `fonts` adds to the identity's list (the draw, or the caller's own config);
     # custom_fonts_only claims the caller's alone.
     if fonts:
-        config['fonts'] = fonts if custom_fonts_only else list(dict.fromkeys([*(config.get('fonts') or []), *fonts]))
+        config['fonts'] = fonts if custom_fonts_only else list(
+            dict.fromkeys([*(config.get('fonts') or []), *fonts]))
 
     # CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook: it lets the browser-side #162
     # fix be measured without these prefs hiding it.

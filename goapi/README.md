@@ -151,11 +151,14 @@ Launches need no lock: Linux pins only the thread that starts the browser, Windo
 `ci/tests/test_goapi_core_count_vectors.py` holds the counts to pythonlib's.
 
 **Fonts.** `WithFonts("Arial", "Helvetica")` adds families to the identity's font list, as Python's `fonts=`:
-after the drawn list, or after `Config.Fonts` when that is set, without repeating a family, and not checked
-against the bundle. Since #684 every launch that passes `WithFonts` claims the drawn list as well; it used to
-claim the families alone. No names is no option. For a Windows identity, a list without a Windows 11 font brings
-Windows 10's classic scrollbars, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`.
-`WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
+after the drawn list, or after `Config.Fonts` when that is set (those skip the draw), without repeating a family
+(a family differing only in case is another family), and not checked against the bundle. A launch that passes
+`WithFonts` claims the identity's list as well; pass `WithCustomFontsOnly()` to claim only yours. With
+`WithNoFingerprint()` no draw runs, so the list is `Config.Fonts` plus yours. No names is no option. For a Windows
+identity the scrollbars follow the list: one with a Windows 11 font gets overlay scrollbars and one without gets
+Windows 10's classic ones, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`. A drawn list keeps
+its Windows 11 fonts, so only `Config.Fonts` or `WithCustomFontsOnly()` can bring the classic ones to a Windows 11
+draw. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
 `gfx.bundled-fonts.activate` to 0 (over a caller's value), prints a leak warning, and fails the launch without
 `WithFonts`.
 

@@ -40,9 +40,10 @@ def claimed(monkeypatch):
 
     def launch(**kwargs):
         seen.clear()
-        utils.launch_options(
+        os_name = kwargs.pop("os", "linux")
+        launch.options = utils.launch_options(
             config=kwargs.pop("config", {"navigator.userAgent": UA}),
-            os="linux", headless=True, geoip=False, block_webgl=True, i_know_what_im_doing=True, **kwargs,
+            os=os_name, headless=True, geoip=False, block_webgl=True, i_know_what_im_doing=True, **kwargs,
         )
         return seen["fonts"]
 
@@ -80,3 +81,17 @@ def test_fonts_adds_after_a_failed_draw_falls_back(claimed, monkeypatch):
     with pytest.warns(utils.FallbackWarning):
         fonts = claimed(fonts=[MINE])
     assert fonts[-1] == MINE and fonts.count(MINE) == 1 and len(fonts) > 2
+
+
+def test_a_drawn_windows_list_keeps_its_markers_and_so_its_scrollbars(claimed):
+    # fonts= used to replace the list, which dropped the Windows 11 markers: classic scrollbars.
+    ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
+    overlay = []
+    for cores in range(2, 34, 2):  # each pinned config is another identity, so another draw
+        config = {"navigator.userAgent": ua, "navigator.hardwareConcurrency": cores}
+        claimed(os="windows", config=dict(config))
+        without = claimed.options["firefox_user_prefs"]["ui.useOverlayScrollbars"]
+        claimed(os="windows", config=dict(config), fonts=[MINE])
+        assert claimed.options["firefox_user_prefs"]["ui.useOverlayScrollbars"] == without, cores
+        overlay.append(without)
+    assert 1 in overlay, overlay  # a draw with the markers was compared

@@ -379,7 +379,8 @@ func WithAddons(paths ...string) Option {
 
 // WithFonts is Python's fonts=: it adds the families to the identity's font
 // list, the drawn one or the Config's, after it and without repeats. With
-// WithCustomFontsOnly they are the whole list. No names is no option.
+// WithNoFingerprint no draw runs, so the list is the Config's fonts plus these.
+// With WithCustomFontsOnly they are the whole list. No names is no option.
 func WithFonts(fonts ...string) Option {
 	return func(c *launchConfig) { c.fonts = slices.Clone(fonts) }
 }

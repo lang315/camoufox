@@ -367,6 +367,7 @@ scenario('cpu_gpu_contradicts', fingerprint=FP['windows'], os='windows',
 
 # fonts / voices
 scenario('fonts_custom', fingerprint=FP['linux'], os='linux', fonts=['Arial', 'Helvetica', 'Comic Sans MS'])
+scenario('fonts_duplicates', fingerprint=FP['linux'], os='linux', fonts=['Arial', 'My Font', 'My Font', 'arial'])
 scenario('fonts_custom_only', fingerprint=FP['windows'], os='windows', fonts=['Arial'], custom_fonts_only=True)
 scenario('fonts_custom_only_missing', fingerprint=FP['windows'], os='windows', custom_fonts_only=True)
 scenario('fonts_config', fingerprint=FP['macos'], os='macos', config={'fonts': ['Helvetica', 'Menlo']})

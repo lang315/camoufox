@@ -563,6 +563,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if lc.customFontsOnly {
 			cfg.Fonts = lc.fonts
 		} else {
+			// A fresh slice: it dedupes the identity's list too, and never appends into the caller's.
 			cfg.Fonts = fingerprint.AppendMissing(nil, slices.Concat(cfg.Fonts, lc.fonts))
 		}
 	}

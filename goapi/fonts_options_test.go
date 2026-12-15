@@ -144,4 +144,9 @@ func TestPlanLaunchFontsWithoutAFingerprint(t *testing.T) {
 	if !slices.Equal(plan.cfg.Fonts, []string{"Arial"}) {
 		t.Errorf("fonts = %v, want Arial", plan.cfg.Fonts)
 	}
+	// No draw runs, so the list is the Config's fonts plus the caller's.
+	plan, _ = planWith(t, WithNoFingerprint(), WithConfig(&config.Config{Fonts: []string{"Menlo"}}), WithFonts("Arial"))
+	if !slices.Equal(plan.cfg.Fonts, []string{"Menlo", "Arial"}) {
+		t.Errorf("fonts = %v, want Menlo then Arial", plan.cfg.Fonts)
+	}
 }
