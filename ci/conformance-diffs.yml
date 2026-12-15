@@ -1,5 +1,6 @@
 # What goapi's launch plan differs from Python's launch_options() in, by key,
-# each with the issue that closes it (ci/run_conformance.py, #579). A key is
+# each with the issue that closes it, or the rule in ci/tribal-rules.yml that
+# makes it deliberate (ci/run_conformance.py, #579). A key is
 # config:<name>, pref:<name>, env:<name>, args, warnings, error, or an input
 # goapi cannot express (kwarg:<name>, special:<name>). An entry without
 # scenarios covers every scenario the gate compares, and must differ in each.
@@ -62,10 +63,10 @@
 - key: "pref:ui.font.status-bar"
   issue: 612
 
-# #623: slow_mo and timeout
+# Deliberate differences, kept by a tribal rule
 - key: "kwarg:slow_mo"
-  issue: 623
+  rule: goapi-has-no-slow-mo-or-timeout
   scenarios: [persistent_passthrough]
 - key: "kwarg:timeout"
-  issue: 623
+  rule: goapi-has-no-slow-mo-or-timeout
   scenarios: [persistent_passthrough]
