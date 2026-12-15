@@ -152,11 +152,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     # The browser gate runs the e2e file alone: the unit suite already ran in
     # tier 1, and running it again here would need that job's prerequisites.
     files = ["tests/e2e.test.ts"] if args.browser else []
-    # The suite gets a temp dir of its own, so what it leaves behind is told
-    # from another process's: every launch test file makes a scratch directory
-    # and must remove it (#721).
+    # The suite gets a temp dir of its own, empty to begin with, so whatever it
+    # holds afterwards is what the suite left: every launch test file makes a
+    # scratch directory and must remove it (#721).
     tmp = Path(tempfile.mkdtemp(prefix="camoufox-ts-tmp-"))
-    scratch_before = leaked_scratch(tmp)
     try:
         proc = run(
             ["pnpm", "exec", "vitest", "run",
@@ -164,7 +163,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             cwd=TYPESCRIPT, env={**env, "TMPDIR": str(tmp), "TMP": str(tmp), "TEMP": str(tmp)},
             timeout=args.timeout, tee=True, capture=False,
         )
-        left = [d for d in leaked_scratch(tmp) if d not in scratch_before]
+        left = leaked_scratch(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     for name in left:
