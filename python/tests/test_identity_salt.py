@@ -105,6 +105,10 @@ class TestPinnedIdentityIsStable:
             assert config["webGl:renderer"] == preset["webgl"]["unmaskedRenderer"], (os_name, i)
             assert config.get("webGl:parameters"), (os_name, i)
 
+    def test_the_salt_follows_a_numbers_spelling(self):
+        # 1920.0 and 1920 are two identities (#683); a saved one keeps its spelling.
+        assert fp.identity_salt({"screen": {"width": 1920.0}}) != fp.identity_salt({"screen": {"width": 1920}})
+
     def test_salt_of_equal_objects_is_equal(self):
         a = fp.generate_fingerprint(os="windows")
         assert fp.identity_salt(a) == fp.identity_salt(a)

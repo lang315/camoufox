@@ -47,6 +47,13 @@ fonts, media devices, WebGL values or canvas seed. With geoip on, the voices are
 locale, which is drawn for the exit's country, so without `WithRand` they can change from launch to launch.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
+A saved identity must be stored and reloaded with its number spellings intact, because the salt hashes
+how each number is written: `1920.0` and `1920` are two identities, in Python and here. fpgen fingerprints
+hold integral floats (`audio.values.*.maxValue`, `webgl2.params.*`), so this is the common case. Decode a
+saved fingerprint, preset or config with `json.Decoder.UseNumber`, which keeps a `json.Number`'s spelling:
+a plain `json.Unmarshal` into `any` turns `1920.0` into the float64 `1920`, which the salt writes as the
+integer and which draws other fonts, voices and media devices than Python does for the same file.
+
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`
