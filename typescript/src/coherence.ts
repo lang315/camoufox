@@ -173,7 +173,7 @@ export function fitCoreCount(
 			coresFitOs(count, targetOs) && gpuFitsMachine(renderer, targetOs, count)
 		);
 	};
-	// A lower count is one the tables hold: no machine has 21 cores because 22 is Intel's alone.
+	// A lower count is one the Mac tables hold, never 21 because 22 is Intel's alone.
 	const counts = [
 		...APPLE_SILICON_CORES,
 		...INTEL_MAC_DGPU_CORES,

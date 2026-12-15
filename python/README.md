@@ -158,8 +158,9 @@ replaced. A context whose machine does not have that count takes the next lower
 one it has: an Apple Silicon Mac claims 20 for 22, an Intel Mac with Intel
 graphics 16. An Apple Silicon Mac has no fewer than 8, so it claims 8 below that,
 and a launch of one on such a host prints a `LeakWarning` (`cpu={'arch': 'x86'}`
-gives an Intel Mac, which exists with 4 and 6). A browser this package did not
-launch keeps the count each context drew.
+gives an Intel Mac, which exists with 4 and 6). A browser reached with
+`connect` (a `launch_server` one included), or launched with your own
+`launch(**launch_options())`, keeps the count each context drew.
 
 The browser's own OS also decides some things for all its contexts. A browser
 launched as Windows on a Linux or macOS host (`os="windows"`, or drawn so)

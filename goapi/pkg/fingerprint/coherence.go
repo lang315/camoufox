@@ -357,7 +357,7 @@ func FitCoreCount(cores uint32, targetOS, renderer, arch string) uint32 {
 		}
 		return coresFitOS(count, key) && gpuFitsMachine(renderer, key, n, nil, nil)
 	}
-	// A lower count is one the tables hold: no machine has 21 cores because 22 is Intel's alone.
+	// A lower count is one the Mac tables hold, never 21 because 22 is Intel's alone.
 	var lower, lowest int
 	counts := append(append([]float64{float64(cores)}, appleSiliconCores...), intelMacDgpuCores...)
 	for _, c := range counts {

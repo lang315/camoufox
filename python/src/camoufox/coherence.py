@@ -179,7 +179,7 @@ def fit_core_count(cores: int, target_os: str, renderer: Optional[str], arch: Op
             return count in INTEL_MAC_DGPU_CORES
         return cores_fit_os(count, target_os) and gpu_fits_machine(renderer, target_os, count)
 
-    # A lower count is one the tables hold: no machine has 21 cores because 22 is Intel's alone.
+    # A lower count is one the Mac tables hold, never 21 because 22 is Intel's alone.
     counts = [c for c in APPLE_SILICON_CORES | INTEL_MAC_DGPU_CORES | {cores} if has(c)]
     return max((c for c in counts if c <= cores), default=min(counts))
 
