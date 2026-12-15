@@ -531,6 +531,10 @@ func ClaimedCores(cfg *config.Config) (int, error) {
 	return int(n), nil
 }
 
+// LowestCoreCount is the smallest count a launch claims on its own,
+// PLAUSIBLE_CORE_COUNTS[0].
+func LowestCoreCount() int { return int(launcher.PlausibleCoreCounts[0]) }
+
 // coreCount is fix_hardware_concurrency. A page times parallel workers and
 // measures the cores the browser may use, so the identity reports the host's
 // count. A launch that pins the browser keeps the drawn count instead, capped by

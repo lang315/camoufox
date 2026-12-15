@@ -51,6 +51,7 @@ import {
 	setMediaDevicesDefaults,
 	targetOsFromPlatform,
 	WINDOWS_11_MARKER_FONTS,
+	warnAppleSiliconOverHost,
 } from "./fingerprints.js";
 import { getGeolocation } from "./geolocation.js";
 import { GPU_PREFS, GpuDisplay, proveGpu, selectGpu } from "./gpudisplay.js";
@@ -1421,13 +1422,23 @@ export function contextIdentity(
 	return [hostName, gpu];
 }
 
-/** Record the launch's general.cpu_identity: every context of the browser computes as that CPU. */
+/** Record the launch's general.cpu_identity and core count: every context of
+ * the browser computes as that CPU, on those cores. */
 export function attachCpuIdentity(
 	browser: any,
 	fromOptions: Record<string, any>,
 ): void {
 	browser._camoufoxCpuIdentity =
 		fromOptions.firefoxUserPrefs?.["general.cpu_identity"];
+	browser._camoufoxLaunchCores = JSON.parse(
+		camouConfigBlob(fromOptions) || "{}",
+	)["navigator.hardwareConcurrency"];
+}
+
+/** The navigator.hardwareConcurrency `browser`'s launch reports, or null: a
+ * browser the launcher did not start. */
+export function launchCoreCount(browser: any): number | null {
+	return browser._camoufoxLaunchCores ?? null;
 }
 
 /**
@@ -2546,6 +2557,11 @@ export async function launchOptions({
 		setInto(config, "canvas:seed", random.randint(1, 4_294_967_295));
 	}
 
+	const gpuDrawn = !(
+		pyTruthy(webgl_config) ||
+		pyTruthy(config["webGl:renderer"]) ||
+		host
+	);
 	if (block_webgl) {
 		firefox_user_prefs["webgl.disabled"] = true;
 		LeakWarning.warn("block_webgl", i_know_what_im_doing);
@@ -2615,6 +2631,14 @@ export async function launchOptions({
 	// assembled from parts that are each fine on their own. See coherence.ts.
 	const incoherent = coherence.apply(config, targetOs, callerKeys);
 	warnKeptIncoherent(incoherent);
+	warnAppleSiliconOverHost(
+		config,
+		targetOs,
+		callerKeys,
+		gpuDrawn,
+		utilsDeps.hostCpuCount(),
+		i_know_what_im_doing,
+	);
 	if (incoherent.length && debug) {
 		for (const violation of incoherent) {
 			console.log(

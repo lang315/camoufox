@@ -19,6 +19,7 @@ import {
 	BROWSER_CHROME_HEIGHT,
 	coresFitCpu,
 	coresFitOs,
+	fitCoreCount,
 	hardwareCpu,
 	intelMacConditions,
 } from "./coherence.js";
@@ -34,6 +35,7 @@ import {
 	crc32,
 	isPlainObject,
 	isPyError,
+	isPyInt,
 	KeyError,
 	num,
 	orjsonDumps,
@@ -44,7 +46,12 @@ import {
 	pyTruthy,
 	ValueError,
 } from "./pycompat.js";
-import { FallbackWarning, loadWarnings, warn } from "./warnings.js";
+import {
+	FallbackWarning,
+	LeakWarning,
+	loadWarnings,
+	warn,
+} from "./warnings.js";
 import {
 	drawOsForCpu,
 	sampleWebglForScreen,
@@ -944,6 +951,41 @@ export function reportedCoreCount(
 	const n = "cpuCount" in host ? host.cpuCount : hostCpuCount();
 	const pinned = pinCpuCores && (host.canPinHost ?? cpuAffinitySupported());
 	return !n || pinned ? null : snapCoreCount(Math.trunc(n));
+}
+
+/**
+ * Warns when an Apple Silicon Mac claims more cores than a page can measure
+ * here: it has 8 at the least, whatever the host (#711). `gpuDrawn`: nothing
+ * named or claimed the identity's GPU, so an x86 cpu can still be asked for.
+ */
+export function warnAppleSiliconOverHost(
+	config: Config,
+	targetOs: string,
+	callerKeys: ReadonlySet<string>,
+	gpuDrawn: boolean,
+	usable: number | null,
+	iKnowWhatImDoing?: boolean,
+): void {
+	const claimed = config["navigator.hardwareConcurrency"];
+	if (
+		targetOs !== "mac" ||
+		config["cpu:arch"] !== "arm" ||
+		callerKeys.has("navigator.hardwareConcurrency") ||
+		!usable ||
+		!isPyInt(claimed) ||
+		Number(claimed) <= usable
+	)
+		return;
+	// Below the table's floor an x86 identity claims more than the host has too.
+	const hint =
+		gpuDrawn && usable >= PLAUSIBLE_CORE_COUNTS[0]
+			? ` ${loadWarnings().apple_silicon_cores_x86}`
+			: "";
+	LeakWarning.warn("apple_silicon_cores", iKnowWhatImDoing, {
+		claimed,
+		usable,
+		hint,
+	});
 }
 
 /**
@@ -1956,6 +1998,7 @@ export function generateContextFingerprint({
 	canvas_seed = true,
 	launch_window,
 	cpu_arch,
+	launch_cores,
 }: {
 	preset?: Preset | null;
 	os?: string | null;
@@ -1972,6 +2015,9 @@ export function generateContextFingerprint({
 	 * launch outer window) and its screen is made to hold the window (#164). */
 	launch_window?: LaunchWindow | null;
 	cpu_arch?: string | null;
+	/** The browser's navigator.hardwareConcurrency (utils.launchCoreCount). The
+	 * identity claims it, or the next lower count its machine has (#717). */
+	launch_cores?: number | null;
 } = {}): ContextFingerprint {
 	// Only a well-formed record counts; anything else is no record.
 	const lw = isLaunchWindow(launch_window) ? launch_window : null;
@@ -2070,6 +2116,14 @@ export function generateContextFingerprint({
 			// Same coherence treatment launchOptions applies (#729): lift netbook
 			// geometry, then keep the GPU consistent with the resulting screen.
 			raiseScreenToModernFloor(config);
+			// Before the draw, so the GPU is one that sits beside these cores.
+			if (launch_cores)
+				config["navigator.hardwareConcurrency"] = fitCoreCount(
+					launch_cores,
+					targetOs,
+					webgl_config?.[1],
+					cpu_arch,
+				);
 			let webglFp: ReturnType<typeof webglForGpu>;
 			if (webgl_config) webglFp = webglForGpu(targetOs, ...webgl_config);
 			else {
@@ -2142,6 +2196,18 @@ export function generateContextFingerprint({
 		if (parsed.script) config["locale:script"] = parsed.script;
 	}
 
+	// Every context runs on the browser's cores (#717). Fitted again now the GPU is
+	// final: an Apple Silicon one drawn beside a count below 8 starts at 8.
+	if (launch_cores)
+		config["navigator.hardwareConcurrency"] = fitCoreCount(
+			launch_cores,
+			osKeyOf(
+				targetOsFromPlatform(pyStr(get(config, "navigator.platform", ""))),
+			),
+			config["webGl:renderer"],
+			cpu_arch,
+		);
+
 	if (config_overrides) {
 		const overrides = { ...config_overrides };
 		dropAudioSeed(overrides);
@@ -2163,9 +2229,8 @@ export function generateContextFingerprint({
 		navigatorOscpu: config["navigator.oscpu"],
 		navigatorUserAgent: config["navigator.userAgent"],
 		navigatorAppVersion: config["navigator.appVersion"],
-		hardwareConcurrency: pyTruthy(nav.hardwareConcurrency)
-			? nav.hardwareConcurrency
-			: config["navigator.hardwareConcurrency"],
+		// The config's: a preset's own count is in it until the launch's or an override replaces it.
+		hardwareConcurrency: config["navigator.hardwareConcurrency"],
 		webglVendor: webgl.unmaskedVendor,
 		webglRenderer: webgl.unmaskedRenderer,
 		screenWidth: screen.width,

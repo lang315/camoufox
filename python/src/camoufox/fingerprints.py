@@ -7,10 +7,10 @@ import unicodedata
 from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 from random import Random, choice, randint, randrange
-from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
-from camoufox._warnings import WARNINGS_DATA, FallbackWarning, _warn_from_caller
-from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, hardware_cpu, intel_mac_conditions
+from camoufox._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
+from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 
@@ -859,6 +859,24 @@ def fix_hardware_concurrency(
         )
         return
     config['navigator.hardwareConcurrency'] = _snap_core_count(cap)
+
+
+def warn_apple_silicon_over_host(
+    config: Dict[str, Any], target_os: str, caller_keys: AbstractSet[str], gpu_drawn: bool,
+    i_know_what_im_doing: Optional[bool],
+) -> None:
+    """Warn when an Apple Silicon Mac claims more cores than a page can measure
+    here: it has 8 at the least, whatever the host (#711). `gpu_drawn`: nothing
+    named or claimed the identity's GPU, so an x86 cpu can still be asked for."""
+    claimed, usable = config.get('navigator.hardwareConcurrency'), host_cpu_count()
+    if (
+        target_os != 'mac' or config.get('cpu:arch') != 'arm' or 'navigator.hardwareConcurrency' in caller_keys
+        or not usable or not isinstance(claimed, int) or claimed <= usable
+    ):
+        return
+    # Below the table's floor an x86 identity claims more than the host has too.
+    hint = ' ' + WARNINGS_DATA['apple_silicon_cores_x86'] if gpu_drawn and usable >= PLAUSIBLE_CORE_COUNTS[0] else ''
+    LeakWarning.warn('apple_silicon_cores', i_know_what_im_doing, claimed=claimed, usable=usable, hint=hint)
 
 
 def core_count_note(
@@ -1773,6 +1791,7 @@ def generate_context_fingerprint(
     canvas_seed: bool = True,
     launch_window: Optional[Dict[str, Any]] = None,
     cpu_arch: Optional[str] = None,
+    launch_cores: Optional[int] = None,
 ) -> Dict[str, Any]:
     """
     Generate fingerprint values for a single per-context identity.
@@ -1801,6 +1820,8 @@ def generate_context_fingerprint(
             and its screen is made to hold the window.
         cpu_arch: The CPU architecture the browser computes as (utils.launch_cpu_arch). A drawn
             GPU is one that sits beside it; an identity that claims another raises ValueError.
+        launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
+            identity claims it, or the next lower count its machine has; None keeps its own.
     """
     # Only a well-formed record counts; anything else (a mock, a half-built dict) is no record.
     if not (
@@ -1868,6 +1889,11 @@ def generate_context_fingerprint(
             # screen this identity ended up with. This path has no real
             # display to reconcile against, so the floor is unconditional.
             raise_screen_to_modern_floor(config)
+            # Before the draw, so the GPU is one that sits beside these cores.
+            if launch_cores:
+                config['navigator.hardwareConcurrency'] = fit_core_count(
+                    launch_cores, _target_os, webgl_config and webgl_config[1], cpu_arch
+                )
             if webgl_config:
                 webgl_fp = webgl_for_gpu(_target_os, *webgl_config)
             else:
@@ -1928,6 +1954,14 @@ def generate_context_fingerprint(
         if parsed.script:
             config['locale:script'] = parsed.script
 
+    # Every context runs on the browser's cores (#717). Fitted again now the GPU is
+    # final: an Apple Silicon one drawn beside a count below 8 starts at 8.
+    if launch_cores:
+        config['navigator.hardwareConcurrency'] = fit_core_count(
+            launch_cores, OS_KEYS[platform_to_os(config.get('navigator.platform', ''))],
+            config.get('webGl:renderer'), cpu_arch,
+        )
+
     # Apply caller overrides before rendering init_script
     if config_overrides:
         config_overrides = dict(config_overrides)
@@ -1946,7 +1980,8 @@ def generate_context_fingerprint(
         'navigatorOscpu': config.get('navigator.oscpu'),
         'navigatorUserAgent': config.get('navigator.userAgent'),
         'navigatorAppVersion': config.get('navigator.appVersion'),
-        'hardwareConcurrency': nav.get('hardwareConcurrency') or config.get('navigator.hardwareConcurrency'),
+        # The config's: a preset's own count is in it until the launch's or an override replaces it.
+        'hardwareConcurrency': config.get('navigator.hardwareConcurrency'),
         'webglVendor': webgl.get('unmaskedVendor'),
         'webglRenderer': webgl.get('unmaskedRenderer'),
         'screenWidth': screen.get('width'),

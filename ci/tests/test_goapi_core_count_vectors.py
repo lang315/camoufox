@@ -42,3 +42,27 @@ def test_goapi_core_count_vectors_match_pythonlib():
         f"\"from ci.tests.test_goapi_core_count_vectors import core_count_vectors; "
         f"print(core_count_vectors(), end='')\" > {COPY}"
     )
+
+
+FIT_COPY = "goapi/testdata/fit-core-count-vectors.json"
+
+# A context's fit of its launch's count (#717), which the three launchers each write by hand.
+RENDERERS = [None, "Apple M1, or similar", "Intel(R) HD Graphics 400, or similar", "Radeon R9 200 Series, or similar",
+             "ANGLE (AMD, Radeon HD 3200 Graphics Direct3D11 vs_5_0 ps_5_0), or similar"]
+
+
+def fit_core_count_vectors() -> str:
+    from camoufox.coherence import fit_core_count
+
+    cases = itertools.product(range(1, 65), ["win", "mac", "lin"], RENDERERS, [None, "x86", "arm"])
+    rows = [[cores, os, renderer or "", arch or "", fit_core_count(cores, os, renderer, arch)]
+            for cores, os, renderer, arch in cases]
+    return "[\n" + ",\n".join(json.dumps(row) for row in rows) + "\n]\n"
+
+
+def test_goapi_fit_core_count_vectors_match_pythonlib():
+    assert (REPO_ROOT / FIT_COPY).read_text(encoding="utf-8") == fit_core_count_vectors(), (
+        f"{FIT_COPY} differs from pythonlib; regenerate it: python3 -c "
+        f"\"from ci.tests.test_goapi_core_count_vectors import fit_core_count_vectors; "
+        f"print(fit_core_count_vectors(), end='')\" > {FIT_COPY}"
+    )

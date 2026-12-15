@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -626,8 +626,16 @@ def cpu_identity_pref(config: Dict[str, Any]) -> int:
 
 
 def attach_cpu_identity(browser: Any, from_options: Dict[str, Any]) -> None:
-    """Record the launch's general.cpu_identity: every context of the browser computes as that CPU."""
+    """Record the launch's general.cpu_identity and core count: every context of
+    the browser computes as that CPU, on those cores."""
     browser._camoufox_cpu_identity = from_options.get('firefox_user_prefs', {}).get('general.cpu_identity')
+    browser._camoufox_launch_cores = _launch_config(from_options).get('navigator.hardwareConcurrency')
+
+
+def launch_core_count(browser: Any) -> Optional[int]:
+    """The navigator.hardwareConcurrency `browser`'s launch reports, or None: a
+    browser the launcher did not start."""
+    return vars(browser).get('_camoufox_launch_cores')
 
 
 def launch_cpu_arch(browser: Any) -> Optional[str]:
@@ -2185,6 +2193,7 @@ def launch_options(
         # does not cover the canvas: without a seed the patch is inert.
         set_into(config, 'canvas:seed', randint(1, 4_294_967_295))  # nosec
 
+    gpu_drawn = not (webgl_config or config.get('webGl:renderer') or host)
     if block_webgl:
         firefox_user_prefs['webgl.disabled'] = True
         LeakWarning.warn('block_webgl', i_know_what_im_doing)
@@ -2243,6 +2252,7 @@ def launch_options(
     # that are each fine on their own. See coherence.py.
     _incoherent = coherence.apply(config, target_os, _caller_keys)
     warn_kept_incoherent(_incoherent)
+    warn_apple_silicon_over_host(config, target_os, _caller_keys, gpu_drawn, i_know_what_im_doing)
     if _incoherent and debug:
         for _violation in _incoherent:
             print(f'Incoherent identity ({_violation.rule}): {_violation.detail}')

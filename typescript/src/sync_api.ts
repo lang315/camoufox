@@ -40,6 +40,7 @@ import {
 	type Headless,
 	hostIdentity,
 	type LaunchOptions,
+	launchCoreCount,
 	launchCpuArch,
 	launchOptions,
 	launchOs,
@@ -329,6 +330,7 @@ export async function NewContext(
 		canvas_seed: contextCanvasSeed(browser),
 		launch_window: (browser as any)._camoufoxLaunchWindow,
 		cpu_arch: launchCpuArch(browser),
+		launch_cores: launchCoreCount(browser),
 	});
 
 	// Merge the generated context options with user overrides (user wins). They

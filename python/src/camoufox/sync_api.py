@@ -20,6 +20,7 @@ from .utils import (
     attach_launch_fonts,
     attach_launch_window,
     context_canvas_seed,
+    launch_core_count,
     launch_cpu_arch,
     attach_socks5_auth,
     context_identity,
@@ -248,6 +249,7 @@ def NewContext(
         canvas_seed=context_canvas_seed(browser),
         launch_window=getattr(browser, '_camoufox_launch_window', None),
         cpu_arch=launch_cpu_arch(browser),
+        launch_cores=launch_core_count(browser),
     )
 
     warn_fonts_excluded_by_launch(browser, fp['config'].get('fonts'))
