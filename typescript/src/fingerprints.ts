@@ -306,6 +306,14 @@ export function dropAudioSeed(config: Record<string, unknown>): void {
 	}
 }
 
+/** Sets the locale's stream apart from the other draws (geoip-locale-is-seeded-by-the-identity). */
+const LOCALE_STREAM = 0x10ca1e;
+
+/** The seed of the identity's locale draw: Python's locale_seed (tribal rule geoip-locale-is-seeded-by-the-identity). */
+export function localeSeed(config: Config, salt: number | bigint = 0): number {
+	return (identitySeed(config, salt) ^ LOCALE_STREAM) >>> 0;
+}
+
 /** A seeded generator for a draw, or a fresh OS-seeded one when unseeded. */
 function rng(seed: number | bigint | null | undefined): random.Random {
 	return new random.Random(seed ?? null);

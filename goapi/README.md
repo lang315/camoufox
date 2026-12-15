@@ -43,8 +43,10 @@ An identity's fonts, voices and media devices are drawn from its seed, as the Py
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
 nothing pins is salted from the launch's random source, so `WithRand` reproduces it. GeoIP changes neither the salt nor the
-fonts, media devices, WebGL values or canvas seed. With geoip on, the voices are not part of that promise: they follow the
-locale, which is drawn for the exit's country, so without `WithRand` they can change from launch to launch.
+fonts, media devices, WebGL values or canvas seed. The locale geoip draws for the exit's country, and a bare `WithLocale`
+draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
+voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
+population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
 A saved identity must be stored and reloaded with its number spellings intact, because the salt hashes
@@ -174,7 +176,7 @@ carries stays over the exit's, as in Python.
 `locale:region` and `locale:script` as one unit, and the launch asks for that UI language and search region. A language
 with no default script (`zh`) leaves no `locale:script`, so `zh-TW` is asked for as `zh-TW`. Likewise geoip adds none of
 the three to a config that sets any `locale:*` key, `navigator.language` or `headers.Accept-Language`. A territory (`"CA"`, upper case)
-draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning. Several tags
+draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning, each from the identity's seed. Several tags
 (`WithLocale("en-US", "fr-FR", "de")`) make the first the Intl locale and write the list to `locale:all`. One
 argument is treated as Python's `str` and split on commas; several as its list, whose elements are not split. An invalid tag fails the launch with `ErrInvalidLocale`.
 
@@ -229,7 +231,7 @@ and `ci/tests/test_goapi_warnings_data.py` holds `data/warnings.json` to `warnin
 **Parity with the Python launcher.** The `conformance` CI gate (`ci/run_conformance.py`) gives goapi
 the input of every scenario `ci/golden/launch_golden.py` records from Python's `launch_options()`
 (`TestEmitConformancePlans` writes the plan `Launch` would start), and compares the two key by key.
-What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diffs.yml` with its issue.
+What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diffs.yml` with its issue, or with the rule in `ci/tribal-rules.yml` that makes the difference deliberate.
 
 A launch loads the default addons its build bundles under `addons/` (uBlock Origin, `camoufox.UBO`) after the
 ones `WithAddons` names, as Python does. `WithExcludeAddons(camoufox.UBO)` leaves one out, which also
