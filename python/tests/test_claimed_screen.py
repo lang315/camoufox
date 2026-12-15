@@ -123,3 +123,20 @@ def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pr
 
     assert config["window.outerWidth"] * float(pref) <= monitor[0]
     assert config["window.outerHeight"] * float(pref) <= monitor[1]
+
+
+def test_a_dock_that_leaves_less_than_a_kept_screen(monkeypatch):
+    """macOS's visible frame (#514) still bounds the window's height."""
+    monkeypatch.setattr(utils, "OS_NAME", "mac")
+    monkeypatch.setattr(utils, "visible_height", lambda: 600)
+
+    config = headful(fingerprint("macos", window=(1700, 1000)), monitor=(1000, 900))
+
+    assert screen(config) == (1920, 1080)
+    assert (config["window.outerWidth"], config["window.outerHeight"]) == (1000, 600)
+
+
+def test_a_monitor_shorter_than_the_taskbar_leaves_no_negative_window():
+    config = headful(fingerprint(window=(1300, 700)), monitor=(1000, 40))
+
+    assert config["window.outerHeight"] == 40

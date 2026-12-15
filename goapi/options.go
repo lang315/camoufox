@@ -93,13 +93,16 @@ type Display struct {
 // goapi measures: the roomiest of the host's monitors, in CSS pixels (macOS also
 // its visible frame, Windows scaled by its DPI, Linux through xrandr on X11).
 // A host that cannot be measured leaves a headful launch without WithDisplay
-// unbounded, as the Python launcher's display probe does. A drawn window is
-// shrunk to fit, and so is the screen when the result is landscape and at least
-// 1024 wide, unless the caller set a screen.* or window.* key; a window that still needs more pixels than the monitor has (or, with
-// VisibleHeight, more height than it shows) fails the launch. On a Linux host
-// the window's scale (layout.css.devPixelsPerPx, else window.devicePixelRatio)
-// multiplies its size. Headless launches and WithVirtualDisplay ignore it and
-// measure nothing. WithScreen takes the place of its width and height.
+// unbounded, as the Python launcher's display probe does.
+//
+// A drawn window is shrunk to fit, and so is the screen when the result is
+// landscape and at least 1024 wide, unless the caller set a screen.* or
+// window.* key. A window that still needs more pixels than the monitor has (or,
+// with VisibleHeight, more height than it shows) fails the launch. On a Linux
+// host the window's scale (layout.css.devPixelsPerPx, else
+// window.devicePixelRatio) multiplies its size. Headless launches and
+// WithVirtualDisplay ignore it and measure nothing. WithScreen takes the place
+// of its width and height.
 func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = &d } }
 
 // Screen is a bound on the screen the identity claims, in CSS pixels as the

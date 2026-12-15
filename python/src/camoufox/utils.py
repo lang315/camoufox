@@ -1796,7 +1796,9 @@ def launch_options(
         follow_baseline_protection(config, target_os)
         # The screen the clamp left can be larger than the monitor, so the
         # window is fitted to the monitor itself.
-        below_taskbar = display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os]
+        # A monitor no taller than the taskbar is the bound itself, as in goapi
+        taken = BASELINE_TASKBAR_HEIGHT[target_os]
+        below_taskbar = display_height and (display_height - taken if display_height > taken else display_height)
         fill_window_size(config, target_os, display_width, below_taskbar)
         clamp_window_dimensions(
             config, min((h for h in (css(host_visible_height), below_taskbar) if h), default=None), display_width

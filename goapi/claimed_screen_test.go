@@ -17,11 +17,7 @@ import (
 // scale.
 func monitorPlan(t *testing.T, macos bool, screen [2]int, window map[string]any, opts ...Option) *config.Config {
 	t.Helper()
-	bundle, _ := fakeBundle(t)
-	exe := filepath.Join(filepath.Dir(bundle), filepath.Base(plannedBuild(t)))
-	if err := os.WriteFile(exe, nil, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	exe := plannedLinuxBuild(t)
 	osName, ua, platform := "windows", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0", "Win32"
 	if macos {
 		osName, ua, platform = "macos", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0", "MacIntel"
@@ -120,4 +116,32 @@ func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
 				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
 		})
 	}
+}
+
+// macOS's visible frame (#514) still bounds the window under a kept screen.
+func TestClaimedScreenKeptAboveTheDock(t *testing.T) {
+	cfg := monitorPlan(t, true, [2]int{1920, 1080}, outerWindow(1700, 1000, 1, 0),
+		WithDisplay(Display{Width: 1000, Height: 900, VisibleHeight: 600}))
+	if got := [4]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight, *cfg.WindowOuterWidth, *cfg.WindowOuterHeight}; got != [4]uint32{1920, 1080, 1000, 600} {
+		t.Errorf("screen and window %v, want [1920 1080 1000 600]", got)
+	}
+}
+
+func TestClaimedScreenOnAMonitorShorterThanTheTaskbar(t *testing.T) {
+	cfg := monitorPlan(t, false, [2]int{1920, 1080}, outerWindow(1300, 700, 1, 0),
+		WithDisplay(Display{Width: 1000, Height: 40}))
+	if h := *cfg.WindowOuterHeight; h != 40 {
+		t.Errorf("window height %d, want 40", h)
+	}
+}
+
+// plannedLinuxBuild is a build a Linux host's plan reads: its fontconfig and fonts.
+func plannedLinuxBuild(t *testing.T) string {
+	t.Helper()
+	bundle, _ := fakeBundle(t)
+	exe := filepath.Join(filepath.Dir(bundle), filepath.Base(plannedBuild(t)))
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return exe
 }

@@ -2133,8 +2133,11 @@ export async function launchOptions({
 		utilsDeps.followBaselineProtection(config, targetOs);
 		// The screen the clamp left can be larger than the monitor, so the window
 		// is fitted to the monitor itself.
+		// A monitor no taller than the taskbar is the bound itself, as in goapi
+		const taken = BASELINE_TASKBAR_HEIGHT[targetOs];
 		const belowTaskbar =
-			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs];
+			displayHeight &&
+			(displayHeight > taken ? displayHeight - taken : displayHeight);
 		utilsDeps.fillWindowSize(config, targetOs, displayWidth, belowTaskbar);
 		const outerHeights = [css(hostVisibleHeight), belowTaskbar].filter(
 			(h): h is number => Boolean(h),

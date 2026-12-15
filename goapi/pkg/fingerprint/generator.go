@@ -488,9 +488,9 @@ type Display struct {
 	// WindowWidth and WindowHeight bound the window: MaxWidth and MaxHeight,
 	// a pixel less where their product with the scale passes the monitor's.
 	WindowWidth, WindowHeight uint32
-	// CallerBound marks bounds taken from the caller's screen, not a measured
-	// monitor: a request about the claim, which shrinks it to any shape.
-	CallerBound bool
+	// Measured marks a monitor's bounds. Unset, they are the caller's screen:
+	// a request about the claim, which shrinks it to any shape.
+	Measured bool
 }
 
 // clampScreenToDisplay is fingerprints.py clamp_screen_to_display: a screen
@@ -499,7 +499,7 @@ type Display struct {
 // the window to the monitor either way (daijro/camoufox#499), and the available
 // screen follows this one.
 func clampScreenToDisplay(cfg *config.Config, d *Display) {
-	if !d.CallerBound && cfg.ScreenWidth != nil && cfg.ScreenHeight != nil {
+	if d.Measured && cfg.ScreenWidth != nil && cfg.ScreenHeight != nil {
 		w, h := *cfg.ScreenWidth, *cfg.ScreenHeight
 		if d.MaxWidth > 0 {
 			w = min(w, d.MaxWidth)

@@ -227,4 +227,25 @@ describe("the claimed screen on a monitor smaller than it", () => {
 			monitor[1],
 		);
 	});
+
+	it("keeps the window above a Dock that leaves less than a kept screen", async () => {
+		// macOS's visible frame (#514)
+		deps.osName = () => "mac";
+		deps.visibleHeight = () => 600;
+		const got = await headful(
+			{ fingerprint: fingerprint({ os: "macos", window: [1700, 1000] }) },
+			[1000, 900],
+		);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(1000);
+		expect(got["window.outerHeight"]).toBe(600);
+	});
+
+	it("leaves no negative window on a monitor shorter than the taskbar", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ window: [1300, 700] }) },
+			[1000, 40],
+		);
+		expect(got["window.outerHeight"]).toBe(40);
+	});
 });
