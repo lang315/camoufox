@@ -170,7 +170,7 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 	}
 	if !strings.HasSuffix(got, "\n") {
 		d.kill()
-		return nil, fail("Xvfb did not report a display (got '%s', %v)", got, cmd.ProcessState)
+		return nil, fail("Xvfb did not report a display (got '%s', %s)", got, d.exitStatus())
 	}
 	number, err := strconv.Atoi(strings.TrimSpace(got))
 	if err != nil || number < 0 {
@@ -179,6 +179,17 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 	}
 	d.number = number
 	return d, nil
+}
+
+// exitStatus is how Xvfb ended, read only once it is reaped: Wait is still
+// writing it before that.
+func (d *virtualDisplay) exitStatus() string {
+	select {
+	case <-d.exited:
+		return d.cmd.ProcessState.String()
+	default:
+		return "not reaped"
+	}
 }
 
 // kill stops Xvfb, reaps it and removes its lock and socket, which a SIGKILLed

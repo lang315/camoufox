@@ -78,6 +78,11 @@ var defaultOS string
 func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	done := timed("launch", nil)
 	b, err := launch(ctx, opts...)
+	// A cancel also kills the browser and closes its pipe, so whichever of the
+	// two a step saw first is what it returned; the caller asked for the cancel.
+	if err != nil && ctx.Err() != nil && !errors.Is(err, ctx.Err()) {
+		err = fmt.Errorf("camoufox: launch stopped by its context: %w (%w)", ctx.Err(), err)
+	}
 	done(err)
 	return b, err
 }
