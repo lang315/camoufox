@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -95,6 +96,28 @@ func TestClaimedScreenOnAMonitorSmallerThanIt(t *testing.T) {
 			if x := *cfg.WindowScreenX; x != tc.wantX || *cfg.WindowScreenY < 0 || uint32(*cfg.WindowScreenY)+h > tc.cssHeight {
 				t.Errorf("window at %d,%d, want x %d and on the monitor", x, *cfg.WindowScreenY, tc.wantX)
 			}
+		})
+	}
+}
+
+// #703's rounding, for the window the monitor bounds: a filled or drawn window
+// never fails the launch at a fractional page scale.
+func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
+	for _, tc := range []struct {
+		pref          string
+		width, height uint32
+	}{
+		// int(1430 / 1.1) * 1.1 is 1430.0000000000002
+		{"1.1", 1430, 1080},
+		{"1.09091", 1080, 1920}, {"1.09091", 1366, 768}, {"1.09091", 3840, 2160},
+		{"1.66667", 1080, 1920}, {"1.66667", 1366, 768}, {"1.66667", 3840, 2160},
+		{"2.66667", 1080, 1920}, {"2.66667", 1366, 768}, {"2.66667", 3840, 2160},
+	} {
+		t.Run(fmt.Sprintf("%s on %dx%d", tc.pref, tc.width, tc.height), func(t *testing.T) {
+			// monitorPlan fails on a launch checkWindowFits refuses
+			monitorPlan(t, false, [2]int{3840, 2160}, outerWindow(3840, 2112, 1, 0),
+				WithDisplay(Display{Width: tc.width, Height: tc.height}),
+				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
 		})
 	}
 }

@@ -1073,7 +1073,16 @@ func devPixelsPerPx(prefs map[string]any) float64 {
 // utils.py passes to clamp_screen_to_display and clamp_window_dimensions.
 func displayBound(d Display, fit float64) *fingerprint.Display {
 	css := func(v uint32) uint32 { return uint32(float64(v) / fit) }
-	return &fingerprint.Display{MaxWidth: css(d.Width), MaxHeight: css(d.Height), MaxOuterHeight: css(d.VisibleHeight)}
+	// utils.py css(): int(1430 / 1.1) * 1.1 is 1430.0000000000002
+	window := func(v uint32) uint32 {
+		size := css(v)
+		if float64(size)*fit > float64(v) {
+			size--
+		}
+		return size
+	}
+	return &fingerprint.Display{MaxWidth: css(d.Width), MaxHeight: css(d.Height), MaxOuterHeight: window(d.VisibleHeight),
+		WindowWidth: window(d.Width), WindowHeight: window(d.Height)}
 }
 
 // checkWindowFits is utils.py's refusal of a window that needs more pixels

@@ -110,7 +110,7 @@ func applyWindow(cfg *config.Config, targetOS string, d *Display) {
 	}
 	var maxW, maxH uint32
 	if d != nil {
-		maxW, maxH = d.MaxWidth, d.MaxHeight
+		maxW, maxH = d.WindowWidth, d.WindowHeight
 		if maxH > taken {
 			maxH -= taken
 		}
@@ -209,7 +209,7 @@ func clampWindowPosition(cfg *config.Config, d *Display) {
 	}
 	var maxW, maxH uint32
 	if d != nil {
-		maxW, maxH = d.MaxWidth, d.MaxHeight
+		maxW, maxH = d.WindowWidth, d.WindowHeight
 	}
 	pin(cfg.WindowScreenX, cfg.ScreenWidth, cfg.WindowOuterWidth, maxW)
 	pin(cfg.WindowScreenY, cfg.ScreenHeight, cfg.WindowOuterHeight, maxH)
@@ -324,7 +324,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if callerScreen {
 		var maxW, maxH uint32
 		if d != nil {
-			maxW, maxH = d.MaxWidth, d.MaxHeight
+			maxW, maxH = d.WindowWidth, d.WindowHeight
 			if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
 				maxH = d.MaxOuterHeight
 			}
@@ -485,6 +485,9 @@ func oses(targetOS string, oneOf []string) []string {
 // window's scale, and the outer height macOS's menu bar and Dock leave (0: none).
 type Display struct {
 	MaxWidth, MaxHeight, MaxOuterHeight uint32
+	// WindowWidth and WindowHeight bound the window: MaxWidth and MaxHeight,
+	// a pixel less where their product with the scale passes the monitor's.
+	WindowWidth, WindowHeight uint32
 	// CallerBound marks bounds taken from the caller's screen, not a measured
 	// monitor: a request about the claim, which shrinks it to any shape.
 	CallerBound bool

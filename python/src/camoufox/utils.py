@@ -1766,10 +1766,11 @@ def launch_options(
 
     if not _user_set_screen_window:
         # Lift netbook-era geometry to something current hardware reports,
-        # before the display clamp below so a genuinely small real monitor
-        # still wins (#729). Synthetic draws only: a preset is a real device,
-        # internally consistent by construction, and two of the bundled v150
-        # presets genuinely report sub-netbook screens (736x414, 960x540).
+        # before the display clamp below so a smaller real monitor still wins
+        # where its size is one a desktop has (#729, #700). Synthetic draws
+        # only: a preset is a real device, internally consistent by
+        # construction, and two of the bundled v150 presets genuinely report
+        # sub-netbook screens (736x414, 960x540).
         # Rewriting those to 1366x768 would break the very coherence #729 is
         # about, and _user_set_screen_window is read before the preset merges
         # in, so it does not cover this.
@@ -1783,8 +1784,8 @@ def launch_options(
                 config, target_os, _source_dpr, ff_version_str,
                 rng=Random(identity_seed(config, _identity_salt)),
             )
-        # Headful on a real monitor only: this bound exists so the window fits
-        # the screen it is drawn on. headless has no window to overflow, and
+        # Headful on a real monitor only: the claimed screen follows the monitor
+        # the window is drawn on. headless has no window to overflow, and
         # headless='virtual' reaches here as headless=False (see async_api) with
         # a 1x1 Xvfb (virtdisplay.py) that is not a real screen.
         if headless is False and not virtual_display and screen_cons:
@@ -1797,9 +1798,8 @@ def launch_options(
         # window is fitted to the monitor itself.
         below_taskbar = display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os]
         fill_window_size(config, target_os, display_width, below_taskbar)
-        visible = host_visible_height and int(host_visible_height / _physical_scale(config, firefox_user_prefs))
         clamp_window_dimensions(
-            config, min((h for h in (visible, below_taskbar) if h), default=None), display_width
+            config, min((h for h in (css(host_visible_height), below_taskbar) if h), default=None), display_width
         )
         clamp_window_position(config, display_width, display_height)
     else:

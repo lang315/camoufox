@@ -68,7 +68,8 @@ The identity is generated from the fpgen model by default, as Python's is: goapi
 Python pins and draws from it with a byte-exact port of fpgen's sampler (`internal/fpgen`), bounded by
 the monitor a headful window opens on: the host's, which goapi measures without cgo (Windows through user32, Linux through `xrandr` on X11, macOS through AppKit), or the one `WithDisplay` names.
 A headful launch shrinks the claimed screen to that monitor only when the result is landscape and at
-least 1024 wide. Otherwise (a portrait monitor, or a high pixel ratio on a small one) the screen keeps
+least 1024 wide. Otherwise (a 1920x1080 screen on a 1080x1920 monitor, say, or a ratio of 2 on a
+1920x1080 one) the screen keeps
 its size and only the window is fitted, so a page that goes fullscreen measures a monitor unlike the
 claimed one. A Linux host's monitor is measured at the window's scale: the
 `layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio`.

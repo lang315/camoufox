@@ -1583,20 +1583,20 @@ describe.skipIf(!MODEL.ok)(
 
 		it("headful generated geometry never exceeds the display (15 draws)", async () => {
 			withDisplay({ maxWidth: 1280, maxHeight: 720 });
-			// A Linux host measures the display at the drawn ratio
-			deps.osName = () => "lin";
 			for (let attempt = 0; attempt < 15; attempt++) {
-				const config = await launchConfig({ headless: false });
-				const scale = Number(config["window.devicePixelRatio"] ?? 1);
+				// A drawn browser zoom would move the scale a Linux host measures the
+				// display at, and past 1.25 the screen is kept (#700): pin it
+				const config = await launchConfig({
+					headless: false,
+					firefox_user_prefs: { "layout.css.devPixelsPerPx": "1" },
+				});
 				for (const [key, bound] of [
 					["screen.width", 1280],
 					["screen.height", 720],
 					["window.outerWidth", 1280],
 					["window.outerHeight", 720],
 				] as const) {
-					// A screen that would shrink below 1024 wide is kept (#700)
-					if (key.startsWith("screen.") && 1280 / scale < 1024) continue;
-					expect(config[key], key).toBeLessThanOrEqual(bound / scale);
+					expect(config[key], key).toBeLessThanOrEqual(bound);
 				}
 				expect(config["screen.availWidth"]).toBeLessThanOrEqual(
 					config["screen.width"],

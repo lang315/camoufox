@@ -108,18 +108,14 @@ class TestHeadfulFitsOnDisplay:
     outcome rather than trusting the constraint to have been honoured."""
 
     @pytest.mark.parametrize("attempt", range(15))
-    def test_generated_geometry_never_exceeds_the_display(self, attempt, monkeypatch):
-        # A Linux host measures the display at the drawn ratio
-        monkeypatch.setattr(utils, "OS_NAME", "lin")
+    def test_generated_geometry_never_exceeds_the_display(self, attempt):
+        # A drawn browser zoom would move the scale a Linux host measures the
+        # display at, and past 1.25 the screen is kept (#700): pin it
         with host(SCALED_DISPLAY):
-            config = launch(headless=False)
+            config = launch(headless=False, firefox_user_prefs={"layout.css.devPixelsPerPx": "1"})
 
-        scale = config.get("window.devicePixelRatio", 1)
         for key, bound in BOUNDED_BY.items():
-            limit = getattr(SCALED_DISPLAY, bound) / scale
-            # A screen that would shrink below 1024 wide is kept (#700)
-            if key.startswith("screen.") and SCALED_DISPLAY.max_width / scale < 1024:
-                continue
+            limit = getattr(SCALED_DISPLAY, bound)
             assert config[key] <= limit, f"{key}={config[key]} exceeds {limit}"
 
     def test_geometry_stays_internally_consistent(self):

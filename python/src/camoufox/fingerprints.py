@@ -1392,7 +1392,7 @@ def raise_screen_to_modern_floor(config: Dict[str, Any]) -> None:
 
     Keeps the screen-to-avail gap intact; the window box is reconciled by
     clamp_window_dimensions and clamp_window_position, which run after this.
-    Call BEFORE clamp_screen_to_display so a genuinely small real monitor
+    Call BEFORE clamp_screen_to_display so a smaller real monitor
     still wins.
     """
     min_w, min_h = MODERN_SCREEN_FLOOR

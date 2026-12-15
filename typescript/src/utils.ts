@@ -2099,8 +2099,9 @@ export async function launchOptions({
 
 	if (!userSetScreenWindow) {
 		// Lift netbook-era geometry to something current hardware reports,
-		// before the display clamp below so a genuinely small real monitor still
-		// wins (#729). Synthetic draws only: a preset is a real device.
+		// before the display clamp below so a smaller real monitor still wins
+		// where its size is one a desktop has (#729, #700). Synthetic draws only:
+		// a preset is a real device.
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
 		}
@@ -2115,8 +2116,8 @@ export async function launchOptions({
 				utilsDeps.identitySeed(config, salt),
 			);
 		}
-		// Headful on a real monitor only: this bound exists so the window fits
-		// the screen it is drawn on. headless has no window to overflow, and
+		// Headful on a real monitor only: the claimed screen follows the monitor
+		// the window is drawn on. headless has no window to overflow, and
 		// headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
 		if (headless === false && !virtual_display && screenCons) {
 			const fit = physicalScale(config, firefox_user_prefs);
@@ -2135,13 +2136,9 @@ export async function launchOptions({
 		const belowTaskbar =
 			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs];
 		utilsDeps.fillWindowSize(config, targetOs, displayWidth, belowTaskbar);
-		const outerHeights = [
-			hostVisibleHeight &&
-				Math.trunc(
-					hostVisibleHeight / physicalScale(config, firefox_user_prefs),
-				),
-			belowTaskbar,
-		].filter((h): h is number => Boolean(h));
+		const outerHeights = [css(hostVisibleHeight), belowTaskbar].filter(
+			(h): h is number => Boolean(h),
+		);
 		utilsDeps.clampWindowDimensions(
 			config,
 			outerHeights.length ? Math.min(...outerHeights) : undefined,
