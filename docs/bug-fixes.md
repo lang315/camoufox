@@ -54,6 +54,45 @@ Tests  27 passed (27)
 
 **Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor (#725).
 
+## #588: goapi's cancelled `Launch` could return the dead browser's pipe error
+
+**Resolved by:** #588.
+
+**Symptom.** `Launch` with a context cancelled part way through could return an
+error for which `errors.Is(err, context.Canceled)` was false. First seen as one
+failure in a Linux `-race -count=20` run: `write |1: broken pipe`.
+
+**Root cause.** A cancel does two things at once. It kills the browser, which
+breaks its pipe:
+
+```go
+cmd := exec.CommandContext(ctx, lc.executablePath, args...)
+```
+
+and it ends the context each protocol call waits on. `juggler.Connection.Call`
+returns the write error if the pipe is already dead, and otherwise selects
+between `<-ctx.Done()` and `<-c.closed`, which Go picks at random when both are
+ready. `Launch` returned whichever error the step saw.
+
+**Fix.** At the public entry, not at each call:
+
+```go
+if err != nil && ctx.Err() != nil && !errors.Is(err, ctx.Err()) {
+	err = fmt.Errorf("camoufox: launch stopped by its context: %w (%w)", ctx.Err(), err)
+}
+```
+
+Both errors stay reachable through `errors.Is`. Dropping the test's
+`context.Canceled` assertion was tried first and hid the bug.
+
+**Evidence.** `TestLaunchManagedDisplayStopsXvfbWhenTheLaunchFails/cancelled_in_the_plan`
+cancels from inside the plan, whose error knows nothing of the context. Without
+the wrap it fails 5 of 5; with it, `-count=50` is green on macOS and Linux.
+
+**What misled.** The `cancelled ctx` case stayed green without the wrap in 100
+plain and 100 `-race` runs on Linux: the race between the kill and the call is
+too rare to prove a fix with.
+
 ## #717, #711: a context claimed cores its browser does not have, and a small host was silent
 
 **Resolved by:** #717, #711. **Related:** #707 named both as not covered.

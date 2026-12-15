@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"slices"
 	"strings"
@@ -314,6 +315,35 @@ func TestPlanLaunchVirtualDisplayDropsWaylandDisplay(t *testing.T) {
 		if !slices.Contains(env, "DISPLAY=:99") {
 			t.Errorf("%s: env lost DISPLAY=:99", name)
 		}
+	}
+}
+
+// #588: WithManagedDisplay plans as WithVirtualDisplay does on the same display.
+// launch sets lc.virtualDisplay from the display it started, so the plan must
+// not read lc.managedDisplay itself.
+func TestPlanLaunchWithManagedDisplayEqualsWithVirtualDisplay(t *testing.T) {
+	exe, _ := fakeBundle(t) // a Linux plan reads the bundle's fontconfig
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(filepath.Dir(exe), "application.ini"), "[App]\nVersion=159.0\n")
+	t.Cleanup(SetHostGPU("Mesa", "llvmpipe"))
+	t.Setenv("WAYLAND_DISPLAY", "wayland-0")
+	plan := func(opts ...Option) *launchPlan {
+		lc := newLaunchConfig(append([]Option{WithExecutablePath(exe), WithOS("linux"), WithRand(rand.New(rand.NewPCG(1, 2)))}, opts...)...)
+		p, err := planLaunch(context.Background(), lc, "linux", io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	managed := plan(WithManagedDisplay(), func(lc *launchConfig) { lc.virtualDisplay = ":99" })
+	given := plan(WithVirtualDisplay(":99"))
+	if !reflect.DeepEqual(managed, given) {
+		t.Errorf("the plans differ:\nmanaged %+v\ngiven   %+v", managed, given)
+	}
+	if !slices.Contains(given.env, "DISPLAY=:99") {
+		t.Errorf("the plan has no DISPLAY=:99 to compare: %v", given.env)
 	}
 }
 

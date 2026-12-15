@@ -21,6 +21,7 @@ type launchConfig struct {
 	env             []string
 	firefoxUserPrefs map[string]any
 	virtualDisplay  string
+	managedDisplay  bool
 	display         *Display
 	screen          *Screen
 	window          *[2]uint32
@@ -335,6 +336,15 @@ func WithDebug(b bool) Option { return func(c *launchConfig) { c.debug = b } }
 // (e.g. ":99"). Useful on Linux with Xvfb running headfully.
 func WithVirtualDisplay(display string) Option {
 	return func(c *launchConfig) { c.virtualDisplay = display }
+}
+
+// WithManagedDisplay is Python's headless="virtual": Launch starts an Xvfb,
+// runs a headful browser on it, and Close stops it. Linux only; it needs Xvfb
+// and setpriv (util-linux) on PATH, and combines with neither WithHeadless(true)
+// nor WithVirtualDisplay. CAMOUFOX_VIRTUAL_DISPLAY_SIZE (WxH or WxHxDEPTH,
+// default 1x1x24) and CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE=0 configure it.
+func WithManagedDisplay() Option {
+	return func(c *launchConfig) { c.managedDisplay = true }
 }
 
 // WithUserDataDir runs the browser against a caller-owned profile directory

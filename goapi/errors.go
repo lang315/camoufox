@@ -19,4 +19,8 @@ var (
 	ErrUnknownIPLocation error = errs.UnknownIPLocation
 	ErrInvalidLocale     error = errs.InvalidLocale
 	ErrUnknownTerritory  error = errs.UnknownTerritory
+
+	ErrCannotFindXvfb             error = errs.CannotFindXvfb
+	ErrCannotExecuteXvfb          error = errs.CannotExecuteXvfb
+	ErrVirtualDisplayNotSupported error = errs.VirtualDisplayNotSupported
 )
