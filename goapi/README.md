@@ -193,8 +193,9 @@ than the property declares, a `voices` entry that lacks a field, or a malformed 
 not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
 `Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is; setting both fails
-the launch. A value the field does not hold (a null, a bool for a number) and an empty one stay in `Extra`, where a
-value the launch draws for the field replaces them.
+the launch; an option that sets the same field (`WithMainWorldEval`) wins over the key. A value the field does not hold
+(a bool for a number, an array of the wrong elements, or any value of a key the build removed) and an empty one stay in
+`Extra`, where a value the launch draws for the field replaces them.
 `ci/tests/test_goapi_config_validation_vectors.py` holds the type rules to pythonlib's.
 
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,

@@ -73,10 +73,9 @@ func (c *Config) setField(key string, raw json.RawMessage) (val any, ok bool, er
 	return val, true, nil
 }
 
-// Promote moves each key of Extra that has a field into it, so it is read and
-// kept as the field is (#705). A value the field does not hold stays in Extra,
-// as UnmarshalJSON leaves it, and so does an empty one, which Marshal would
-// drop from the field. A key set both ways is an error.
+// Promote moves each key of Extra that has a field into it (#705), so it is read
+// and kept as the field is. A key set both ways is an error. What the field does
+// not hold, or Marshal would drop as empty, stays in Extra.
 func (c *Config) Promote() error {
 	raw, err := structCopy(c).Marshal()
 	if err != nil {

@@ -413,6 +413,8 @@ func WithCanvasNoise(density float64, strengthLSB uint32) Option {
 		}
 		c.cfg.CanvasNoiseDensity = config.Float64(density)
 		c.cfg.CanvasNoiseStrength = config.Uint32(strengthLSB)
+		delete(c.cfg.Extra, "canvas:noiseDensity") // the option wins over a key of Extra, as over the field
+		delete(c.cfg.Extra, "canvas:noiseStrength")
 	}
 }
 
@@ -438,6 +440,7 @@ func WithMainWorldEval(enable bool) Option {
 			c.cfg = &config.Config{}
 		}
 		c.cfg.AllowMainWorld = config.Bool(enable)
+		delete(c.cfg.Extra, "allowMainWorld")
 	}
 }
 
@@ -453,9 +456,11 @@ func WithWebRTCLocalIP(ipv4, ipv6 string) Option {
 		}
 		if ipv4 != "" {
 			c.cfg.WebRTCLocalIPv4 = ipv4
+			delete(c.cfg.Extra, "webrtc:localipv4")
 		}
 		if ipv6 != "" {
 			c.cfg.WebRTCLocalIPv6 = ipv6
+			delete(c.cfg.Extra, "webrtc:localipv6")
 		}
 	}
 }

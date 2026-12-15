@@ -71,3 +71,27 @@ func TestPlanLaunchRefusesABadExtraKey(t *testing.T) {
 		t.Errorf("a string count: error %v, want InvalidPropertyType naming the key", err)
 	}
 }
+
+// #705: an option that sets a field wins over the same key in Extra, as it won
+// over the field itself: the caller did not set that field.
+func TestPlanLaunchOptionWinsOverAnExtraKey(t *testing.T) {
+	cfg := &config.Config{Extra: map[string]any{
+		"allowMainWorld": false, "canvas:noiseDensity": 0.5, "canvas:noiseStrength": 9, "webrtc:localipv4": "10.0.0.9",
+	}}
+	lc := &launchConfig{}
+	for _, o := range []Option{
+		WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
+		WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(), WithConfig(cfg),
+		WithMainWorldEval(true), WithCanvasNoise(0.001, 2), WithWebRTCLocalIP("192.168.1.5", ""),
+	} {
+		o(lc)
+	}
+	p, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := p.cfg.AllowMainWorld; a == nil || !*a || p.cfg.WebRTCLocalIPv4 != "192.168.1.5" ||
+		*p.cfg.CanvasNoiseDensity != 0.001 || *p.cfg.CanvasNoiseStrength != 2 {
+		t.Errorf("config %+v, want the options' values", p.cfg)
+	}
+}

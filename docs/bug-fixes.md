@@ -29,7 +29,12 @@ if cfg.CPUArch == "x86" || cfg.CPUArch == "" {
 
 **Fix.** `planLaunch` calls `Config.Promote` after the type check: each such key moves into its field, through the same code `UnmarshalJSON` uses. A key set both ways fails the launch. A value the field does not hold stays in `Extra`: `validate_config` accepts a bool for a number and any value for a key the build removed, so those still launch, and a drawn field still replaces them. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it.
 
-**Evidence.** `goapi/extra_keys_test.go` fails on `2a773d03`: count 0 where `Extra` says 2, no `general.cpu_identity`, and no error for a key set both ways.
+**Evidence.** `goapi/extra_keys_test.go` fails on `2a773d03`: count 0 where `Extra` says 2, no `general.cpu_identity`, and no error for a key set both ways. With the fix `go test ./...` in `goapi` and `python -m pytest ci/tests -q` pass, and removing the `Promote` call turns the tests red again.
+
+**What misled the investigation.**
+
+- The both-set check read the config after the options had written into it: `WithMainWorldEval`, `WithCanvasNoise` and `WithWebRTCLocalIP` set fields of the caller's `Config`, so a key in `Extra` beside one of them looked like a caller setting both. Those options now drop the same key of `Extra`, as the field already won over it.
+- `UnmarshalJSON` never fails a value the field cannot hold; it keeps it in `Extra`. "Fails as the decoder fails it" is therefore the schema check (`ErrInvalidPropertyType`), which a bool for a number and an array of the wrong elements pass.
 
 ## #717, #711: a context claimed cores its browser does not have, and a small host was silent
 
