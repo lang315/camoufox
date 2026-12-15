@@ -485,7 +485,7 @@ function checkScreenShape(config: Config, _targetOs: string): string | null {
 	if (num(height) > num(width)) {
 		return `portrait screen ${pyStr(width)}x${pyStr(height)}; desktop panels are landscape`;
 	}
-	if (num(width) < 1024) {
+	if (num(width) < LAUNCHER_CONSTANTS.minDesktopScreenWidth) {
 		return `screen ${pyStr(width)}x${pyStr(height)} is smaller than any current desktop panel`;
 	}
 	return null;

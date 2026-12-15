@@ -12,6 +12,48 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #699, #700, #706: a headful launch claimed a screen no desktop has
+
+**Resolved by:** #699, #700, #706.
+
+**Symptom.** A headful launch on a 1080x1920 monitor claimed 1080x1080 or 1080x1440, or, for a drawn identity, a screen cut to the monitor's width such as 1080x768 or 1080x982. On a Linux host, an identity with a `devicePixelRatio` of 2 claimed 960x540 on a 1920x1080 monitor. With a caller's `layout.css.devPixelsPerPx`, pythonlib and the TypeScript port claimed a screen larger than the monitor holds at that scale, and failed the launch when the drawn window did not fit it.
+
+**Root cause.** `clamp_screen_to_display` (`fingerprints.py`, and its ports) capped each axis by itself, after `repair_screen_orientation` had run, so nothing repaired what it left. The same clamp was all that bounded a drawn window to the monitor. pythonlib and TypeScript passed it `_physical_scale(config)` without the caller's prefs; the window fit check read them.
+
+**Fix.** A measured portrait or square monitor bounds neither the draw nor the screen. On a landscape one the clamp leaves the screen alone when the result would not be landscape and at least 1024 wide (`claimed-screen-keeps-a-desktop-size` in `ci/tribal-rules.yml`). The window is now bounded by the monitor itself (size, and the position `CamoufoxWindow.sys.mjs` moves it to), not only through the screen. The screen clamp measures the monitor at the caller's scale. A caller's `screen` bound shrinks the screen to any shape, as before, now at the caller's scale in all three. goapi's window bound also takes pythonlib's step-down of a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`): it refused a filled window at pref `1.1` on a 1430-wide monitor, which #671 left open.
+
+**Failed first.** Keeping the screen only where the cut result was portrait or narrow left a 1366x768 screen on a 1080x1920 monitor at 1080x768: the cut result is landscape.
+
+**Tried before.** #671 passed the pref to pythonlib's screen clamp and took it out again, because it changed `screen.*` for drawn identities. #706 decided that change, and the shape rule keeps it from halving a screen.
+
+**Behaviour change.** On a portrait or square monitor preset and `fingerprint=` launches keep their screen (1366x768 on 1080x1920, not 1080x768), and a drawn launch draws as if there were no monitor. A launch whose screen is now kept, or measured at the caller's scale, has another screen than before, and so other fonts, media devices and GPU draws (`identity_seed` reads the screen). Seeded headful launches of pythonlib and goapi against 4dbc9207, 5040 each: on a landscape monitor they differ only in a kept screen or a caller's page scale. On a portrait monitor the draw is no longer bounded, so a seed draws another identity. pythonlib has no launch that raises and did not before; goapi has 2, seeds that now draw an identity the limit below catches. Over 100 seeds per cell on portrait monitors, raising launches fell from 119 to 58 of 3000 in goapi and from 2759 to 90 in pythonlib.
+
+**Evidence.** The three new test files against `4dbc9207`, then with the fix:
+
+```text
+$ pytest python/tests/test_claimed_screen.py          # 4dbc9207
+23 failed, 4 passed
+    assert (1080, 1080) == (1920, 1080)               # portrait monitor
+    assert (960, 540) == (1920, 1080)                 # ratio 2
+$ go test -run TestClaimedScreen .                    # 4dbc9207, in goapi/
+    screen [960 540], want [1920 1080]
+    windows seed 0: screen [1080 1080] and [960 768] on portrait monitors, [2560 1080] with none
+FAIL
+$ npx vitest run tests/claimed-screen.test.ts         # 4dbc9207, in typescript/
+Tests  23 failed | 4 passed (27)
+
+$ pytest python/tests/test_claimed_screen.py          # fix
+27 passed
+$ go test -run TestClaimedScreen .
+ok      github.com/lang315/camoufox/goapi
+$ npx vitest run tests/claimed-screen.test.ts
+Tests  27 passed (27)
+```
+
+**What misled the investigation.** Only a Linux host divides the monitor by a drawn ratio, so two older fits-on-display tests passed on macOS and failed in CI. And seeding `random` does not seed the identity salt, drawn from `secrets`: a first comparison showed fonts and GPUs differing where nothing had changed.
+
+**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor (#725).
+
 ## #588: goapi's cancelled `Launch` could return the dead browser's pipe error
 
 **Resolved by:** #588.
@@ -160,9 +202,9 @@ The init script then read the count from the source's `navigator` block before t
 
 **Root cause.** `from_preset` writes no `window.*` key, and the window block in `launch_options` only clamped a size that was already there. goapi's caller-set branch (`pkg/fingerprint/generator.go`) filled from `screen.avail*`, which a caller's `screen.*` does not bound, and applied no display bound, so `checkWindowFits` refused the launch over a size nobody had set.
 
-**Fix.** `fill_window_size` (all three launchers) gives a missing outer axis the available screen the browser will report: the smallest of `screen.avail*`, `screen.width` and `screen.height` less the OS's taskbar. With a caller's key, a headful launch also bounds the filled axis by the display and the visible frame. A size that is set still raises when the monitor cannot hold it. An axis whose filled size could not hold a pinned `window.inner*` plus its chrome stays unset: filled, `coherence` grew it back to the viewport plus 86px, past the monitor, and the fit check refused a launch that worked before. Filling without the display bound was tried: a headed launch that set only a position then raised for 99 of 398 presets on 1920x1080. Bounding by `screen.height` alone was rejected: the browser reports `availHeight` as the screen less the taskbar whatever the config holds. The caller's `layout.css.devPixelsPerPx` bounds the filled window on Linux, and nothing else. Passing it to the screen clamp too was tried and taken out: it changed `screen.*` for drawn identities. The bound uses the scale the fit check reads: Python writes the pref at six digits, so dividing by the full `window.devicePixelRatio` filled a window that 1.0909090909090908, 5/3 or 8/3 then refused. It also steps down a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`). goapi's preset fill goes through the same `fillWindowSize` for both kinds of launch, so a hand-written preset with part of a screen gets a window there as in the other two.
+**Fix.** `fill_window_size` (all three launchers) gives a missing outer axis the available screen the browser will report: the smallest of `screen.avail*`, `screen.width` and `screen.height` less the OS's taskbar. With a caller's key, a headful launch also bounds the filled axis by the display and the visible frame. A size that is set still raises when the monitor cannot hold it. An axis whose filled size could not hold a pinned `window.inner*` plus its chrome stays unset: filled, `coherence` grew it back to the viewport plus 86px, past the monitor, and the fit check refused a launch that worked before. Filling without the display bound was tried: a headed launch that set only a position then raised for 99 of 398 presets on 1920x1080. Bounding by `screen.height` alone was rejected: the browser reports `availHeight` as the screen less the taskbar whatever the config holds. The caller's `layout.css.devPixelsPerPx` bounds the filled window on Linux, and nothing else. The screen clamp did not take it here, because that changes `screen.*` for drawn identities; #706 decided that change, and since then the screen clamp reads the same scale. The bound uses the scale the fit check reads: Python writes the pref at six digits, so dividing by the full `window.devicePixelRatio` filled a window that 1.0909090909090908, 5/3 or 8/3 then refused. It also steps down a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`). goapi's preset fill goes through the same `fillWindowSize` for both kinds of launch, so a hand-written preset with part of a screen gets a window there as in the other two.
 
-**Remaining limits.** With a pinned viewport the monitor cannot hold, the browser still opens at its own 1280x1040 on that axis. A caller's `window.screenX`/`screenY` is kept and the filled size ignores it, so the window can reach past the screen's edge. goapi still refuses a preset at pref `1.1` on a 1430-wide monitor, the float product above, as it did before this change: its clamp sets the screen to that width. goapi clamps the screen at the caller's `layout.css.devPixelsPerPx` and Python and TypeScript do not, so a 1366x768 preset at `2` on a 1920x1080 display claims 960x540 from goapi and 1366x768 from the other two, both with a 960x492 window.
+**Remaining limits.** With a pinned viewport the monitor cannot hold, the browser still opens at its own 1280x1040 on that axis. A caller's `window.screenX`/`screenY` is kept and the filled size ignores it, so the window can reach past the screen's edge. #699, #700 and #706 closed two goapi limits first listed here: a preset refused at pref `1.1` on a 1430-wide monitor, and a screen clamp at the caller's pref that Python and TypeScript lacked.
 
 **Who can see a different identity.** Only `window.*` changes, in a launch that sets no outer size; no `screen.*` key does, and no identity that carries its window size changes. What follows from a preset launch now carrying `window.*` keys, in Python and TypeScript:
 

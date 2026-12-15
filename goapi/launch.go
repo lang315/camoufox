@@ -412,12 +412,14 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			capped.VisibleHeight = monitor.VisibleHeight
 		}
 		monitor = &capped
-	} else if monitor != nil {
+	} else if monitor != nil && monitor.Width > monitor.Height {
+		// A measured portrait or square monitor shrinks nothing (#700), so it
+		// bounds no draw either: the draw would be held to screens that fit it
 		bound = &fingerprint.Screen{MaxWidth: monitor.Width, MaxHeight: monitor.Height}
 	}
 	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
-			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio))
+			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio), lc.screen == nil)
 		}
 	}
 
@@ -1104,9 +1106,18 @@ func devPixelsPerPx(prefs map[string]any) float64 {
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds
 // utils.py passes to clamp_screen_to_display and clamp_window_dimensions.
-func displayBound(d Display, fit float64) *fingerprint.Display {
+func displayBound(d Display, fit float64, measured bool) *fingerprint.Display {
 	css := func(v uint32) uint32 { return uint32(float64(v) / fit) }
-	return &fingerprint.Display{MaxWidth: css(d.Width), MaxHeight: css(d.Height), MaxOuterHeight: css(d.VisibleHeight)}
+	// utils.py css(): int(1430 / 1.1) * 1.1 is 1430.0000000000002
+	window := func(v uint32) uint32 {
+		size := css(v)
+		if float64(size)*fit > float64(v) {
+			size--
+		}
+		return size
+	}
+	return &fingerprint.Display{MaxWidth: css(d.Width), MaxHeight: css(d.Height), MaxOuterHeight: window(d.VisibleHeight),
+		WindowWidth: window(d.Width), WindowHeight: window(d.Height), Measured: measured}
 }
 
 // checkWindowFits is utils.py's refusal of a window that needs more pixels

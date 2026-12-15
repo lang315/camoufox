@@ -1,0 +1,194 @@
+package camoufox
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+)
+
+// monitorPlan plans a headful launch of a drawn identity, with this screen and
+// window, on a Linux host: the only one that reports the monitor at the window's
+// scale.
+func monitorPlan(t *testing.T, macos bool, screen [2]int, window map[string]any, opts ...Option) *config.Config {
+	t.Helper()
+	exe := plannedLinuxBuild(t)
+	osName, ua, platform := "windows", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0", "Win32"
+	if macos {
+		osName, ua, platform = "macos", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:150.0) Gecko/20100101 Firefox/150.0", "MacIntel"
+	}
+	fp := fingerprint.Fingerprint{
+		"navigator": map[string]any{"userAgent": ua, "platform": platform, "hardwareConcurrency": float64(8)},
+		"screen":    map[string]any{"width": float64(screen[0]), "height": float64(screen[1])},
+		"window":    window,
+	}
+	lc := newLaunchConfig(append([]Option{WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS(osName),
+		WithEnv("DISPLAY=:0"), WithFingerprint(fp), WithHeadless(false), WithIKnowWhatImDoing()}, opts...)...)
+	t.Cleanup(SetHostGPU("", ""))
+	plan, err := planLaunch(context.Background(), lc, "linux", io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return plan.cfg
+}
+
+func outerWindow(width, height, ratio, x int) map[string]any {
+	return map[string]any{"outerWidth": float64(width), "outerHeight": float64(height),
+		"devicePixelRatio": float64(ratio), "screenX": float64(x), "screenY": float64(0)}
+}
+
+// #699, #700, #706: the claimed screen shrinks to the monitor only when the
+// result is a size a desktop has; otherwise only the window is fitted.
+func TestClaimedScreenOnAMonitorSmallerThanIt(t *testing.T) {
+	monitor := func(w, h uint32) Option { return WithDisplay(Display{Width: w, Height: h}) }
+	pref := func(v string) Option { return WithFirefoxUserPref("layout.css.devPixelsPerPx", v) }
+	zoomed := outerWindow(1600, 900, 1, 0)
+	zoomed["devicePixelRatio"] = 2.2 // a 110% zoom on a 2x panel: 1745x982 is 1920x1080
+	for _, tc := range []struct {
+		name      string
+		macos     bool
+		screen    [2]int
+		window    map[string]any
+		opts      []Option
+		want      [2]uint32
+		cssWidth  uint32
+		cssHeight uint32
+		wantOuter uint32
+		wantX     int32
+	}{
+		{"portrait monitor", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 15),
+			[]Option{monitor(1080, 1920)}, [2]uint32{1920, 1080}, 1080, 1920, 1080, 0},
+		{"position kept on the monitor", false, [2]int{1920, 1080}, outerWindow(1000, 900, 1, 500),
+			[]Option{monitor(1080, 1920)}, [2]uint32{1920, 1080}, 1080, 1920, 1000, 80},
+		{"ratio 2", true, [2]int{1745, 982}, zoomed,
+			[]Option{monitor(1920, 1080)}, [2]uint32{1920, 1080}, 960, 540, 960, 0},
+		{"page scale 2", false, [2]int{2560, 1440}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1920, 1080), pref("2")}, [2]uint32{2560, 1440}, 960, 540, 960, 0},
+		{"page scale 1.25", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1920, 1080), pref("1.25")}, [2]uint32{1536, 864}, 1536, 864, 1536, 0},
+		{"narrower than 1024", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1023, 1000)}, [2]uint32{1920, 1080}, 1023, 1000, 1023, 0},
+		{"square", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1080, 1080)}, [2]uint32{1920, 1080}, 1080, 1080, 1080, 0},
+		{"just landscape", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1024, 1023)}, [2]uint32{1024, 1023}, 1024, 1023, 1024, 0},
+		{"the caller's screen bound", false, [2]int{1920, 1080}, outerWindow(1900, 1000, 1, 0),
+			[]Option{monitor(1080, 1920), WithScreen(Screen{MaxWidth: 1080, MaxHeight: 1920})}, [2]uint32{1080, 1080}, 1080, 1920, 1080, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := monitorPlan(t, tc.macos, tc.screen, tc.window, tc.opts...)
+			if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.want {
+				t.Errorf("screen %v, want %v", got, tc.want)
+			}
+			w, h := *cfg.WindowOuterWidth, *cfg.WindowOuterHeight
+			if w != tc.wantOuter || h > tc.cssHeight || h > *cfg.ScreenAvailHeight {
+				t.Errorf("window %dx%d, want width %d inside %dx%d", w, h, tc.wantOuter, tc.cssWidth, tc.cssHeight)
+			}
+			if x := *cfg.WindowScreenX; x != tc.wantX || *cfg.WindowScreenY < 0 || uint32(*cfg.WindowScreenY)+h > tc.cssHeight {
+				t.Errorf("window at %d,%d, want x %d and on the monitor", x, *cfg.WindowScreenY, tc.wantX)
+			}
+		})
+	}
+}
+
+// #703's rounding, for the window the monitor bounds: a filled or drawn window
+// never fails the launch at a fractional page scale.
+func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
+	for _, tc := range []struct {
+		pref          string
+		width, height uint32
+	}{
+		// int(1430 / 1.1) * 1.1 is 1430.0000000000002
+		{"1.1", 1430, 1080},
+		{"1.09091", 1080, 1920}, {"1.09091", 1366, 768}, {"1.09091", 3840, 2160},
+		{"1.66667", 1080, 1920}, {"1.66667", 1366, 768}, {"1.66667", 3840, 2160},
+		{"2.66667", 1080, 1920}, {"2.66667", 1366, 768}, {"2.66667", 3840, 2160},
+	} {
+		t.Run(fmt.Sprintf("%s on %dx%d", tc.pref, tc.width, tc.height), func(t *testing.T) {
+			// monitorPlan fails on a launch checkWindowFits refuses
+			monitorPlan(t, false, [2]int{3840, 2160}, outerWindow(3840, 2112, 1, 0),
+				WithDisplay(Display{Width: tc.width, Height: tc.height}),
+				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
+		})
+	}
+}
+
+// Each seed claims on a portrait monitor the screen it claims with no monitor:
+// the monitor bounds neither the draw nor the screen.
+func TestClaimedScreenDrawOnAPortraitMonitor(t *testing.T) {
+	exe := plannedLinuxBuild(t)
+	defer SetHostGPU("", "")()
+	for _, osName := range []string{"windows", "macos", "linux"} {
+		for seed := range uint64(20) {
+			var claimed [3][2]uint32
+			// Nothing recorded fits 1080 wide; a bound of 1440 wide would be kept
+			for i, opts := range [][]Option{
+				{WithEnv("PATH=/usr/bin")},
+				{WithEnv("DISPLAY=:0"), WithDisplay(Display{Width: 1080, Height: 1920})},
+				{WithEnv("DISPLAY=:0"), WithDisplay(Display{Width: 1440, Height: 2560})},
+			} {
+				lc := newLaunchConfig(append([]Option{WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS(osName),
+					WithHeadless(false), WithIKnowWhatImDoing(), WithRand(rand.New(rand.NewPCG(seed, seed)))}, opts...)...)
+				plan, err := planLaunch(context.Background(), lc, "linux", io.Discard)
+				if err != nil {
+					t.Fatal(err)
+				}
+				claimed[i] = [2]uint32{*plan.cfg.ScreenWidth, *plan.cfg.ScreenHeight}
+			}
+			if claimed[1] != claimed[0] || claimed[2] != claimed[0] {
+				t.Errorf("%s seed %d: screen %v and %v on portrait monitors, %v with none", osName, seed, claimed[1], claimed[2], claimed[0])
+			}
+		}
+	}
+}
+
+func TestClaimedScreenOnAPortraitOrSquareMonitor(t *testing.T) {
+	// Each screen is wider than its monitor and short enough to stay landscape when cut
+	for _, tc := range []struct{ monitor, drawn [2]uint32 }{
+		{[2]uint32{1080, 1920}, [2]uint32{1366, 768}},
+		{[2]uint32{1440, 2560}, [2]uint32{1920, 1080}},
+		{[2]uint32{1200, 1200}, [2]uint32{1366, 768}},
+	} {
+		t.Run(fmt.Sprintf("%dx%d", tc.monitor[0], tc.monitor[1]), func(t *testing.T) {
+			cfg := monitorPlan(t, false, [2]int{int(tc.drawn[0]), int(tc.drawn[1])}, outerWindow(1300, 700, 1, 0),
+				WithDisplay(Display{Width: tc.monitor[0], Height: tc.monitor[1]}))
+			if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.drawn {
+				t.Errorf("screen %v, want %v", got, tc.drawn)
+			}
+		})
+	}
+}
+
+// macOS's visible frame (#514) still bounds the window under a kept screen.
+func TestClaimedScreenKeptAboveTheDock(t *testing.T) {
+	cfg := monitorPlan(t, true, [2]int{1920, 1080}, outerWindow(1700, 1000, 1, 0),
+		WithDisplay(Display{Width: 1000, Height: 900, VisibleHeight: 600}))
+	if got := [4]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight, *cfg.WindowOuterWidth, *cfg.WindowOuterHeight}; got != [4]uint32{1920, 1080, 1000, 600} {
+		t.Errorf("screen and window %v, want [1920 1080 1000 600]", got)
+	}
+}
+
+func TestClaimedScreenOnAMonitorShorterThanTheTaskbar(t *testing.T) {
+	cfg := monitorPlan(t, false, [2]int{1920, 1080}, outerWindow(1300, 700, 1, 0),
+		WithDisplay(Display{Width: 1000, Height: 40}))
+	if h := *cfg.WindowOuterHeight; h != 40 {
+		t.Errorf("window height %d, want 40", h)
+	}
+}
+
+// plannedLinuxBuild is a build a Linux host's plan reads: its fontconfig and fonts.
+func plannedLinuxBuild(t *testing.T) string {
+	t.Helper()
+	bundle, _ := fakeBundle(t)
+	exe := filepath.Join(filepath.Dir(bundle), filepath.Base(plannedBuild(t)))
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return exe
+}
