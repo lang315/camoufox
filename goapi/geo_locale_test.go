@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,12 +15,12 @@ import (
 // geoip=True does through locales.SELECTOR.from_region.
 func TestGeoIPDrawsTheLocaleFromTheCountry(t *testing.T) {
 	for _, country := range []string{"DE", "CH", "TW"} {
-		wantLang, wantScript, wantRegion, err := fingerprint.TerritoryLocale(country, rand.New(rand.NewPCG(1, 2)).Float64())
+		wantLang, wantScript, wantRegion, err := fingerprint.TerritoryLocale(country, 7)
 		if err != nil {
 			t.Fatal(err)
 		}
 		cfg := &config.Config{}
-		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: country}, rand.New(rand.NewPCG(1, 2)), false); err != nil {
+		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: country}, 7, false); err != nil {
 			t.Fatal(err)
 		}
 		if cfg.LocaleLanguage != wantLang || cfg.LocaleScript != wantScript || cfg.LocaleRegion != wantRegion {
@@ -43,7 +44,7 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 		"headers.Accept-Language": {HeadersAcceptLanguage: "fr-FR,fr;q=0.5"},
 	} {
 		want := *cfg
-		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, nil, false); err != nil {
+		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, 0, false); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		locale := func(c *config.Config) [6]string {
@@ -59,7 +60,7 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 // the launch, naming the country and the way out.
 func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 	for _, country := range []string{"XK", ""} {
-		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, nil, false)
+		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, 0, false)
 		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
 			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
 		}
@@ -69,7 +70,46 @@ func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 // ip-api sends upper case; Python upper-cases the code before from_region all the same.
 func TestGeoIPReadsTheCountryInAnyCase(t *testing.T) {
 	cfg := &config.Config{}
-	if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "de"}, nil, false); err != nil || cfg.LocaleRegion != "DE" {
+	if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "de"}, 0, false); err != nil || cfg.LocaleRegion != "DE" {
 		t.Errorf("de: got region %q, %v", cfg.LocaleRegion, err)
+	}
+}
+
+// #628: the locale geoip draws belongs to the identity, as its fonts and voices
+// do. A pinned identity behind one Swiss exit claims one language whatever the
+// launch's generator draws, and its fonts and voices do not move with it.
+func TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "CH", Timezone: "Europe/Zurich", Latitude: 47.37, Longitude: 8.54})
+	exe := plannedBuild(t)
+	preset := func(cores int) fingerprint.Preset {
+		return fingerprint.Preset{Navigator: fingerprint.PresetNavigator{
+			UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0",
+			Platform:  "Win32", HardwareConcurrency: cores,
+		}}
+	}
+	launch := func(p fingerprint.Preset, seed uint64) *config.Config {
+		plan, _ := planWith(t, WithExecutablePath(exe), WithPreset(p), WithRand(rand.New(rand.NewPCG(seed, 2))),
+			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+		return plan.cfg
+	}
+	first := launch(preset(8), 0)
+	languages := map[string]bool{first.LocaleLanguage: true}
+	for seed := uint64(1); seed <= 40; seed++ {
+		c := launch(preset(8), seed)
+		languages[c.LocaleLanguage] = true
+		if !slices.Equal(c.Fonts, first.Fonts) {
+			t.Fatalf("seed %d: the fonts of one identity moved", seed)
+		}
+	}
+	if len(languages) != 1 {
+		t.Errorf("one identity behind one country claimed %d languages: %v", len(languages), languages)
+	}
+	// Control: the seed is what decides, so identities that differ claim several.
+	others := map[string]bool{}
+	for cores := 2; cores <= 64; cores += 2 {
+		others[launch(preset(cores), 1).LocaleLanguage] = true
+	}
+	if len(others) < 2 {
+		t.Errorf("32 identities behind CH all claimed %v", others)
 	}
 }

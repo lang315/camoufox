@@ -12,6 +12,41 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #628: the geoip locale was an unseeded draw
+
+**Resolved by:** #628.
+
+**Symptom.** One saved identity behind one Swiss exit IP claimed `de`, `gsw`, `en`, `fr`, `it` or `lmo` on successive launches, so a site that kept its cookies saw the language of the same machine change. goapi differed from Python on the same input (`config:locale:language`, `pref:intl.locale.requested` and `config:locale:script` in `ci/conformance-diffs.yml`).
+
+**Root cause.** `StatisticalLocaleSelector.from_region` and `from_language` (`python/src/camoufox/locales.py`) drew with `np.random.choice(items, p=probabilities)`, numpy's global generator, while the identity's fonts, voices, GPU and media devices draw from `Random(identity_seed(config, salt))`. The TypeScript port drew with `Math.random()` and goapi with the launch's `rand.Rand`, so the three launchers could not agree even given a seed.
+
+**Fix.** The draw is `Random(seed).choices(items, weights)[0]`, one generator per draw, in all three launchers. `launch_options` passes `locale_seed(config, _identity_salt)` (`identity_seed ^ 0x10CA1E`, `LocaleSeed` in goapi, `localeSeed` in TypeScript) to `get_geolocation` and `handle_locales`. `identity_seed` hashes the UA, platform, screen, core count and salt, and none of the locale keys, so the seed does not depend on the locale it draws, and the locale moves no other draw. The constant sets the stream apart: the other draws seed from `identity_seed` itself, and sharing it would give the locale the first uniform they draw. A fresh identity has a fresh salt, so it still draws by the territory's population share. goapi's `TerritoryLocale` and `HandleLocales` take a seed in place of a uniform. A context's locale (`NewContext` behind a proxy) stays an unseeded draw: the context is placed at the exit before its identity is drawn.
+
+**Behaviour change.** A saved identity may claim another language once after the upgrade, then keeps it.
+
+**Evidence.** Each port's test against `origin/main`, then with the fix:
+
+```text
+$ pytest python/tests/test_geoip_locale_seed.py       # origin/main
+3 failed, 2 passed
+    assert 6 == 1    # {'de', 'en', 'fr', 'gsw', 'it', 'lmo'} behind CH over 40 launches
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .   # origin/main
+    one identity behind one country claimed 5 languages: map[de:true en:true fr:true gsw:true rm:true]
+$ vitest run tests/launch.test.ts -t "claims one language"             # origin/main
+AssertionError: expected 4 to be 1
+
+$ pytest python/tests/test_geoip_locale_seed.py       # fix
+5 passed
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .
+ok
+$ vitest run tests/launch.test.ts -t "claims one language"
+Tests  1 passed
+```
+
+Breaking the seed at the geoip call or at the `locale=` call turns the Python test red, and so does seeding goapi's plan from the launch's generator again. `goapi/testdata/locale-vectors.json` holds CPython's answer for each input and seed, and the TypeScript tests hold CPython's draws for CH and `en`.
+
+**What misled the investigation.** The launch goldens pinned numpy's `choice` to a fixed uniform draw (`ci/golden/launch_golden.py`), so no scenario ever saw the locale vary, and the difference sat in `ci/conformance-diffs.yml` as an open item. Repeating a launch of a pinned identity is the only way to see it, which is why the new tests pin the identity with a fingerprint: a fresh one has a fresh salt, and so a fresh locale, by design.
+
 ## #699, #700, #706: a headful launch claimed a screen no desktop has
 
 **Resolved by:** #699, #700, #706.

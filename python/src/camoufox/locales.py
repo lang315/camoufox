@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET  # nosec
 from dataclasses import dataclass
+from random import Random
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 import numpy as np
@@ -108,9 +109,10 @@ def normalize_locale(locale: str) -> Locale:
     )
 
 
-def handle_locale(locale: str, ignore_region: bool = False) -> Locale:
+def handle_locale(locale: str, ignore_region: bool = False, seed: Optional[int] = None) -> Locale:
     """
-    Handles a locale input, normalizing it if necessary.
+    Handles a locale input, normalizing it if necessary. A territory or a bare
+    language draws its locale from `seed` (see StatisticalLocaleSelector).
     """
     # If the user passed in `language-region` or `language-script-region`, normalize it.
     if len(locale) > 3:
@@ -118,7 +120,7 @@ def handle_locale(locale: str, ignore_region: bool = False) -> Locale:
 
     # Case: user passed in `region` and needs a full locale
     try:
-        return SELECTOR.from_region(locale)
+        return SELECTOR.from_region(locale, seed)
     except UnknownTerritory:
         pass
 
@@ -129,7 +131,7 @@ def handle_locale(locale: str, ignore_region: bool = False) -> Locale:
 
     # Case: user passed in `language` and wants a region
     try:
-        language = SELECTOR.from_language(locale)
+        language = SELECTOR.from_language(locale, seed)
     except UnknownLanguage:
         pass
     else:
@@ -140,15 +142,18 @@ def handle_locale(locale: str, ignore_region: bool = False) -> Locale:
     raise InvalidLocale.invalid_input(locale)
 
 
-def handle_locales(locales: Union[str, List[str]], config: Dict[str, Any]) -> None:
+def handle_locales(
+    locales: Union[str, List[str]], config: Dict[str, Any], seed: Optional[int] = None
+) -> None:
     """
-    Handles a list of locales.
+    Handles a list of locales. Every draw takes the same `seed`, each from a
+    generator of its own.
     """
     if isinstance(locales, str):
         locales = [loc.strip() for loc in locales.split(',')]
 
     # First, handle the first locale. This will be used for the intl api.
-    intl_locale = handle_locale(locales[0])
+    intl_locale = handle_locale(locales[0], seed=seed)
     # One unit: a language with no default script must not keep an older one.
     config.pop('locale:script', None)
     config.update(intl_locale.as_config())
@@ -159,7 +164,7 @@ def handle_locales(locales: Union[str, List[str]], config: Dict[str, Any]) -> No
     # If additional locales were passed, validate them.
     # Note: in this case, we do not need the region.
     config['locale:all'] = _join_unique(
-        handle_locale(locale, ignore_region=True).as_string for locale in locales
+        handle_locale(locale, ignore_region=True, seed=seed).as_string for locale in locales
     )
 
 
@@ -264,13 +269,26 @@ class StatisticalLocaleSelector:
         total = np.sum(freq)
         return languages, freq / total
 
-    def from_region(self, region: str) -> Locale:
+    @staticmethod
+    def _choose(items: np.ndarray, probabilities: np.ndarray, seed: Optional[int]) -> str:
         """
-        Get a random locale based on the territory ISO code.
+        One item, drawn by weight from a generator seeded with `seed` (an
+        unseeded one when None). goapi and the TypeScript port draw the same
+        item for the same seed.
+        """
+        if not np.isfinite(probabilities).all():  # random.choices checks this from Python 3.12
+            raise ValueError('probabilities contain NaN')
+        return Random(seed).choices(items.tolist(), weights=probabilities.tolist())[0]
+
+    def from_region(self, region: str, seed: Optional[int] = None) -> Locale:
+        """
+        Get a locale based on the territory ISO code, its language drawn by
+        population share. The same `seed` draws the same language; None draws
+        a new one each time.
         Returns as a Locale object.
         """
         languages, probabilities = self._load_territory_data(region)
-        return self.territory_locale(np.random.choice(languages, p=probabilities), region)
+        return self.territory_locale(self._choose(languages, probabilities, seed), region)
 
     @staticmethod
     def territory_locale(language: str, region: str) -> Locale:
@@ -280,13 +298,14 @@ class StatisticalLocaleSelector:
         """
         return normalize_locale(f"{language.replace('_', '-')}-{region}")
 
-    def from_language(self, language: str) -> Locale:
+    def from_language(self, language: str, seed: Optional[int] = None) -> Locale:
         """
-        Get a random locale based on the language.
+        Get a locale based on the language, its region drawn by speaker share.
+        The same `seed` draws the same region; None draws a new one each time.
         Returns as a Locale object.
         """
         regions, probabilities = self._load_language_data(language)
-        region = np.random.choice(regions, p=probabilities)
+        region = self._choose(regions, probabilities, seed)
         return normalize_locale(f"{language}-{region}")
 
 

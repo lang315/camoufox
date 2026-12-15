@@ -1642,6 +1642,30 @@ describe.skipIf(!MODEL.ok)(
 			expect(drawn(first)).toBe(drawn(second));
 		});
 
+		it("a fixed fingerprint claims one language behind one country (#628)", async () => {
+			const { SELECTOR } = await import("../src/locales.js");
+			const { Geolocation } = await import("../src/locales.js");
+			deps.publicIpv6 = async () => null;
+			deps.getGeolocation = async (_ip: string, _db?: string, seed?: number) =>
+				new Geolocation(
+					await SELECTOR.fromRegion("CH", seed),
+					8.54,
+					47.37,
+					"Europe/Zurich",
+				);
+			const fp = fingerprints.generateFingerprint({ os: "linux" });
+			const languages = new Set<string>();
+			for (let i = 0; i < 40; i++) {
+				const config = await launchConfig({
+					os: "linux",
+					fingerprint: fp,
+					geoip: "203.0.113.7",
+				});
+				languages.add(config["locale:language"]);
+			}
+			expect(languages.size).toBe(1);
+		});
+
 		it("a caller user agent alone still fixes the drawn platform", async () => {
 			// A Linux draw can carry another OS's platform beside its Linux oscpu.
 			// The caller set only the user agent, so platform and oscpu follow it.

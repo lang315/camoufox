@@ -4,6 +4,7 @@ import {
 	handleLocale,
 	handleLocales,
 	normalizeLocale,
+	SELECTOR,
 } from "../src/locales.js";
 
 describe("normalizeLocale", () => {
@@ -93,7 +94,7 @@ describe("handleLocales", () => {
 	});
 });
 
-describe("StatisticalLocaleSelector (numpy parity)", () => {
+describe("StatisticalLocaleSelector", () => {
 	it("sums like numpy (pairwise)", async () => {
 		const { pairwiseSum } = await import("../src/locales.js");
 		// Values from numpy: 200 x 0.1 sums to 20.0 pairwise (20.000000000000014
@@ -106,18 +107,57 @@ describe("StatisticalLocaleSelector (numpy parity)", () => {
 		expect(pairwiseSum([1, 2, 3])).toBe(6);
 	});
 
-	it("picks by searchsorted(right) of one uniform draw", async () => {
-		const { localeDeps, weightedChoice } = await import("../src/locales.js");
-		const before = localeDeps.random;
-		try {
-			localeDeps.random = () => 0.5;
-			expect(weightedChoice(["a", "b", "c"], [0.25, 0.25, 0.5])).toBe("c");
-			localeDeps.random = () => 0.49;
-			expect(weightedChoice(["a", "b", "c"], [0.25, 0.25, 0.5])).toBe("b");
-			localeDeps.random = () => 0;
-			expect(weightedChoice(["a", "b"], [0, 1])).toBe("b");
-		} finally {
-			localeDeps.random = before;
+	// CPython's, printed by:
+	//   from camoufox.locales import SELECTOR, handle_locales
+	//   [SELECTOR.from_region('CH', s).as_string for s in seeds]
+	//   [SELECTOR.from_language('en', s).as_string for s in seeds]
+	//   handle_locales(['CH', 'de'], config, 7)
+	const SEEDS = [0, 1, 2, 3, 12345, 4294967295];
+
+	it("draws a territory's language as pythonlib does for a seed", async () => {
+		const drawn = await Promise.all(
+			SEEDS.map(async (s) => (await SELECTOR.fromRegion("CH", s)).asString),
+		);
+		expect(drawn).toEqual([
+			"en-CH",
+			"de-CH",
+			"it-CH",
+			"de-CH",
+			"gsw-CH",
+			"en-CH",
+		]);
+	});
+
+	it("draws a language's region as pythonlib does for a seed", async () => {
+		const drawn = await Promise.all(
+			SEEDS.map(async (s) => (await SELECTOR.fromLanguage("en", s)).asString),
+		);
+		expect(drawn).toEqual([
+			"en-US",
+			"en-DE",
+			"en-US",
+			"en-GB",
+			"en-IT",
+			"en-PK",
+		]);
+	});
+
+	it("draws every locale of a list from the one seed", async () => {
+		const config: Record<string, any> = {};
+		await handleLocales(["CH", "de"], config, 7);
+		expect(config).toEqual({
+			"locale:region": "CH",
+			"locale:language": "gsw",
+			"locale:script": "Latn",
+			"locale:all": "gsw-CH, de",
+		});
+	});
+
+	it("draws a new locale each time without a seed", async () => {
+		const drawn = new Set<string>();
+		for (let i = 0; i < 60; i++) {
+			drawn.add((await SELECTOR.fromRegion("CH")).asString);
 		}
+		expect(drawn.size).toBeGreaterThan(1);
 	});
 });

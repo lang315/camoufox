@@ -277,9 +277,12 @@ def needs_update(config: Optional[Dict] = None) -> bool:
     return build_days is None or build_days > UPDATE_DAYS
 
 
-def get_geolocation(ip: str, geoip_db: Optional[str] = None) -> Geolocation:
+def get_geolocation(
+    ip: str, geoip_db: Optional[str] = None, seed: Optional[int] = None
+) -> Geolocation:
     """
-    Gets the geolocation for an IP address
+    Gets the geolocation for an IP address. The same `seed` draws the same locale
+    for the country; None draws a new one each time.
     """
     import maxminddb
 
@@ -307,7 +310,7 @@ def get_geolocation(ip: str, geoip_db: Optional[str] = None) -> Geolocation:
         timezone = _find_in(resp, paths['timezone'])
 
         iso_code = str(iso_code).upper()
-        locale = SELECTOR.from_region(iso_code)
+        locale = SELECTOR.from_region(iso_code, seed)
 
         return Geolocation(
             locale=locale,

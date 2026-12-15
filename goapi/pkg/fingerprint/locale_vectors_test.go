@@ -20,7 +20,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 	}
 	var cases []struct {
 		Input    any               `json:"input"`
-		Uniform  float64           `json:"uniform"`
+		Seed     uint64            `json:"seed"`
 		Config   map[string]string `json:"config"`
 		Error    *string           `json:"error"`
 		Warnings int               `json:"warnings"`
@@ -38,7 +38,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 				locales = append(locales, l.(string))
 			}
 		}
-		got, err := fingerprint.HandleLocales(locales, func() float64 { return c.Uniform })
+		got, err := fingerprint.HandleLocales(locales, c.Seed)
 		if c.Config == nil {
 			// Python's plain ValueError, for a territory with no data, is InvalidLocale here.
 			if !errors.Is(err, errs.InvalidLocale) {
@@ -49,7 +49,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			continue
 		}
 		if err != nil {
-			t.Errorf("%q at %v: %v, want %v", locales, c.Uniform, err, c.Config)
+			t.Errorf("%q at seed %v: %v, want %v", locales, c.Seed, err, c.Config)
 			continue
 		}
 		config := map[string]string{}
@@ -62,8 +62,8 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			}
 		}
 		if !maps.Equal(config, c.Config) || got.NoRegion != c.Warnings {
-			t.Errorf("%q at %v: %v with %d warnings, want %v with %d",
-				locales, c.Uniform, config, got.NoRegion, c.Config, c.Warnings)
+			t.Errorf("%q at seed %v: %v with %d warnings, want %v with %d",
+				locales, c.Seed, config, got.NoRegion, c.Config, c.Warnings)
 		}
 	}
 }

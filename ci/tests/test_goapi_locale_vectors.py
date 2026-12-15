@@ -1,14 +1,13 @@
 """goapi's WithLocale against pythonlib's handle_locales (#615).
 
-Each case is a locale= input and the uniform draw numpy's weighted choice is
-pinned to. What handle_locales writes into the config, the error it raises and
-how often it warns are committed as vectors that goapi's own test replays.
+Each case is a locale= input and the seed its draws take. What handle_locales
+writes into the config, the error it raises and how often it warns are committed
+as vectors that goapi's own test replays.
 """
 
 import json
 import random
 import warnings
-from unittest import mock
 
 from ci._util import REPO_ROOT
 
@@ -35,6 +34,10 @@ INPUTS = [
 ]
 
 
+# What the draws of one input take, one generator each: a seed is any 32-bit value.
+SEEDS = (0, 7, 12345, 4294967295)
+
+
 def _random_inputs():
     """Tags assembled from subtags of every type, in and out of order."""
     pool = ["en", "de", "zh", "sr", "iw", "yue", "Latn", "Cyrl", "Hant", "US", "DE", "BU",
@@ -48,24 +51,17 @@ def locale_vectors() -> str:
     from camoufox._warnings import LeakWarning
     from camoufox.exceptions import InvalidLocale
 
-    cases = [(i, u) for i in INPUTS for u in (0.0, 0.5, 0.999)]
-    cases += [(i, 0.5) for i in _random_inputs()]
-    cases += [(t.get('type'), 0.5) for t in locales.SELECTOR.root.findall('territory')]
+    cases = [(i, s) for i in INPUTS for s in SEEDS]
+    cases += [(i, 7) for i in _random_inputs()]
+    cases += [(t.get('type'), 7) for t in locales.SELECTOR.root.findall('territory')]
     out = []
-    for value, uniform in cases:
-        def choice(a, p=None):
-            if p.sum() != p.sum():
-                raise ValueError("probabilities contain NaN")
-            cdf = p.cumsum()
-            cdf /= cdf[-1]
-            return a[int(cdf.searchsorted(uniform, side='right'))]
-
-        case = {"input": value, "uniform": uniform}
+    for value, seed in cases:
+        case = {"input": value, "seed": seed}
         config = {}
-        with mock.patch.object(locales.np.random, "choice", choice), warnings.catch_warnings(record=True) as caught:
+        with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             try:
-                locales.handle_locales(value, config)
+                locales.handle_locales(value, config, seed)
                 case["config"] = config
             except InvalidLocale as exc:
                 case["error"] = str(exc)

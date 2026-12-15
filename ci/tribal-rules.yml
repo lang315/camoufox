@@ -1735,3 +1735,38 @@ rules:
       later would make the same fault pass in silence whenever a second
       download succeeds. Changing download-artifact's version needs that
       behaviour read again.
+
+  - id: geoip-locale-is-seeded-by-the-identity
+    title: The locale a geoip lookup or a bare locale= draws comes from the identity's seed, in all three launchers (#628)
+    check: manual   # python/tests/test_geoip_locale_seed.py, typescript/tests/launch.test.ts and locale.test.ts, goapi/geo_locale_test.go, ci/tests/test_goapi_locale_vectors.py
+    evidence:
+      - "issue #628, maintainer comment: the geoip locale is drawn from the identity's seed, as its fonts and voices are, in all three launchers; a fresh identity still draws with the territory's population weights; the same applies to from_language"
+      - "python/src/camoufox/locales.py: from_region drew with an unseeded np.random.choice, so one saved identity behind a Swiss IP claimed de, gsw, en, fr, it or lmo on successive launches"
+    rationale: >-
+      A site that sees the same identity claim another language under the same
+      exit country reads it as a spoofed browser, as it does a changing font
+      list. The draw is random.Random(identity_seed ^ 0x10CA1E).choices over the
+      territory's shares (locale_seed, LocaleSeed, localeSeed). The stream is
+      set apart from the other draws, whose seed is identity_seed itself, and
+      identity_seed hashes nothing locale-dependent, so the locale moves no
+      other draw and needs no seed of its own. Each draw takes a generator of
+      its own, so no draw depends on how many were made before it. A
+      fresh identity has a fresh salt, so it still draws by population share.
+      A context's locale is not seeded: NewContext places the context at its
+      proxy's exit before the identity is drawn, and a context has no saved
+      identity to keep.
+
+  - id: random-preset-is-a-random-draw
+    title: A drawn preset is a random draw by design, so goapi's need not match Python's (#628)
+    check: manual   # ci/conformance-diffs.yml, ci/tests/test_conformance.py
+    evidence:
+      - "issue #628, maintainer comment: a drawn preset (get_random_preset) is a random draw by design; there is nothing to reproduce"
+    rationale: >-
+      fingerprint_preset=True picks one bundled preset with random.choice, and
+      WithRandomPreset picks one with the launch's own generator. No identity
+      exists until the draw is made, so there is no seed to reproduce it from:
+      the draws of the identity that follow are seeded from the preset drawn.
+      The conformance gate pins Python's draw to a fixed preset for the
+      preset_random scenario, which goapi cannot be given, so the scenario is
+      listed in ci/conformance-diffs.yml under this rule rather than under an
+      issue.
