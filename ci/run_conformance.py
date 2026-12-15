@@ -4,8 +4,9 @@
 ci/golden/launch_golden.py records what Python's launch_options() returns for
 each scenario; goapi's TestEmitConformancePlans writes what goapi would launch
 for the same input. Every difference, by key, must be listed in
-ci/conformance-diffs.yml with the issue that closes it: an unlisted difference
-fails, and so does a listed one that no longer occurs.
+ci/conformance-diffs.yml with the issue that closes it, or the rule in
+ci/tribal-rules.yml that makes it deliberate: an unlisted difference fails, and
+so does a listed one that no longer occurs.
 
 Linux only, as the goldens are: the host OS sets the chunk size and the
 fontconfig Python records.
@@ -98,11 +99,13 @@ def check(found: Dict[str, Set[str]], compared: Set[str],
 
     An entry that names scenarios covers those, and each must still differ. One
     that names none covers every compared scenario, and must still differ in
-    each: once some match, it has to name the rest."""
+    each: once some match, it has to name the rest. An entry names the issue
+    that closes the difference, or the tribal rule that keeps it."""
     problems: List[str] = []
     for i, entry in enumerate(listed):
-        if not isinstance(entry.get("key"), str) or not isinstance(entry.get("issue"), int):
-            problems.append(f"entry {i}: needs a key and an issue number: {entry}")
+        if not isinstance(entry.get("key"), str) or not (
+                isinstance(entry.get("issue"), int) or isinstance(entry.get("rule"), str)):
+            problems.append(f"entry {i}: needs a key and an issue number or a rule: {entry}")
         unknown = set(entry.get("scenarios") or []) - set(found)
         if unknown:
             problems.append(f"entry {entry.get('key')}: no such scenario {sorted(unknown)}")
@@ -115,7 +118,8 @@ def check(found: Dict[str, Set[str]], compared: Set[str],
         covered = entry.get("scenarios") or sorted(compared)
         gone = [s for s in covered if s in found and entry.get("key") not in found[s]]
         if gone:
-            problems.append(f"stale: {entry['key']} (#{entry.get('issue')}) no longer differs in {gone}")
+            owner = f"#{entry['issue']}" if "issue" in entry else f"rule {entry.get('rule')}"
+            problems.append(f"stale: {entry['key']} ({owner}) no longer differs in {gone}")
     return unlisted, problems
 
 

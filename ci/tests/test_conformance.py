@@ -4,7 +4,10 @@ import json
 
 import yaml
 
+from ci._util import REPO_ROOT
 from ci.run_conformance import DIFFS, check, compare
+
+TRIBAL = REPO_ROOT / "ci" / "tribal-rules.yml"
 
 
 def golden(config=None, prefs=None, env=None, args=None, warnings=0):
@@ -103,11 +106,23 @@ def test_an_entry_without_scenarios_covers_only_the_compared_ones():
 
 def test_an_entry_needs_an_issue_and_a_real_scenario():
     _, problems = check({"a": {"config:x"}}, {"a"}, [{"key": "config:x", "scenarios": ["a", "zz"]}])
-    assert problems[0].startswith("entry 0: needs a key and an issue number")
+    assert problems[0].startswith("entry 0: needs a key and an issue number or a rule")
     assert problems[1] == "entry config:x: no such scenario ['zz']"
 
 
-def test_every_listed_difference_names_its_issue():
+def test_an_entry_may_name_a_rule_instead_of_an_issue():
+    listed = [{"key": "special:x", "rule": "some-rule", "scenarios": ["a"]}]
+    assert check({"a": {"special:x"}}, {"a"}, listed) == ([], [])
+    _, problems = check({"a": set()}, {"a"}, listed)
+    assert problems == ["stale: special:x (rule some-rule) no longer differs in ['a']"]
+
+
+def test_every_listed_difference_names_its_issue_or_rule():
+    rules = {r["id"] for r in yaml.safe_load(TRIBAL.read_text(encoding="utf-8"))["rules"]}
     for entry in yaml.safe_load(DIFFS.read_text(encoding="utf-8")):
-        assert isinstance(entry["issue"], int) and entry["issue"] > 0, entry
-        assert set(entry) <= {"key", "issue", "scenarios"}, entry
+        assert set(entry) <= {"key", "issue", "rule", "scenarios"}, entry
+        assert ("issue" in entry) != ("rule" in entry), f"name an issue or a rule, not both: {entry}"
+        if "issue" in entry:
+            assert isinstance(entry["issue"], int) and entry["issue"] > 0, entry
+        else:
+            assert entry["rule"] in rules, f"no tribal rule {entry['rule']!r}: {entry}"

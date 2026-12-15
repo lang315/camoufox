@@ -1,22 +1,14 @@
 # What goapi's launch plan differs from Python's launch_options() in, by key,
-# each with the issue that closes it (ci/run_conformance.py, #579). A key is
+# each with the issue that closes it, or the rule in ci/tribal-rules.yml that
+# makes it deliberate (ci/run_conformance.py, #579). A key is
 # config:<name>, pref:<name>, env:<name>, args, warnings, error, or an input
 # goapi cannot express (kwarg:<name>, special:<name>). An entry without
 # scenarios covers every scenario the gate compares, and must differ in each.
 # Remove an entry once its difference is gone: the gate fails on a stale one.
 
-# #597, #580, #587, #553: the draws seeded by the identity
-- key: "config:locale:language"
-  issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "pref:intl.locale.requested"
-  issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "config:locale:script"
-  issue: 628
-  scenarios: [geoip_ipv6]
+# Deliberate differences, kept by a tribal rule
 - key: "special:random_preset"
-  issue: 628
+  rule: random-preset-is-a-random-draw
   scenarios: [preset_random]
 
 # #612: prefs and fixed keys
