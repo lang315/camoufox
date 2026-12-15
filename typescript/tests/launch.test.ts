@@ -1698,6 +1698,53 @@ describe.skipIf(!MODEL.ok)(
 			expect(first.fonts).toEqual(second.fonts);
 		});
 
+		describe("fonts adds to the identity's list (#684)", () => {
+			const MINE = "My Font";
+			const preset = () => fingerprints.getRandomPreset("windows", "150");
+			it("adds to the drawn list", async () => {
+				const p = preset();
+				const drawn = (await launchConfig({ fingerprint_preset: p })).fonts;
+				expect(drawn.length).toBeGreaterThan(1);
+				const added = await launchConfig({
+					fingerprint_preset: p,
+					fonts: [MINE],
+				});
+				expect(added.fonts).toEqual([...drawn, MINE]);
+			});
+			it("lists a family the draw holds once", async () => {
+				const p = preset();
+				const drawn = (await launchConfig({ fingerprint_preset: p })).fonts;
+				const added = await launchConfig({
+					fingerprint_preset: p,
+					fonts: [MINE, drawn[0], MINE],
+				});
+				expect(added.fonts).toEqual([...drawn, MINE]);
+			});
+			it("custom_fonts_only claims the caller's alone", async () => {
+				const added = await launchConfig({
+					fingerprint_preset: preset(),
+					fonts: [MINE],
+					custom_fonts_only: true,
+				});
+				expect(added.fonts).toEqual([MINE]);
+			});
+			it("config fonts is a manual identity key and skips the draw", async () => {
+				const config = await launchConfig({
+					fingerprint_preset: preset(),
+					config: { fonts: ["Menlo"] },
+				});
+				expect(config.fonts).toEqual(["Menlo"]);
+			});
+			it("fonts adds to the config's fonts", async () => {
+				const config = await launchConfig({
+					fingerprint_preset: preset(),
+					config: { fonts: ["Menlo"] },
+					fonts: [MINE],
+				});
+				expect(config.fonts).toEqual(["Menlo", MINE]);
+			});
+		});
+
 		it("generates no audio seed", async () => {
 			// Audio renders as stock: one value per CPU architecture
 			// (ci/tribal-rules.yml: audio-is-not-noised).

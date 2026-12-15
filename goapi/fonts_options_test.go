@@ -19,16 +19,20 @@ import (
 
 const bundledFontsPref = "gfx.bundled-fonts.activate"
 
-// #617: Python's fonts= is the identity's whole font list, over the drawn one
-// and the config's, and changes nothing else of the identity but what follows
-// from it (no Windows 11 font: classic scrollbars).
+// #684: Python's fonts= adds the caller's families to the identity's list (the
+// draw, or the config's fonts), after it and without repeats, and changes
+// nothing else of the identity (the drawn list already settles the scrollbars).
 func TestPlanLaunchFonts(t *testing.T) {
-	fonts := []string{"Zapfino", "Arial", "Arial"} // unsorted and repeated: kept as given
-	build := WithExecutablePath(plannedBuild(t))   // one build, so its addon paths match
+	build := WithExecutablePath(plannedBuild(t)) // one build, so its addon paths match
 	plain, _ := planWith(t, build)
+	if len(plain.cfg.Fonts) < 2 {
+		t.Fatalf("drawn fonts = %v, want a list", plain.cfg.Fonts)
+	}
+	fonts := []string{"My Font", plain.cfg.Fonts[0], "My Font"} // one the draw holds, one repeated
+	want := append(slices.Clone(plain.cfg.Fonts), "My Font")
 	plan, warned := planWith(t, build, WithFonts(fonts...))
-	if !slices.Equal(plan.cfg.Fonts, fonts) {
-		t.Errorf("fonts = %v, want %v", plan.cfg.Fonts, fonts)
+	if !slices.Equal(plan.cfg.Fonts, want) {
+		t.Errorf("fonts = %v, want the drawn list then My Font", plan.cfg.Fonts)
 	}
 	identity := func(cfg *config.Config) map[string]any {
 		raw, err := cfg.Marshal()
@@ -52,19 +56,21 @@ func TestPlanLaunchFonts(t *testing.T) {
 			t.Errorf("WithFonts changed the config keys to %v, want %v", slices.Sorted(maps.Keys(got)), slices.Sorted(maps.Keys(want)))
 		}
 	}
-	wantPrefs := maps.Clone(plain.prefs)
-	wantPrefs["ui.useOverlayScrollbars"] = 0
-	wantPrefs["widget.non-native-theme.scrollbar.style"] = 4
-	if !reflect.DeepEqual(plan.prefs, wantPrefs) {
-		t.Errorf("prefs = %v, want %v", plan.prefs, wantPrefs)
+	if !reflect.DeepEqual(plan.prefs, plain.prefs) {
+		t.Errorf("prefs = %v, want %v", plan.prefs, plain.prefs)
 	}
 	if strings.Contains(warned, leakWarning("custom_fonts_only").text()) {
 		t.Errorf("warned of custom_fonts_only without it:\n%s", warned)
 	}
 
-	over, _ := planWith(t, WithFonts(fonts...), WithConfig(&config.Config{Fonts: []string{"Menlo"}}))
-	if !slices.Equal(over.cfg.Fonts, fonts) {
-		t.Errorf("over WithConfig fonts = %v, want %v", over.cfg.Fonts, fonts)
+	// The config's fonts are a manual identity key: they skip the draw, and fonts= adds to them.
+	manual, _ := planWith(t, WithConfig(&config.Config{Fonts: []string{"Menlo"}}))
+	if !slices.Equal(manual.cfg.Fonts, []string{"Menlo"}) {
+		t.Errorf("config fonts = %v, want Menlo alone", manual.cfg.Fonts)
+	}
+	over, _ := planWith(t, WithFonts("My Font"), WithConfig(&config.Config{Fonts: []string{"Menlo"}}))
+	if !slices.Equal(over.cfg.Fonts, []string{"Menlo", "My Font"}) {
+		t.Errorf("over WithConfig fonts = %v, want Menlo then My Font", over.cfg.Fonts)
 	}
 	none, _ := planWith(t, WithFonts())
 	if !slices.Equal(none.cfg.Fonts, plain.cfg.Fonts) {
@@ -137,5 +143,10 @@ func TestPlanLaunchFontsWithoutAFingerprint(t *testing.T) {
 	fonts[0] = "Menlo"
 	if !slices.Equal(plan.cfg.Fonts, []string{"Arial"}) {
 		t.Errorf("fonts = %v, want Arial", plan.cfg.Fonts)
+	}
+	// No draw runs, so the list is the Config's fonts plus the caller's.
+	plan, _ = planWith(t, WithNoFingerprint(), WithConfig(&config.Config{Fonts: []string{"Menlo"}}), WithFonts("Arial"))
+	if !slices.Equal(plan.cfg.Fonts, []string{"Menlo", "Arial"}) {
+		t.Errorf("fonts = %v, want Menlo then Arial", plan.cfg.Fonts)
 	}
 }
