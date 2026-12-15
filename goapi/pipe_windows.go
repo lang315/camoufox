@@ -65,6 +65,10 @@ func setupPipes(cmd *exec.Cmd) (parentRead, parentWrite *os.File, closeParent fu
 	return childToParentR, parentToChildW, closer, nil
 }
 
+// newSession does nothing: only the managed display calls it, and that fails
+// with ErrVirtualDisplayNotSupported before it gets here.
+func newSession(*exec.Cmd) {}
+
 // releaseChildSide closes the child-side pipe halves after the browser
 // process has inherited them.
 func releaseChildSide(cmd *exec.Cmd) {

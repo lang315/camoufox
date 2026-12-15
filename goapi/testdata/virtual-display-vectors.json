@@ -1,0 +1,309 @@
+{
+ "args": [
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "+extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": null
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "+extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": ""
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "-extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": "0"
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "-extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": " 0 "
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "-extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": "false"
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "+extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": "False"
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "+extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": "1"
+  },
+  {
+   "args": [
+    "-screen",
+    "0",
+    "1x1x24",
+    "-ac",
+    "-nolisten",
+    "tcp",
+    "-extension",
+    "RENDER",
+    "+extension",
+    "GLX",
+    "+extension",
+    "COMPOSITE",
+    "-extension",
+    "XVideo",
+    "-extension",
+    "XVideo-MotionCompensation",
+    "-extension",
+    "XINERAMA",
+    "-fp",
+    "built-ins",
+    "-nocursor",
+    "-br"
+   ],
+   "composite": "no"
+  }
+ ],
+ "errors": {
+  "no Xvfb": {
+   "error": "CannotFindXvfb",
+   "message": "Please install Xvfb to use headless mode."
+  },
+  "no setpriv": {
+   "error": "CannotFindXvfb",
+   "message": "Please install util-linux (for setpriv) to use headless mode."
+  },
+  "not Linux": {
+   "error": "VirtualDisplayNotSupported",
+   "message": "Virtual display is only supported on Linux."
+  }
+ },
+ "screens": [
+  {
+   "screen": "1x1x24",
+   "size": null
+  },
+  {
+   "screen": "1x1x24",
+   "size": ""
+  },
+  {
+   "screen": "1x1x24",
+   "size": "  "
+  },
+  {
+   "screen": "1920x1080x24",
+   "size": "1920x1080"
+  },
+  {
+   "screen": "1920x1080x16",
+   "size": "1920x1080x16"
+  },
+  {
+   "screen": "800x600x24",
+   "size": " 800X600 "
+  },
+  {
+   "screen": "0640x480x24",
+   "size": "0640x480"
+  },
+  {
+   "screen": "1x1x24",
+   "size": "1x1"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '1920'",
+   "size": "1920"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '1920x0'",
+   "size": "1920x0"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '1920x1080x24x1'",
+   "size": "1920x1080x24x1"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '1920 x1080'",
+   "size": "1920 x1080"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '+19x10'",
+   "size": "+19x10"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got '-1x10'",
+   "size": "-1x10"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got 'enormous'",
+   "size": "enormous"
+  },
+  {
+   "error": "VirtualDisplayNotSupported",
+   "message": "CAMOUFOX_VIRTUAL_DISPLAY_SIZE must look like '1920x1080' or '1920x1080x24', got 'x1080'",
+   "size": "x1080"
+  }
+ ],
+ "timeout_s": 30.0
+}

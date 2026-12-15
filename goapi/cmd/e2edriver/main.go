@@ -40,6 +40,7 @@ type args struct {
 	OS       string         `json:"os"`
 	WebRTCIP string         `json:"webrtc_ip"`
 	Headless bool           `json:"headless"`
+	Virtual  bool           `json:"virtual"`
 	Humanize bool           `json:"humanize"`
 	Proxy    *proxy.Proxy   `json:"proxy"`
 	GeoIP    *bool          `json:"geoip"`
@@ -131,6 +132,9 @@ func (s *state) do(ctx context.Context, r request) (any, error) {
 		opts := []camoufox.Option{camoufox.WithExecutablePath(a.Binary), camoufox.WithHeadless(a.Headless)}
 		if a.OS != "" {
 			opts = append(opts, camoufox.WithOS(a.OS))
+		}
+		if a.Virtual {
+			opts = append(opts, camoufox.WithManagedDisplay())
 		}
 		if a.Humanize {
 			opts = append(opts, camoufox.WithHumanize(&camoufox.Humanize{}))

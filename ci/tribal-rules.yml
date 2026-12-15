@@ -171,11 +171,18 @@ rules:
     evidence:
       - "PR #652 / commit 71fe028"
       - "PR #618 / commit ce5edf6: wait() the child or it becomes a zombie"
+      - "goapi/virtdisplay_test.go::TestStartVirtualDisplayCancelledLeavesNoSocket (#588): a real Xvfb stopped by SIGKILL before it reported its number left /tmp/.X11-unix/X0; SIGTERM first left nothing in 400 starts"
     rationale: >-
       The old terminate-wait-kill ladder left zombie Xvfb processes, and the
       stale /tmp/.X{n}-lock and /tmp/.X11-unix/X{n} files it left behind blocked
       later display allocation. Both halves matter: SIGKILL then wait() so
-      nothing is reaped later, then unlink both files.
+      nothing is reaped later, then unlink both files. One case differs: before
+      Xvfb has reported its number, the files cannot be named, and Xvfb makes its
+      socket before it reports. goapi stops Xvfb there with SIGTERM, waits, and
+      only then SIGKILLs, so Xvfb removes its own files. It can reach that
+      state, because a launch can be cancelled while Xvfb starts. The Python
+      launcher SIGKILLs at its 30 s timeout and has no cancel, so it can leave
+      the socket there; that is not changed here.
 
   - id: xvfb-dies-with-its-launcher
     title: Xvfb gets a parent-death signal, so it never outlives its launcher
@@ -183,6 +190,7 @@ rules:
     evidence:
       - "issue #868: 113 orphaned Xvfb processes after SIGTERMed launchers"
       - "browser/tests/native/test_crash_recovery.py::test_launcher_sigkill_leaves_nothing_on_its_display"
+      - "goapi/virtdisplay_linux_test.go::TestVirtualDisplayDiesWithItsLauncher and ::TestVirtualDisplayOutlivesItsCallersThread, and goapi/virtdisplay_test.go::TestVirtualDisplayKeeperHoldsItsThreadUntilXvfbIsReaped (#588)"
       - "dbus-launch(1): --autolaunch implies --exit-with-session, whose babysitter kills the bus when it loses its X connection"
     rationale: >-
       kill() runs on the close path, which a launcher killed by a signal never
@@ -191,9 +199,11 @@ rules:
       when its launcher dies, even by SIGKILL, and SIGTERM lets Xvfb remove its
       own lock and socket. The session bus Firefox autolaunches on that display
       dies with the X connection, taking its helpers with it. setpriv rather
-      than prctl in a preexec_fn: it is the same in both packages, and
+      than prctl in a preexec_fn: it is the same in every launcher, and
       preexec_fn is unsafe in a threaded parent. The signal fires when the
-      thread that spawned Xvfb exits, which is the thread that owns the browser.
+      thread that spawned Xvfb exits, which in pythonlib is the thread that owns
+      the browser. Go ends threads under a live process, so goapi spawns Xvfb
+      from a goroutine that keeps its thread locked until Xvfb is reaped.
   - id: gpu-display-shares-the-vt
     title: The GPU display's Xorg always runs with -sharevts and -novtswitch
     check: automated
