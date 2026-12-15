@@ -55,7 +55,7 @@ reloaded with `json.Unmarshal` keeps its salt, and an fpgen fingerprint saved by
 `audio.values.*.maxValue` and `webgl2.params.*`) has another salt here than there, so it draws other fonts, voices and
 media devices. Do not decode a `Fingerprint` with `Decoder.UseNumber` to match Python: the launch reads a number as
 `float64`, and a `json.Number` reads as 0, which loses the window's `screenX`. A `Config` decodes with `UseNumber` itself,
-and a `Preset` is typed, so neither has a spelling to keep (#683).
+and a `Preset` is typed, so neither has a spelling to keep (#683, #738).
 
 goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Python's `launch_options()` passes through. Every call takes a
 `context.Context`, and its deadline or cancellation bounds the call, `Launch` included. `slow_mo` only slows each call down to make a run
