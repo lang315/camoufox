@@ -4,24 +4,9 @@
  * python/tests/test_context_core_count.py.
  */
 import * as fs from "node:fs";
-import {
-	afterAll,
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fitCoreCount } from "../src/coherence.js";
-import {
-	HOME,
-	quietly,
-	restoreDeps,
-	SCRATCH,
-	stubHost,
-	utils,
-} from "./launch-host.js";
+import { HOME, quietly, restoreDeps, stubHost, utils } from "./launch-host.js";
 
 const host = vi.hoisted(() => ({ cores: 12 }));
 vi.mock("../src/cpu_affinity.js", async (original) => ({
@@ -65,8 +50,6 @@ const AMD_APU_PRESET = {
 
 beforeEach(stubHost);
 afterEach(restoreDeps);
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 /** A Playwright browser that keeps the init scripts of its contexts. */
 function fakeBrowser() {
 	const scripts: string[] = [];

@@ -3,22 +3,18 @@
  * Playwright. Twin of python/tests/test_socks5_auth.py.
  */
 
-import * as fs from "node:fs";
-import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
 	HOME,
 	isolateLaunch,
 	quietly,
 	restoreDeps,
-	SCRATCH,
 	utils,
 } from "./launch-host.js";
 
 const ip = await import("../src/ip.js");
 
 afterEach(() => restoreDeps());
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 const SOCKS = {
 	server: "socks5://127.0.0.1:1080",
 	username: "user+denver+os-linux",
