@@ -63,7 +63,7 @@ def main() -> int:
 def measure(binary: Path, runs: int, identity: str) -> int:
     firsts = []
     for i in range(runs):
-        with Camoufox(executable_path=str(binary), os=identity, headless=True, fonts=NAMES, i_know_what_im_doing=True) as b:
+        with Camoufox(executable_path=str(binary), os=identity, headless=True, config={'fonts': NAMES}, i_know_what_im_doing=True) as b:
             page = b.new_page()
             page.goto("about:blank")
             calls = [page.evaluate(JS, NAMES) for _ in range(3)]

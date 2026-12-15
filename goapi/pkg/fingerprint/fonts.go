@@ -80,7 +80,7 @@ func RandomFontSubset(targetOS string, native bool, seed uint64) ([]string, erro
 			chosen[f] = true
 		}
 	}
-	return appendMissing(result, launcher.MarkerFonts[key]), nil
+	return AppendMissing(result, launcher.MarkerFonts[key]), nil
 }
 
 // pickRelease draws the OS version a machine runs (_pick_release) by its
@@ -162,9 +162,9 @@ func setOf(xs []string) map[string]bool {
 	return m
 }
 
-// appendMissing returns xs with any element of extras that is not
+// AppendMissing returns xs with any element of extras that is not
 // already present appended at the end.
-func appendMissing(xs []string, extras []string) []string {
+func AppendMissing(xs []string, extras []string) []string {
 	have := setOf(xs)
 	for _, e := range extras {
 		if !have[e] {
