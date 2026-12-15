@@ -3,23 +3,8 @@
  * (#711). Twin of python/tests/test_apple_silicon_cores_warning.py.
  */
 import * as fs from "node:fs";
-import {
-	afterAll,
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
-import {
-	configOf,
-	HOME,
-	restoreDeps,
-	SCRATCH,
-	stubHost,
-	utils,
-} from "./launch-host.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { configOf, HOME, restoreDeps, stubHost, utils } from "./launch-host.js";
 
 const host = vi.hoisted(() => ({ cores: 4 }));
 vi.mock("../src/cpu_affinity.js", async (original) => ({
@@ -37,8 +22,6 @@ const HINT = "cpu={'arch': 'x86'}";
 
 beforeEach(stubHost);
 afterEach(restoreDeps);
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 /** A launch on a host of `cores` usable cores: its config and its #711 warnings. */
 async function launch(
 	cores: number,

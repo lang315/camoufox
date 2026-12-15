@@ -11,15 +11,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import {
-	afterAll,
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	BUNDLE,
 	BUNDLE_EXE,
@@ -58,8 +50,6 @@ const WIN_UA =
 	"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0";
 
 afterEach(() => restoreDeps());
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 const launch = (opts: Record<string, any>) =>
 	quietly(() => utils.launchOptions({ env: { HOME }, ...opts }));
 

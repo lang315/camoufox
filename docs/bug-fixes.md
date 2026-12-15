@@ -43,7 +43,7 @@ the suite leaves no camoufox-launch-test-* behind: pass
 
 A mutation check: making the removal throw (it removed `SCRATCH/nope`) turned `tests/quietly.test.ts` red with `ENOENT`, so a failed removal does fail the suite. `ci/tests/test_ci.py` has two tests of the check, one that leaves a directory and one that does not.
 
-**What misled.** The issue counts 13 importing test files, the tree now has 16, and the unfixed run left 10 directories. Neither file count predicts the leak, so the check asserts that nothing is left, not a number.
+**What misled.** The issue counts 13 importing test files, the tree now has 16, and the unfixed run left 10 directories, not 16: six of the files (`apple-silicon-cores-warning`, `canvas-seed`, `context-core-count`, `host-rendering`, `launch`, `socks5-auth`) already removed `SCRATCH` in an `afterAll` of their own, and the other ten did not. Those six copies are gone now that the module removes it, so a new test file that imports `launch-host.ts` cannot forget it. A count of importing files is not a count of leaks, so the check asserts that nothing is left, not a number.
 
 ## #628: the geoip locale was an unseeded draw
 

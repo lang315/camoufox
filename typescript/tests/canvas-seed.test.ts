@@ -5,13 +5,12 @@
  * python/tests/test_canvas_seed_follows_rendering_plan.py.
  */
 import * as fs from "node:fs";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	configOf,
 	HOME,
 	quietly,
 	restoreDeps,
-	SCRATCH,
 	stubHost,
 	utils,
 } from "./launch-host.js";
@@ -61,8 +60,6 @@ const contextSeeds = (browser: any) =>
 
 beforeEach(() => stubHost());
 afterEach(() => restoreDeps());
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 describe.skipIf(!MODEL.ok)("the canvas seed follows the rendering plan", () => {
 	it("an uncovered launch seeds the launch and every context", async () => {
 		const browser = await launch(HOST);

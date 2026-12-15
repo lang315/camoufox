@@ -166,10 +166,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         left = leaked_scratch(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    for name in left:
-        result.note(f"left behind in the temp dir: {name}")
-    result.record(f"the suite leaves no {SCRATCH_GLOB} behind",
-                  evidence.FAIL if left else evidence.PASS)
+    # The browser gate runs only tests/e2e.test.ts, which makes no scratch
+    # directory: a pass there would test nothing.
+    if not args.browser:
+        for name in left:
+            result.note(f"left behind in the temp dir: {name}")
+        result.record(f"the suite leaves no {SCRATCH_GLOB} behind",
+                      evidence.FAIL if left else evidence.PASS)
     outcomes = parse_vitest_junit(junit)
     if not outcomes:
         result.note(f"vitest exited {proc.code} with no junit output; the suite did not run")

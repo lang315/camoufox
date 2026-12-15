@@ -807,27 +807,33 @@ def test_typescript_does_not_grade_a_previous_runs_junit(tmp_path, monkeypatch):
     assert code == 1
 
 
-def _typescript_gate_run(tmp_path, monkeypatch, leak):
+def _typescript_gate_run(tmp_path, monkeypatch, leak, browser=False):
     """Run the typescript gate with a vitest that passes, optionally leaving a scratch dir."""
     import json
 
     import ci.run_typescript as ts
     from ci._util import Result
 
+    gate = "typescript_browser" if browser else "typescript"
     monkeypatch.setattr(ts, "WORK_DIR", tmp_path)
 
     def fake_run(cmd, **kw):
         if "vitest" in cmd:
-            (tmp_path / "junit-typescript.xml").write_text(
-                '<testsuites><testsuite name="t"><testcase classname="tests/a.test.ts" name="ok"/>'
+            (tmp_path / f"junit-{gate}.xml").write_text(
+                '<testsuites><testsuite name="t"><testcase classname="tests/e2e.test.ts" name="e2e ok"/>'
                 "</testsuite></testsuites>")
             if leak:
                 (pathlib.Path(kw["env"]["TMPDIR"]) / "camoufox-launch-test-abc123").mkdir()
         return Result(0, "", "")
 
     monkeypatch.setattr(ts, "run", fake_run)
-    code = ts.main(["--evidence-dir", str(tmp_path / "evidence")])
-    saved = json.loads((tmp_path / "evidence" / "typescript.json").read_text())
+    argv = ["--evidence-dir", str(tmp_path / "evidence")]
+    if browser:
+        binary = tmp_path / "camoufox-bin"
+        binary.touch()
+        argv += ["--browser", str(binary)]
+    code = ts.main(argv)
+    saved = json.loads((tmp_path / "evidence" / f"{gate}.json").read_text())
     return code, saved
 
 
@@ -843,6 +849,12 @@ def test_typescript_passes_a_suite_that_leaves_nothing_behind(tmp_path, monkeypa
     code, saved = _typescript_gate_run(tmp_path, monkeypatch, leak=False)
     assert code == 0
     assert saved["tests"]["the suite leaves no camoufox-launch-test-* behind"] == "pass"
+
+
+def test_typescript_browser_gate_does_not_record_the_leak_check(tmp_path, monkeypatch):
+    """The e2e file makes no scratch directory, so a pass there would test nothing."""
+    _, saved = _typescript_gate_run(tmp_path, monkeypatch, leak=False, browser=True)
+    assert "the suite leaves no camoufox-launch-test-* behind" not in saved["tests"]
 
 
 def test_build_tester_rebuilds_a_checks_bundle_older_than_its_source(tmp_path):
