@@ -186,8 +186,8 @@ argument is treated as Python's `str` and split on commas; several as its list, 
 **The host's display, theme and decoders.** As Python does, so a page reads the identity and not the machine:
 every identity claims `cssMedia:colorGamut` `srgb` and `cssMedia:dynamicRange` `standard`, `screen:orientation`
 and its angle follow the screen's shape, and an identity of another OS than the host's claims that OS's HEVC
-(`mediaCapabilities:canPlayType` and `:decodingInfo`; a Windows host's own Windows identity keeps the real
-decoder). The colour scheme is the host's. The launch pins `dom.quotaManager.temporaryStorage.fixedLimit` to half
+(`mediaCapabilities:canPlayType` and `:decodingInfo`; an identity of the host's own OS keeps the real
+decoder; a `NewContext` context sets no codec keys, as in Python). The colour scheme is the host's. The launch pins `dom.quotaManager.temporaryStorage.fixedLimit` to half
 the disk a stock profile lives on, as `utils.py` does, so a throwaway profile on a tmpfs does not read a RAM-sized
 disk; `ci/tests/test_goapi_quota_vectors.py` holds that arithmetic. A Config key or `WithFirefoxUserPref` wins.
 goapi sets no HTTP/3, session-history or `ui.font.*` pref: Firefox and `font-system-fonts-css2.patch` already

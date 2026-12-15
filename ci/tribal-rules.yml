@@ -1852,7 +1852,9 @@ rules:
       it is there. The values are one HEVC pair, hvc1 and hev1, probably and
       hardware-decoded on Windows and macOS, unsupported on Linux; there is no
       recorded data behind them. "Host OS" is the one the canvas and rendering
-      plans use: utils._host_os_key, hostOsKey, config.HostOS.
+      plans use: utils._host_os_key, hostOsKey, config.HostOS. A context sets no
+      codec keys in any launcher: goapi's NewContext draws an identity with the
+      codec maps, but its init script carries none of them.
 
   - id: goapi-sets-no-pref-firefox-already-answers
     title: goapi sets no pref that restates a Firefox default or that a patch already answers (#612)

@@ -47,7 +47,8 @@ type Options struct {
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
-	// essential fonts are claimed.
+	// essential fonts are claimed, and it keeps the real HEVC decoder. Empty:
+	// the host is unknown and every identity claims its OS's HEVC.
 	HostOS string
 	// HostCPUs is the host's logical CPU count; navigator.hardwareConcurrency is
 	// that count snapped down into the plausible ones, unless PinCPUCores is set
