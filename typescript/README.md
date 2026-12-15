@@ -139,6 +139,16 @@ or Linux context, and its contexts with no `os` are Macs. A `canvas_noise: true`
 launch without `os` can draw an ARM Mac (10 of 60 on an arm64 Mac host), so
 pass `os` at launch to mix OSes.
 
+The cores belong to the browser as well. A page measures them, and every context
+runs on the same ones, so a context claims the `navigator.hardwareConcurrency`
+its launch reports: pinned, or set in `config`, included. A preset's count is
+replaced. A context whose machine does not have that count takes the next lower
+one it has: an Apple Silicon Mac claims 20 for 22, an Intel Mac with Intel
+graphics 16. An Apple Silicon Mac has no fewer than 8, so it claims 8 below that,
+and a launch of one on such a host prints a `LeakWarning` (`cpu: { arch: "x86" }`
+gives an Intel Mac, which exists with 4 and 6). A browser this package did not
+launch keeps the count each context drew.
+
 The browser's own OS also decides some things for all its contexts. A browser
 launched as Windows on a Linux or macOS host (`os: "windows"`, or drawn so)
 computes `Math` as the Windows CRT does and uses Windows' keyboard shortcuts

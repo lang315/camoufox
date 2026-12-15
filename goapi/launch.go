@@ -65,6 +65,7 @@ type Browser struct {
 	canvasCovered bool
 	window        launchWindow
 	launchFonts   []string
+	launchCores   uint32 // navigator.hardwareConcurrency of the launch; 0 is not recorded
 }
 
 // defaultOS stands in for WithOS when the caller gives none. Only export_test.go sets it, so a
@@ -208,6 +209,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		canvasCovered:  lc.canvasCovered,
 		window:         newLaunchWindow(plan.cfg),
 		launchFonts:    plan.cfg.Fonts,
+		launchCores:    orZeroU(plan.cfg.NavigatorHardwareConcurrency),
 	}
 	b.subscribeAttach()
 
@@ -564,6 +566,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
 	// after the fingerprint; applyGeo writes its keys before launchWarnings reads them.
 	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
+	gpuDrawn := false // neither named nor claimed from the host
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
 		targetOS := uaOSDir(cfg.NavigatorUserAgent, hostOS)
@@ -589,6 +592,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
 		}
+		gpuDrawn = !namedGPU && lc.claimedHostGPU == nil
 		if !webglOff {
 			// The device behind the named, claimed or drawn GPU, as the webgl
 			// branch of launch_options: a GPU fpgen never recorded fails the launch.
@@ -622,6 +626,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	warnKeptIncoherent(warn, incoherent)
+	warnAppleSiliconOverHost(quiet, cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), keep, gpuDrawn, hostCPUCount())
 	if lc.debug {
 		for _, v := range incoherent {
 			fmt.Fprintf(warn, "camoufox: incoherent identity (%s): %s\n", v.Rule, v.Detail)

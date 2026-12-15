@@ -341,6 +341,43 @@ func coresFitOS(cores int, targetOS string) bool {
 	return osKey(targetOS) != "mac" || slices.Contains(appleSiliconCores, n) || slices.Contains(intelMacDgpuCores, n)
 }
 
+// FitCoreCount is coherence.fit_core_count: cores, or the next lower count this
+// machine has (#717), and its lowest where it has none as low: Apple Silicon
+// starts at 8. renderer and arch are "" while unknown.
+func FitCoreCount(cores uint32, targetOS, renderer, arch string) uint32 {
+	key := osKey(targetOS)
+	apple := strings.Contains(renderer, "Apple M") || (key == "mac" && arch == "arm")
+	has := func(count int) bool {
+		n := float64(count)
+		switch {
+		case apple:
+			return slices.Contains(appleSiliconCores, n)
+		case key == "mac" && arch == "x86" && renderer == "":
+			return slices.Contains(intelMacDgpuCores, n)
+		}
+		return coresFitOS(count, key) && gpuFitsMachine(renderer, key, n, nil, nil)
+	}
+	// A lower count is one the tables hold: no machine has 21 cores because 22 is Intel's alone.
+	var lower, lowest int
+	counts := append(append([]float64{float64(cores)}, appleSiliconCores...), intelMacDgpuCores...)
+	for _, c := range counts {
+		n := int(c)
+		if !has(n) {
+			continue
+		}
+		if n <= int(cores) {
+			lower = max(lower, n)
+		}
+		if lowest == 0 || n < lowest {
+			lowest = n
+		}
+	}
+	if lower == 0 {
+		return uint32(lowest)
+	}
+	return uint32(lower)
+}
+
 // gpuFitsOS is coherence.gpu_fits_os: whether the OS can report this renderer.
 func gpuFitsOS(renderer, targetOS string) bool {
 	switch {

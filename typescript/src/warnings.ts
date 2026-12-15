@@ -73,8 +73,14 @@ export class LeakWarning extends Error {
 	/**
 	 * Warns the caller if a passed parameter can cause leaks.
 	 */
-	static warn(warningKey: string, iKnowWhatImDoing?: boolean): void {
+	static warn(
+		warningKey: string,
+		iKnowWhatImDoing?: boolean,
+		fields: Record<string, unknown> = {},
+	): void {
 		let warning = loadWarnings()[warningKey];
+		for (const [name, value] of Object.entries(fields))
+			warning = warning.replaceAll(`{${name}}`, String(value));
 		if (iKnowWhatImDoing) {
 			return;
 		}

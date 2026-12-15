@@ -152,6 +152,38 @@ export function coresFitOs(
 }
 
 /**
+ * `cores`, or the next lower count this machine has (#717), and its lowest where
+ * it has none as low: Apple Silicon starts at 8. `renderer` and `arch` are
+ * null while unknown.
+ */
+export function fitCoreCount(
+	cores: number,
+	targetOs: string,
+	renderer: string | null | undefined,
+	arch: string | null | undefined,
+): number {
+	const apple =
+		Boolean(renderer?.includes("Apple M")) ||
+		(targetOs === "mac" && arch === "arm");
+	const has = (count: number): boolean => {
+		if (apple) return APPLE_SILICON_CORES.has(count);
+		if (targetOs === "mac" && arch === "x86" && !renderer)
+			return INTEL_MAC_DGPU_CORES.has(count);
+		return (
+			coresFitOs(count, targetOs) && gpuFitsMachine(renderer, targetOs, count)
+		);
+	};
+	// A lower count is one the tables hold: no machine has 21 cores because 22 is Intel's alone.
+	const counts = [
+		...APPLE_SILICON_CORES,
+		...INTEL_MAC_DGPU_CORES,
+		cores,
+	].filter(has);
+	const lower = counts.filter((c) => c <= cores);
+	return lower.length ? Math.max(...lower) : Math.min(...counts);
+}
+
+/**
  * Whether this renderer string is one the OS can report. Used both to check
  * a finished identity and to filter the WebGL pool before sampling.
  */
