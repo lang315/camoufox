@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -2033,7 +2033,9 @@ def launch_options(
             elif valid_ipv6(geoip):
                 set_into(config, 'webrtc:ipv6', geoip)
 
-        geolocation = get_geolocation(geoip, geoip_db=geoip_db)
+        geolocation = get_geolocation(
+            geoip, geoip_db=geoip_db, seed=locale_seed(config, _identity_salt)
+        )
         geo_config = geolocation.as_config()
         # The locale is one unit: a caller who set any of it gets none of geoip's.
         own_locale = is_domain_set(config, 'navigator.language', 'headers.Accept-Language', 'locale:')
@@ -2073,7 +2075,7 @@ def launch_options(
 
     # Set locale
     if locale:
-        handle_locales(locale, config)
+        handle_locales(locale, config, seed=locale_seed(config, _identity_salt))
 
     # Select the browser's UI locale to match the Intl locale. Every
     # package bakes in Firefox's language packs as packaged locales

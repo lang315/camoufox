@@ -229,7 +229,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
-	salt, pinned, err := pinnedSalt(cfg, opts)
+	salt, pinned, err := PinnedSalt(cfg, opts)
 	if err != nil {
 		return err
 	}
@@ -588,7 +588,7 @@ func VoiceLocale(cfg *config.Config) string {
 // opts.FreshSalt, which a fresh identity then needs. It is what seeds the
 // identity's later draws (IdentitySeed), such as DrawGPU's.
 func Salt(cfg *config.Config, opts Options) (uint64, error) {
-	salt, pinned, err := pinnedSalt(cfg, opts)
+	salt, pinned, err := PinnedSalt(cfg, opts)
 	switch {
 	case err != nil || pinned:
 		return salt, err
@@ -598,10 +598,11 @@ func Salt(cfg *config.Config, opts Options) (uint64, error) {
 	return *opts.FreshSalt, nil
 }
 
-// pinnedSalt is launch_options' choice of salt: from the fingerprint, else the
+// PinnedSalt is launch_options' choice of salt: from the fingerprint, else the
 // preset, else the caller's config when it names a user agent. pinned is false
-// for an identity nothing pins, whose salt is drawn fresh.
-func pinnedSalt(cfg *config.Config, opts Options) (salt uint64, pinned bool, err error) {
+// for an identity nothing pins, whose salt is drawn fresh. cfg is hashed as it
+// stands, so a caller that draws nothing takes it before the launch writes into it.
+func PinnedSalt(cfg *config.Config, opts Options) (salt uint64, pinned bool, err error) {
 	var from any
 	switch {
 	case opts.Fingerprint != nil:

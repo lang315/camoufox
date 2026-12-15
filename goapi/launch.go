@@ -363,15 +363,31 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		cfg.Extra = maps.Clone(cfg.Extra)    // written in place
 		cfg.Addons = slices.Clip(cfg.Addons) // appended to
 	}
-	// The caller's values only: what the launch draws is typed by Config. Checked
-	// before the draw, which a value in Extra for a key Config has a field for
-	// would lose to.
+	// The caller's values only: what the launch draws is typed by Config.
 	schema, err := config.ReadSchema(buildFile(exe, "properties.json"))
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: read the browser's property schema: %w", err)
 	}
 	if err := schema.Validate(cfg); err != nil {
 		return nil, err
+	}
+	// Everything below reads the named fields, and the draw writes them.
+	if err := cfg.Promote(schema); err != nil {
+		return nil, fmt.Errorf("camoufox: %w", err)
+	}
+	// Python's main_world_eval is set_into(config, 'allowMainWorld', True): the
+	// caller's key wins. The two below have no Python option; theirs win.
+	if lc.mainWorldEval && cfg.AllowMainWorld == nil {
+		cfg.AllowMainWorld = config.Bool(true)
+	}
+	if n := lc.canvasNoise; n != nil {
+		cfg.CanvasNoiseDensity, cfg.CanvasNoiseStrength = config.Float64(n.density), config.Uint32(n.strength)
+	}
+	if lc.webrtcLocalIPv4 != "" {
+		cfg.WebRTCLocalIPv4 = lc.webrtcLocalIPv4
+	}
+	if lc.webrtcLocalIPv6 != "" {
+		cfg.WebRTCLocalIPv6 = lc.webrtcLocalIPv6
 	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
@@ -428,7 +444,20 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err != nil {
 		return nil, err
 	}
+	// With no identity drawn, a config naming a user agent still pins the
+	// locale's salt. utils.py hashes it before the launch writes into it, so it is
+	// taken here, before the canvas seed, the addons and the prefs.
+	var skipSalt uint64
+	skipPinned := false
+	if lc.skipFingerprint {
+		if skipSalt, skipPinned, err = fingerprint.PinnedSalt(cfg, fingerprint.Options{Fingerprint: lc.fingerprint, Preset: lc.preset}); err != nil {
+			return nil, err
+		}
+	}
 	var salt uint64
+	// The seed of the locale draw, from the identity as Generate left it, as the
+	// voices' is: nothing after it moves it.
+	var localeSeed uint64
 	userNavigator := false // the caller set a navigator. key
 	// A drawn locale's voices are drawn again below, with the seed Generate used.
 	var voiceSeed uint64
@@ -505,11 +534,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Generator:      fingerprintGenerator,
 		}
 		if fpOpts.FreshSalt == nil {
-			s := rand.Uint64()
-			if lc.rand != nil {
-				s = lc.rand.Uint64()
-			}
-			fpOpts.FreshSalt = &s
+			fpOpts.FreshSalt = freshSaltFrom(lc.rand)
 		}
 		// The salt seeds the GPU drawn below, once the identity is final.
 		if salt, err = fingerprint.Salt(cfg, fpOpts); err != nil {
@@ -526,6 +551,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			voicesOS = uaOSDir(cfg.NavigatorUserAgent, hostOS)
 			voiceSeed = uint64(fingerprint.IdentitySeed(cfg, salt))
 		}
+		localeSeed = fingerprint.LocaleSeed(cfg, salt)
 	} else if lc.webglConfig != nil {
 		return nil, errors.New("camoufox: WithWebGLConfig names the identity's GPU, so it cannot combine with WithNoFingerprint")
 	} else if lc.cpu != nil {
@@ -570,9 +596,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
 		// A country with no locale data fails here, before the IPv6 check, as
-		// in Python: on a copy and the global generator, so nothing moves.
+		// in Python: on a copy, so nothing is written.
 		probe := *cfg
-		if err := applyGeo(&probe, geo, nil, lc.blockWebRTC); err != nil {
+		if err := applyGeo(&probe, geo, localeSeed, lc.blockWebRTC); err != nil {
 			return nil, err
 		}
 		// Without a proxy, a site that has an IPv6 address sees this host's, not
@@ -677,17 +703,31 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
-	// The last draws from lc.rand: Python draws the locale with numpy's own
-	// generator, after the salt, so neither geoip nor a drawn region moves the
-	// salt or a fingerprint draw.
+	if lc.skipFingerprint && (geo != nil || len(lc.locale) > 0) {
+		// No identity was drawn, but the locale still is: from the salt the caller's
+		// config pins, else from a fresh one, taken after the canvas seed so a launch
+		// with no locale draws what it did before.
+		if skipPinned {
+			salt = skipSalt
+		} else {
+			fresh := freshSalt
+			if fresh == nil {
+				fresh = freshSaltFrom(lc.rand)
+			}
+			salt = *fresh
+		}
+		localeSeed = fingerprint.LocaleSeed(cfg, salt)
+	}
+	// The locale is drawn from the identity's seed, as Python draws it, so it
+	// moves no draw of the identity and a pinned identity keeps its language.
 	if geo != nil {
-		if err := applyGeo(cfg, geo, lc.rand, lc.blockWebRTC); err != nil {
+		if err := applyGeo(cfg, geo, localeSeed, lc.blockWebRTC); err != nil {
 			return nil, err
 		}
 	}
 	emitLeakWarnings(warn, launchWarnings(cfg, lc.proxy, false)...)
 	if len(lc.locale) > 0 {
-		if err := applyLocale(cfg, lc.locale, lc.rand, warn); err != nil {
+		if err := applyLocale(cfg, lc.locale, localeSeed, warn); err != nil {
 			return nil, err
 		}
 	}
@@ -1245,23 +1285,21 @@ func keepsIPv6(ctx context.Context, v4 *proxy.GeoInfo, db string, timeout time.D
 	return false, nil
 }
 
-// uniformDraw draws in [0, 1) from the launch's generator, or the global one.
-func uniformDraw(rng *rand.Rand) func() float64 {
+// freshSaltFrom draws the salt of an identity nothing pins from the launch's
+// generator, or the global one.
+func freshSaltFrom(rng *rand.Rand) *uint64 {
+	s := rand.Uint64()
 	if rng != nil {
-		return rng.Float64
+		s = rng.Uint64()
 	}
-	return rand.Float64
+	return &s
 }
-
-// localeDraw is a package var so the conformance replay can pin WithLocale's
-// draws as launch_golden.py pins numpy's.
-var localeDraw = uniformDraw
 
 // applyLocale writes WithLocale's keys onto cfg. Language, region and script are
 // replaced as one unit, so a tag with no default script (zh-CN) clears an older
 // one; locale:all is written only for several locales.
-func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.Writer) error {
-	l, err := fingerprint.HandleLocales(locales, localeDraw(rng))
+func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writer) error {
+	l, err := fingerprint.HandleLocales(locales, seed)
 	if err != nil {
 		return err
 	}
@@ -1276,15 +1314,16 @@ func applyLocale(cfg *config.Config, locales []string, rng *rand.Rand, warn io.W
 }
 
 // applyGeo writes IP-resolved geolocation onto cfg without
-// overriding caller-provided values. The locale is drawn from the country as
-// pythonlib's geoip does, and written whole: a caller who set any locale field
-// keeps theirs, so a drawn language never pairs with the caller's region.
+// overriding caller-provided values. The locale is drawn from the country, with
+// the identity's locale seed, as pythonlib's geoip does, and written whole: a
+// caller who set any locale field keeps theirs, so a drawn language never pairs
+// with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
 // from them before the locale:* keys. With WebRTC blocked it gets no IP.
-func applyGeo(cfg *config.Config, info *proxy.GeoInfo, rng *rand.Rand, blockWebRTC bool) error {
+func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC bool) error {
 	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" &&
 		cfg.NavigatorLanguage == "" && cfg.HeadersAcceptLanguage == "" {
-		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), uniformDraw(rng)())
+		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}

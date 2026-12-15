@@ -17,9 +17,8 @@ the goldens are a function of the code alone:
   * host: the cache variables point the camoufox cache at a scratch dir; the stock
     profile disk capacity, the host OS key, the host CPU count, the monitor
     probe, the host GPU probe and the public-IP and public-IPv6 lookups are patched; the GeoIP
-    reader is a fake maxminddb module over a fixed table; numpy's weighted
-    locale choice uses a fixed uniform draw (same algorithm as numpy, so the
-    TS port can mirror it).
+    reader is a fake maxminddb module over a fixed table. A locale is drawn
+    from the identity's seed, so it follows from the salt above.
   * module-level random: launch_options() draws the canvas seed per launch;
     the module generator is re-seeded to MODULE_SEED before each scenario (the
     TS test seeds python-random's module generator the same way).
@@ -92,11 +91,10 @@ class _FakeReader:
 _fake_mmdb.open_database = lambda path: _FakeReader(path)
 sys.modules['maxminddb'] = _fake_mmdb
 
-import numpy as np  # noqa: E402
 import orjson  # noqa: E402
 
 import camoufox.fingerprints as fingerprints  # noqa: E402
-from camoufox import geolocation, locales, utils  # noqa: E402
+from camoufox import geolocation, utils  # noqa: E402
 from camoufox.addons import DefaultAddons  # noqa: E402
 from camoufox.fingerprints import Screen  # noqa: E402
 from camoufox.utils import launch_options  # noqa: E402
@@ -121,7 +119,6 @@ HOST = {
     'public_ip': '81.2.69.160',
     # No public IPv6, as on the CI runners; the answer never comes from the recording host.
     'public_ipv6': None,
-    'locale_uniform': 0.5,
     'fresh_salt': 1234567890123456789,
 }
 
@@ -141,16 +138,6 @@ utils.public_ipv6 = lambda: HOST['public_ipv6']
 
 _real_salt = utils.identity_salt
 utils.identity_salt = lambda pinned=None: _real_salt(pinned) if pinned is not None else HOST['fresh_salt']
-
-
-def _fixed_choice(a, p=None):
-    # numpy.random.RandomState.choice(a, p=p), with the uniform draw pinned.
-    cdf = np.cumsum(p)
-    cdf /= cdf[-1]
-    return a[int(cdf.searchsorted(HOST['locale_uniform'], side='right'))]
-
-
-locales.np.random.choice = _fixed_choice
 
 # ------------------------------------------------------------------ inputs
 FPGEN_KEYS = ('navigator', 'screen', 'window', 'headers')

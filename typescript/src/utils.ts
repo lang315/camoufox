@@ -43,6 +43,7 @@ import {
 	identitySalt,
 	identitySeed,
 	loadOsFonts,
+	localeSeed,
 	raiseScreenToModernFloor,
 	reportedCoreCount,
 	resampleScreenForDpr1,
@@ -2363,7 +2364,11 @@ export async function launchOptions({
 			}
 		}
 
-		const geolocation = await utilsDeps.getGeolocation(geoipIp, geoip_db);
+		const geolocation = await utilsDeps.getGeolocation(
+			geoipIp,
+			geoip_db,
+			localeSeed(config, salt),
+		);
 		const geoConfig = geolocation.asConfig();
 		// The locale is one unit: a caller who set any of it gets none of geoip's.
 		const ownLocale = isDomainSet(
@@ -2409,7 +2414,11 @@ export async function launchOptions({
 
 	// Set locale
 	if (pyTruthy(locale)) {
-		await handleLocales(locale as string | string[], config);
+		await handleLocales(
+			locale as string | string[],
+			config,
+			localeSeed(config, salt),
+		);
 	}
 
 	// Select the browser's UI locale to match the Intl locale. Always set: an

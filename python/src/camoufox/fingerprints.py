@@ -232,6 +232,15 @@ def identity_seed(config: Dict[str, Any], salt: int = 0) -> int:
     return zlib.crc32('|'.join(parts).encode('utf-8')) & 0xFFFFFFFF
 
 
+# Sets the locale's stream apart from the other draws (geoip-locale-is-seeded-by-the-identity).
+_LOCALE_STREAM = 0x10CA1E
+
+
+def locale_seed(config: Dict[str, Any], salt: int = 0) -> int:
+    """The seed of the identity's locale draw (tribal rule geoip-locale-is-seeded-by-the-identity)."""
+    return identity_seed(config, salt) ^ _LOCALE_STREAM
+
+
 def _rng(seed: Optional[int]) -> Random:
     """Seeded generator for a draw, or the module-level one when unseeded."""
     return Random(seed) if seed is not None else Random()

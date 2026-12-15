@@ -6,6 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import tags from "language-tags";
+import { Random } from "python-random";
 import xml2js from "xml2js";
 import {
 	InvalidLocale,
@@ -129,11 +130,13 @@ export function normalizeLocale(locale: string): Locale {
 }
 
 /**
- * Handles a locale input, normalizing it if necessary.
+ * Handles a locale input, normalizing it if necessary. A territory or a bare
+ * language draws its locale from `seed` (see StatisticalLocaleSelector).
  */
 export async function handleLocale(
 	locale: string,
 	ignoreRegion: boolean = false,
+	seed?: number,
 ): Promise<Locale> {
 	// If the caller passed `language-region` or `language-script-region`, normalize it.
 	if (locale.length > 3) {
@@ -142,7 +145,7 @@ export async function handleLocale(
 
 	// Case: caller passed a `region` and needs a full locale
 	try {
-		return await SELECTOR.fromRegion(locale);
+		return await SELECTOR.fromRegion(locale, seed);
 	} catch (e) {
 		if (!(e instanceof UnknownTerritory)) throw e;
 	}
@@ -156,7 +159,7 @@ export async function handleLocale(
 	// Case: caller passed a `language` and wants a region
 	let language: Locale | undefined;
 	try {
-		language = await SELECTOR.fromLanguage(locale);
+		language = await SELECTOR.fromLanguage(locale, seed);
 	} catch (e) {
 		if (!(e instanceof UnknownLanguage)) throw e;
 	}
@@ -170,11 +173,13 @@ export async function handleLocale(
 }
 
 /**
- * Handles a list of locales, writing them into the config.
+ * Handles a list of locales, writing them into the config. Every draw takes
+ * the same `seed`, each from a generator of its own.
  */
 export async function handleLocales(
 	locales: string | string[],
 	config: Record<string, any>,
+	seed?: number,
 ): Promise<void> {
 	const list =
 		typeof locales === "string"
@@ -182,7 +187,7 @@ export async function handleLocales(
 			: locales;
 
 	// First, handle the first locale. This will be used for the intl api.
-	const intlLocale = await handleLocale(list[0]);
+	const intlLocale = await handleLocale(list[0], false, seed);
 	// One unit: a language with no default script must not keep an older one.
 	delete config["locale:script"];
 	Object.assign(config, intlLocale.asConfig());
@@ -195,7 +200,7 @@ export async function handleLocales(
 	// Note: in this case, we do not need the region.
 	const resolved: string[] = [];
 	for (const locale of list) {
-		resolved.push((await handleLocale(locale, true)).asString);
+		resolved.push((await handleLocale(locale, true, seed)).asString);
 	}
 	config["locale:all"] = joinUnique(resolved);
 }
@@ -279,33 +284,16 @@ export function pairwiseSum(values: readonly number[]): number {
 }
 
 /**
- * Injection point for the selector's one random draw (tests pin it).
- * `random()` plays numpy's RandomState.random_sample().
- */
-export const localeDeps = {
-	random: (): number => Math.random(),
-};
-
-/**
- * numpy.random.choice(items, p=probabilities): searchsorted(right) of one
- * uniform draw in the renormalised CDF.
+ * One item drawn by weight, from a generator seeded with `seed` (an OS-seeded
+ * one when undefined): random.Random(seed).choices(items, weights)[0], the
+ * draw the Python launcher and goapi make.
  */
 export function weightedChoice<T>(
 	items: readonly T[],
 	p: readonly number[],
+	seed?: number,
 ): T {
-	const cdf: number[] = [];
-	let acc = 0;
-	for (const x of p) {
-		acc += x;
-		cdf.push(acc);
-	}
-	const last = cdf[cdf.length - 1];
-	for (let i = 0; i < cdf.length; i++) cdf[i] /= last;
-	const u = localeDeps.random();
-	let idx = 0;
-	while (idx < cdf.length && cdf[idx] <= u) idx++;
-	return items[Math.min(idx, items.length - 1)];
+	return new Random(seed ?? null).choices([...items], { weights: [...p] })[0];
 }
 
 /**
@@ -393,11 +381,13 @@ export class StatisticalLocaleSelector {
 	}
 
 	/**
-	 * Get a random locale based on the territory ISO code.
+	 * Get a locale based on the territory ISO code, its language drawn by
+	 * population share. The same `seed` draws the same language; undefined
+	 * draws a new one each time.
 	 */
-	async fromRegion(region: string): Promise<Locale> {
+	async fromRegion(region: string, seed?: number): Promise<Locale> {
 		const [languages, probabilities] = await this.loadTerritoryData(region);
-		const language = weightedChoice(languages, probabilities).replaceAll(
+		const language = weightedChoice(languages, probabilities, seed).replaceAll(
 			"_",
 			"-",
 		);
@@ -405,11 +395,12 @@ export class StatisticalLocaleSelector {
 	}
 
 	/**
-	 * Get a random locale based on the language.
+	 * Get a locale based on the language, its region drawn by speaker share.
+	 * The same `seed` draws the same region; undefined draws a new one each time.
 	 */
-	async fromLanguage(language: string): Promise<Locale> {
+	async fromLanguage(language: string, seed?: number): Promise<Locale> {
 		const [regions, probabilities] = await this.loadLanguageData(language);
-		const region = weightedChoice(regions, probabilities);
+		const region = weightedChoice(regions, probabilities, seed);
 		return normalizeLocale(`${language}-${region}`);
 	}
 }

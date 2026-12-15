@@ -54,6 +54,69 @@ Breaking each port's merge line turned its tests red again.
 
 **What misled.** `fonts_custom` and `fonts_custom_only` had passed the conformance gate all along: with `fonts=` replacing the list in all three ports, they agreed on a behaviour the docs contradict. A gate that compares ports cannot see a bug they share.
 
+## #628: the geoip locale was an unseeded draw
+
+**Resolved by:** #628.
+
+**Symptom.** One saved identity behind one Swiss exit IP claimed `de`, `gsw`, `en`, `fr`, `it` or `lmo` on successive launches, so a site that kept its cookies saw the language of the same machine change. goapi differed from Python on the same input (`config:locale:language`, `pref:intl.locale.requested` and `config:locale:script` in `ci/conformance-diffs.yml`).
+
+**Root cause.** `StatisticalLocaleSelector.from_region` and `from_language` (`python/src/camoufox/locales.py`) drew with `np.random.choice(items, p=probabilities)`, numpy's global generator, while the identity's fonts, voices, GPU and media devices draw from `Random(identity_seed(config, salt))`. The TypeScript port drew with `Math.random()` and goapi with the launch's `rand.Rand`, so the three launchers could not agree even given a seed.
+
+**Fix.** The draw is `Random(seed).choices(items, weights)[0]`, one generator per draw, in all three launchers. `launch_options` passes `locale_seed(config, _identity_salt)` (`identity_seed ^ 0x10CA1E`, `LocaleSeed` in goapi, `localeSeed` in TypeScript) to `get_geolocation` and `handle_locales`. `identity_seed` hashes the UA, platform, screen, core count and salt, and none of the locale keys, so the seed does not depend on the locale it draws, and the locale moves no other draw. The constant sets the stream apart: the other draws seed from `identity_seed` itself, and sharing it would give the locale the first uniform they draw. A fresh identity has a fresh salt, so it still draws by the territory's population share. goapi's `TerritoryLocale` and `HandleLocales` take a seed in place of a uniform. A `WithNoFingerprint` launch whose config names a user agent takes its salt from that config before the launch writes into it, as `utils.py` does: hashed after the canvas seed, the salt moved on every launch and so did the language (`TestPlanLaunchNoFingerprintLocaleBelongsToTheCallersConfig`, red first: 5 languages in 40 launches). A context's locale (`NewContext` behind a proxy) stays an unseeded draw: `generate_context_fingerprint` and `from_preset` give every Python context a fresh salt, so a context is never a pinned identity, and it is placed at the exit before its identity is drawn. goapi's context locale takes a random seed too; its pinning of a context preset's salt differs from Python's and is #732's.
+
+**Behaviour change.** A saved identity may claim another language once after the upgrade, then keeps it.
+
+**Evidence.** Each port's test against `origin/main`, then with the fix:
+
+```text
+$ pytest python/tests/test_geoip_locale_seed.py       # origin/main
+3 failed, 2 passed
+    assert 6 == 1    # {'de', 'en', 'fr', 'gsw', 'it', 'lmo'} behind CH over 40 launches
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .   # origin/main
+    one identity behind one country claimed 5 languages: map[de:true en:true fr:true gsw:true rm:true]
+$ vitest run tests/launch.test.ts -t "claims one language"             # origin/main
+AssertionError: expected 4 to be 1
+
+$ pytest python/tests/test_geoip_locale_seed.py       # fix
+5 passed
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .
+ok
+$ vitest run tests/launch.test.ts -t "claims one language"
+Tests  1 passed
+```
+
+Breaking the seed at the geoip call or at the `locale=` call turns the Python test red, and so does seeding goapi's plan from the launch's generator again. `goapi/testdata/locale-vectors.json` holds pythonlib's answer for each input and seed, and `locale-seed-vectors.json` the seed it takes from an identity's presented values and salt (48 cases, one salt past 2**63, one browser version apart); goapi and TypeScript replay both, so all three derive and draw the same locale. For a pinned Windows identity with `locale="de-CH"`, all 41 keys of the launch (fonts, voices, GPU, media devices) are identical on `origin/main` and on the fix; with `locale="CH"` only `locale:language` differs.
+
+**What misled the investigation.** The launch goldens pinned numpy's `choice` to a fixed uniform draw (`ci/golden/launch_golden.py`), so no scenario ever saw the locale vary, and the difference sat in `ci/conformance-diffs.yml` as an open item. Repeating a launch of a pinned identity is the only way to see it, which is why the new tests pin the identity with a fingerprint: a fresh one has a fresh salt, and so a fresh locale, by design.
+
+## #705: goapi dropped or misread a `Config.Extra` key that has a named field
+
+**Resolved by:** #705. **Related:** #614 put such values in `Extra` when a config is decoded; #701 made the core count and the pin read `Extra`; #728 files the empty-value case.
+
+**Symptom.** `Config{Extra: {"navigator.hardwareConcurrency": 2}}` reported another count, and `cpu:arch` with `cpu:manufacturer` in `Extra` left `general.cpu_identity` unset. Python keeps both.
+
+**Root cause.** `Config.Marshal` lets a named field win over the same key in `Extra`, so a drawn field replaced the caller's value, and code that reads fields never saw it:
+
+```go
+// pkg/fingerprint/cpu.go
+if cfg.CPUArch == "x86" || cfg.CPUArch == "" {
+    return int(launcher.CPUIdentityPref["x86/"+cfg.CPUManufacturer])
+}
+```
+
+**Fix.** `planLaunch` calls `Config.Promote(schema)` after the type check: each such key moves into its field, through the decoding `UnmarshalJSON` uses. The same key set as a field and in `Extra` fails the launch, naming both. An empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it is no second setting (#728). A value the field does not hold (`"fonts": [1]`, a bool for a number, `1<<32` for a `uint32`) fails with `ErrInvalidPropertyType`, naming the key and the field's type; the schema accepts these. A key `properties.json` marks removed is not moved and not checked. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it. The decision is `goapi-extra-key-with-a-field-is-moved-into-it` in `ci/tribal-rules.yml`.
+
+The options that write config keys (`WithMainWorldEval`, `WithCanvasNoise`, `WithWebRTCLocalIP`) used to write fields of the caller's `Config` through the pointer `WithConfig` stores, so a launch changed its argument and `WithMainWorldEval` before `WithConfig` was lost. They record their values on the launch, and `planLaunch` writes them into its own copy after `Promote`.
+
+**Behaviour change.** `WithMainWorldEval(true)` now follows Python's `set_into(config, 'allowMainWorld', True)` (`utils.py`): an `allowMainWorld` the caller's `Config` sets, as a field or in `Extra`, is kept, where the option used to overwrite the field. `WithMainWorldEval(false)` sets nothing, as in Python. `WithCanvasNoise` and `WithWebRTCLocalIP` have no Python option and still win over the caller's keys. A launch whose `Config` held `{"screen.width": true}` now fails instead of passing the value on.
+
+**Evidence.** `goapi/extra_keys_test.go` fails on `c86bb509` and passes with the fix: a value the field cannot hold raised no error, `Timezone` with an empty `Extra["timezone"]` was refused as set both ways, and the caller's `Config` was written to by the options. On `2a773d03`, before the first fix, the count read 0 where `Extra` said 2, there was no `general.cpu_identity`, and no error for a key set both ways. Removing the `Promote` call, or the caller's-key check of `allowMainWorld`, turns the tests red again.
+
+**What misled the investigation.**
+
+- The first both-set check read the config after the options had written into it, so a key in `Extra` beside `WithMainWorldEval` looked like a caller setting both. The first repair deleted the key from the caller's `Extra` in each option, which wrote the caller's map; the options now never touch it.
+- `UnmarshalJSON` never fails a value the field cannot hold; it keeps it in `Extra`, and the schema check accepts a bool for a number and any array. "Fails as the decoder fails it" is therefore a new check in `Promote`.
+
 ## #699, #700, #706: a headful launch claimed a screen no desktop has
 
 **Resolved by:** #699, #700, #706.
