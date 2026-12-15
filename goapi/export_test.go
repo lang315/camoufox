@@ -17,6 +17,9 @@ func init() {
 	// A headful launch measures the host's monitor; a test that leaves that to the
 	// machine it runs on draws a different identity on every machine.
 	hostDisplay = func() *Display { return nil }
+	// The quota pref names the disk a profile lives on: the one the goldens record, so a
+	// test draws the same plan on every machine.
+	stockProfileDiskKB = func() int32 { return 250_000_000 }
 	// A launch with geoip and no proxy asks public hosts for this host's IPv6
 	// address; a test must say what it finds, never ask them.
 	hostIPv6Location = func(context.Context, string, time.Duration) (*proxy.GeoInfo, error) {
@@ -82,6 +85,13 @@ func SetHostIPv6Location(fn func(context.Context, string, time.Duration) (*proxy
 	old := hostIPv6Location
 	hostIPv6Location = fn
 	return func() { hostIPv6Location = old }
+}
+
+// SetStockProfileDiskKB replaces the probe of the disk a stock profile lives on and returns the undo.
+func SetStockProfileDiskKB(fn func() int32) func() {
+	old := stockProfileDiskKB
+	stockProfileDiskKB = fn
+	return func() { stockProfileDiskKB = old }
 }
 
 // SetHostCPUCount replaces the host's core count and returns the undo.

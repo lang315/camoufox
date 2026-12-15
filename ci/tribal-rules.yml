@@ -1803,3 +1803,70 @@ rules:
       new reader to remember it. Python's main_world_eval is set_into, so an
       option that Python implements that way leaves the caller's key, and the
       options write the launch's copy of the config, never the caller's.
+
+  - id: launchers-claim-a-standard-monitor
+    title: Every identity claims color-gamut srgb and dynamic-range standard, in all three launchers; no per-OS value is invented (#612)
+    check: manual   # python/tests/test_host_hiding_config_keys.py, typescript/tests/host-hiding-keys.test.ts, goapi/host_hiding_plan_test.go
+    evidence:
+      - "issue #612, maintainer decision: srgb and standard for every identity, in all three launchers; a P3 or HDR host monitor then never answers; no recorded data exists, so no per-OS value is invented"
+      - "browser/patches/css-media-spoofing.patch: Gecko_MediaFeatures_ColorGamut and Gecko_MediaFeatures_VideoDynamicRange answer from cssMedia:colorGamut and cssMedia:dynamicRange when set, and from the monitor when not"
+    rationale: >-
+      Without the keys, the monitor the browser runs on settles matchMedia's
+      color-gamut and video-dynamic-range, and a wide-gamut or HDR display
+      tells a page about the machine behind the identity. Neither fpgen nor the
+      bundled presets record a gamut or a range, so a value per OS or per
+      device would be a number made up, which AGENTS.md forbids; one constant
+      for every identity is what the launchers can state. The cost is that a
+      Mac identity claims srgb where a real Retina Mac reports p3. A caller's
+      own value is kept. The dynamic-range media query needs no key: Firefox
+      159's Gecko_MediaFeatures_DynamicRange returns standard whatever the
+      monitor (layout/style/nsMediaFeatures.cpp, bug 1759772), so only
+      video-dynamic-range reads the host.
+
+  - id: colour-scheme-follows-the-host
+    title: prefers-color-scheme is the host's in all three launchers; no launcher draws it (#612)
+    check: manual   # goapi/host_hiding_plan_test.go (TestPlanLeavesTheThemeToTheHost), browser/settings/camoufox.cfg
+    evidence:
+      - "issue #612, maintainer decision: the colour scheme follows the host in all three; goapi's coin flip is removed"
+      - "browser/settings/camoufox.cfg: ui.systemUsesDarkTheme is not pinned, because pinning it made prefers-color-scheme disagree with a dark desktop (measured on Windows 11, 2026-09-14)"
+      - "python/src/camoufox/utils.py STOCK_MEDIA_DEFAULTS: Playwright's colorScheme override is turned off so the host answers"
+    rationale: >-
+      goapi drew light or dark with a coin flip at generation. A flip is no
+      recorded rate, and a dark desktop that reads light is the contradiction
+      camoufox.cfg removed. The scheme is a theme the user chose, not a
+      property of the identity's OS, so the browser reports the real one, as
+      stock Firefox on that machine does. disableTheming left goapi in the
+      same change: properties.json has marked it removed since 156.0.1-beta.37.
+
+  - id: hevc-is-claimed-only-for-another-os
+    title: An identity claims its OS's HEVC decoding only when its OS is not the host's, in all three launchers (#612)
+    check: manual   # python/tests/test_host_hiding_config_keys.py, typescript/tests/host-hiding-keys.test.ts, goapi/host_hiding_plan_test.go (TestHEVCIsClaimedOnlyForAnotherOS)
+    evidence:
+      - "issue #612, maintainer decision: goapi's HEVC values in all three launchers, only when the identity's OS is not the host's; a real Windows or Mac host keeps its true decoder answer"
+      - "browser/patches/media-codec-spoofing.patch: canPlayType, isTypeSupported and decodingInfo answer from mediaCapabilities:canPlayType and :decodingInfo when set, from the real decoder when not"
+    rationale: >-
+      A Linux host claiming Windows answers "" for HEVC where Windows says
+      "probably", and a Windows host claiming Linux the reverse: the decoders
+      are the host's. A claim on the host's own OS could only be wrong, since
+      Windows needs the HEVC extension and the real answer already says whether
+      it is there. The values are one HEVC pair, hvc1 and hev1, probably and
+      hardware-decoded on Windows and macOS, unsupported on Linux; there is no
+      recorded data behind them. "Host OS" is the one the canvas and rendering
+      plans use: utils._host_os_key, hostOsKey, config.HostOS.
+
+  - id: goapi-sets-no-pref-firefox-already-answers
+    title: goapi sets no pref that restates a Firefox default or that a patch already answers (#612)
+    check: manual   # goapi/host_hiding_plan_test.go (TestPlanSetsNoPrefFirefoxAlreadyAnswers)
+    evidence:
+      - "issue #612, maintainer decision: network.http.http3.enable and .enabled, browser.sessionhistory.max_entries and max_total_viewers (outside enable_cache), and ui.font.* leave goapi"
+      - "Firefox 159 netwerk/protocol/http/HttpBaseChannel.cpp, HttpBaseChannel::Http3Allowed(): HTTP/3 is allowed only on a direct channel or an HTTP/3 proxy, so an HTTP CONNECT or SOCKS proxy never gets QUIC; network.http.http3.enabled is in no StaticPrefList.yaml of 159, only network.http.http3.enable"
+      - "browser/settings/camoufox.cfg: max_entries is 50, and bfcache and the memory cache keep Firefox's defaults; Firefox 159's all.js sets max_total_viewers to -1"
+      - "browser/patches/font-system-fonts-css2.patch, nsLayoutUtils::ComputeSystemFont: every content document under a spoofed OS takes the patch's family and size before LookAndFeel::GetFont reads ui.font.*; goapi's Linux 'Cantarell' disagreed with the patch's 'Ubuntu'"
+    rationale: >-
+      Each of these was set by goapi (d039448c, 32fb4386) without measuring
+      what the browser did without it, and each is either Firefox's own
+      behaviour or answered earlier in the browser. A pref that only restates a
+      default is a second place the value can drift, and one the patch makes
+      dead reaches only the browser's own interface, where a family from
+      another OS leaves the toolbar in the default serif font (daijro/camoufox#695).
+      A setting needs a reader that the browser does not already satisfy.

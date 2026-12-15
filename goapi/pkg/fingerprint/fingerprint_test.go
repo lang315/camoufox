@@ -103,7 +103,7 @@ func TestMediaCodecProfile(t *testing.T) {
 }
 
 // TestCSSMediaDefaults guards #8: CSS media features default to low-entropy
-// "blend" values, prefers-color-scheme is light or dark, and user overrides win.
+// "blend" values, prefers-color-scheme is left to the host, and user overrides win.
 func TestCSSMediaDefaults(t *testing.T) {
 	cfg := &config.Config{}
 	if err := Generate(cfg, Options{OS: "windows", Rand: rand.New(rand.NewPCG(9, 9))}); err != nil {
@@ -115,8 +115,8 @@ func TestCSSMediaDefaults(t *testing.T) {
 	if cfg.CSSDynamicRange != "standard" {
 		t.Errorf("dynamicRange = %q, want standard", cfg.CSSDynamicRange)
 	}
-	if cfg.CSSPrefersColorScheme != "light" && cfg.CSSPrefersColorScheme != "dark" {
-		t.Errorf("prefersColorScheme = %q, want light|dark", cfg.CSSPrefersColorScheme)
+	if cfg.CSSPrefersColorScheme != "" {
+		t.Errorf("prefersColorScheme = %q, want the host's", cfg.CSSPrefersColorScheme)
 	}
 
 	// User override must not be clobbered.

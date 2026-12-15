@@ -388,35 +388,22 @@ func Generate(cfg *config.Config, opts Options) error {
 		setMediaDevices(cfg, seed)
 	}
 
-	// Rendering-consistency default (matches donutbrowser): suppress
-	// OS/theme-dependent chrome styling so canvas/screenshot surfaces do
-	// not leak the host theme. Caller-overridable.
-	if cfg.DisableTheming == nil {
-		cfg.DisableTheming = config.Bool(true)
-	}
-
 	// Per-OS media codec matrix (#6): keep canPlayType / isTypeSupported /
 	// decodingInfo coherent with the spoofed OS instead of leaking the host's
-	// real decoder support.
-	if len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 {
+	// real decoder support. On the host's own OS the real decoder answers, so a
+	// claim could only be wrong there (#612).
+	if targetOS != opts.HostOS && len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 {
 		cfg.MediaCanPlayType, cfg.MediaDecodingInfo = mediaCodecProfile(targetOS)
 	}
 
-	// CSS media features (#8): default to the low-entropy "blends" values so a
-	// wide-gamut/HDR monitor and host accessibility settings don't leak; pick
-	// prefers-color-scheme per-profile so instances don't all report one theme.
+	// CSS media features (#8): default to the standard monitor, so a
+	// wide-gamut or HDR display does not leak. The colour scheme is the host's,
+	// as camoufox.cfg leaves it (#612).
 	if cfg.CSSColorGamut == "" {
 		cfg.CSSColorGamut = "srgb"
 	}
 	if cfg.CSSDynamicRange == "" {
 		cfg.CSSDynamicRange = "standard"
-	}
-	if cfg.CSSPrefersColorScheme == "" {
-		if rng.IntN(2) == 0 {
-			cfg.CSSPrefersColorScheme = "light"
-		} else {
-			cfg.CSSPrefersColorScheme = "dark"
-		}
 	}
 
 	// screen.orientation (#20): derive from the spoofed dimensions so the real
