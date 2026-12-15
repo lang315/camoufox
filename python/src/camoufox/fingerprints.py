@@ -1125,8 +1125,9 @@ def clamp_screen_to_display(
     renders past the edge of the monitor (daijro/camoufox#499).
 
     With measured bounds (the monitor, not a caller's screen=), the screen is
-    left alone when shrinking would make it a size no desktop has: portrait,
-    square or too narrow (#699, #700). Only the window has to fit then.
+    left alone on a portrait or square monitor, and where shrinking would leave
+    it too narrow for a desktop (#699, #700). Only the window has to fit then. A
+    landscape screen cut on a landscape monitor stays landscape.
 
     Keeps the taskbar delta (screen - avail) intact. Callers must run
     clamp_window_dimensions afterwards to cascade the new bounds down to
@@ -1134,11 +1135,10 @@ def clamp_screen_to_display(
     """
     caps = (('width', max_width), ('height', max_height))
     if measured:
-        width, height = (
-            min(config.get(f'screen.{axis}') or 0, cap or config.get(f'screen.{axis}') or 0)
-            for axis, cap in caps
-        )
-        if width and height and (height >= width or width < MIN_DESKTOP_SCREEN_WIDTH):
+        if max_width and max_height and max_height >= max_width:
+            return
+        width = config.get('screen.width')
+        if width and min(width, max_width or width) < MIN_DESKTOP_SCREEN_WIDTH:
             return
     for axis, cap in caps:
         screen = config.get(f'screen.{axis}')

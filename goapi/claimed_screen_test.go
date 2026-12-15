@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"testing"
@@ -114,6 +115,52 @@ func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
 			monitorPlan(t, false, [2]int{3840, 2160}, outerWindow(3840, 2112, 1, 0),
 				WithDisplay(Display{Width: tc.width, Height: tc.height}),
 				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
+		})
+	}
+}
+
+// Each seed claims on a portrait monitor the screen it claims with no monitor:
+// the monitor bounds neither the draw nor the screen.
+func TestClaimedScreenDrawOnAPortraitMonitor(t *testing.T) {
+	exe := plannedLinuxBuild(t)
+	defer SetHostGPU("", "")()
+	for _, osName := range []string{"windows", "macos", "linux"} {
+		for seed := range uint64(20) {
+			var claimed [3][2]uint32
+			// Nothing recorded fits 1080 wide; a bound of 1440 wide would be kept
+			for i, opts := range [][]Option{
+				{WithEnv("PATH=/usr/bin")},
+				{WithEnv("DISPLAY=:0"), WithDisplay(Display{Width: 1080, Height: 1920})},
+				{WithEnv("DISPLAY=:0"), WithDisplay(Display{Width: 1440, Height: 2560})},
+			} {
+				lc := newLaunchConfig(append([]Option{WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS(osName),
+					WithHeadless(false), WithIKnowWhatImDoing(), WithRand(rand.New(rand.NewPCG(seed, seed)))}, opts...)...)
+				plan, err := planLaunch(context.Background(), lc, "linux", io.Discard)
+				if err != nil {
+					t.Fatal(err)
+				}
+				claimed[i] = [2]uint32{*plan.cfg.ScreenWidth, *plan.cfg.ScreenHeight}
+			}
+			if claimed[1] != claimed[0] || claimed[2] != claimed[0] {
+				t.Errorf("%s seed %d: screen %v and %v on portrait monitors, %v with none", osName, seed, claimed[1], claimed[2], claimed[0])
+			}
+		}
+	}
+}
+
+func TestClaimedScreenOnAPortraitOrSquareMonitor(t *testing.T) {
+	// Each screen is wider than its monitor and short enough to stay landscape when cut
+	for _, tc := range []struct{ monitor, drawn [2]uint32 }{
+		{[2]uint32{1080, 1920}, [2]uint32{1366, 768}},
+		{[2]uint32{1440, 2560}, [2]uint32{1920, 1080}},
+		{[2]uint32{1200, 1200}, [2]uint32{1366, 768}},
+	} {
+		t.Run(fmt.Sprintf("%dx%d", tc.monitor[0], tc.monitor[1]), func(t *testing.T) {
+			cfg := monitorPlan(t, false, [2]int{int(tc.drawn[0]), int(tc.drawn[1])}, outerWindow(1300, 700, 1, 0),
+				WithDisplay(Display{Width: tc.monitor[0], Height: tc.monitor[1]}))
+			if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.drawn {
+				t.Errorf("screen %v, want %v", got, tc.drawn)
+			}
 		})
 	}
 }

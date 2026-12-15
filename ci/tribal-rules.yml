@@ -952,15 +952,20 @@ rules:
       window.inner* plus the chrome stays unset.
 
   - id: claimed-screen-keeps-a-desktop-size
-    title: A monitor shrinks the claimed screen only to a landscape size at least 1024 wide (#699, #700, #706)
+    title: A portrait or square monitor shrinks no screen, and no monitor shrinks one below a desktop's size (#699, #700, #706)
     check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
     evidence:
       - "issue #699: a 1080x1920 monitor claimed 1080x1080 or 1080x1440"
       - "issue #700: a ratio of 2 on a 1920x1080 monitor claimed 960x540"
       - "issue #706: pythonlib and the TypeScript port ignored the caller's layout.css.devPixelsPerPx for the screen"
+      - "PR #719 review: a 1080x1920 monitor cut drawn screens to sizes fpgen never recorded (1080x768, 1080x982)"
     rationale: >-
-      When shrinking to the measured monitor would leave a portrait or square
-      screen, or one narrower than minDesktopScreenWidth, the claimed screen keeps
+      A measured portrait or square monitor bounds neither the draw nor the
+      screen, only the window, for preset and fingerprint= launches too: a screen
+      cut to its width (1366x768 to 1080x768) is landscape and no desktop's.
+      On a landscape monitor, when shrinking would leave a screen narrower than
+      minDesktopScreenWidth (a landscape screen cut there stays landscape, and a
+      portrait one is turned before the clamp), the claimed screen keeps
       the size the identity drew and only the window is fitted: a real window can
       be small on a large screen, while no desktop has such a screen. A caller's
       screen bound is a request about the claim and shrinks it to any shape. On

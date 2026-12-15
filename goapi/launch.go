@@ -381,7 +381,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			capped.VisibleHeight = monitor.VisibleHeight
 		}
 		monitor = &capped
-	} else if monitor != nil {
+	} else if monitor != nil && monitor.Width > monitor.Height {
+		// A measured portrait or square monitor shrinks nothing (#700), so it
+		// bounds no draw either: the draw would be held to screens that fit it
 		bound = &fingerprint.Screen{MaxWidth: monitor.Width, MaxHeight: monitor.Height}
 	}
 	if monitor != nil {

@@ -494,20 +494,17 @@ type Display struct {
 }
 
 // clampScreenToDisplay is fingerprints.py clamp_screen_to_display: a screen
-// larger than the monitor shrinks to it, unless that would leave a size no
-// desktop has: portrait, square or too narrow (#699, #700). applyWindow fits
-// the window to the monitor either way (daijro/camoufox#499), and the available
-// screen follows this one.
+// larger than the monitor shrinks to it. A measured monitor that is portrait or
+// square shrinks none, and none where that would leave it too narrow for a
+// desktop (#699, #700); a landscape screen cut on a landscape monitor stays
+// landscape. applyWindow fits the window to the monitor either way
+// (daijro/camoufox#499), and the available screen follows this one.
 func clampScreenToDisplay(cfg *config.Config, d *Display) {
-	if d.Measured && cfg.ScreenWidth != nil && cfg.ScreenHeight != nil {
-		w, h := *cfg.ScreenWidth, *cfg.ScreenHeight
-		if d.MaxWidth > 0 {
-			w = min(w, d.MaxWidth)
+	if d.Measured && d.MaxWidth > 0 {
+		if d.MaxHeight >= d.MaxWidth {
+			return
 		}
-		if d.MaxHeight > 0 {
-			h = min(h, d.MaxHeight)
-		}
-		if h >= w || w < launcher.MinDesktopScreenWidth {
+		if w := cfg.ScreenWidth; w != nil && min(*w, d.MaxWidth) < launcher.MinDesktopScreenWidth {
 			return
 		}
 	}

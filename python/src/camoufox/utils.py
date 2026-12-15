@@ -1703,7 +1703,12 @@ def launch_options(
         # `os` is one OS or several. resolve_cpu(cpu, 'mac') raises for a CPU no Mac has, so
         # ask only while macOS is still a candidate.
         intel_mac = cpu is not None and 'macos' in os and coherence.resolve_cpu(cpu, 'mac').get('cpu:arch') == 'x86'
-        fingerprint = generate_fingerprint(screen=screen_cons, window=window, os=os, intel_mac=intel_mac)
+        # A measured portrait or square monitor shrinks nothing (#700), so it
+        # bounds no draw either: the draw would be held to screens that fit it
+        portrait = screen is None and screen_cons and screen_cons.max_height >= screen_cons.max_width
+        fingerprint = generate_fingerprint(
+            screen=None if portrait else screen_cons, window=window, os=os, intel_mac=intel_mac
+        )
 
     if not _used_preset and fingerprint is not None:
         # Inject the generated fingerprint into the config

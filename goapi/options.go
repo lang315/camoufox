@@ -95,9 +95,9 @@ type Display struct {
 // A host that cannot be measured leaves a headful launch without WithDisplay
 // unbounded, as the Python launcher's display probe does.
 //
-// A drawn window is shrunk to fit, and so is the screen when the result is
-// landscape and at least 1024 wide, unless the caller set a screen.* or
-// window.* key. A window that still needs more pixels than the monitor has (or,
+// A drawn window is shrunk to fit, unless the caller set a screen.* or window.*
+// key. So is the screen on a landscape monitor, when the result is landscape and
+// at least 1024 wide; a portrait or square monitor shrinks no screen. A window that still needs more pixels than the monitor has (or,
 // with VisibleHeight, more height than it shows) fails the launch. On a Linux
 // host the window's scale (layout.css.devPixelsPerPx, else
 // window.devicePixelRatio) multiplies its size. Headless launches and

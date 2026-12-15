@@ -16,21 +16,43 @@ later change should read first.
 
 **Resolved by:** #699, #700, #706.
 
-**Symptom.** A headful launch on a 1080x1920 monitor claimed 1080x1080 or 1080x1440. On a Linux host, an identity with a `devicePixelRatio` of 2 claimed 960x540 on a 1920x1080 monitor. With a caller's `layout.css.devPixelsPerPx`, pythonlib and the TypeScript port claimed a screen larger than the monitor holds at that scale, and failed the launch when the drawn window did not fit it.
+**Symptom.** A headful launch on a 1080x1920 monitor claimed 1080x1080 or 1080x1440, or, for a drawn identity, a screen cut to the monitor's width such as 1080x768 or 1080x982. On a Linux host, an identity with a `devicePixelRatio` of 2 claimed 960x540 on a 1920x1080 monitor. With a caller's `layout.css.devPixelsPerPx`, pythonlib and the TypeScript port claimed a screen larger than the monitor holds at that scale, and failed the launch when the drawn window did not fit it.
 
 **Root cause.** `clamp_screen_to_display` (`fingerprints.py`, and its ports) capped each axis by itself, after `repair_screen_orientation` had run, so nothing repaired what it left. The same clamp was all that bounded a drawn window to the monitor. pythonlib and TypeScript passed it `_physical_scale(config)` without the caller's prefs; the window fit check read them.
 
-**Fix.** The clamp leaves the screen alone when the result would not be landscape and at least 1024 wide (`claimed-screen-keeps-a-desktop-size` in `ci/tribal-rules.yml`). The window is now bounded by the monitor itself (size, and the position `CamoufoxWindow.sys.mjs` moves it to), not only through the screen. The screen clamp measures the monitor at the caller's scale. A caller's `screen` bound shrinks the screen to any shape, as before, now at the caller's scale in all three. goapi's window bound also takes pythonlib's step-down of a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`): it refused a filled window at pref `1.1` on a 1430-wide monitor, which #671 left open.
+**Fix.** A measured portrait or square monitor bounds neither the draw nor the screen. On a landscape one the clamp leaves the screen alone when the result would not be landscape and at least 1024 wide (`claimed-screen-keeps-a-desktop-size` in `ci/tribal-rules.yml`). The window is now bounded by the monitor itself (size, and the position `CamoufoxWindow.sys.mjs` moves it to), not only through the screen. The screen clamp measures the monitor at the caller's scale. A caller's `screen` bound shrinks the screen to any shape, as before, now at the caller's scale in all three. goapi's window bound also takes pythonlib's step-down of a pixel where the float product passes the monitor (`int(1430 / 1.1) * 1.1`): it refused a filled window at pref `1.1` on a 1430-wide monitor, which #671 left open.
+
+**Failed first.** Keeping the screen only where the cut result was portrait or narrow left a 1366x768 screen on a 1080x1920 monitor at 1080x768: the cut result is landscape.
 
 **Tried before.** #671 passed the pref to pythonlib's screen clamp and took it out again, because it changed `screen.*` for drawn identities. #706 decided that change, and the shape rule keeps it from halving a screen.
 
-**Behaviour change.** A launch whose screen is now kept, or measured at the caller's scale, has another screen than before, and so other fonts, media devices and GPU draws (`identity_seed` reads the screen). Seeded launches on 4dbc9207 and after, in pythonlib and goapi, differ in no other case, and none raises that did not before.
+**Behaviour change.** On a portrait or square monitor preset and `fingerprint=` launches keep their screen (1366x768 on 1080x1920, not 1080x768), and a drawn launch draws as if there were no monitor. A launch whose screen is now kept, or measured at the caller's scale, has another screen than before, and so other fonts, media devices and GPU draws (`identity_seed` reads the screen). Seeded headful launches of pythonlib and goapi against 4dbc9207, 5040 each: on a landscape monitor they differ only in a kept screen or a caller's page scale. On a portrait monitor the draw is no longer bounded, so a seed draws another identity. pythonlib has no launch that raises and did not before; goapi has 2, seeds that now draw an identity the limit below catches. Over 100 seeds per cell on portrait monitors, raising launches fell from 119 to 58 of 3000 in goapi and from 2759 to 90 in pythonlib.
 
-**Evidence.** `python/tests/test_claimed_screen.py`, `typescript/tests/claimed-screen.test.ts` and `goapi/claimed_screen_test.go` fail on the old code.
+**Evidence.** The three new test files against `4dbc9207`, then with the fix:
+
+```text
+$ pytest python/tests/test_claimed_screen.py          # 4dbc9207
+23 failed, 4 passed
+    assert (1080, 1080) == (1920, 1080)               # portrait monitor
+    assert (960, 540) == (1920, 1080)                 # ratio 2
+$ go test -run TestClaimedScreen .                    # 4dbc9207, in goapi/
+    screen [960 540], want [1920 1080]
+    windows seed 0: screen [1080 1080] and [960 768] on portrait monitors, [2560 1080] with none
+FAIL
+$ npx vitest run tests/claimed-screen.test.ts         # 4dbc9207, in typescript/
+Tests  23 failed | 4 passed (27)
+
+$ pytest python/tests/test_claimed_screen.py          # fix
+27 passed
+$ go test -run TestClaimedScreen .
+ok      github.com/lang315/camoufox/goapi
+$ npx vitest run tests/claimed-screen.test.ts
+Tests  27 passed (27)
+```
 
 **What misled the investigation.** Only a Linux host divides the monitor by a drawn ratio, so two older fits-on-display tests passed on macOS and failed in CI. And seeding `random` does not seed the identity salt, drawn from `secrets`: a first comparison showed fonts and GPUs differing where nothing had changed.
 
-**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor.
+**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor (#725).
 
 ## #707, #710: a drawn identity claimed a core count its machine does not have
 

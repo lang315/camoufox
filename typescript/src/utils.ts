@@ -2015,8 +2015,14 @@ export async function launchOptions({
 			cpu != null &&
 			Boolean(targetOsOption?.includes("macos")) &&
 			coherence.resolveCpu(cpu, "mac")["cpu:arch"] === "x86";
+		// A measured portrait or square monitor shrinks nothing (#700), so it
+		// bounds no draw either: the draw would be held to screens that fit it
+		const portrait =
+			!screen &&
+			screenCons != null &&
+			(screenCons.maxHeight as number) >= (screenCons.maxWidth as number);
 		fingerprint = await utilsDeps.generateFingerprint({
-			screen: screenCons ?? undefined,
+			screen: (!portrait && screenCons) || undefined,
 			window,
 			os: targetOsOption,
 			intelMac,

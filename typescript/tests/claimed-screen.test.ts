@@ -4,7 +4,16 @@
  * fitted. On Linux the monitor is measured at the caller's page scale (#706).
  * The port of python/tests/test_claimed_screen.py.
  */
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import * as random from "python-random";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
 import {
 	BUNDLE_EXE,
@@ -103,6 +112,13 @@ function expectWindowOnMonitor(
 	expect(c["window.screenX"]).toBeLessThanOrEqual(width - w);
 	expect(c["window.screenY"]).toBeLessThanOrEqual(height - h);
 }
+
+// Nothing recorded fits 1080 wide; a bound of 1440 wide would be kept
+const MONITORS: ([number, number] | null)[] = [
+	null,
+	[1080, 1920],
+	[1440, 2560],
+];
 
 describe("the claimed screen on a monitor smaller than it", () => {
 	it("is not made portrait by a portrait monitor", async () => {
@@ -226,6 +242,53 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		expect(got["window.outerHeight"] * Number(value)).toBeLessThanOrEqual(
 			monitor[1],
 		);
+	});
+
+	it.each([
+		"windows",
+		"macos",
+		"linux",
+	])("does not bound the %s draw to a portrait monitor", async (os) => {
+		// Each seed claims the screen it claims with no monitor at all
+		for (let seed = 0; seed < 20; seed++) {
+			const claimed = [];
+			for (const monitor of MONITORS) {
+				const r = new random.Random(seed);
+				const spy = vi
+					.spyOn(Math, "random")
+					.mockImplementation(() => r.random());
+				claimed.push(screen(await headful({ os }, monitor)));
+				spy.mockRestore();
+			}
+			expect(claimed.slice(1), `seed ${seed}`).toEqual([
+				claimed[0],
+				claimed[0],
+			]);
+		}
+	});
+
+	// Each screen is wider than its monitor and short enough to stay landscape
+	// when cut
+	it.each([
+		[
+			[1080, 1920],
+			[1366, 768],
+		],
+		[
+			[1440, 2560],
+			[1920, 1080],
+		],
+		[
+			[1200, 1200],
+			[1366, 768],
+		],
+	])("a %s monitor shrinks no %s screen", async (monitor, drawn) => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ screen: drawn, window: [1300, 700] }) },
+			monitor as [number, number],
+		);
+		expect(screen(got)).toEqual(drawn);
+		expectWindowOnMonitor(got, monitor[0], monitor[1]);
 	});
 
 	it("keeps the window above a Dock that leaves less than a kept screen", async () => {

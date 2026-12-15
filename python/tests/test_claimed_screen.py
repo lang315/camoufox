@@ -5,6 +5,7 @@ Linux the monitor is measured at the caller's page scale (#706).
 """
 
 import copy
+import random
 
 import pytest
 from camoufox.fingerprints import BASELINE_TASKBAR_HEIGHT, Screen, generate_fingerprint
@@ -123,6 +124,31 @@ def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pr
 
     assert config["window.outerWidth"] * float(pref) <= monitor[0]
     assert config["window.outerHeight"] * float(pref) <= monitor[1]
+
+
+@pytest.mark.parametrize("os_name", ["windows", "macos", "linux"])
+def test_a_portrait_monitor_does_not_bound_the_draw(os_name):
+    """Each seed claims the screen it claims with no monitor at all."""
+    # Nothing recorded fits 1080 wide; a bound of 1440 wide would be kept
+    monitors = [None, Screen(max_width=1080, max_height=1920), Screen(max_width=1440, max_height=2560)]
+    for seed in range(20):
+        claimed = []
+        for monitor in monitors:
+            random.seed(seed)
+            with host(monitor):
+                claimed.append(screen(launch(os=os_name, headless=False)))
+        assert claimed[1:] == claimed[:1] * 2, seed
+
+
+# Each screen is wider than its monitor and short enough to stay landscape when cut
+@pytest.mark.parametrize("monitor, drawn", [
+    ((1080, 1920), (1366, 768)), ((1440, 2560), (1920, 1080)), ((1200, 1200), (1366, 768)),
+])
+def test_a_portrait_monitor_shrinks_no_screen(monitor, drawn):
+    config = headful(fingerprint(screen=drawn, window=(1300, 700)), monitor=monitor)
+
+    assert screen(config) == drawn
+    assert_window_on_monitor(config, *monitor)
 
 
 def test_a_dock_that_leaves_less_than_a_kept_screen(monkeypatch):

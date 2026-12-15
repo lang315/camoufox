@@ -1161,9 +1161,9 @@ export function clampWindowDimensions(
 /**
  * Shrink screen.width/height down to the bounds of the real display, keeping
  * the taskbar delta. With measured bounds (the monitor, not a caller's screen)
- * the screen is left alone when shrinking would make it a size no desktop has:
- * portrait, square or too narrow (#699, #700). Run clampWindowDimensions
- * afterwards.
+ * the screen is left alone on a portrait or square monitor, and where shrinking
+ * would leave it too narrow for a desktop (#699, #700). A landscape screen cut
+ * on a landscape monitor stays landscape. Run clampWindowDimensions afterwards.
  */
 export function clampScreenToDisplay(
 	config: Config,
@@ -1176,14 +1176,12 @@ export function clampScreenToDisplay(
 		["height", maxHeight],
 	] as const;
 	if (measured) {
-		const [width = 0, height = 0] = caps.map(([axis, cap]) => {
-			const screen = num(config[`screen.${axis}`] ?? 0);
-			return cap ? Math.min(screen, cap) : screen;
-		});
+		if (maxWidth && maxHeight && maxHeight >= maxWidth) return;
+		const width = num(config["screen.width"] ?? 0);
 		if (
 			width &&
-			height &&
-			(height >= width || width < LAUNCHER_CONSTANTS.minDesktopScreenWidth)
+			Math.min(width, maxWidth || width) <
+				LAUNCHER_CONSTANTS.minDesktopScreenWidth
 		)
 			return;
 	}
