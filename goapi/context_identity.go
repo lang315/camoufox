@@ -106,7 +106,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve the context proxy's exit: %w", err)
 		}
-		language, _, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), rand.Float64())
+		language, _, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), rand.Uint64())
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: locale for the context proxy's exit country: %w", err)
 		}

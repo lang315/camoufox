@@ -6,19 +6,16 @@
 # scenarios covers every scenario the gate compares, and must differ in each.
 # Remove an entry once its difference is gone: the gate fails on a stale one.
 
-# #597, #580, #587, #553: the draws seeded by the identity
-- key: "config:locale:language"
-  issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "pref:intl.locale.requested"
-  issue: 628
-  scenarios: [geoip_ipv6, geoip_true_no_proxy, geoip_true_proxy, proxy_geoip_default]
-- key: "config:locale:script"
-  issue: 628
-  scenarios: [geoip_ipv6]
+# Deliberate differences, kept by a tribal rule
 - key: "special:random_preset"
-  issue: 628
+  rule: random-preset-is-a-random-draw
   scenarios: [preset_random]
+- key: "kwarg:slow_mo"
+  rule: goapi-has-no-slow-mo-or-timeout
+  scenarios: [persistent_passthrough]
+- key: "kwarg:timeout"
+  rule: goapi-has-no-slow-mo-or-timeout
+  scenarios: [persistent_passthrough]
 
 # #612: prefs and fixed keys
 - key: "config:cssMedia:colorGamut"
@@ -62,11 +59,3 @@
   issue: 612
 - key: "pref:ui.font.status-bar"
   issue: 612
-
-# Deliberate differences, kept by a tribal rule
-- key: "kwarg:slow_mo"
-  rule: goapi-has-no-slow-mo-or-timeout
-  scenarios: [persistent_passthrough]
-- key: "kwarg:timeout"
-  rule: goapi-has-no-slow-mo-or-timeout
-  scenarios: [persistent_passthrough]

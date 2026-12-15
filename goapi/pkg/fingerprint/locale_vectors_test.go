@@ -5,9 +5,11 @@ import (
 	"errors"
 	"maps"
 	"os"
+	"strconv"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
@@ -20,7 +22,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 	}
 	var cases []struct {
 		Input    any               `json:"input"`
-		Uniform  float64           `json:"uniform"`
+		Seed     uint64            `json:"seed"`
 		Config   map[string]string `json:"config"`
 		Error    *string           `json:"error"`
 		Warnings int               `json:"warnings"`
@@ -38,7 +40,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 				locales = append(locales, l.(string))
 			}
 		}
-		got, err := fingerprint.HandleLocales(locales, func() float64 { return c.Uniform })
+		got, err := fingerprint.HandleLocales(locales, c.Seed)
 		if c.Config == nil {
 			// Python's plain ValueError, for a territory with no data, is InvalidLocale here.
 			if !errors.Is(err, errs.InvalidLocale) {
@@ -49,7 +51,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			continue
 		}
 		if err != nil {
-			t.Errorf("%q at %v: %v, want %v", locales, c.Uniform, err, c.Config)
+			t.Errorf("%q at seed %v: %v, want %v", locales, c.Seed, err, c.Config)
 			continue
 		}
 		config := map[string]string{}
@@ -62,8 +64,60 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			}
 		}
 		if !maps.Equal(config, c.Config) || got.NoRegion != c.Warnings {
-			t.Errorf("%q at %v: %v with %d warnings, want %v with %d",
-				locales, c.Uniform, config, got.NoRegion, c.Config, c.Warnings)
+			t.Errorf("%q at seed %v: %v with %d warnings, want %v with %d",
+				locales, c.Seed, config, got.NoRegion, c.Config, c.Warnings)
+		}
+	}
+}
+
+// testdata/locale-seed-vectors.json is the seed pythonlib's launch_options draws
+// the locale with for an identity, and what it draws (#628);
+// ci/tests/test_goapi_locale_vectors.py regenerates it and fails on drift.
+func TestLocaleSeedMatchesPythonlib(t *testing.T) {
+	raw, err := os.ReadFile("../../testdata/locale-seed-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []struct {
+		UserAgent string            `json:"userAgent"`
+		Platform  string            `json:"platform"`
+		Width     uint32            `json:"width"`
+		Height    uint32            `json:"height"`
+		Cores     uint32            `json:"cores"`
+		Salt      string            `json:"salt"`
+		Seed      uint64            `json:"seed"`
+		Input     string            `json:"input"`
+		Config    map[string]string `json:"config"`
+	}
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		salt, err := strconv.ParseUint(c.Salt, 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := &config.Config{
+			NavigatorUserAgent: c.UserAgent, NavigatorPlatform: c.Platform,
+			ScreenWidth: config.Uint32(c.Width), ScreenHeight: config.Uint32(c.Height),
+			NavigatorHardwareConcurrency: config.Uint32(c.Cores),
+		}
+		seed := fingerprint.LocaleSeed(cfg, salt)
+		if seed != c.Seed {
+			t.Errorf("%s %dx%d salt %s: seed %d, want %d", c.Platform, c.Width, c.Height, c.Salt, seed, c.Seed)
+			continue
+		}
+		got, err := fingerprint.HandleLocales([]string{c.Input}, seed)
+		if err != nil {
+			t.Errorf("%q at seed %d: %v", c.Input, seed, err)
+			continue
+		}
+		want := map[string]string{"locale:language": got.Language, "locale:region": got.Region, "locale:script": got.Script}
+		if got.Script == "" {
+			delete(want, "locale:script")
+		}
+		if !maps.Equal(want, c.Config) {
+			t.Errorf("%q at seed %d: %v, want %v", c.Input, seed, want, c.Config)
 		}
 	}
 }

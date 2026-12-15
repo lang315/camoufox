@@ -203,7 +203,9 @@ type Config struct {
 	DisableWorldIsolation *bool `json:"disableWorldIsolation,omitempty"`
 
 	// Extra allows callers to inject keys not yet captured by named fields
-	// (forward-compat with new CAMOU_CONFIG properties).
+	// (forward-compat with new CAMOU_CONFIG properties). A launch moves a key
+	// that has a field into it (Promote): the same key set in both fails, unless
+	// the Extra value is empty, and a value the field does not hold fails.
 	Extra map[string]any `json:"-"`
 }
 
