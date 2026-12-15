@@ -26,7 +26,7 @@ later change should read first.
 
 ```text
 $ pytest python/tests/test_host_hiding_config_keys.py      # before
-13 failed, 5 passed    # KeyError: 'mediaCapabilities:canPlayType', no cssMedia:colorGamut
+12 failed, 6 passed    # KeyError: 'mediaCapabilities:canPlayType', no cssMedia:colorGamut
 $ vitest run tests/host-hiding-keys.test.ts                # before
 Tests  12 failed | 6 passed (18)
 $ go test -run 'TestHEVCIsClaimedOnlyForAnotherOS|TestPlanLeavesTheThemeToTheHost|TestPlanSetsNoPrefFirefoxAlreadyAnswers' .   # before

@@ -38,6 +38,7 @@ func TestEmitConformancePlans(t *testing.T) {
 			PublicIP   string    `json:"public_ip"`
 			PublicIPv6 *string   `json:"public_ipv6"`
 			CPUCount   int       `json:"cpu_count"`
+			DiskKB     int32     `json:"disk_capacity_kb"`
 			FreshSalt  uint64    `json:"fresh_salt"`
 			HostGPU    []string  `json:"host_gpu"`
 			Display    [2]uint32 `json:"display"`
@@ -66,6 +67,7 @@ func TestEmitConformancePlans(t *testing.T) {
 	}))
 	t.Cleanup(SetLocate(func(_ context.Context, ip, _ string, _ io.Writer) (*proxy.GeoInfo, error) { return place(ip) }))
 	t.Cleanup(SetHostCPUCount(func() int { return host.Host.CPUCount }))
+	t.Cleanup(SetStockProfileDiskKB(func() int32 { return host.Host.DiskKB }))
 	t.Cleanup(SetHostDisplay(func() *Display { return &Display{Width: host.Host.Display[0], Height: host.Host.Display[1]} }))
 	freshSalt = &host.Host.FreshSalt
 	t.Cleanup(func() { freshSalt = nil })
