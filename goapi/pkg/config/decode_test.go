@@ -2,6 +2,8 @@ package config
 
 import (
 	"encoding/json"
+	"maps"
+	"slices"
 	"testing"
 )
 
@@ -27,5 +29,24 @@ func TestOverlayDecodesStrictly(t *testing.T) {
 	}
 	if _, ok := lenient.Extra["screen.height"]; !ok {
 		t.Errorf("json.Unmarshal: Extra %v, want screen.height kept for the launch to check", lenient.Extra)
+	}
+}
+
+// #705: Promote moves what a field holds, and leaves in Extra what it does not:
+// a null, a value of another type, and an empty value Marshal would drop.
+func TestPromoteKeepsInExtraWhatAFieldDoesNotHold(t *testing.T) {
+	cfg := &Config{Extra: map[string]any{
+		"screen.width": 1920.0, "screen.height": "tall", "timezone": "",
+		"fonts": []string{}, "screen.colorDepth": nil, "no.field": 1,
+	}}
+	if err := cfg.Promote(); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.ScreenWidth == nil || *cfg.ScreenWidth != 1920 || cfg.ScreenHeight != nil || cfg.ScreenColorDepth != nil {
+		t.Errorf("fields: %v %v %v, want 1920, nil, nil", cfg.ScreenWidth, cfg.ScreenHeight, cfg.ScreenColorDepth)
+	}
+	want := []string{"fonts", "no.field", "screen.colorDepth", "screen.height", "timezone"}
+	if got := slices.Sorted(maps.Keys(cfg.Extra)); !slices.Equal(got, want) {
+		t.Errorf("Extra keys %v, want %v", got, want)
 	}
 }

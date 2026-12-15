@@ -334,15 +334,17 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		cfg.Extra = maps.Clone(cfg.Extra)    // written in place
 		cfg.Addons = slices.Clip(cfg.Addons) // appended to
 	}
-	// The caller's values only: what the launch draws is typed by Config. Checked
-	// before the draw, which a value in Extra for a key Config has a field for
-	// would lose to.
+	// The caller's values only: what the launch draws is typed by Config.
 	schema, err := config.ReadSchema(buildFile(exe, "properties.json"))
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: read the browser's property schema: %w", err)
 	}
 	if err := schema.Validate(cfg); err != nil {
 		return nil, err
+	}
+	// Everything below reads the named fields, and the draw writes them.
+	if err := cfg.Promote(); err != nil {
+		return nil, fmt.Errorf("camoufox: %w", err)
 	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python

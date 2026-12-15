@@ -191,7 +191,10 @@ and a value of another type than its field holds, go to `Config.Extra`, as `laun
 build's `properties.json`, as `validate_config` does, and returns `ErrInvalidPropertyType` for a value of another type
 than the property declares, a `voices` entry that lacks a field, or a malformed `voices:speechd`. A key the build does
 not know, or has removed, passes unchecked. A build with no
-`properties.json` fails the launch. A key in `Extra` that `Config` has a field for loses to the field a launch draws.
+`properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
+`Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is; setting both fails
+the launch. A value the field does not hold (a null, a bool for a number) and an empty one stay in `Extra`, where a
+value the launch draws for the field replaces them.
 `ci/tests/test_goapi_config_validation_vectors.py` holds the type rules to pythonlib's.
 
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,

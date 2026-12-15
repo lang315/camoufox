@@ -12,6 +12,25 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #705: goapi dropped or misread a `Config.Extra` key that has a named field
+
+**Resolved by:** #705. **Related:** #614 put such values in `Extra` when a config is decoded; #701 made the core count and the pin read `Extra`.
+
+**Symptom.** `Config{Extra: {"navigator.hardwareConcurrency": 2}}` reported another count, and `cpu:arch` with `cpu:manufacturer` in `Extra` left `general.cpu_identity` unset. Python keeps both.
+
+**Root cause.** `Config.Marshal` lets a named field win over the same key in `Extra`, so a drawn field replaced the caller's value, and code that reads fields never saw it:
+
+```go
+// pkg/fingerprint/cpu.go
+if cfg.CPUArch == "x86" || cfg.CPUArch == "" {
+    return int(launcher.CPUIdentityPref["x86/"+cfg.CPUManufacturer])
+}
+```
+
+**Fix.** `planLaunch` calls `Config.Promote` after the type check: each such key moves into its field, through the same code `UnmarshalJSON` uses. A key set both ways fails the launch. A value the field does not hold stays in `Extra`: `validate_config` accepts a bool for a number and any value for a key the build removed, so those still launch, and a drawn field still replaces them. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it.
+
+**Evidence.** `goapi/extra_keys_test.go` fails on `2a773d03`: count 0 where `Extra` says 2, no `general.cpu_identity`, and no error for a key set both ways.
+
 ## #717, #711: a context claimed cores its browser does not have, and a small host was silent
 
 **Resolved by:** #717, #711. **Related:** #707 named both as not covered.

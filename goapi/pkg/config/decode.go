@@ -3,8 +3,11 @@ package config
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"maps"
 	"math"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,22 +35,13 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &keys); err != nil {
 		return err
 	}
-	v := reflect.ValueOf(c).Elem()
 	for key, raw := range keys {
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.UseNumber()
-		var val any
-		if err := dec.Decode(&val); err != nil {
+		val, ok, err := c.setField(key, raw)
+		if err != nil {
 			return err
 		}
-		// A null is no value for a key the build reads, and a voices value of the
-		// wrong shape is no Voice list: the fields would take both for the zero value.
-		if f, ok := fieldsByKey()[key]; ok && val != nil && shapeError(key, val) == nil {
-			p := reflect.New(f.Type)
-			if json.Unmarshal(raw, p.Interface()) == nil || json.Unmarshal(integral(raw), p.Interface()) == nil {
-				v.FieldByIndex(f.Index).Set(p.Elem())
-				continue
-			}
+		if ok {
+			continue
 		}
 		if c.Extra == nil {
 			c.Extra = map[string]any{}
@@ -55,6 +49,72 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 		c.Extra[key] = val
 	}
 	return nil
+}
+
+// setField writes raw into the field key names, and reports whether it did: not
+// for a key with no field, or a value the field does not hold. val is raw decoded.
+func (c *Config) setField(key string, raw json.RawMessage) (val any, ok bool, err error) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&val); err != nil {
+		return nil, false, err
+	}
+	// A null is no value for a key the build reads, and a voices value of the
+	// wrong shape is no Voice list: the fields would take both for the zero value.
+	f, found := fieldsByKey()[key]
+	if !found || val == nil || shapeError(key, val) != nil {
+		return val, false, nil
+	}
+	p := reflect.New(f.Type)
+	if json.Unmarshal(raw, p.Interface()) != nil && json.Unmarshal(integral(raw), p.Interface()) != nil {
+		return val, false, nil
+	}
+	reflect.ValueOf(c).Elem().FieldByIndex(f.Index).Set(p.Elem())
+	return val, true, nil
+}
+
+// Promote moves each key of Extra that has a field into it, so it is read and
+// kept as the field is (#705). A value the field does not hold stays in Extra,
+// as UnmarshalJSON leaves it, and so does an empty one, which Marshal would
+// drop from the field. A key set both ways is an error.
+func (c *Config) Promote() error {
+	raw, err := structCopy(c).Marshal()
+	if err != nil {
+		return err
+	}
+	var named map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &named); err != nil {
+		return err
+	}
+	for _, key := range slices.Sorted(maps.Keys(c.Extra)) {
+		f, ok := fieldsByKey()[key]
+		if !ok {
+			continue
+		}
+		if _, set := named[key]; set {
+			return fmt.Errorf("config: Config.%s and Config.Extra[%q] both set %s; set one", f.Name, key, key)
+		}
+		raw, err := json.Marshal(c.Extra[key])
+		if err != nil {
+			return fmt.Errorf("config: marshal extra %q: %w", key, err)
+		}
+		if _, ok, err := c.setField(key, raw); err != nil {
+			return err
+		} else if ok && !omitted(c, f) {
+			delete(c.Extra, key)
+		}
+	}
+	return nil
+}
+
+// omitted is whether Marshal leaves the field out: omitempty's empty values.
+func omitted(c *Config, f reflect.StructField) bool {
+	v := reflect.ValueOf(c).Elem().FieldByIndex(f.Index)
+	switch v.Kind() {
+	case reflect.String, reflect.Slice, reflect.Map:
+		return v.Len() == 0
+	}
+	return v.IsZero()
 }
 
 // integral is a number written as a float with no fraction (1920.0) as the
