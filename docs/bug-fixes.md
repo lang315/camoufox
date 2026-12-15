@@ -63,6 +63,57 @@ vitest exit 0
 
 **What misled the investigation.** Run on a Mac, the conformance comparison lists dozens of differences unrelated to WebGL (fonts, `cssMedia`, `ui.font.*`), because the goldens are recorded for Linux. Only the WebGL keys carry the pref's evidence; the string scenario, which differs on the same unrelated keys and none of the WebGL ones, is the control.
 
+## #684: `fonts=` replaced the identity's font list instead of adding to it
+
+**Resolved by:** #684. **Related:** #617 (`WithFonts`).
+
+**Symptom.** `launch_options(fonts=["My Font"])` claimed `["My Font"]` and nothing else, a font list no real device reports, while the README, the docstrings and the TypeScript types all said the families are added to the OS's own.
+
+**Root cause.** daijro/camoufox#519 replaced the `else` branch of `custom_fonts_only`, which called `update_fonts` (a merge of the OS's list into the caller's), with the seeded font draw. The draw was gated on the caller not having set fonts, and `fonts=` counted as having set them:
+
+```python
+_user_set_fonts = bool(fonts) or is_domain_set(config, 'fonts')
+...
+if fonts:
+    config['fonts'] = fonts
+...
+elif not _user_set_fonts or not config.get('fonts'):
+    config['fonts'] = _generate_random_font_subset(...)
+```
+
+TypeScript (`userSetFonts`) and goapi (`WithFonts` assigned over `cfg.Fonts` after the draw) copied that. The docs were never updated.
+
+**Fix.** `fonts=` no longer skips the draw. After the draw, the caller's families are appended to the identity's list without repeats, in the caller's order (an exact-string match: `Arial` and `arial` are two families, as in all three ports):
+
+```python
+if fonts:
+    config['fonts'] = fonts if custom_fonts_only else list(
+        dict.fromkeys([*(config.get('fonts') or []), *fonts]))
+```
+
+All three launchers change together. Drawn lists are not sorted (one OS-version base, then the essentials, the addition units and the marker fonts), so the merge appends rather than sorting as the old `update_fonts` merge did. `custom_fonts_only=True` claims `fonts` alone, as before. A `config` that sets `fonts` itself is a manual identity key: it still skips the draw, and `fonts=` now adds to it where it used to replace it (the same rule as for the drawn list). With goapi's `WithNoFingerprint()` no draw runs, so the list is `Config.Fonts` plus `WithFonts`.
+
+**Every launch that passes `fonts` now claims more fonts than before:** the drawn list plus the caller's. A Linux identity's drawn list holds 276 to 316 families (mean 286.8 over seeds 0 to 199, `_generate_random_font_subset('linux', seed=s)`). Callers who relied on the replacement pass `custom_fonts_only=True`, or `config={'fonts': [...]}` for a launch that must claim exactly their list without the leak warning `custom_fonts_only` prints; the e2e journey, two patch guards (`legacy-family-names-first-measure.py`, `system-font-alias-stall.py`) and one probe (`other_names_stall.py`) that claim an exact list now do the latter. The other callers pass a launch list that contains their contexts' lists, which the drawn list does not break.
+
+**Windows 11 draws.** `fonts=` used to replace the list, which dropped the Windows 11 marker fonts and so gave classic scrollbars (`ui.useOverlayScrollbars` 0). The drawn list keeps them now, which gives overlay scrollbars for a draw that holds them. A caller font that is itself a marker flips a Windows 10 draw to Windows 11 scrollbars.
+
+**Alternative tried.** None: the first design was the one shipped. The sorted merge `update_fonts` uses (`np.unique`) was not used, because it would reorder a drawn list that is not sorted.
+
+**Evidence.** The font tests of each port, with the merge line replaced by the old plain assignment (`config['fonts'] = fonts`, `config.fonts = fonts`, `cfg.Fonts = lc.fonts`), and then as shipped:
+
+```
+python     fix reverted (old replace)  exit=1  5 failed, 2 passed in 0.12s
+typescript fix reverted (old replace)  exit=1  Tests  3 failed | 2 passed | 190 skipped (195)
+goapi      fix reverted (old replace)  exit=1  --- FAIL: TestPlanLaunchFonts, TestPlanLaunchFontsWithoutAFingerprint
+python     with the fix                exit=0  7 passed in 0.06s
+typescript with the fix                exit=0  Tests  5 passed | 190 skipped (195)
+goapi      with the fix                exit=0  ok  github.com/lang315/camoufox/goapi
+```
+
+(`pytest python/tests/test_fonts_option.py`; `vitest run tests/launch.test.ts -t "fonts adds"`; `go test -run 'TestPlanLaunchFonts|TestPlanLaunchCustomFontsOnly'`.) The conformance scenarios `fonts_custom`, `fonts_config_custom` and `fonts_duplicates` (`fonts=['Arial', 'My Font', 'My Font', 'arial']`) agree across the three ports on `config:fonts`.
+
+**What misled.** `fonts_custom` and `fonts_custom_only` had passed the conformance gate all along: with `fonts=` replacing the list in all three ports, they agreed on a behaviour the docs contradict. A gate that compares ports cannot see a bug they share.
+
 ## #628: the geoip locale was an unseeded draw
 
 **Resolved by:** #628.

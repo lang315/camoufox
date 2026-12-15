@@ -1736,6 +1736,21 @@ rules:
       download succeeds. Changing download-artifact's version needs that
       behaviour read again.
 
+  - id: goapi-has-no-slow-mo-or-timeout
+    title: goapi takes neither slow_mo nor timeout, because a call's context.Context bounds it and slow_mo is a debugging aid (#623)
+    check: manual   # ci/conformance-diffs.yml (kwarg:slow_mo and kwarg:timeout under persistent_passthrough), ci/tests/test_conformance.py
+    evidence:
+      - "issue #623, maintainer comment: goapi adds neither; its calls take a context.Context, whose deadline is what timeout bounds, and slow_mo is a debugging aid"
+    rationale: >-
+      Python's launch_options() passes slow_mo and timeout to Playwright's
+      launch. A goapi call takes a context.Context, so its deadline or cancellation
+      bounds the call, the launch included, where Playwright's timeout would be
+      a second, competing limit. slow_mo slows every call to make a run
+      watchable and changes no value the browser claims, so no identity needs
+      it. The conformance gate compares the persistent_passthrough scenario,
+      which passes both, and lists the two keys under this rule rather than
+      under an issue.
+
   - id: geoip-locale-is-seeded-by-the-identity
     title: The locale a geoip lookup or a bare locale= draws comes from the identity's seed, in all three launchers (#628)
     check: manual   # python/tests/test_geoip_locale_seed.py, typescript/tests/launch.test.ts and locale.test.ts, goapi/geo_locale_test.go, ci/tests/test_goapi_locale_vectors.py (locale-vectors.json, locale-seed-vectors.json)
