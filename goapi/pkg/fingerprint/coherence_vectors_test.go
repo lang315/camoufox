@@ -170,7 +170,7 @@ func TestWindowSizeMatchesPythonlib(t *testing.T) {
 		}
 		x, y := int32(c.Sized["screenX"].(float64)), int32(c.Sized["screenY"].(float64))
 		cfg.WindowScreenX, cfg.WindowScreenY = &x, &y
-		clampWindowPosition(cfg)
+		clampWindowPosition(cfg, nil)
 		if float64(x) != c.Clamped["window.screenX"] || float64(y) != c.Clamped["window.screenY"] {
 			t.Errorf("%v %v: clamped to %d,%d, want %v,%v", c.Screen, c.Size, x, y, c.Clamped["window.screenX"], c.Clamped["window.screenY"])
 		}

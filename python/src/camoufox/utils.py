@@ -1711,7 +1711,12 @@ def launch_options(
         # `os` is one OS or several. resolve_cpu(cpu, 'mac') raises for a CPU no Mac has, so
         # ask only while macOS is still a candidate.
         intel_mac = cpu is not None and 'macos' in os and coherence.resolve_cpu(cpu, 'mac').get('cpu:arch') == 'x86'
-        fingerprint = generate_fingerprint(screen=screen_cons, window=window, os=os, intel_mac=intel_mac)
+        # A measured portrait or square monitor shrinks nothing (#700), so it
+        # bounds no draw either: the draw would be held to screens that fit it
+        portrait = screen is None and screen_cons and screen_cons.max_height >= screen_cons.max_width
+        fingerprint = generate_fingerprint(
+            screen=None if portrait else screen_cons, window=window, os=os, intel_mac=intel_mac
+        )
 
     if not _used_preset and fingerprint is not None:
         # Inject the generated fingerprint into the config
@@ -1774,10 +1779,11 @@ def launch_options(
 
     if not _user_set_screen_window:
         # Lift netbook-era geometry to something current hardware reports,
-        # before the display clamp below so a genuinely small real monitor
-        # still wins (#729). Synthetic draws only: a preset is a real device,
-        # internally consistent by construction, and two of the bundled v150
-        # presets genuinely report sub-netbook screens (736x414, 960x540).
+        # before the display clamp below so a smaller real monitor still wins
+        # where its size is one a desktop has (#729, #700). Synthetic draws
+        # only: a preset is a real device, internally consistent by
+        # construction, and two of the bundled v150 presets genuinely report
+        # sub-netbook screens (736x414, 960x540).
         # Rewriting those to 1366x768 would break the very coherence #729 is
         # about, and _user_set_screen_window is read before the preset merges
         # in, so it does not cover this.
@@ -1791,23 +1797,26 @@ def launch_options(
                 config, target_os, _source_dpr, ff_version_str,
                 rng=Random(identity_seed(config, _identity_salt)),
             )
-        # Headful on a real monitor only: this bound exists so the window fits
-        # the screen it is drawn on. headless has no window to overflow, and
+        # Headful on a real monitor only: the claimed screen follows the monitor
+        # the window is drawn on. headless has no window to overflow, and
         # headless='virtual' reaches here as headless=False (see async_api) with
         # a 1x1 Xvfb (virtdisplay.py) that is not a real screen.
         if headless is False and not virtual_display and screen_cons:
-            fit = _physical_scale(config)
+            fit = _physical_scale(config, firefox_user_prefs)
             clamp_screen_to_display(config, screen_cons.max_width and int(screen_cons.max_width / fit),
-                                    screen_cons.max_height and int(screen_cons.max_height / fit))
+                                    screen_cons.max_height and int(screen_cons.max_height / fit),
+                                    measured=screen is None)
         follow_baseline_protection(config, target_os)
-        # At the caller's page scale the monitor can hold less than the screen
-        # the clamp above left; only the window is fitted to it.
-        fill_window_size(config, target_os, display_width,
-                         display_height and display_height - BASELINE_TASKBAR_HEIGHT[target_os])
+        # The screen the clamp left can be larger than the monitor, so the
+        # window is fitted to the monitor itself.
+        # A monitor no taller than the taskbar is the bound itself, as in goapi
+        taken = BASELINE_TASKBAR_HEIGHT[target_os]
+        below_taskbar = display_height and (display_height - taken if display_height > taken else display_height)
+        fill_window_size(config, target_os, display_width, below_taskbar)
         clamp_window_dimensions(
-            config, host_visible_height and int(host_visible_height / _physical_scale(config))
+            config, min((h for h in (css(host_visible_height), below_taskbar) if h), default=None), display_width
         )
-        clamp_window_position(config)
+        clamp_window_position(config, display_width, display_height)
     else:
         heights = [h for h in (display_height, css(host_visible_height)) if h]
         fill_window_size(config, target_os, display_width, min(heights, default=None), keep_viewport=True)

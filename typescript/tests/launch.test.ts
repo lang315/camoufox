@@ -1584,7 +1584,12 @@ describe.skipIf(!MODEL.ok)(
 		it("headful generated geometry never exceeds the display (15 draws)", async () => {
 			withDisplay({ maxWidth: 1280, maxHeight: 720 });
 			for (let attempt = 0; attempt < 15; attempt++) {
-				const config = await launchConfig({ headless: false });
+				// A drawn browser zoom would move the scale a Linux host measures the
+				// display at, and past 1.25 the screen is kept (#700): pin it
+				const config = await launchConfig({
+					headless: false,
+					firefox_user_prefs: { "layout.css.devPixelsPerPx": "1" },
+				});
 				for (const [key, bound] of [
 					["screen.width", 1280],
 					["screen.height", 720],

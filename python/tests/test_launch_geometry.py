@@ -109,8 +109,10 @@ class TestHeadfulFitsOnDisplay:
 
     @pytest.mark.parametrize("attempt", range(15))
     def test_generated_geometry_never_exceeds_the_display(self, attempt):
+        # A drawn browser zoom would move the scale a Linux host measures the
+        # display at, and past 1.25 the screen is kept (#700): pin it
         with host(SCALED_DISPLAY):
-            config = launch(headless=False)
+            config = launch(headless=False, firefox_user_prefs={"layout.css.devPixelsPerPx": "1"})
 
         for key, bound in BOUNDED_BY.items():
             limit = getattr(SCALED_DISPLAY, bound)

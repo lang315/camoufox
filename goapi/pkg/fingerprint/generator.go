@@ -110,12 +110,19 @@ func applyWindow(cfg *config.Config, targetOS string, d *Display) {
 	}
 	var maxW, maxH uint32
 	if d != nil {
-		maxW, maxH = d.MaxWidth, d.MaxHeight
+		maxW, maxH = d.WindowWidth, d.WindowHeight
 		if maxH > taken {
 			maxH -= taken
 		}
 	}
 	fillWindowSize(cfg, targetOS, maxW, maxH, false)
+	// The screen can be larger than the monitor, so the window is fitted to both.
+	if w := cfg.WindowOuterWidth; w != nil && maxW > 0 && *w > maxW {
+		cfg.WindowOuterWidth = config.Uint32(maxW)
+	}
+	if h := cfg.WindowOuterHeight; h != nil && maxH > 0 && *h > maxH {
+		cfg.WindowOuterHeight = config.Uint32(maxH)
+	}
 	if whole {
 		if w := cfg.WindowOuterWidth; w != nil && *w > *cfg.ScreenAvailWidth {
 			cfg.WindowOuterWidth = config.Uint32(*cfg.ScreenAvailWidth)
@@ -187,15 +194,25 @@ func setWindowSize(fp Fingerprint, width, height uint32) {
 // clampWindowPosition is fingerprints.py clamp_window_position: a window is not
 // placed partly off its own screen, as fpgen's drawn position, a screen clamped
 // to the display, or a window larger than the screen would otherwise leave it.
-func clampWindowPosition(cfg *config.Config) {
-	pin := func(pos *int32, screen, outer *uint32) {
+// It stays inside the monitor d too, nil for none: CamoufoxWindow.sys.mjs moves
+// the real window there.
+func clampWindowPosition(cfg *config.Config, d *Display) {
+	pin := func(pos *int32, screen, outer *uint32, monitor uint32) {
 		if pos == nil || screen == nil || outer == nil || *screen == 0 || *outer == 0 {
 			return
 		}
-		*pos = max(0, min(*pos, int32(*screen)-int32(*outer)))
+		bound := *screen
+		if monitor > 0 {
+			bound = min(bound, monitor)
+		}
+		*pos = max(0, min(*pos, int32(bound)-int32(*outer)))
 	}
-	pin(cfg.WindowScreenX, cfg.ScreenWidth, cfg.WindowOuterWidth)
-	pin(cfg.WindowScreenY, cfg.ScreenHeight, cfg.WindowOuterHeight)
+	var maxW, maxH uint32
+	if d != nil {
+		maxW, maxH = d.WindowWidth, d.WindowHeight
+	}
+	pin(cfg.WindowScreenX, cfg.ScreenWidth, cfg.WindowOuterWidth, maxW)
+	pin(cfg.WindowScreenY, cfg.ScreenHeight, cfg.WindowOuterHeight, maxH)
 }
 
 // Generate draws the identity (from the fpgen model, or the source opts
@@ -307,7 +324,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if callerScreen {
 		var maxW, maxH uint32
 		if d != nil {
-			maxW, maxH = d.MaxWidth, d.MaxHeight
+			maxW, maxH = d.WindowWidth, d.WindowHeight
 			if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
 				maxH = d.MaxOuterHeight
 			}
@@ -321,7 +338,7 @@ func Generate(cfg *config.Config, opts Options) error {
 		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
 			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
 		}
-		clampWindowPosition(cfg)
+		clampWindowPosition(cfg, d)
 	}
 	// Mirrors python/src/camoufox/utils.py:1675: the block is pinned explicitly, so
 	// an empty voice list (linux ships none) cannot fall through to the host's
@@ -468,13 +485,29 @@ func oses(targetOS string, oneOf []string) []string {
 // window's scale, and the outer height macOS's menu bar and Dock leave (0: none).
 type Display struct {
 	MaxWidth, MaxHeight, MaxOuterHeight uint32
+	// WindowWidth and WindowHeight bound the window: MaxWidth and MaxHeight,
+	// a pixel less where their product with the scale passes the monitor's.
+	WindowWidth, WindowHeight uint32
+	// Measured marks a monitor's bounds. Unset, they are the caller's screen:
+	// a request about the claim, which shrinks it to any shape.
+	Measured bool
 }
 
 // clampScreenToDisplay is fingerprints.py clamp_screen_to_display: a screen
-// larger than the monitor would size the real window past its edge
-// (daijro/camoufox#499). The available screen and the window follow it in
-// applyWindow.
+// larger than the monitor shrinks to it. A measured monitor that is portrait or
+// square shrinks none, and none where that would leave it too narrow for a
+// desktop (#699, #700); a landscape screen cut on a landscape monitor stays
+// landscape. applyWindow fits the window to the monitor either way
+// (daijro/camoufox#499), and the available screen follows this one.
 func clampScreenToDisplay(cfg *config.Config, d *Display) {
+	if d.Measured && d.MaxWidth > 0 {
+		if d.MaxHeight >= d.MaxWidth {
+			return
+		}
+		if w := cfg.ScreenWidth; w != nil && min(*w, d.MaxWidth) < launcher.MinDesktopScreenWidth {
+			return
+		}
+	}
 	if cfg.ScreenWidth != nil && d.MaxWidth > 0 && *cfg.ScreenWidth > d.MaxWidth {
 		cfg.ScreenWidth = config.Uint32(d.MaxWidth)
 	}

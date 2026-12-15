@@ -1,0 +1,314 @@
+/**
+ * A headful launch shrinks the claimed screen to the monitor only when the
+ * result is a size a desktop has (#699, #700); otherwise only the window is
+ * fitted. On Linux the monitor is measured at the caller's page scale (#706).
+ * The port of python/tests/test_claimed_screen.py.
+ */
+import * as random from "python-random";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+
+import {
+	BUNDLE_EXE,
+	configOf,
+	fingerprints,
+	restoreDeps,
+	stubHost,
+	utils,
+} from "./launch-host.js";
+
+const deps = utils.utilsDeps;
+
+beforeEach(() => {
+	stubHost();
+	// Only a Linux host reports the monitor at the window's scale
+	deps.osName = () => "lin";
+	deps.visibleHeight = () => null;
+});
+afterEach(restoreDeps);
+
+const DRAWN: Record<string, any> = {};
+// The launcher's own draw, which installs the fpgen model first
+beforeAll(async () => {
+	for (const os of ["windows", "macos"] as const) {
+		DRAWN[os] = await deps.generateFingerprint({ os });
+	}
+});
+
+function fingerprint({
+	os = "windows",
+	screen = [1920, 1080],
+	window = [1900, 1000],
+	ratio = 1,
+	x = 0,
+} = {}): any {
+	const fp: any = structuredClone(DRAWN[os]);
+	Object.assign(fp.screen, {
+		width: screen[0],
+		height: screen[1],
+		availWidth: screen[0],
+		availHeight: screen[1] - 48,
+	});
+	Object.assign(fp.window, {
+		outerWidth: window[0],
+		outerHeight: window[1],
+		devicePixelRatio: ratio,
+		screenX: x,
+		screenY: 0,
+	});
+	return fp;
+}
+
+async function headful(
+	extra: Record<string, any>,
+	monitor: [number, number] | null = [1920, 1080],
+) {
+	deps.hasDisplay = () => true;
+	deps.getScreenCons = () =>
+		monitor
+			? new fingerprints.Screen({
+					maxWidth: monitor[0],
+					maxHeight: monitor[1],
+				})
+			: null;
+	return configOf(
+		await utils.launchOptions({
+			headless: false,
+			i_know_what_im_doing: true,
+			executable_path: BUNDLE_EXE,
+			env: { DISPLAY: ":0" },
+			...extra,
+		}),
+	);
+}
+
+const screen = (c: Record<string, any>) => [
+	c["screen.width"],
+	c["screen.height"],
+];
+const pref = (value: string) => ({
+	firefox_user_prefs: { "layout.css.devPixelsPerPx": value },
+});
+
+function expectWindowOnMonitor(
+	c: Record<string, any>,
+	width: number,
+	height: number,
+) {
+	const w = c["window.outerWidth"];
+	const h = c["window.outerHeight"];
+	expect(w).toBeLessThanOrEqual(Math.min(width, c["screen.availWidth"]));
+	expect(h).toBeLessThanOrEqual(c["screen.availHeight"]);
+	// Less the Windows taskbar
+	expect(h).toBeLessThanOrEqual(height - 48);
+	expect(c["window.screenX"]).toBeGreaterThanOrEqual(0);
+	expect(c["window.screenX"]).toBeLessThanOrEqual(width - w);
+	expect(c["window.screenY"]).toBeLessThanOrEqual(height - h);
+}
+
+// Nothing recorded fits 1080 wide; a bound of 1440 wide would be kept
+const MONITORS: ([number, number] | null)[] = [
+	null,
+	[1080, 1920],
+	[1440, 2560],
+];
+
+describe("the claimed screen on a monitor smaller than it", () => {
+	it("is not made portrait by a portrait monitor", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ x: 15 }) },
+			[1080, 1920],
+		);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(1080);
+		expectWindowOnMonitor(got, 1080, 1920);
+	});
+
+	it("keeps a position inside the screen on the monitor", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ window: [1000, 900], x: 500 }) },
+			[1080, 1920],
+		);
+		expect(got["window.screenX"]).toBe(80);
+	});
+
+	it("fits a window the caller asked for to a portrait monitor", async () => {
+		// The pref pins the scale a drawn browser zoom would otherwise move
+		const got = await headful(
+			{ os: "windows", window: [1600, 900], ...pref("1") },
+			[1080, 1920],
+		);
+		expect(got["screen.width"]).toBeGreaterThan(got["screen.height"]);
+		expect(got["window.outerWidth"]).toBe(1080);
+		expectWindowOnMonitor(got, 1080, 1920);
+	});
+
+	it("is not halved by a ratio of 2", async () => {
+		// 1745x982 at 2.2 is a 1920x1080 screen at 2 seen through a 110% zoom
+		const got = await headful({
+			fingerprint: fingerprint({
+				os: "macos",
+				screen: [1745, 982],
+				window: [1600, 900],
+				ratio: 2.2,
+			}),
+		});
+		expect(got["window.devicePixelRatio"]).toBe(2);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(960);
+		expect(got["window.outerHeight"]).toBeLessThanOrEqual(540);
+	});
+
+	it.each([
+		// 960x540 CSS pixels is no desktop's screen: kept
+		["2", [2560, 1440], [2560, 1440]],
+		// 1536x864 is
+		["1.25", [1920, 1080], [1536, 864]],
+	])("measures the monitor at a page scale of %s", async (value, drawn, want) => {
+		const got = await headful({
+			fingerprint: fingerprint({ screen: drawn }),
+			...pref(value),
+		});
+		expect(screen(got)).toEqual(want);
+		expectWindowOnMonitor(
+			got,
+			Math.trunc(1920 / Number(value)),
+			Math.trunc(1080 / Number(value)),
+		);
+	});
+
+	it.each([
+		// Narrower than 1024, then square, each with the other condition met
+		[
+			[1023, 1000],
+			[1920, 1080],
+		],
+		[
+			[1080, 1080],
+			[1920, 1080],
+		],
+		[
+			[1024, 1023],
+			[1024, 1023],
+		],
+	])("on a %s monitor is %s", async (monitor, want) => {
+		const got = await headful(
+			{ fingerprint: fingerprint() },
+			monitor as [number, number],
+		);
+		expect(screen(got)).toEqual(want);
+	});
+
+	it("shrinks to a caller's screen bound whatever its shape", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint(),
+				screen: { maxWidth: 1080, maxHeight: 1920 },
+			},
+			null,
+		);
+		expect(screen(got)).toEqual([1080, 1080]);
+	});
+
+	it.each(
+		["1.09091", "1.66667", "2.66667"].flatMap((value) =>
+			[
+				[1080, 1920],
+				[1366, 768],
+				[3840, 2160],
+			].map((monitor) => [value, monitor] as const),
+		),
+	)("never fails over a drawn window at %s on %s", async (value, monitor) => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [3840, 2160],
+					window: [3840, 2112],
+				}),
+				...pref(value),
+			},
+			monitor as [number, number],
+		);
+		expect(got["window.outerWidth"] * Number(value)).toBeLessThanOrEqual(
+			monitor[0],
+		);
+		expect(got["window.outerHeight"] * Number(value)).toBeLessThanOrEqual(
+			monitor[1],
+		);
+	});
+
+	it.each([
+		"windows",
+		"macos",
+		"linux",
+	])("does not bound the %s draw to a portrait monitor", async (os) => {
+		// Each seed claims the screen it claims with no monitor at all
+		for (let seed = 0; seed < 20; seed++) {
+			const claimed = [];
+			for (const monitor of MONITORS) {
+				const r = new random.Random(seed);
+				const spy = vi
+					.spyOn(Math, "random")
+					.mockImplementation(() => r.random());
+				claimed.push(screen(await headful({ os }, monitor)));
+				spy.mockRestore();
+			}
+			expect(claimed.slice(1), `seed ${seed}`).toEqual([
+				claimed[0],
+				claimed[0],
+			]);
+		}
+	});
+
+	// Each screen is wider than its monitor and short enough to stay landscape
+	// when cut
+	it.each([
+		[
+			[1080, 1920],
+			[1366, 768],
+		],
+		[
+			[1440, 2560],
+			[1920, 1080],
+		],
+		[
+			[1200, 1200],
+			[1366, 768],
+		],
+	])("a %s monitor shrinks no %s screen", async (monitor, drawn) => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ screen: drawn, window: [1300, 700] }) },
+			monitor as [number, number],
+		);
+		expect(screen(got)).toEqual(drawn);
+		expectWindowOnMonitor(got, monitor[0], monitor[1]);
+	});
+
+	it("keeps the window above a Dock that leaves less than a kept screen", async () => {
+		// macOS's visible frame (#514)
+		deps.osName = () => "mac";
+		deps.visibleHeight = () => 600;
+		const got = await headful(
+			{ fingerprint: fingerprint({ os: "macos", window: [1700, 1000] }) },
+			[1000, 900],
+		);
+		expect(screen(got)).toEqual([1920, 1080]);
+		expect(got["window.outerWidth"]).toBe(1000);
+		expect(got["window.outerHeight"]).toBe(600);
+	});
+
+	it("leaves no negative window on a monitor shorter than the taskbar", async () => {
+		const got = await headful(
+			{ fingerprint: fingerprint({ window: [1300, 700] }) },
+			[1000, 40],
+		);
+		expect(got["window.outerHeight"]).toBe(40);
+	});
+});
