@@ -1850,11 +1850,16 @@ rules:
       are the host's. A claim on the host's own OS could only be wrong, since
       Windows needs the HEVC extension and the real answer already says whether
       it is there. The values are one HEVC pair, hvc1 and hev1, probably and
-      hardware-decoded on Windows and macOS, unsupported on Linux; there is no
-      recorded data behind them. "Host OS" is the one the canvas and rendering
-      plans use: utils._host_os_key, hostOsKey, config.HostOS. A context sets no
-      codec keys in any launcher: goapi's NewContext draws an identity with the
-      codec maps, but its init script carries none of them.
+      hardware-decoded on Windows and macOS, unsupported on Linux. This is an
+      explicit exception to launchers-claim-a-standard-monitor, which refuses a
+      per-OS value as a made-up number (AGENTS.md: check real data before
+      inventing a value): there is no recorded data behind these values. The
+      maintainer accepted it on 2026-12-15, because HEVC support is what
+      separates a Windows or macOS Firefox from a Linux one. Recorded per-OS
+      codec data would replace them. "Host OS" is the one the canvas and
+      rendering plans use: utils._host_os_key, hostOsKey, config.HostOS. A
+      context sets no codec keys in any launcher: goapi's NewContext draws the
+      codec maps, but its init script carries none of them (Refs #739).
 
   - id: goapi-sets-no-pref-firefox-already-answers
     title: goapi sets no pref that restates a Firefox default or that a patch already answers (#612)

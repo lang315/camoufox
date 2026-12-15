@@ -187,11 +187,15 @@ argument is treated as Python's `str` and split on commas; several as its list, 
 every identity claims `cssMedia:colorGamut` `srgb` and `cssMedia:dynamicRange` `standard`, `screen:orientation`
 and its angle follow the screen's shape, and an identity of another OS than the host's claims that OS's HEVC
 (`mediaCapabilities:canPlayType` and `:decodingInfo`; an identity of the host's own OS keeps the real
-decoder; a `NewContext` context sets no codec keys, as in Python). The colour scheme is the host's. The launch pins `dom.quotaManager.temporaryStorage.fixedLimit` to half
+decoder; a `NewContext` context sets no codec keys, as in Python, Refs #739). The colour scheme is the host's. The launch pins `dom.quotaManager.temporaryStorage.fixedLimit` to half
 the disk a stock profile lives on, as `utils.py` does, so a throwaway profile on a tmpfs does not read a RAM-sized
 disk; `ci/tests/test_goapi_quota_vectors.py` holds that arithmetic. A Config key or `WithFirefoxUserPref` wins.
 goapi sets no HTTP/3, session-history or `ui.font.*` pref: Firefox and `font-system-fonts-css2.patch` already
 answer them (`goapi-sets-no-pref-firefox-already-answers` in `ci/tribal-rules.yml`).
+
+**Breaking change:** `config.Config.DisableTheming` is gone, as Firefox removed the `disableTheming` key in
+156.0.1-beta.37 (`browser/settings/properties.json` keeps it, marked removed). A caller that sets the field no longer
+compiles; delete the line.
 
 **Blocking and caching.** As the Python arguments of the same names: `WithBlockImages()` loads no image,
 `WithBlockWebRTC()` turns WebRTC off (geoip then writes no WebRTC IP), `WithBlockWebGL()` turns WebGL off (no GPU is
