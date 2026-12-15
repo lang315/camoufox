@@ -14,7 +14,7 @@ later change should read first.
 
 ## #690: `webgl.disabled` in the caller's prefs did not turn WebGL off in Python and TypeScript
 
-**Resolved by:** #690. **Related:** `host_identity` already read the pref for contexts; goapi read it for the launch plan.
+**Resolved by:** #690. **Related:** `host_identity` already read the pref for contexts, truthily (`bool(prefs.get('webgl.disabled'))`), so a pref of `'true'` left the launch drawing a GPU while its contexts treated WebGL as off; goapi read it for the launch plan, bool only.
 
 **Symptom.** `firefox_user_prefs={'webgl.disabled': True}` still probed the host GPU, drew a device (`webGl:*` and `webGl2:*` keys, `webgl.enable-webgl2`, `webgl.force-enabled`), and failed with `No recorded WebGL data` for a GPU name fpgen never recorded. `block_webgl=True` did none of that, and goapi did none of that for the pref.
 
@@ -27,9 +27,9 @@ if block_webgl:
     firefox_user_prefs['webgl.disabled'] = True
 ```
 
-**Fix.** `webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True` (`webglOff` in `utils.ts`) is computed once and read at both sites. Only a real `True` counts, as in goapi (`.(bool)`): the string `'true'` does not. The `block_webgl` LeakWarning stays on the option. goapi is unchanged.
+**Fix.** `webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True` (`webglOff` in `utils.ts`) is computed once and read at both sites, and `host_identity` asks the same predicate (`webgl_pref_off`, `webglPrefOff`). Only a real `True` counts, as in goapi (`.(bool)`): the string `'true'` does not. The `block_webgl` LeakWarning stays on the option. goapi is unchanged.
 
-**Evidence.** `TestWebglOffByPref` (`python/tests/test_host_rendering.py`) and `WebGL off by pref` (`typescript/tests/host-rendering.test.ts`): three of the four tests fail on `dcc8ba54` (one probe, eight `webGl*` keys, the refused GPU) and pass with the fix; the fourth, a string `'true'`, passes both ways as the control. The launch goldens `webgl_disabled_pref` and `webgl_disabled_pref_string` put the same inputs through the `conformance` gate: against pythonlib on `dcc8ba54`, goapi's plan for the first differed on `config:webGl:*`, `config:webGl2:*`, `pref:webgl.enable-webgl2` and `pref:webgl.force-enabled`, and with the fix it differs on none of them.
+**Evidence.** `TestWebglOffByPref` (`python/tests/test_host_rendering.py`) and `WebGL off by pref` (`typescript/tests/host-rendering.test.ts`): three of the four tests fail on `ca9c53b0` (one probe, eight `webGl*` keys, the refused GPU) and pass with the fix; the fourth, a string `'true'`, passes both ways as the control. `TestHostIdentity` (and its TypeScript twin) fails on the string `'true'`: the context path read it truthily. The launch goldens `webgl_disabled_pref` and `webgl_disabled_pref_string` put the same inputs through the `conformance` gate: against pythonlib on `ca9c53b0`, goapi's plan for the first differed on `config:webGl:*`, `config:webGl2:*`, `pref:webgl.enable-webgl2` and `pref:webgl.force-enabled`, and with the fix it differs on none of them.
 
 **What misled the investigation.** Run on a Mac, the conformance comparison lists dozens of differences unrelated to WebGL (fonts, `cssMedia`, `ui.font.*`), because the goldens are recorded for Linux. Only the WebGL keys carry the pref's evidence; the string scenario, which differs on the same unrelated keys and none of the WebGL ones, is the control.
 

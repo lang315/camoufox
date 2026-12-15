@@ -1162,6 +1162,11 @@ def plan_rendering(
     return canvas_noise is None, None
 
 
+def webgl_pref_off(prefs: Dict[str, Any]) -> bool:
+    """Whether the caller's prefs turn WebGL off: only a real True does, as in goapi (#690)."""
+    return prefs.get('webgl.disabled') is True
+
+
 def host_identity(from_options: Dict[str, Any], canvas_noise: Optional[bool]) -> Optional[Tuple[str, Optional[Gpu]]]:
     """For a launch without the canvas placeholder, the machine its contexts must
     claim: the host's OS, and the host GPU it claims (plan_rendering). Only for
@@ -1174,7 +1179,7 @@ def host_identity(from_options: Dict[str, Any], canvas_noise: Optional[bool]) ->
     # Without the placeholder, the launch claimed the host's OS and no named GPU.
     host_os = _host_os_key()
     covered, gpu = plan_rendering(
-        host_os, None, False, bool(prefs.get('webgl.disabled')),
+        host_os, None, False, webgl_pref_off(prefs),
         lambda: host_gpu(from_options['executable_path'], from_options['headless'], from_options['env'], prefs),
     )
     return None if covered else (host_os, gpu)
@@ -2180,7 +2185,7 @@ def launch_options(
     warn_kept_incoherent(coherence.drop_incoherent_source_values(config, target_os, _caller_keys))
 
     # block_webgl, or the caller's own pref: either turns WebGL off for the plan.
-    webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True
+    webgl_off = bool(block_webgl) or webgl_pref_off(firefox_user_prefs)
     cover_canvas, host = plan_rendering(
         target_os,
         canvas_noise,

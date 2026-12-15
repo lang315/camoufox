@@ -446,7 +446,7 @@ scenario('host_os_claims_host_gpu', {'host_gpu': LIN_GPU}, fingerprint=FP['linux
 scenario('host_os_pinned_gpu', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux',
          webgl_config=OTHER_LIN_GPU)
 
-# webgl.disabled set to true in the caller's prefs turns WebGL off as block_webgl does; any other value does not
+# webgl.disabled set to true in the caller's prefs turns WebGL off as block_webgl does; the string is the control: any other value does not
 scenario('webgl_disabled_pref', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True,
          firefox_user_prefs={'webgl.disabled': True})
 scenario('webgl_disabled_pref_string', {'host_gpu': LIN_GPU}, fingerprint=FP['linux'], os='linux', headless=True,

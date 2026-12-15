@@ -414,8 +414,8 @@ class TestContextsOfAHostBrowser:
 
 
 class TestHostIdentity:
-    def attach(self, noised, canvas_noise, gpu=HOST_GPU):
-        prefs = {}
+    def attach(self, noised, canvas_noise, gpu=HOST_GPU, prefs=None):
+        prefs = dict(prefs or {})
         if noised:
             prefs[BASELINE_OVERRIDES_PREF] = ",".join(CANVAS_PLACEHOLDER_TARGETS)
         options = {"executable_path": "/nonexistent/camoufox", "headless": True, "env": {}, "firefox_user_prefs": prefs}
@@ -437,6 +437,13 @@ class TestHostIdentity:
 
     def test_a_noised_browser_records_nothing(self):
         assert self.attach(True, None) is None
+
+    def test_a_browser_with_webgl_off_by_pref_records_no_gpu(self):
+        assert self.attach(False, None, prefs={"webgl.disabled": True}) == ("lin", None)
+
+    def test_only_a_real_true_turns_webgl_off(self):
+        """The launch plan reads the pref the same way (#690)."""
+        assert self.attach(False, None, prefs={"webgl.disabled": "true"}) == ("lin", HOST_GPU)
 
     @pytest.mark.parametrize("canvas_noise", [False, True])
     def test_a_callers_explicit_choice_records_nothing(self, canvas_noise):

@@ -551,8 +551,9 @@ describe("hostIdentity", () => {
 		noised: boolean,
 		canvasNoise: boolean | undefined,
 		gpu: Gpu = HOST_GPU,
+		extraPrefs: Record<string, any> = {},
 	) => {
-		const prefs: Record<string, any> = {};
+		const prefs: Record<string, any> = { ...extraPrefs };
 		if (noised)
 			prefs[BASELINE_OVERRIDES_PREF] = CANVAS_PLACEHOLDER_TARGETS.join(",");
 		deps.hostOsKey = () => "lin";
@@ -588,6 +589,19 @@ describe("hostIdentity", () => {
 
 	it("a noised browser records nothing", async () => {
 		expect(await identity(true, undefined)).toBeNull();
+	});
+
+	it("a browser with WebGL off by pref records no GPU", async () => {
+		expect(
+			await identity(false, undefined, HOST_GPU, { "webgl.disabled": true }),
+		).toEqual(["lin", null]);
+	});
+
+	it("only a real true turns WebGL off", async () => {
+		// The launch plan reads the pref the same way (#690).
+		expect(
+			await identity(false, undefined, HOST_GPU, { "webgl.disabled": "true" }),
+		).toEqual(["lin", HOST_GPU]);
 	});
 
 	it.each([
