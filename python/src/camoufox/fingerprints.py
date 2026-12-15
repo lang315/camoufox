@@ -232,16 +232,12 @@ def identity_seed(config: Dict[str, Any], salt: int = 0) -> int:
     return zlib.crc32('|'.join(parts).encode('utf-8')) & 0xFFFFFFFF
 
 
-# Set apart from the other draws' streams: their seed is identity_seed() itself, so
-# the locale would otherwise draw the same first uniform as they do.
+# Sets the locale's stream apart from the other draws (geoip-locale-is-seeded-by-the-identity).
 _LOCALE_STREAM = 0x10CA1E
 
 
 def locale_seed(config: Dict[str, Any], salt: int = 0) -> int:
-    """The seed of the identity's locale draw (geoip's, or a bare locale=),
-    from the identity's presented values and salt as identity_seed() hashes
-    them: nothing locale-dependent, so the locale moves no other draw.
-    A pinned identity behind the same country claims the same language."""
+    """The seed of the identity's locale draw (tribal rule geoip-locale-is-seeded-by-the-identity)."""
     return identity_seed(config, salt) ^ _LOCALE_STREAM
 
 

@@ -428,6 +428,16 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err != nil {
 		return nil, err
 	}
+	// With no identity drawn, a config naming a user agent still pins the
+	// locale's salt. utils.py hashes it before the launch writes into it, so it is
+	// taken here, before the canvas seed, the addons and the prefs.
+	var skipSalt uint64
+	skipPinned := false
+	if lc.skipFingerprint {
+		if skipSalt, skipPinned, err = fingerprint.PinnedSalt(cfg, fingerprint.Options{Fingerprint: lc.fingerprint, Preset: lc.preset}); err != nil {
+			return nil, err
+		}
+	}
 	var salt uint64
 	// The seed of the locale draw, from the identity as Generate left it, as the
 	// voices' is: nothing after it moves it.
@@ -673,15 +683,17 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
 	if lc.skipFingerprint && (geo != nil || len(lc.locale) > 0) {
-		// No identity was drawn, but the locale still is: from the caller's config
-		// when it names a user agent, else from a fresh salt. Taken after the canvas
-		// seed, so a launch with no locale draws what it did before.
-		fresh := freshSalt
-		if fresh == nil {
-			fresh = freshSaltFrom(lc.rand)
-		}
-		if salt, err = fingerprint.Salt(cfg, fingerprint.Options{FreshSalt: fresh}); err != nil {
-			return nil, err
+		// No identity was drawn, but the locale still is: from the salt the caller's
+		// config pins, else from a fresh one, taken after the canvas seed so a launch
+		// with no locale draws what it did before.
+		if skipPinned {
+			salt = skipSalt
+		} else {
+			fresh := freshSalt
+			if fresh == nil {
+				fresh = freshSaltFrom(lc.rand)
+			}
+			salt = *fresh
 		}
 		localeSeed = fingerprint.LocaleSeed(cfg, salt)
 	}

@@ -306,18 +306,10 @@ export function dropAudioSeed(config: Record<string, unknown>): void {
 	}
 }
 
-/**
- * Set apart from the other draws' streams: their seed is identitySeed()
- * itself, so the locale would otherwise draw the same first uniform as they do.
- */
+/** Sets the locale's stream apart from the other draws (geoip-locale-is-seeded-by-the-identity). */
 const LOCALE_STREAM = 0x10ca1e;
 
-/**
- * The seed of the identity's locale draw (geoip's, or a bare locale): from the
- * identity's presented values and salt as identitySeed() hashes them, nothing
- * locale-dependent, so the locale moves no other draw. A pinned identity behind
- * the same country claims the same language (Python: locale_seed).
- */
+/** The seed of the identity's locale draw: Python's locale_seed (tribal rule geoip-locale-is-seeded-by-the-identity). */
 export function localeSeed(config: Config, salt: number | bigint = 0): number {
 	return (identitySeed(config, salt) ^ LOCALE_STREAM) >>> 0;
 }

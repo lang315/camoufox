@@ -1753,9 +1753,11 @@ rules:
       its own, so no draw depends on how many were made before it. A
       fresh identity has a fresh salt, so it still draws by population share.
       A context's locale is not seeded: NewContext places the context at its
-      proxy's exit before its identity is drawn, and every context draws a
-      fresh identity with a fresh salt (a preset's too), so no pinned identity
-      exists whose language could repeat.
+      proxy's exit before its identity is drawn, and Python draws every
+      context a fresh identity with a fresh salt, a preset's too, so no pinned
+      identity exists whose language could repeat. goapi's context draws its
+      locale from a random seed whatever its preset, and pins the salt of a
+      context's preset where Python does not (#732).
 
   - id: random-preset-is-a-random-draw
     title: A drawn preset is a random draw by design, so goapi's need not match Python's (#628)

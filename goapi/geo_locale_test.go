@@ -113,3 +113,33 @@ func TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity(t *testing.T) {
 		t.Errorf("32 identities behind CH all claimed %v", others)
 	}
 }
+
+// #628: with no fingerprint drawn, a config that names a user agent still pins
+// the identity, and utils.py hashes it before the launch writes anything into
+// it. goapi hashed it after the canvas seed, so every launch claimed a language
+// of its own.
+func TestPlanLaunchNoFingerprintLocaleBelongsToTheCallersConfig(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "CH", Timezone: "Europe/Zurich", Latitude: 47.37, Longitude: 8.54})
+	exe := plannedBuild(t)
+	launch := func(seed uint64, opt Option) string {
+		cfg := &config.Config{NavigatorUserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0"}
+		plan, _ := planWith(t, WithExecutablePath(exe), WithNoFingerprint(), WithCanvasPlaceholder(false), WithConfig(cfg), opt,
+			WithRand(rand.New(rand.NewPCG(seed, 2))))
+		if plan.cfg.CanvasSeed == nil {
+			t.Fatal("the canvas was covered, so no seed was written into the config before the salt")
+		}
+		return plan.cfg.LocaleLanguage
+	}
+	for name, opt := range map[string]Option{
+		"locale": WithLocale("CH"),
+		"geoip":  WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}),
+	} {
+		languages := map[string]bool{}
+		for seed := uint64(0); seed < 40; seed++ {
+			languages[launch(seed, opt)] = true
+		}
+		if len(languages) != 1 {
+			t.Errorf("%s: one config behind one country claimed %d languages: %v", name, len(languages), languages)
+		}
+	}
+}

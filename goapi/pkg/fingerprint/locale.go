@@ -49,14 +49,11 @@ var (
 	languageLocales  = localeTable("language-locales.json", rawLanguageLocales)
 )
 
-// localeStream sets the locale's draw apart from the other draws of an
-// identity, whose seed is IdentitySeed itself (pythonlib's _LOCALE_STREAM).
+// localeStream is pythonlib's _LOCALE_STREAM (rule geoip-locale-is-seeded-by-the-identity).
 const localeStream = 0x10CA1E
 
-// LocaleSeed is the seed of the identity's locale draw, geoip's or a bare
-// WithLocale's: pythonlib's locale_seed. It hashes nothing locale-dependent,
-// so the locale moves no other draw, and a pinned identity behind the same
-// country claims the same language.
+// LocaleSeed is the seed of the identity's locale draw: pythonlib's locale_seed
+// (tribal rule geoip-locale-is-seeded-by-the-identity).
 func LocaleSeed(cfg *config.Config, salt uint64) uint64 {
 	return uint64(IdentitySeed(cfg, salt) ^ localeStream)
 }
