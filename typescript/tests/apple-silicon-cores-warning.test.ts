@@ -98,6 +98,16 @@ describe.skipIf(!MODEL.ok)("more cores than the host has", () => {
 		expect(warned[0]).not.toContain(HINT);
 	});
 
+	it("gives no x86 hint beside a renderer the caller named alone", async () => {
+		const named = { os: "macos", config: { "webGl:renderer": APPLE_GPU[1] } };
+		const [, warned] = await launch(4, { ...named, cpu: { arch: "arm" } });
+		expect(warned).toHaveLength(1);
+		expect(warned[0]).not.toContain(HINT);
+		await expect(launch(4, { ...named, cpu: { arch: "x86" } })).rejects.toThrow(
+			"CPU x86 beside",
+		);
+	});
+
 	it("gives no x86 hint on an Apple Silicon host", async () => {
 		utils.utilsDeps.hostOsKey = () => "mac";
 		utils.utilsDeps.hostGpu = async () => APPLE_GPU;

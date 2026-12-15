@@ -155,9 +155,7 @@ def _repair_apple_silicon_cores(config: Dict[str, Any], target_os: str) -> None:
     # Snap DOWN to a count Apple ships: a page times workers and measures the
     # cores, and the browser can be pinned below the host's count, never above.
     # Below 8 there is no lower Apple count.
-    config['navigator.hardwareConcurrency'] = max(
-        (c for c in APPLE_SILICON_CORES if c <= cores), default=min(APPLE_SILICON_CORES)
-    )
+    config['navigator.hardwareConcurrency'] = fit_core_count(cores, 'mac', None, 'arm')
 
 
 def cores_fit_os(cores: int, target_os: Optional[str]) -> bool:

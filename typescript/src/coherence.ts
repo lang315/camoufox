@@ -126,14 +126,15 @@ function checkAppleSiliconCores(
 function repairAppleSiliconCores(config: Config, _targetOs: string): void {
 	const cores = config["navigator.hardwareConcurrency"];
 	if (!isPyInt(cores)) return;
-	const n = Number(cores);
 	// Snap DOWN to a count Apple ships: a page times workers and measures the
 	// cores, and the browser can be pinned below the host's count, never above.
 	// Below 8 there is no lower Apple count.
-	const lower = [...APPLE_SILICON_CORES].filter((c) => c <= n);
-	config["navigator.hardwareConcurrency"] = lower.length
-		? Math.max(...lower)
-		: Math.min(...APPLE_SILICON_CORES);
+	config["navigator.hardwareConcurrency"] = fitCoreCount(
+		Number(cores),
+		"mac",
+		undefined,
+		"arm",
+	);
 }
 
 /**

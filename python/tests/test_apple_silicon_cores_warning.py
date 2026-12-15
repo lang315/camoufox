@@ -62,6 +62,14 @@ def test_an_apple_gpu_the_caller_named_gets_no_x86_hint(stub_host):
     assert len(warned) == 1 and HINT not in warned[0]
 
 
+def test_a_renderer_the_caller_named_alone_gets_no_x86_hint(stub_host):
+    named = {"config": {"webGl:renderer": APPLE_GPU[1]}, "os": "macos"}
+    warned = launch(4, cpu={"arch": "arm"}, **named)[1]
+    assert len(warned) == 1 and HINT not in warned[0]
+    with pytest.raises(ValueError, match="CPU x86 beside"):
+        launch(4, cpu={"arch": "x86"}, **named)
+
+
 def test_an_apple_silicon_host_gets_no_x86_hint(stub_host):
     with mock.patch.object(utils, "_host_os_key", lambda: "mac"), mock.patch.object(
         utils, "host_gpu", lambda *a: APPLE_GPU

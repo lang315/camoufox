@@ -21,7 +21,24 @@ later change should read first.
 - Contexts of one browser claimed different `navigator.hardwareConcurrency` values, whatever the launch claimed and the host had: 38 macOS contexts of 300 claimed 2 or 6, Windows ones from 2 to 32 (#717).
 - A launch of an Apple Silicon Mac on a host under 8 cores claimed 8 and said nothing (#711).
 
-**Root cause.** `generate_context_fingerprint` (and its TypeScript and goapi twins) drew each context's count and never saw the launch's. Its init script also read the count from the source's `navigator` block before the config, so a preset's raw count won, and a `navigator.hardwareConcurrency` in `config_overrides` never reached the page.
+**Root cause.** `generate_context_fingerprint` (and its TypeScript and goapi twins) drew each context's count and never saw the launch's. `NewContext` passed it nothing of the launch's count:
+
+```python
+# sync_api.py, and async_api.py alike
+fp = generate_context_fingerprint(
+    preset=preset, os=os, ff_version=ff_version, webrtc_ip=webrtc_ip, webgl_config=webgl_config,
+    canvas_seed=context_canvas_seed(browser),
+    launch_window=getattr(browser, '_camoufox_launch_window', None),
+    cpu_arch=launch_cpu_arch(browser),
+)
+```
+
+The init script then read the count from the source's `navigator` block before the config, so a preset's raw count won, and a `navigator.hardwareConcurrency` in `config_overrides` never reached the page:
+
+```python
+# fingerprints.py, generate_context_fingerprint
+'hardwareConcurrency': nav.get('hardwareConcurrency') or config.get('navigator.hardwareConcurrency'),
+```
 
 **Fix.** `NewBrowser` records the launch's final count on the browser, and `NewContext` fits it to the context's machine (`fit_core_count`, `fitCoreCount`, `FitCoreCount`): the count itself, or the next lower one the machine has, or its lowest. A drawn context is fitted before the GPU draw, so the GPU is one that stands beside the count, and again once the GPU is final. The count the page gets is the config's. For #711 the launch warns; no draw changes. The decision is `context-claims-the-launch-core-count` in `ci/tribal-rules.yml`.
 

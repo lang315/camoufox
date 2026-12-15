@@ -566,7 +566,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// Detection-risk warnings (mirrors pythonlib LeakWarning). Evaluated
 	// after the fingerprint; applyGeo writes its keys before launchWarnings reads them.
 	// A launch WithNoFingerprint presents the host as it is, so nothing is planned.
-	gpuDrawn := false // neither named nor claimed from the host
+	gpuDrawn := false // no renderer named or claimed from the host
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
 		targetOS := uaOSDir(cfg.NavigatorUserAgent, hostOS)
@@ -592,7 +592,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
 		}
-		gpuDrawn = !namedGPU && lc.claimedHostGPU == nil
+		// Not namedGPU: any named renderer fixes the CPU, while named_gpu decides the canvas only.
+		gpuDrawn = lc.webglConfig == nil && cfg.WebGLRenderer == "" && lc.claimedHostGPU == nil
 		if !webglOff {
 			// The device behind the named, claimed or drawn GPU, as the webgl
 			// branch of launch_options: a GPU fpgen never recorded fails the launch.

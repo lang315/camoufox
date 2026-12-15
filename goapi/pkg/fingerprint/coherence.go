@@ -325,13 +325,7 @@ func repairAppleSiliconCores(c identity, _ string) {
 	// Snap DOWN to a count Apple ships: a page times workers and measures the
 	// cores, and the browser can be pinned below the host's count, never above.
 	// Below 8 there is no lower Apple count.
-	snapped := appleSiliconCores[0]
-	for _, n := range appleSiliconCores {
-		if n <= cores {
-			snapped = n
-		}
-	}
-	c["navigator.hardwareConcurrency"] = snapped
+	c["navigator.hardwareConcurrency"] = float64(FitCoreCount(uint32(cores), "mac", "", "arm"))
 }
 
 // coresFitOS is coherence.cores_fit_os: whether some machine running targetOS
