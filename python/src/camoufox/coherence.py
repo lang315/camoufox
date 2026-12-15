@@ -399,13 +399,16 @@ def _repair_window_chrome(config: Dict[str, Any], target_os: str) -> None:
     config['window.innerHeight'] = max(outer - BROWSER_CHROME_HEIGHT, 1)
 
 
+MIN_DESKTOP_SCREEN_WIDTH: int = LAUNCHER_CONSTANTS['minDesktopScreenWidth']
+
+
 def _check_screen_shape(config: Dict[str, Any], target_os: str) -> Optional[str]:
     width, height = config.get('screen.width'), config.get('screen.height')
     if not width or not height:
         return None
     if height > width:
         return f'portrait screen {width}x{height}; desktop panels are landscape'
-    if width < 1024:
+    if width < MIN_DESKTOP_SCREEN_WIDTH:
         return f'screen {width}x{height} is smaller than any current desktop panel'
     return None
 

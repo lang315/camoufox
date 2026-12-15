@@ -188,7 +188,7 @@ describe("a preset's window (#671)", () => {
 		expect(screen(got)).toEqual([1366, 768]);
 	});
 
-	it("leaves a drawn screen alone at a caller's page scale", async () => {
+	it("bounds a drawn screen at a caller's page scale", async () => {
 		const drawn: any = fingerprints.generateFingerprint({ os: "windows" });
 		// A window the 1100x700 CSS monitor holds, on a screen it does not. The
 		// ratio is pinned: a drawn browser zoom moves to the pref's scale.
@@ -210,7 +210,7 @@ describe("a preset's window (#671)", () => {
 			);
 		const plain = await run({});
 		expect(screen(plain)).toEqual([1920, 1080]);
-		expect(screen(await run(pref("2")))).toEqual([1920, 1080]);
+		expect(screen(await run(pref("2")))).toEqual([1100, 700]);
 	});
 
 	it.each([

@@ -35,7 +35,7 @@ func TestPhysicalScale(t *testing.T) {
 // twice its size in the monitor's pixels.
 func TestDisplayAtScaleTwo(t *testing.T) {
 	d := Display{Width: 2560, Height: 1440, VisibleHeight: 1415}
-	if b := displayBound(d, 2); b.MaxWidth != 1280 || b.MaxHeight != 720 || b.MaxOuterHeight != 707 {
+	if b := displayBound(d, 2, true); b.MaxWidth != 1280 || b.MaxHeight != 720 || b.MaxOuterHeight != 707 {
 		t.Errorf("displayBound at 2 = %+v, want 1280x720, outer height 707", *b)
 	}
 	fits := &config.Config{WindowOuterWidth: config.Uint32(1280), WindowOuterHeight: config.Uint32(700)}

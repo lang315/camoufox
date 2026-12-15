@@ -2026,8 +2026,14 @@ export async function launchOptions({
 			cpu != null &&
 			Boolean(targetOsOption?.includes("macos")) &&
 			coherence.resolveCpu(cpu, "mac")["cpu:arch"] === "x86";
+		// A measured portrait or square monitor shrinks nothing (#700), so it
+		// bounds no draw either: the draw would be held to screens that fit it
+		const portrait =
+			!screen &&
+			screenCons != null &&
+			(screenCons.maxHeight as number) >= (screenCons.maxWidth as number);
 		fingerprint = await utilsDeps.generateFingerprint({
-			screen: screenCons ?? undefined,
+			screen: (!portrait && screenCons) || undefined,
 			window,
 			os: targetOsOption,
 			intelMac,
@@ -2110,8 +2116,9 @@ export async function launchOptions({
 
 	if (!userSetScreenWindow) {
 		// Lift netbook-era geometry to something current hardware reports,
-		// before the display clamp below so a genuinely small real monitor still
-		// wins (#729). Synthetic draws only: a preset is a real device.
+		// before the display clamp below so a smaller real monitor still wins
+		// where its size is one a desktop has (#729, #700). Synthetic draws only:
+		// a preset is a real device.
 		if (!usedPreset) {
 			utilsDeps.raiseScreenToModernFloor(config);
 		}
@@ -2126,35 +2133,38 @@ export async function launchOptions({
 				utilsDeps.identitySeed(config, salt),
 			);
 		}
-		// Headful on a real monitor only: this bound exists so the window fits
-		// the screen it is drawn on. headless has no window to overflow, and
+		// Headful on a real monitor only: the claimed screen follows the monitor
+		// the window is drawn on. headless has no window to overflow, and
 		// headless="virtual" reaches here as headless=false with a 1x1 Xvfb.
 		if (headless === false && !virtual_display && screenCons) {
-			const fit = physicalScale(config);
+			const fit = physicalScale(config, firefox_user_prefs);
 			utilsDeps.clampScreenToDisplay(
 				config,
 				(screenCons.maxWidth &&
 					Math.trunc(screenCons.maxWidth / fit)) as number,
 				(screenCons.maxHeight &&
 					Math.trunc(screenCons.maxHeight / fit)) as number,
+				!screen,
 			);
 		}
 		utilsDeps.followBaselineProtection(config, targetOs);
-		// At the caller's page scale the monitor can hold less than the screen
-		// the clamp above left; only the window is fitted to it.
-		utilsDeps.fillWindowSize(
-			config,
-			targetOs,
-			displayWidth,
-			displayHeight && displayHeight - BASELINE_TASKBAR_HEIGHT[targetOs],
+		// The screen the clamp left can be larger than the monitor, so the window
+		// is fitted to the monitor itself.
+		// A monitor no taller than the taskbar is the bound itself, as in goapi
+		const taken = BASELINE_TASKBAR_HEIGHT[targetOs];
+		const belowTaskbar =
+			displayHeight &&
+			(displayHeight > taken ? displayHeight - taken : displayHeight);
+		utilsDeps.fillWindowSize(config, targetOs, displayWidth, belowTaskbar);
+		const outerHeights = [css(hostVisibleHeight), belowTaskbar].filter(
+			(h): h is number => Boolean(h),
 		);
 		utilsDeps.clampWindowDimensions(
 			config,
-			hostVisibleHeight
-				? Math.trunc(hostVisibleHeight / physicalScale(config))
-				: undefined,
+			outerHeights.length ? Math.min(...outerHeights) : undefined,
+			displayWidth,
 		);
-		utilsDeps.clampWindowPosition(config);
+		utilsDeps.clampWindowPosition(config, displayWidth, displayHeight);
 	} else {
 		const heights = [displayHeight, css(hostVisibleHeight)].filter(
 			(h) => h !== undefined,

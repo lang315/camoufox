@@ -1154,12 +1154,13 @@ export function fillWindowSize(
 }
 
 /**
- * Enforce inner <= outer <= avail <= screen on both axes, and outer height <=
- * maxOuterHeight (the host's visible frame, #514).
+ * Enforce inner <= outer <= avail <= screen on both axes, and outer <=
+ * maxOuter* (what the monitor and its visible frame hold, #514).
  */
 export function clampWindowDimensions(
 	config: Config,
 	maxOuterHeight?: number,
+	maxOuterWidth?: number,
 ): void {
 	for (const axis of ["Width", "Height"]) {
 		const screen = config[`screen.${axis.toLowerCase()}`];
@@ -1175,10 +1176,9 @@ export function clampWindowDimensions(
 
 		// outer must not exceed avail (or screen if avail is unknown)
 		let outerCap = !isNone(availClamped) ? availClamped : screen;
-		if (axis === "Height" && maxOuterHeight) {
-			outerCap = pyTruthy(outerCap)
-				? Math.min(num(outerCap), maxOuterHeight)
-				: maxOuterHeight;
+		const limit = axis === "Height" ? maxOuterHeight : maxOuterWidth;
+		if (limit) {
+			outerCap = pyTruthy(outerCap) ? Math.min(num(outerCap), limit) : limit;
 		}
 		if (pyTruthy(outer) && pyTruthy(outerCap) && num(outer) > num(outerCap)) {
 			const chrome = pyTruthy(inner) ? Math.max(0, num(outer) - num(inner)) : 0;
@@ -1202,17 +1202,32 @@ export function clampWindowDimensions(
 
 /**
  * Shrink screen.width/height down to the bounds of the real display, keeping
- * the taskbar delta. Run clampWindowDimensions afterwards.
+ * the taskbar delta. With measured bounds (the monitor, not a caller's screen)
+ * the screen is left alone on a portrait or square monitor, and where shrinking
+ * would leave it too narrow for a desktop (#699, #700). A landscape screen cut
+ * on a landscape monitor stays landscape. Run clampWindowDimensions afterwards.
  */
 export function clampScreenToDisplay(
 	config: Config,
 	maxWidth: number | null | undefined,
 	maxHeight: number | null | undefined,
+	measured = false,
 ): void {
-	for (const [axis, cap] of [
+	const caps = [
 		["width", maxWidth],
 		["height", maxHeight],
-	] as const) {
+	] as const;
+	if (measured) {
+		if (maxWidth && maxHeight && maxHeight >= maxWidth) return;
+		const width = num(config["screen.width"] ?? 0);
+		if (
+			width &&
+			Math.min(width, maxWidth || width) <
+				LAUNCHER_CONSTANTS.minDesktopScreenWidth
+		)
+			return;
+	}
+	for (const [axis, cap] of caps) {
 		const screen = config[`screen.${axis}`];
 		if (!(pyTruthy(screen) && pyTruthy(cap)) || num(screen) <= (cap as number))
 			continue;
@@ -1229,13 +1244,22 @@ export function clampScreenToDisplay(
 	}
 }
 
-/** Keep the window box inside the screen: 0 <= screenX/Y <= screen - outer. */
-export function clampWindowPosition(config: Config): void {
-	for (const [axis, posKey] of [
-		["Width", "window.screenX"],
-		["Height", "window.screenY"],
+/**
+ * Keep the window box inside the screen: 0 <= screenX/Y <= screen - outer, and
+ * inside the monitor's max*: CamoufoxWindow.sys.mjs moves the real window there.
+ */
+export function clampWindowPosition(
+	config: Config,
+	maxWidth?: number,
+	maxHeight?: number,
+): void {
+	for (const [axis, posKey, cap] of [
+		["Width", "window.screenX", maxWidth],
+		["Height", "window.screenY", maxHeight],
 	] as const) {
-		const screen = config[`screen.${axis.toLowerCase()}`];
+		const claimed = config[`screen.${axis.toLowerCase()}`];
+		const screen =
+			pyTruthy(claimed) && cap ? Math.min(num(claimed), cap) : claimed;
 		const outer = config[`window.outer${axis}`];
 		const pos = config[posKey];
 		if (isNone(pos) || !(pyTruthy(screen) && pyTruthy(outer))) continue;
