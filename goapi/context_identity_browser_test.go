@@ -106,15 +106,16 @@ new Worker(URL.createObjectURL(new Blob(['postMessage(navigator.hardwareConcurre
 	}))
 	defer srv.Close()
 
-	six := uint32(6)
+	// No Mac context has 22: it claims 16 or 20, which a worker reading the launch's config would not.
+	count := uint32(22)
 	b, err := camoufox.Launch(ctx, append(camoufox.ContextsTestLaunch(exe, headless),
-		camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: &six}))...)
+		camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: &count}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
 	for range 3 {
-		c, err := b.NewContext(ctx, camoufox.WithContextOS("windows"))
+		c, err := b.NewContext(ctx, camoufox.WithContextOS("macos"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -132,8 +133,8 @@ new Worker(URL.createObjectURL(new Blob(['postMessage(navigator.hardwareConcurre
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got != "6 6" {
-			t.Errorf("a context of a 6-core launch reports %q to its page and worker, want %q", got, "6 6")
+		if got != "16 16" && got != "20 20" {
+			t.Errorf("a Mac context of a 22-core launch reports %q to its page and worker, want %q or %q", got, "16 16", "20 20")
 		}
 	}
 }

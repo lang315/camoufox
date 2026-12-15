@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,7 +41,7 @@ func TestAnAppleSiliconMacOnASmallHostWarns(t *testing.T) {
 	}
 	const hint = `WithCPU(fingerprint.CPU{Arch: "x86"})`
 	drawn := []Option{WithCanvasPlaceholder(true), WithOS("macos")}
-	arm := append(drawn, WithCPU(fingerprint.CPU{Arch: "arm"}))
+	arm := slices.Clip(append(drawn, WithCPU(fingerprint.CPU{Arch: "arm"}))) // each case appends its own
 	x86 := append(drawn, WithCPU(fingerprint.CPU{Arch: "x86"}))
 	for _, usable := range []int{4, 7} {
 		n, warned, err := launch(t, "windows", usable, arm...)

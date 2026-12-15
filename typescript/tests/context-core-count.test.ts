@@ -13,6 +13,7 @@ import {
 	it,
 	vi,
 } from "vitest";
+import { fitCoreCount } from "../src/coherence.js";
 import {
 	HOME,
 	quietly,
@@ -184,4 +185,26 @@ describe.skipIf(!MODEL.ok)("a context's core count", () => {
 			(await counts(fakeBrowser(), { os: "windows" }, 60)).length,
 		).toBeGreaterThan(1);
 	});
+});
+
+// ci/tests/test_goapi_core_count_vectors.py generates the rows from pythonlib.
+it("fits every count as pythonlib does", () => {
+	const rows: [number, string, string, string, number][] = JSON.parse(
+		fs.readFileSync(
+			new URL(
+				"../../goapi/testdata/fit-core-count-vectors.json",
+				import.meta.url,
+			),
+			"utf8",
+		),
+	);
+	expect(rows.length).toBeGreaterThan(0);
+	const got = rows.map(([cores, os, renderer, arch]) => [
+		cores,
+		os,
+		renderer,
+		arch,
+		fitCoreCount(cores, os, renderer || undefined, arch || undefined),
+	]);
+	expect(got).toEqual(rows);
 });

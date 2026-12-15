@@ -177,7 +177,8 @@ no option for it.
 **Leak warnings.** A launch prints the leak warnings of `python/src/camoufox/warnings.yml` to stderr,
 as `camoufox: LeakWarning: <text>`, on the inputs Python raises them for: a config value Camoufox
 draws itself (navigator, locale, geolocation and timezone, User-Agent header, screen and window,
-`navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, a proxy off
+`navigator.maxTouchPoints`, `instantAnimations`), `WithFirefoxVersion`, `WithFingerprint`, an Apple Silicon Mac
+claiming more cores than the host has, a proxy off
 localhost with `WithGeoIP(false)` and no spoofed position, the canvas placeholder, IPv6 that geolocates elsewhere, and a
 value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL`, `WithDisableCOOP` and
 `WithCustomFontsOnly`. The texts name goapi's options. An `audio:seed` in

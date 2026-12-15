@@ -12,6 +12,29 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #717, #711: a context claimed cores its browser does not have, and a small host was silent
+
+**Resolved by:** #717, #711. **Related:** #707 named both as not covered.
+
+**Symptom.**
+
+- Contexts of one browser claimed different `navigator.hardwareConcurrency` values, whatever the launch claimed and the host had: 38 macOS contexts of 300 claimed 2 or 6, Windows ones from 2 to 32 (#717).
+- A launch of an Apple Silicon Mac on a host under 8 cores claimed 8 and said nothing (#711).
+
+**Root cause.** `generate_context_fingerprint` (and its TypeScript and goapi twins) drew each context's count and never saw the launch's. Its init script also read the count from the source's `navigator` block before the config, so a preset's raw count won, and a `navigator.hardwareConcurrency` in `config_overrides` never reached the page.
+
+**Fix.** `NewBrowser` records the launch's final count on the browser, and `NewContext` fits it to the context's machine (`fit_core_count`, `fitCoreCount`, `FitCoreCount`): the count itself, or the next lower one the machine has, or its lowest. A drawn context is fitted before the GPU draw, so the GPU is one that stands beside the count, and again once the GPU is final. The count the page gets is the config's. For #711 the launch warns; no draw changes. The decision is `context-claims-the-launch-core-count` in `ci/tribal-rules.yml`.
+
+**Behaviour change.** An existing seeded context can claim another count, and a drawn one can draw another GPU with it. Its fonts, voices and seeds are drawn before the count is set and do not move.
+
+**Evidence.** `test_context_core_count.py` and `test_apple_silicon_cores_warning.py` (`python/tests`), their TypeScript twins, `goapi/context_core_count_test.go` and `apple_silicon_cores_warning_test.go` fail on `4dbc9207`. `goapi/testdata/fit-core-count-vectors.json` holds the three fits together. Seeded contexts on `4dbc9207` and after (9720 each in pythonlib and goapi: launch counts 4 to 32, every `os`, x86 and ARM, drawn and preset) differ only in the count and the GPU, and none newly fails.
+
+**What misled the investigation.**
+
+- The first fit stepped 22 down to 21, a count no machine ships. Only the tables' counts are candidates now.
+- An AMD integrated GPU cannot sit beside a count only Intel ships, which the first tests did not cover.
+- The first goapi comparison differed between two runs of `main` itself: the canvas seed was not seeded.
+
 ## #707, #710: a drawn identity claimed a core count its machine does not have
 
 **Resolved by:** #707, #710. **Related:** #697 left both open; #463 added the Intel Mac tables.
@@ -37,7 +60,7 @@ later change should read first.
 - Hosts of 4 to 32 cores, pinned and not, every `os`, with no `cpu`, x86 and ARM (5760 pythonlib and 8640 goapi launches): only Mac counts on 18 and 22 cores, ARM Linux identities on a count only Intel has, and one failing pythonlib launch that now works differ.
 - Pinned on 22 and 23 cores (12000 launches each): the Mac GPU failure goes from 30 launches to none, every Mac count of 24 is 20, and only ARM Linux identities differ besides.
 
-**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8. Where the launch cannot pin (macOS, `launch_server`, a caller's own `launch(**launch_options())`), a page measures every host core, more than the lower count claimed. A pinned launch whose source draws no count reports the host's, 22 included. `NewContext` and goapi's per-context identity run no core-count rule: a context claims the count its identity drew, whatever the host has, so an Apple Silicon Mac context can claim 2 or 6. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
+**Not covered.** A host under 8 cores still gets an Apple Silicon Mac that claims 8, with a `LeakWarning` since #711. Where the launch cannot pin (macOS, `launch_server`, a caller's own `launch(**launch_options())`), a page measures every host core, more than the lower count claimed. A pinned launch whose source draws no count reports the host's, 22 included. A context claimed the count its own identity drew until #717. On a browser that computes as ARM, every Linux context is refused, because `llvmpipe` names no CPU and the claim defaults to x86.
 
 **What misled the investigation.** The issue named 22 cores, but 18 had the same fault.
 

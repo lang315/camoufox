@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 import pytest  # noqa: E402
 
-from camoufox import async_api, fingerprints, sync_api, utils  # noqa: E402
+from camoufox import async_api, cpu_affinity, fingerprints, sync_api, utils  # noqa: E402
 
 from test_intel_mac_draw import stub_host  # noqa: E402,F401
 
@@ -49,7 +49,9 @@ def browser_of(from_options, cpu_identity=None):
         from_options["firefox_user_prefs"]["general.cpu_identity"] = cpu_identity
     playwright = mock.MagicMock()
     playwright.firefox.launch.return_value.version = "159.0"
-    return sync_api.NewBrowser(playwright, from_options=from_options)
+    # The mock's driver pid reads as 1: never pin it.
+    with mock.patch.object(cpu_affinity, "supported", lambda: False):
+        return sync_api.NewBrowser(playwright, from_options=from_options)
 
 
 def claimed(script):
