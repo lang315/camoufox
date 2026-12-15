@@ -195,10 +195,11 @@ class VirtualDisplay:
                         continue
                     chunk = os.read(read_fd, 64)
                     if not chunk:
+                        exit_code = self.proc.poll()  # kill() clears self.proc
                         self.kill()
                         raise self._error(
                             f"{self._name} did not report a display "
-                            f"(got {buf!r}, exit={self.proc.poll()})"
+                            f"(got {buf!r}, exit={exit_code})"
                         )
                     buf += chunk
             finally:
@@ -228,6 +229,10 @@ class VirtualDisplay:
         behind. Those accumulate, and because -displayfd scans upward for a free
         number, every stranded socket pushes the next display higher until a
         long-running host stops being able to allocate one.
+
+        Before the server has reported its number those paths cannot be named,
+        so SIGTERM comes first and Xvfb removes them itself (a start that timed
+        out is here).
         """
         if not self.proc:
             return
@@ -236,6 +241,12 @@ class VirtualDisplay:
             if self.debug:
                 print("Terminating virtual display:", self._display)
             try:
+                if self._display is None:
+                    self.proc.terminate()
+                    try:
+                        self.proc.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        pass
                 self.proc.send_signal(signal.SIGKILL)
                 self.proc.wait(timeout=5)
             except Exception:
