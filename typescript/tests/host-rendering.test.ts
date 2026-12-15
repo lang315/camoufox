@@ -3,16 +3,14 @@
  * host's GPU, and one on another OS gets the canvas placeholder.
  * Twin of python/tests/test_host_rendering.py.
  */
-import * as fs from "node:fs";
 import { firefox } from "playwright-core";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	BUNDLE_EXE,
 	configOf,
 	HOME,
 	quietly,
 	restoreDeps,
-	SCRATCH,
 	stubHost,
 	utils,
 	warnings,
@@ -51,8 +49,6 @@ afterEach(() => {
 	restoreDeps();
 	vi.restoreAllMocks();
 });
-afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
-
 /** A host whose Firefox renders on `gpu`; records every probe. */
 function onHost(
 	gpu: Gpu | null,
