@@ -12,6 +12,26 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #723: concurrent `Browser.Close` calls raced on `exec.Cmd.Wait`
+
+**Resolved by:** #723. Refs #588 (found in the review of #718).
+
+**Symptom.** Two goroutines calling `Close` on one goapi `Browser` made `go test -race` report a data race, and the second call's result was undefined.
+
+**Root cause.** Every `Close` started its own goroutine around the process wait, so two calls ran `exec.Cmd.Wait` at once and wrote the command's state together:
+
+```go
+go func() { done <- b.proc.Wait() }()
+```
+
+The managed display's `kill()` already acted once through a `sync.Once`; the process teardown beside it did not.
+
+**Fix.** The whole teardown (graceful `Browser.close`, connection close, process signal, wait and kill, profile directory removal, display kill) moved into `Browser.teardown`, run through a `sync.Once` on the `Browser`. Every `Close` waits for that one teardown, and the display is still killed after the browser is gone. `Close` returns nil on every path, as before.
+
+**Evidence.** `TestBrowserCloseConcurrentCallsTearDownOnce` (`goapi/close_test.go`) calls `Close` twice at once on a `Browser` around a fake `browserProc` that keeps state in `Wait`, as `exec.Cmd` does, so no real browser is needed. Before the fix `go test -race` printed `WARNING: DATA RACE` and `the process was waited on 2 times, want 1`; after it the test passes. Replacing `b.closeOnce.Do(b.teardown)` with `b.teardown()` turns it red again.
+
+**What misled.** Nothing in `Close` looked unsafe from one caller: the race needs two, and the existing tests all call it once, so only `-race` with concurrent callers shows it.
+
 ## #721: the TypeScript launch tests left a temp directory behind on every run
 
 **Resolved by:** #721. Refs #269 (the cache-escape check this sits beside).
