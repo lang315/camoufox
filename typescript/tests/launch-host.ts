@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
 import { isolateCacheAt } from "./cache-home.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -21,6 +21,11 @@ export const BUNDLE_EXE = path.join(BUNDLE, "camoufox-bin");
 export const SCRATCH = fs.mkdtempSync(
 	path.join(os.tmpdir(), "camoufox-launch-test-"),
 );
+// Removed when this file's tests are done; a failed removal fails the file
+// (#721, checked by ci/run_typescript.py).
+afterAll(() => {
+	fs.rmSync(SCRATCH, { recursive: true, force: true });
+});
 export const CACHE = await isolateCacheAt(SCRATCH);
 export const HOME = path.join(SCRATCH, "home");
 fs.mkdirSync(HOME, { recursive: true });
