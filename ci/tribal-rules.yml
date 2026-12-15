@@ -1679,6 +1679,20 @@ rules:
       count, and 8 stays. A count only Intel ships names an x86 vendor, but
       says nothing about an ARM CPU the caller asked for.
 
+  - id: context-claims-the-launch-core-count
+    title: A context claims the core count its browser's launch reports, fitted to its machine (#717); an Apple Silicon Mac on a smaller host keeps 8 and the launch warns (#711)
+    check: manual   # test_context_core_count and test_apple_silicon_cores_warning (python/tests), their TypeScript twins, goapi/context_core_count_test.go and apple_silicon_cores_warning_test.go
+    evidence:
+      - "issue #717, maintainer comment: a context claims the launch's core count, because every context shares one browser and so one set of usable cores; a machine without that count takes the next lower one it has, and contexts of one browser then differ less on this value, which is accepted"
+      - "issue #711, maintainer comment: an Apple Silicon identity keeps claiming 8 on a smaller host, and the launcher warns and names an x86 cpu; no draw changes"
+    rationale: >-
+      The count is measurable, and one browser has one set of cores, so a
+      context's own draw could only be wrong. The launch's count is the final
+      one of its config, pinned or set by the caller. A browser the launchers
+      did not launch records none, so its contexts keep their draws. The x86
+      hint is left out where an x86 launch could not take it: the identity's GPU
+      was named or claimed from the host, or the host is below every count.
+
   - id: browser-artifact-is-checked-not-downloaded-again
     title: A short browser artifact fails the job that downloads it; nothing downloads it again (#712)
     check: manual   # ci/tests/test_dist_digest.py

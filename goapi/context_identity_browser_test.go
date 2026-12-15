@@ -90,3 +90,51 @@ func TestAContextOfAnotherOSFailsOnAHostRenderedBrowser(t *testing.T) {
 		t.Fatalf("a %s context on the same browser: %v", hostOS, err)
 	}
 }
+
+// #717: every context of a browser claims the core count its launch reports, to
+// the page and to its workers.
+func TestContextsClaimTheLaunchsCoreCount(t *testing.T) {
+	exe := browserBinary(t)
+	headless := os.Getenv("CAMOUFOX_HEADLESS") == "1"
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	defer cancel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`<!doctype html><title>cores</title><body><script>
+new Worker(URL.createObjectURL(new Blob(['postMessage(navigator.hardwareConcurrency)']))).onmessage =
+  e => document.body.dataset.cores = navigator.hardwareConcurrency + ' ' + e.data;
+</script>`))
+	}))
+	defer srv.Close()
+
+	// No Mac context has 22: it claims 16 or 20, which a worker reading the launch's config would not.
+	count := uint32(22)
+	b, err := camoufox.Launch(ctx, append(camoufox.ContextsTestLaunch(exe, headless),
+		camoufox.WithConfig(&config.Config{NavigatorHardwareConcurrency: &count}))...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	for range 3 {
+		c, err := b.NewContext(ctx, camoufox.WithContextOS("macos"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := c.NewPage(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := p.Goto(ctx, srv.URL); err != nil {
+			t.Fatal(err)
+		}
+		got, err := p.Evaluate(ctx, `new Promise(done => {
+  const read = () => document.body.dataset.cores ? done(document.body.dataset.cores) : setTimeout(read, 20);
+  read();
+})`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != "16 16" && got != "20 20" {
+			t.Errorf("a Mac context of a 22-core launch reports %q to its page and worker, want %q or %q", got, "16 16", "20 20")
+		}
+	}
+}

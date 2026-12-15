@@ -126,14 +126,15 @@ function checkAppleSiliconCores(
 function repairAppleSiliconCores(config: Config, _targetOs: string): void {
 	const cores = config["navigator.hardwareConcurrency"];
 	if (!isPyInt(cores)) return;
-	const n = Number(cores);
 	// Snap DOWN to a count Apple ships: a page times workers and measures the
 	// cores, and the browser can be pinned below the host's count, never above.
 	// Below 8 there is no lower Apple count.
-	const lower = [...APPLE_SILICON_CORES].filter((c) => c <= n);
-	config["navigator.hardwareConcurrency"] = lower.length
-		? Math.max(...lower)
-		: Math.min(...APPLE_SILICON_CORES);
+	config["navigator.hardwareConcurrency"] = fitCoreCount(
+		Number(cores),
+		"mac",
+		undefined,
+		"arm",
+	);
 }
 
 /**
@@ -149,6 +150,38 @@ export function coresFitOs(
 		APPLE_SILICON_CORES.has(cores) ||
 		INTEL_MAC_DGPU_CORES.has(cores)
 	);
+}
+
+/**
+ * `cores`, or the next lower count this machine has (#717), and its lowest where
+ * it has none as low: Apple Silicon starts at 8. `renderer` and `arch` are
+ * null while unknown.
+ */
+export function fitCoreCount(
+	cores: number,
+	targetOs: string,
+	renderer: string | null | undefined,
+	arch: string | null | undefined,
+): number {
+	const apple =
+		Boolean(renderer?.includes("Apple M")) ||
+		(targetOs === "mac" && arch === "arm");
+	const has = (count: number): boolean => {
+		if (apple) return APPLE_SILICON_CORES.has(count);
+		if (targetOs === "mac" && arch === "x86" && !renderer)
+			return INTEL_MAC_DGPU_CORES.has(count);
+		return (
+			coresFitOs(count, targetOs) && gpuFitsMachine(renderer, targetOs, count)
+		);
+	};
+	// A lower count is one the Mac tables hold, never 21 because 22 is Intel's alone.
+	const counts = [
+		...APPLE_SILICON_CORES,
+		...INTEL_MAC_DGPU_CORES,
+		cores,
+	].filter(has);
+	const lower = counts.filter((c) => c <= cores);
+	return lower.length ? Math.max(...lower) : Math.min(...counts);
 }
 
 /**

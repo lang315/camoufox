@@ -176,3 +176,21 @@ func TestWindowSizeMatchesPythonlib(t *testing.T) {
 		}
 	}
 }
+
+// ci/tests/test_goapi_core_count_vectors.py generates the rows from pythonlib.
+func TestFitCoreCountMatchesPythonlib(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/fit-core-count-vectors.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows [][5]any
+	if err := json.Unmarshal(data, &rows); err != nil || len(rows) == 0 {
+		t.Fatalf("%d rows, %v", len(rows), err)
+	}
+	for _, r := range rows {
+		cores, targetOS, renderer, arch := uint32(r[0].(float64)), r[1].(string), r[2].(string), r[3].(string)
+		if got, want := FitCoreCount(cores, targetOS, renderer, arch), uint32(r[4].(float64)); got != want {
+			t.Errorf("FitCoreCount(%d, %q, %q, %q) = %d, want %d", cores, targetOS, renderer, arch, got, want)
+		}
+	}
+}
