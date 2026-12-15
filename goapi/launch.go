@@ -530,17 +530,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, errors.New("camoufox: WithWebGLConfig names the identity's GPU, so it cannot combine with WithNoFingerprint")
 	} else if lc.cpu != nil {
 		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
-	} else {
-		// No identity is drawn, but the locale still is: from the caller's config when
-		// it names a user agent, else from a fresh salt, as utils.py's identity_salt.
-		fresh := freshSalt
-		if fresh == nil {
-			fresh = freshSaltFrom(lc.rand)
-		}
-		if salt, err = fingerprint.Salt(cfg, fingerprint.Options{FreshSalt: fresh}); err != nil {
-			return nil, err
-		}
-		localeSeed = fingerprint.LocaleSeed(cfg, salt)
 	}
 	// utils.py assigns the caller's fonts over the drawn and the config's ones.
 	if len(lc.fonts) > 0 {
@@ -683,6 +672,19 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 	}
 	seedUncoveredCanvas(cfg, lc.canvasCovered, lc.rand)
+	if lc.skipFingerprint && (geo != nil || len(lc.locale) > 0) {
+		// No identity was drawn, but the locale still is: from the caller's config
+		// when it names a user agent, else from a fresh salt. Taken after the canvas
+		// seed, so a launch with no locale draws what it did before.
+		fresh := freshSalt
+		if fresh == nil {
+			fresh = freshSaltFrom(lc.rand)
+		}
+		if salt, err = fingerprint.Salt(cfg, fingerprint.Options{FreshSalt: fresh}); err != nil {
+			return nil, err
+		}
+		localeSeed = fingerprint.LocaleSeed(cfg, salt)
+	}
 	// The locale is drawn from the identity's seed, as Python draws it, so it
 	// moves no draw of the identity and a pinned identity keeps its language.
 	if geo != nil {

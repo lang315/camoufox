@@ -46,7 +46,7 @@ nothing pins is salted from the launch's random source, so `WithRand` reproduces
 fonts, media devices, WebGL values or canvas seed. The locale geoip draws for the exit's country, and a bare `WithLocale`
 draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
-population. A context's locale (`WithContextProxy`) is not seeded: the context has no identity yet when it is placed at the exit.
+population. A context's locale (`WithContextProxy`) is not seeded: a context's identity is always a fresh draw, and the context is placed at the exit before it is drawn.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from

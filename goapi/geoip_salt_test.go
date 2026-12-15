@@ -27,7 +27,7 @@ func stubExit(t *testing.T, info proxy.GeoInfo) {
 }
 
 // #686: Python takes the identity salt and draws the fingerprint before geoip,
-// and draws geoip's locale with numpy's own generator. Neither geoip nor the
+// and draws geoip's locale from the identity's seed (#628). Neither geoip nor the
 // exit IP's country therefore moves a draw of the identity, seeded or pinned.
 // Voices follow the locale on purpose (the Windows display pack).
 func TestPlanLaunchGeoIPMovesNothingElse(t *testing.T) {

@@ -276,7 +276,7 @@ class StatisticalLocaleSelector:
         unseeded one when None). goapi and the TypeScript port draw the same
         item for the same seed.
         """
-        if not np.isfinite(probabilities).all():  # random.choices checks this from Python 3.12
+        if not np.isfinite(probabilities).all():  # as numpy's choice raised, for a language whose shares are all zero
             raise ValueError('probabilities contain NaN')
         return Random(seed).choices(items.tolist(), weights=probabilities.tolist())[0]
 

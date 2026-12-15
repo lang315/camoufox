@@ -12,6 +12,7 @@ import warnings
 from ci._util import REPO_ROOT
 
 COPY = "goapi/testdata/locale-vectors.json"
+SEED_COPY = "goapi/testdata/locale-seed-vectors.json"
 
 INPUTS = [
     # What the launch scenarios and the README name.
@@ -78,4 +79,49 @@ def test_goapi_locale_vectors_match_pythonlib():
         f"{COPY} differs from pythonlib; regenerate it: python3 -c "
         f"\"from ci.tests.test_goapi_locale_vectors import locale_vectors; "
         f"print(locale_vectors(), end='')\" > {COPY}"
+    )
+
+
+# The presented values identity_seed() hashes, and the salt: what a launch holds when it draws the locale.
+IDENTITIES = [
+    ("Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0", "Linux x86_64", 1920, 1080, 8,
+     711588386372745573),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0", "Win32", 1600, 900, 16,
+     9079043640183267250),
+    ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0", "MacIntel", 1512, 982, 8,
+     15236716804755009921),
+    # A salt past 2**63, and a different version of the same machine: the seed ignores the version.
+    ("Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0", "Linux x86_64", 2560, 1440, 12,
+     18446744073709551615),
+]
+SEED_INPUTS = ["CH", "GB", "IN", "US", "DE", "TW", "CA", "BE", "en", "de", "fr", "es"]
+
+
+def locale_seed_vectors() -> str:
+    """For each identity and input, the seed the launch draws the locale with and the locale it draws."""
+    from camoufox import locales
+    from camoufox._warnings import LeakWarning
+    from camoufox.fingerprints import locale_seed
+
+    out = []
+    for ua, platform, width, height, cores, salt in IDENTITIES:
+        config = {"navigator.userAgent": ua, "navigator.platform": platform, "screen.width": width,
+                  "screen.height": height, "navigator.hardwareConcurrency": cores}
+        seed = locale_seed(config, salt)
+        for value in SEED_INPUTS:
+            drawn = {}
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", LeakWarning)
+                locales.handle_locales(value, drawn, seed)
+            out.append({"userAgent": ua, "platform": platform, "width": width, "height": height,
+                        "cores": cores, "salt": str(salt), "seed": seed, "input": value, "config": drawn})
+    return json.dumps(out, sort_keys=True, ensure_ascii=False, separators=(",", ":")).replace(
+        "},{\"", "},\n{\"") + "\n"
+
+
+def test_goapi_locale_seed_vectors_match_pythonlib():
+    assert (REPO_ROOT / SEED_COPY).read_text(encoding="utf-8") == locale_seed_vectors(), (
+        f"{SEED_COPY} differs from pythonlib; regenerate it: python3 -c "
+        f"\"from ci.tests.test_goapi_locale_vectors import locale_seed_vectors; "
+        f"print(locale_seed_vectors(), end='')\" > {SEED_COPY}"
     )

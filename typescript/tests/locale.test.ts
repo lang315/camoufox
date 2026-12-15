@@ -1,5 +1,8 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { InvalidLocale } from "../src/exceptions.js";
+import { localeSeed } from "../src/fingerprints.js";
 import {
 	handleLocale,
 	handleLocales,
@@ -159,5 +162,47 @@ describe("StatisticalLocaleSelector", () => {
 			drawn.add((await SELECTOR.fromRegion("CH")).asString);
 		}
 		expect(drawn.size).toBeGreaterThan(1);
+	});
+});
+
+// goapi/testdata/locale-seed-vectors.json is the seed pythonlib's launch_options
+// draws the locale with for an identity, and what it draws (#628);
+// ci/tests/test_goapi_locale_vectors.py regenerates it and fails on drift.
+describe("the identity's locale seed (pythonlib parity)", () => {
+	const cases: Array<{
+		userAgent: string;
+		platform: string;
+		width: number;
+		height: number;
+		cores: number;
+		salt: string;
+		seed: number;
+		input: string;
+		config: Record<string, string>;
+	}> = JSON.parse(
+		fs.readFileSync(
+			path.join(__dirname, "../../goapi/testdata/locale-seed-vectors.json"),
+			"utf-8",
+		),
+	);
+
+	it("hashes the same seed and draws the same locale", async () => {
+		expect(cases.length).toBeGreaterThan(0);
+		for (const c of cases) {
+			const seed = localeSeed(
+				{
+					"navigator.userAgent": c.userAgent,
+					"navigator.platform": c.platform,
+					"screen.width": c.width,
+					"screen.height": c.height,
+					"navigator.hardwareConcurrency": c.cores,
+				},
+				BigInt(c.salt),
+			);
+			expect(seed, `${c.platform} ${c.salt}`).toBe(c.seed);
+			const drawn: Record<string, any> = {};
+			await handleLocales(c.input, drawn, seed);
+			expect(drawn, `${c.input} at seed ${seed}`).toEqual(c.config);
+		}
 	});
 });
