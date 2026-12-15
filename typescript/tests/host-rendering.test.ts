@@ -228,6 +228,25 @@ describe.skipIf(!MODEL.ok)("WebGL off by pref", () => {
 		expect(webglKeys(config)).toEqual(["webGl:renderer", "webGl:vendor"]);
 	});
 
+	it("the pref leaves webgl_config unused as block_webgl does", async () => {
+		const probes = onHost(HOST_GPU);
+		const byPref = await launch({
+			os: "linux",
+			webgl_config: OTHER_GPU,
+			firefox_user_prefs: { "webgl.disabled": true },
+		});
+		const byOption = await launch({
+			os: "linux",
+			webgl_config: OTHER_GPU,
+			block_webgl: true,
+		});
+
+		expect(probes).toEqual([]);
+		expect(webglKeys(byPref.config)).toEqual([]);
+		expect(webglKeys(byOption.config)).toEqual([]);
+		expect(placeholder(byPref.options)).toBe(placeholder(byOption.options));
+	});
+
 	it("only a real true counts", async () => {
 		const probes = onHost(HOST_GPU);
 		const { config } = await launch({

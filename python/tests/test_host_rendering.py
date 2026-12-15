@@ -175,6 +175,17 @@ class TestWebglOffByPref:
 
         assert webgl_keys(config) == ["webGl:renderer", "webGl:vendor"]
 
+    def test_the_pref_leaves_webgl_config_unused_as_block_webgl_does(self):
+        with on_host(HOST_GPU) as probes:
+            by_pref, pref_config = launch(
+                os="linux", webgl_config=OTHER_GPU, firefox_user_prefs={"webgl.disabled": True}
+            )
+            by_option, option_config = launch(os="linux", webgl_config=OTHER_GPU, block_webgl=True)
+
+        assert probes == []
+        assert webgl_keys(pref_config) == webgl_keys(option_config) == []
+        assert placeholder(by_pref) == placeholder(by_option)
+
     def test_only_a_real_true_counts(self):
         with on_host(HOST_GPU) as probes:
             _, config = launch(os="linux", firefox_user_prefs={"webgl.disabled": "true"})

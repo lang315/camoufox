@@ -77,7 +77,7 @@ func TestPlanLaunchLocaleOverGeoIP(t *testing.T) {
 	}
 }
 
-// Python draws the locale with numpy's own generator, after the salt and the
+// Python draws the locale from the identity's seed, after the salt and the
 // fingerprint's draws: under WithRand, a region drawn for a bare "de" moves
 // nothing else of the identity.
 func TestPlanLaunchLocaleDrawMovesNothingElse(t *testing.T) {

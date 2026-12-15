@@ -29,9 +29,74 @@ if block_webgl:
 
 **Fix.** `webgl_off = bool(block_webgl) or firefox_user_prefs.get('webgl.disabled') is True` (`webglOff` in `utils.ts`) is computed once and read at both sites, and `host_identity` asks the same predicate (`webgl_pref_off`, `webglPrefOff`). Only a real `True` counts, as in goapi (`.(bool)`): the string `'true'` does not. The `block_webgl` LeakWarning stays on the option. goapi is unchanged.
 
-**Evidence.** `TestWebglOffByPref` (`python/tests/test_host_rendering.py`) and `WebGL off by pref` (`typescript/tests/host-rendering.test.ts`): three of the four tests fail on `ca9c53b0` (one probe, eight `webGl*` keys, the refused GPU) and pass with the fix; the fourth, a string `'true'`, passes both ways as the control. `TestHostIdentity` (and its TypeScript twin) fails on the string `'true'`: the context path read it truthily. The launch goldens `webgl_disabled_pref` and `webgl_disabled_pref_string` put the same inputs through the `conformance` gate: against pythonlib on `ca9c53b0`, goapi's plan for the first differed on `config:webGl:*`, `config:webGl2:*`, `pref:webgl.enable-webgl2` and `pref:webgl.force-enabled`, and with the fix it differs on none of them.
+**Alternative tried.** A truthy read, `bool(prefs.get('webgl.disabled'))`, which is what `host_identity` already did. Rejected: goapi reads only a real bool (`.(bool)`), so a truthy read would make the same `firefox_user_prefs` mean WebGL off in Python and TypeScript and on in goapi, and `'true'` left a launch drawing a GPU while its contexts treated WebGL as off. The review caught the mismatch; the tests `test_only_a_real_true_turns_webgl_off` and its TypeScript twin fail on the truthy read.
+
+**Evidence.** The Python and TypeScript tests, with the launcher sources as they were before this change (my `utils.py` and `utils.ts` diff reversed) and then with the fix:
+
+```text
+$ pytest python/tests/test_host_rendering.py -k "WebglOffByPref or HostIdentity"     # before
+FAILED ...TestWebglOffByPref::test_the_pref_probes_and_draws_nothing - assert [('/nonexistent/camoufox', False)] == []
+FAILED ...TestWebglOffByPref::test_the_pref_matches_block_webgl - assert ['webGl2:para...Formats', ...] == []
+FAILED ...TestWebglOffByPref::test_the_pref_does_not_refuse_a_gpu_fpgen_never_recorded - ValueError: No recorded WebGL data for vendor 'AMD' and renderer 'Radeon Unrecorded, or similar' from Firefox on Linux.
+FAILED ...TestWebglOffByPref::test_the_pref_leaves_webgl_config_unused_as_block_webgl_does - assert ['webGl2:para...Formats', ...] == []
+FAILED ...TestHostIdentity::test_only_a_real_true_turns_webgl_off - assert ('lin', None) == ('lin', ('AMD'...
+5 failed, 8 passed, 33 deselected
+pytest exit 1
+$ vitest run tests/host-rendering.test.ts                                              # before
+ × the pref probes and draws nothing
+ × the pref matches block_webgl
+ × the pref does not refuse a GPU fpgen never recorded
+ × the pref leaves webgl_config unused as block_webgl does
+ × only a real true turns WebGL off
+ Tests  5 failed | 41 passed (46)
+vitest exit 1
+
+$ pytest python/tests/test_host_rendering.py -k "WebglOffByPref or HostIdentity"     # with the fix
+13 passed, 33 deselected
+pytest exit 0
+$ vitest run tests/host-rendering.test.ts                                              # with the fix
+ Tests  46 passed (46)
+vitest exit 0
+```
+
+`test_only_a_real_true_counts` (the string `'true'` as a launch pref) passes both ways: it is the control. A mutation check: with the pref dropped from `webgl_off`, the `webgl_config` test fails on `webGl2:*` keys. The launch goldens `webgl_disabled_pref`, `webgl_disabled_pref_string` and `webgl_disabled_pref_webgl_config` put the same inputs through the `conformance` gate: against pythonlib before the change, goapi's plan for the first differed on `config:webGl:*`, `config:webGl2:*`, `pref:webgl.enable-webgl2` and `pref:webgl.force-enabled`, and with the fix none of the three differs on a WebGL key.
 
 **What misled the investigation.** Run on a Mac, the conformance comparison lists dozens of differences unrelated to WebGL (fonts, `cssMedia`, `ui.font.*`), because the goldens are recorded for Linux. Only the WebGL keys carry the pref's evidence; the string scenario, which differs on the same unrelated keys and none of the WebGL ones, is the control.
+
+## #628: the geoip locale was an unseeded draw
+
+**Resolved by:** #628.
+
+**Symptom.** One saved identity behind one Swiss exit IP claimed `de`, `gsw`, `en`, `fr`, `it` or `lmo` on successive launches, so a site that kept its cookies saw the language of the same machine change. goapi differed from Python on the same input (`config:locale:language`, `pref:intl.locale.requested` and `config:locale:script` in `ci/conformance-diffs.yml`).
+
+**Root cause.** `StatisticalLocaleSelector.from_region` and `from_language` (`python/src/camoufox/locales.py`) drew with `np.random.choice(items, p=probabilities)`, numpy's global generator, while the identity's fonts, voices, GPU and media devices draw from `Random(identity_seed(config, salt))`. The TypeScript port drew with `Math.random()` and goapi with the launch's `rand.Rand`, so the three launchers could not agree even given a seed.
+
+**Fix.** The draw is `Random(seed).choices(items, weights)[0]`, one generator per draw, in all three launchers. `launch_options` passes `locale_seed(config, _identity_salt)` (`identity_seed ^ 0x10CA1E`, `LocaleSeed` in goapi, `localeSeed` in TypeScript) to `get_geolocation` and `handle_locales`. `identity_seed` hashes the UA, platform, screen, core count and salt, and none of the locale keys, so the seed does not depend on the locale it draws, and the locale moves no other draw. The constant sets the stream apart: the other draws seed from `identity_seed` itself, and sharing it would give the locale the first uniform they draw. A fresh identity has a fresh salt, so it still draws by the territory's population share. goapi's `TerritoryLocale` and `HandleLocales` take a seed in place of a uniform. A `WithNoFingerprint` launch whose config names a user agent takes its salt from that config before the launch writes into it, as `utils.py` does: hashed after the canvas seed, the salt moved on every launch and so did the language (`TestPlanLaunchNoFingerprintLocaleBelongsToTheCallersConfig`, red first: 5 languages in 40 launches). A context's locale (`NewContext` behind a proxy) stays an unseeded draw: `generate_context_fingerprint` and `from_preset` give every Python context a fresh salt, so a context is never a pinned identity, and it is placed at the exit before its identity is drawn. goapi's context locale takes a random seed too; its pinning of a context preset's salt differs from Python's and is #732's.
+
+**Behaviour change.** A saved identity may claim another language once after the upgrade, then keeps it.
+
+**Evidence.** Each port's test against `origin/main`, then with the fix:
+
+```text
+$ pytest python/tests/test_geoip_locale_seed.py       # origin/main
+3 failed, 2 passed
+    assert 6 == 1    # {'de', 'en', 'fr', 'gsw', 'it', 'lmo'} behind CH over 40 launches
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .   # origin/main
+    one identity behind one country claimed 5 languages: map[de:true en:true fr:true gsw:true rm:true]
+$ vitest run tests/launch.test.ts -t "claims one language"             # origin/main
+AssertionError: expected 4 to be 1
+
+$ pytest python/tests/test_geoip_locale_seed.py       # fix
+5 passed
+$ go test -run TestPlanLaunchGeoIPLocaleBelongsToThePinnedIdentity .
+ok
+$ vitest run tests/launch.test.ts -t "claims one language"
+Tests  1 passed
+```
+
+Breaking the seed at the geoip call or at the `locale=` call turns the Python test red, and so does seeding goapi's plan from the launch's generator again. `goapi/testdata/locale-vectors.json` holds pythonlib's answer for each input and seed, and `locale-seed-vectors.json` the seed it takes from an identity's presented values and salt (48 cases, one salt past 2**63, one browser version apart); goapi and TypeScript replay both, so all three derive and draw the same locale. For a pinned Windows identity with `locale="de-CH"`, all 41 keys of the launch (fonts, voices, GPU, media devices) are identical on `origin/main` and on the fix; with `locale="CH"` only `locale:language` differs.
+
+**What misled the investigation.** The launch goldens pinned numpy's `choice` to a fixed uniform draw (`ci/golden/launch_golden.py`), so no scenario ever saw the locale vary, and the difference sat in `ci/conformance-diffs.yml` as an open item. Repeating a launch of a pinned identity is the only way to see it, which is why the new tests pin the identity with a fingerprint: a fresh one has a fresh salt, and so a fresh locale, by design.
 
 ## #705: goapi dropped or misread a `Config.Extra` key that has a named field
 

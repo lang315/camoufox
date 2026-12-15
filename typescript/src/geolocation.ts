@@ -370,11 +370,13 @@ function pyFloat(value: any): number {
 }
 
 /**
- * Gets the geolocation for an IP address.
+ * Gets the geolocation for an IP address. The same `seed` draws the same
+ * locale for the country; undefined draws a new one each time.
  */
 export async function getGeolocation(
 	ip: string,
 	geoipDb?: string,
+	seed?: number,
 ): Promise<Geolocation> {
 	validateIP(ip);
 	const ipVersion = ip.includes(":") ? "ipv6" : "ipv4";
@@ -402,7 +404,7 @@ export async function getGeolocation(
 		const timezone = findIn(resp, paths.timezone);
 
 		const iso = String(isoCode ?? "None").toUpperCase();
-		const locale = await SELECTOR.fromRegion(iso);
+		const locale = await SELECTOR.fromRegion(iso, seed);
 
 		return new Geolocation(
 			locale,

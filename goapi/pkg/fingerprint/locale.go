@@ -5,12 +5,13 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"unicode/utf8"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/internal/pyrandom"
+	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
 // The tables are generated from pythonlib's own locales.py and the
@@ -48,12 +49,21 @@ var (
 	languageLocales  = localeTable("language-locales.json", rawLanguageLocales)
 )
 
+// localeStream is pythonlib's _LOCALE_STREAM (rule geoip-locale-is-seeded-by-the-identity).
+const localeStream = 0x10CA1E
+
+// LocaleSeed is the seed of the identity's locale draw: pythonlib's locale_seed
+// (tribal rule geoip-locale-is-seeded-by-the-identity).
+func LocaleSeed(cfg *config.Config, salt uint64) uint64 {
+	return uint64(IdentitySeed(cfg, salt) ^ localeStream)
+}
+
 // TerritoryLocale draws the locale of someone in country (an ISO 3166 code),
 // as pythonlib's locales.SELECTOR.from_region does for geoip: a language
 // weighted by its share of the territory's population, then normalized
-// against the IANA registry. r is a uniform draw in [0, 1). A country
+// against the IANA registry. The same seed draws the same locale. A country
 // from_region cannot draw for is an error.
-func TerritoryLocale(country string, r float64) (language, script, region string, err error) {
+func TerritoryLocale(country string, seed uint64) (language, script, region string, err error) {
 	table, err := territoryLocales()
 	if err != nil {
 		return "", "", "", err
@@ -61,7 +71,9 @@ func TerritoryLocale(country string, r float64) (language, script, region string
 	entries := table[country]
 	var e territoryLocale
 	if len(entries) > 0 {
-		e = drawLocale(entries, r)
+		if e, err = drawLocale(entries, seed); err != nil {
+			return "", "", "", err
+		}
 	}
 	if e.Language == "" {
 		return "", "", "", errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
@@ -69,16 +81,18 @@ func TerritoryLocale(country string, r float64) (language, script, region string
 	return e.Language, e.Script, e.Region, nil
 }
 
-// drawLocale is numpy.random.choice: the cumulative weights scaled to end at 1,
-// and the first entry whose bound exceeds r.
-func drawLocale(entries []territoryLocale, r float64) territoryLocale {
-	cdf := make([]float64, len(entries))
-	sum := 0.0
+// drawLocale is random.Random(seed).choices(entries, weights)[0], pythonlib's
+// StatisticalLocaleSelector._choose: each draw has a generator of its own.
+func drawLocale(entries []territoryLocale, seed uint64) (territoryLocale, error) {
+	weights := make([]float64, len(entries))
 	for i, e := range entries {
-		sum += e.Weight
-		cdf[i] = sum
+		weights[i] = e.Weight
 	}
-	return entries[sort.Search(len(cdf), func(i int) bool { return cdf[i]/sum > r })]
+	i, err := pyrandom.New(seed).Choice(weights)
+	if err != nil {
+		return territoryLocale{}, err
+	}
+	return entries[i], nil
 }
 
 // Locales are the locale:* values pythonlib's handle_locales writes for a
@@ -93,10 +107,10 @@ type Locales struct {
 // HandleLocales is pythonlib's locales.handle_locales. A single string is split
 // on commas, as Python splits a str; several are taken as a list. The first
 // locale is the Intl one, and needs a region: a bare language or territory
-// draws the rest, each draw taking a uniform r in [0, 1) from draw. Where
+// draws the rest, every draw from seed with a generator of its own. Where
 // Python raises a plain ValueError (no share to draw from), the error here is
 // an InvalidLocale.
-func HandleLocales(locales []string, draw func() float64) (Locales, error) {
+func HandleLocales(locales []string, seed uint64) (Locales, error) {
 	var out Locales
 	if len(locales) == 0 {
 		return out, nil
@@ -107,7 +121,7 @@ func HandleLocales(locales []string, draw func() float64) (Locales, error) {
 			locales[i] = pyStrip(locales[i])
 		}
 	}
-	first, err := out.handleLocale(locales[0], false, draw)
+	first, err := out.handleLocale(locales[0], false, seed)
 	if err != nil {
 		return Locales{}, err
 	}
@@ -117,7 +131,7 @@ func HandleLocales(locales []string, draw func() float64) (Locales, error) {
 	}
 	var all []string
 	for _, l := range locales {
-		e, err := out.handleLocale(l, true, draw)
+		e, err := out.handleLocale(l, true, seed)
 		if err != nil {
 			return Locales{}, err
 		}
@@ -135,7 +149,7 @@ func HandleLocales(locales []string, draw func() float64) (Locales, error) {
 
 // handleLocale is pythonlib's handle_locale. A territory and a language code
 // are told apart by case, as Python's: "CA" is Canada and "ca" Catalan.
-func (out *Locales) handleLocale(locale string, ignoreRegion bool, draw func() float64) (territoryLocale, error) {
+func (out *Locales) handleLocale(locale string, ignoreRegion bool, seed uint64) (territoryLocale, error) {
 	if utf8.RuneCountInString(locale) > 3 {
 		return normalizeLocale(locale)
 	}
@@ -144,7 +158,10 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, draw func() f
 		return territoryLocale{}, err
 	}
 	if entries := territories[locale]; len(entries) > 0 {
-		e := drawLocale(entries, draw())
+		e, err := drawLocale(entries, seed)
+		if err != nil {
+			return territoryLocale{}, err
+		}
 		if e.Invalid != "" {
 			return territoryLocale{}, invalidLocale(e.Invalid)
 		}
@@ -164,7 +181,10 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, draw func() f
 	if len(entries) == 0 {
 		return territoryLocale{}, invalidLocale(locale)
 	}
-	e := drawLocale(entries, draw())
+	e, err := drawLocale(entries, seed)
+	if err != nil {
+		return territoryLocale{}, err
+	}
 	if e.Invalid != "" {
 		return territoryLocale{}, invalidLocale(e.Invalid)
 	}
