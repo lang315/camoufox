@@ -249,6 +249,24 @@ func main() {
 }
 ```
 
+## Virtual display
+
+On Linux, `WithManagedDisplay()` is Python's `headless="virtual"`: `Launch` starts an Xvfb, runs a headful browser
+on it, and `Close` stops it. It needs `Xvfb` and `setpriv` (util-linux) on `PATH`, the `xvfb` and `util-linux`
+packages on Debian and Ubuntu. Xvfb has no GPU, so canvas and WebGL render in software. `setpriv` has the kernel stop
+Xvfb if the launcher dies without closing, by `SIGKILL` too.
+
+```go
+b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithManagedDisplay())
+if err != nil { panic(err) }
+defer b.Close()
+```
+
+It cannot be combined with `WithHeadless(true)` or `WithVirtualDisplay`, which points at an X server you run yourself.
+`CAMOUFOX_VIRTUAL_DISPLAY_SIZE` (`<width>x<height>` or `<width>x<height>x<depth>`, default `1x1x24`) sets the screen
+of Xvfb; the identity's screen does not come from it. `CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE=0` turns off the
+Composite extension, which Playwright up to 1.57 needs to record video.
+
 ## One browser, many identities
 
 `NewContext` with any `ContextOption` gives the context its own identity, as Python's `NewContext`: a device drawn for it, or a preset's, handed to the browser by an init script that runs before any page script, with its own user agent, viewport, timezone and locale. `NewContext(ctx)` with no option presents the launch's identity.
@@ -427,6 +445,9 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | the GeoIP database has no entry for an IP; `geoip.ErrUnknownLocation` matches it too |
 | `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid, or one has no data to draw from, where `locale=` raises a plain `ValueError` (`ann`, a territory that lists no language); `ErrUnknownTerritory` is one |
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
+| `ErrCannotFindXvfb` | `CannotFindXvfb` | `WithManagedDisplay` finds no `Xvfb`, or no `setpriv`, on `PATH` |
+| `ErrCannotExecuteXvfb` | `CannotExecuteXvfb` | Xvfb does not start, or does not report a display within 30 s |
+| `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |
 
 The rest of Python's exceptions have no goapi counterpart yet. `InvalidPropertyType` has none for `voices`: a
 `config.Voice` always holds its five fields, so an incomplete voice is a compile-time impossibility.
