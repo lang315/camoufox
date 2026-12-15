@@ -56,6 +56,11 @@ saved fingerprint, preset or config with `json.Decoder.UseNumber`, which keeps a
 a plain `json.Unmarshal` into `any` turns `1920.0` into the float64 `1920`, which the salt writes as the
 integer and which draws other fonts, voices and media devices than Python does for the same file.
 
+goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Python's `launch_options()` passes through. Every call takes a
+`context.Context`, and its deadline or cancellation bounds the call, `Launch` included. `slow_mo` only slows each call down to make a run
+watchable, so it is left to a debugger. The difference is deliberate: `ci/conformance-diffs.yml` lists both under the
+`goapi-has-no-slow-mo-or-timeout` rule in `ci/tribal-rules.yml`.
+
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`

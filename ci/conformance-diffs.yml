@@ -10,6 +10,12 @@
 - key: "special:random_preset"
   rule: random-preset-is-a-random-draw
   scenarios: [preset_random]
+- key: "kwarg:slow_mo"
+  rule: goapi-has-no-slow-mo-or-timeout
+  scenarios: [persistent_passthrough]
+- key: "kwarg:timeout"
+  rule: goapi-has-no-slow-mo-or-timeout
+  scenarios: [persistent_passthrough]
 
 # #612: prefs and fixed keys
 - key: "config:cssMedia:colorGamut"
@@ -53,11 +59,3 @@
   issue: 612
 - key: "pref:ui.font.status-bar"
   issue: 612
-
-# #623: slow_mo and timeout
-- key: "kwarg:slow_mo"
-  issue: 623
-  scenarios: [persistent_passthrough]
-- key: "kwarg:timeout"
-  issue: 623
-  scenarios: [persistent_passthrough]
