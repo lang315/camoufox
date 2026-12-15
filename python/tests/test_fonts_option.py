@@ -71,3 +71,12 @@ def test_config_fonts_is_a_manual_identity_key_and_skips_the_draw(claimed):
 def test_fonts_adds_to_the_configs_fonts(claimed):
     assert claimed(config={"navigator.userAgent": UA, "fonts": ["Menlo"]}, fonts=[MINE]) == ["Menlo", MINE]
 
+
+def test_fonts_adds_after_a_failed_draw_falls_back(claimed, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise OSError("no font data")
+
+    monkeypatch.setattr(utils, "_generate_random_font_subset", refuse)
+    with pytest.warns(utils.FallbackWarning):
+        fonts = claimed(fonts=[MINE])
+    assert fonts[-1] == MINE and fonts.count(MINE) == 1 and len(fonts) > 2
