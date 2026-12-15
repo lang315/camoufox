@@ -192,7 +192,7 @@ rules:
       when its launcher dies, even by SIGKILL, and SIGTERM lets Xvfb remove its
       own lock and socket. The session bus Firefox autolaunches on that display
       dies with the X connection, taking its helpers with it. setpriv rather
-      than prctl in a preexec_fn: it is the same in both packages, and
+      than prctl in a preexec_fn: it is the same in every launcher, and
       preexec_fn is unsafe in a threaded parent. The signal fires when the
       thread that spawned Xvfb exits, which in pythonlib is the thread that owns
       the browser. Go ends threads under a live process, so goapi spawns Xvfb

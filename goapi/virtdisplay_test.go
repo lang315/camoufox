@@ -91,7 +91,7 @@ func TestLaunchManagedDisplayStopsXvfbWhenTheLaunchFails(t *testing.T) {
 		"browser no start": {browser: "not a program", fails: "camoufox: start:"},
 		"no handshake":     {browser: "#!/bin/sh\necho \"$DISPLAY\" > \"$FAKE_DIR/display\"\n", ran: true, fails: "Browser.enable"},
 		"cancelled ctx": {browser: "#!/bin/sh\necho \"$DISPLAY\" > \"$FAKE_DIR/display\"\nexec sleep 60\n", cancel: true,
-			ran: true, fails: "context canceled"},
+			ran: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := fakeDisplayServer(t, fakeDisplayScript)
@@ -121,6 +121,11 @@ func TestLaunchManagedDisplayStopsXvfbWhenTheLaunchFails(t *testing.T) {
 			if !strings.Contains(err.Error(), tc.fails) {
 				t.Errorf("Launch: %v, want it to fail with %q", err, tc.fails)
 			}
+			// A cancel also kills the browser, so the error is the context's or the
+			// dead pipe's, whichever Launch sees first.
+			if tc.cancel && ctx.Err() == nil {
+				t.Errorf("Launch failed before the cancel: %v", err)
+			}
 			if tc.ran {
 				if got := readFile(t, filepath.Join(dir, "display")); got != ":99" {
 					t.Errorf("the browser ran on DISPLAY=%q, want :99", got)
@@ -137,6 +142,7 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 		xvfb    string
 		want    error
 		message string
+		timeout time.Duration // 0 keeps the default, far above what a loaded runner takes
 	}{
 		"exits early": {
 			xvfb:    "#!/bin/sh\nexit 1\n",
@@ -152,13 +158,16 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 			xvfb:    "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\nexec sleep 60\n",
 			want:    ErrCannotExecuteXvfb,
 			message: "Xvfb did not report a display within 2000ms",
+			timeout: 2 * time.Second,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := fakeDisplayServer(t, tc.xvfb)
-			old := displayfdTimeout
-			displayfdTimeout = 2 * time.Second
-			t.Cleanup(func() { displayfdTimeout = old })
+			if tc.timeout != 0 {
+				old := displayfdTimeout
+				displayfdTimeout = tc.timeout
+				t.Cleanup(func() { displayfdTimeout = old })
+			}
 			_, err := startVirtualDisplay(context.Background(), false)
 			if !errors.Is(err, tc.want) || err.Error() != "camoufox: "+tc.message {
 				t.Errorf("startVirtualDisplay: %v, want %q", err, tc.message)
@@ -168,6 +177,35 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A caller may give up while Xvfb has made its socket but not yet reported its
+// number. Only Xvfb knows that number then, so it must get to remove the socket.
+func TestStartVirtualDisplayCancelledLeavesNoSocket(t *testing.T) {
+	dir := fakeDisplayServer(t, `#!/bin/sh
+trap 'kill $!; rm "$FAKE_DIR/.X99-lock" "$FAKE_DIR/.X11-unix/X99"; exit 0' TERM
+: > "$FAKE_DIR/.X99-lock"
+mkdir -p "$FAKE_DIR/.X11-unix"
+: > "$FAKE_DIR/.X11-unix/X99"
+sleep 60 &
+echo $$ > "$FAKE_DIR/pid"
+wait
+`)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		for ctx.Err() == nil {
+			if b, err := os.ReadFile(filepath.Join(dir, "pid")); err == nil && len(b) > 0 {
+				cancel()
+				return
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	if _, err := startVirtualDisplay(ctx, false); !errors.Is(err, context.Canceled) {
+		t.Fatalf("startVirtualDisplay: %v, want context.Canceled", err)
+	}
+	checkDisplayStopped(t, dir)
 }
 
 // The command is Python's: setpriv's parent-death signal around Xvfb, its

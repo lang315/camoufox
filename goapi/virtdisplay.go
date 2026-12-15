@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
@@ -181,18 +182,27 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 }
 
 // kill stops Xvfb, reaps it and removes its lock and socket, which a SIGKILLed
-// or crashed Xvfb leaves behind. It acts once: by a later call, the number may
-// be another process's. A nil display has nothing to stop.
+// or crashed Xvfb leaves behind. Before Xvfb has reported its number those
+// cannot be named, so SIGTERM comes first and Xvfb removes them itself. It acts
+// once: by a later call, the number may be another process's. A nil display has
+// nothing to stop.
 func (d *virtualDisplay) kill() {
 	if d == nil {
 		return
 	}
 	d.once.Do(func() {
-		_ = d.cmd.Process.Kill() // an error means it has already been reaped
-		select {
-		case <-d.exited:
-		case <-time.After(5 * time.Second):
+		reap := func() {
+			select {
+			case <-d.exited:
+			case <-time.After(5 * time.Second):
+			}
 		}
+		if d.number < 0 {
+			_ = d.cmd.Process.Signal(syscall.SIGTERM)
+			reap()
+		}
+		_ = d.cmd.Process.Kill() // an error means it has already been reaped
+		reap()
 		if d.number < 0 {
 			return
 		}

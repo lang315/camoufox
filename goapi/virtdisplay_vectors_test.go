@@ -73,7 +73,7 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 		t.Fatalf("vectors name %d errors, want 3", len(vectors.Errors))
 	}
 	for name, want := range vectors.Errors {
-		old, path := displayHostOS, os.Getenv("PATH")
+		old := displayHostOS
 		displayHostOS = "linux"
 		dir := t.TempDir()
 		switch name {
@@ -86,7 +86,6 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 		_, err := startVirtualDisplay(t.Context(), false)
 		check(name, err, want)
 		displayHostOS = old
-		os.Setenv("PATH", path)
 	}
 	if want := time.Duration(vectors.TimeoutS * float64(time.Second)); displayfdTimeout != want {
 		t.Errorf("displayfd timeout %v, want %v", displayfdTimeout, want)

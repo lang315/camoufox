@@ -2,9 +2,10 @@
 
 headless="virtual" starts Xvfb with virtdisplay's arguments, takes its screen
 and Composite from two environment variables, and raises its own errors where
-the display cannot start. goapi ports all of it, so the same environment must
-give the same arguments and the same messages. The cases run through pythonlib
-and are committed as vectors that goapi's own test replays.
+the display cannot start. goapi must give the same arguments for the same
+environment, and the same message for a bad screen size and for a host that
+cannot start the display. The cases run through pythonlib and are committed as
+vectors that goapi's own test replays.
 """
 
 import json
