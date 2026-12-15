@@ -33,6 +33,34 @@ if block_webgl:
 
 **What misled the investigation.** Run on a Mac, the conformance comparison lists dozens of differences unrelated to WebGL (fonts, `cssMedia`, `ui.font.*`), because the goldens are recorded for Linux. Only the WebGL keys carry the pref's evidence; the string scenario, which differs on the same unrelated keys and none of the WebGL ones, is the control.
 
+## #705: goapi dropped or misread a `Config.Extra` key that has a named field
+
+**Resolved by:** #705. **Related:** #614 put such values in `Extra` when a config is decoded; #701 made the core count and the pin read `Extra`; #728 files the empty-value case.
+
+**Symptom.** `Config{Extra: {"navigator.hardwareConcurrency": 2}}` reported another count, and `cpu:arch` with `cpu:manufacturer` in `Extra` left `general.cpu_identity` unset. Python keeps both.
+
+**Root cause.** `Config.Marshal` lets a named field win over the same key in `Extra`, so a drawn field replaced the caller's value, and code that reads fields never saw it:
+
+```go
+// pkg/fingerprint/cpu.go
+if cfg.CPUArch == "x86" || cfg.CPUArch == "" {
+    return int(launcher.CPUIdentityPref["x86/"+cfg.CPUManufacturer])
+}
+```
+
+**Fix.** `planLaunch` calls `Config.Promote(schema)` after the type check: each such key moves into its field, through the decoding `UnmarshalJSON` uses. The same key set as a field and in `Extra` fails the launch, naming both. An empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it is no second setting (#728). A value the field does not hold (`"fonts": [1]`, a bool for a number, `1<<32` for a `uint32`) fails with `ErrInvalidPropertyType`, naming the key and the field's type; the schema accepts these. A key `properties.json` marks removed is not moved and not checked. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it. The decision is `goapi-extra-key-with-a-field-is-moved-into-it` in `ci/tribal-rules.yml`.
+
+The options that write config keys (`WithMainWorldEval`, `WithCanvasNoise`, `WithWebRTCLocalIP`) used to write fields of the caller's `Config` through the pointer `WithConfig` stores, so a launch changed its argument and `WithMainWorldEval` before `WithConfig` was lost. They record their values on the launch, and `planLaunch` writes them into its own copy after `Promote`.
+
+**Behaviour change.** `WithMainWorldEval(true)` now follows Python's `set_into(config, 'allowMainWorld', True)` (`utils.py`): an `allowMainWorld` the caller's `Config` sets, as a field or in `Extra`, is kept, where the option used to overwrite the field. `WithMainWorldEval(false)` sets nothing, as in Python. `WithCanvasNoise` and `WithWebRTCLocalIP` have no Python option and still win over the caller's keys. A launch whose `Config` held `{"screen.width": true}` now fails instead of passing the value on.
+
+**Evidence.** `goapi/extra_keys_test.go` fails on `c86bb509` and passes with the fix: a value the field cannot hold raised no error, `Timezone` with an empty `Extra["timezone"]` was refused as set both ways, and the caller's `Config` was written to by the options. On `2a773d03`, before the first fix, the count read 0 where `Extra` said 2, there was no `general.cpu_identity`, and no error for a key set both ways. Removing the `Promote` call, or the caller's-key check of `allowMainWorld`, turns the tests red again.
+
+**What misled the investigation.**
+
+- The first both-set check read the config after the options had written into it, so a key in `Extra` beside `WithMainWorldEval` looked like a caller setting both. The first repair deleted the key from the caller's `Extra` in each option, which wrote the caller's map; the options now never touch it.
+- `UnmarshalJSON` never fails a value the field cannot hold; it keeps it in `Extra`, and the schema check accepts a bool for a number and any array. "Fails as the decoder fails it" is therefore a new check in `Promote`.
+
 ## #699, #700, #706: a headful launch claimed a screen no desktop has
 
 **Resolved by:** #699, #700, #706.

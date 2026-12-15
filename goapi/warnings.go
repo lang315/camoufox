@@ -119,7 +119,7 @@ func manualConfigWarnings(cfg *config.Config) ([]leakWarning, error) {
 	add("header-ua", "headers.User-Agent")
 	add("navigator", "navigator.")
 	add("max_touch_points", "navigator.maxTouchPoints")
-	if cfg.InstantAnimations != nil && *cfg.InstantAnimations || cfg.Extra["instantAnimations"] == true {
+	if cfg.InstantAnimations != nil && *cfg.InstantAnimations {
 		w = append(w, "instant_animations")
 	}
 	add("viewport", "screen.", "window.", "document.body.")

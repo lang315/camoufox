@@ -363,15 +363,31 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		cfg.Extra = maps.Clone(cfg.Extra)    // written in place
 		cfg.Addons = slices.Clip(cfg.Addons) // appended to
 	}
-	// The caller's values only: what the launch draws is typed by Config. Checked
-	// before the draw, which a value in Extra for a key Config has a field for
-	// would lose to.
+	// The caller's values only: what the launch draws is typed by Config.
 	schema, err := config.ReadSchema(buildFile(exe, "properties.json"))
 	if err != nil {
 		return nil, fmt.Errorf("camoufox: read the browser's property schema: %w", err)
 	}
 	if err := schema.Validate(cfg); err != nil {
 		return nil, err
+	}
+	// Everything below reads the named fields, and the draw writes them.
+	if err := cfg.Promote(schema); err != nil {
+		return nil, fmt.Errorf("camoufox: %w", err)
+	}
+	// Python's main_world_eval is set_into(config, 'allowMainWorld', True): the
+	// caller's key wins. The two below have no Python option; theirs win.
+	if lc.mainWorldEval && cfg.AllowMainWorld == nil {
+		cfg.AllowMainWorld = config.Bool(true)
+	}
+	if n := lc.canvasNoise; n != nil {
+		cfg.CanvasNoiseDensity, cfg.CanvasNoiseStrength = config.Float64(n.density), config.Uint32(n.strength)
+	}
+	if lc.webrtcLocalIPv4 != "" {
+		cfg.WebRTCLocalIPv4 = lc.webrtcLocalIPv4
+	}
+	if lc.webrtcLocalIPv6 != "" {
+		cfg.WebRTCLocalIPv6 = lc.webrtcLocalIPv6
 	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
