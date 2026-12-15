@@ -35,7 +35,7 @@ the default of that same list, read from the never-font, never to a face name:
 the default depends on the list.
 
 What this cannot see: codepoint fallback to host fonts is ungated, a custom
-`fonts=` list can still admit a foreign name with no alias, and the lang groups
+font list can still admit a foreign name with no alias, and the lang groups
 outside the table keep the Latin chain.
 """
 
@@ -130,7 +130,7 @@ LANG_MEASURE = """(fams) => { const c = document.querySelector('canvas').getCont
 
 
 def launch_and_log(binary, fonts, requests, langs=()):
-    """Launch a Linux claim with `fonts`, measure each request, and return the directory of its MOZ_LOG files.
+    """Launch a Linux claim of exactly `fonts`, measure each request, and return the directory of its MOZ_LOG files.
 
     Each of `langs` is then a document of that language with a canvas in it, measured the same way.
     """
@@ -144,7 +144,8 @@ def launch_and_log(binary, fonts, requests, langs=()):
     env = {"MOZ_LOG": "fontlist:4,sync,append", "MOZ_LOG_FILE": str(logdir / "cfx%PID")}
     for _ in range(15):
         try:
-            browser = NewBrowser(playwright(), os="linux", fonts=fonts, canvas_noise=True, headless=True,
+            # config["fonts"] claims exactly this list; fonts= would add to the drawn one (#684).
+            browser = NewBrowser(playwright(), os="linux", config={"fonts": fonts}, canvas_noise=True, headless=True,
                                  executable_path=str(binary), fingerprint_preset=get_random_preset(os="linux"),
                                  i_know_what_im_doing=True, env=env)
         except ValueError as e:  # a preset whose GPU the host cannot claim
@@ -189,7 +190,7 @@ def test_a_list_with_no_chain_face_falls_to_the_rows(binary):
     """The known limit of the chains (#333): a list that refuses every face of a chain gets the old rows.
 
     No drawn Linux list does (300 of 300 admit every chain face), so this pins the behaviour for a
-    custom `fonts=` list instead of leaving it accidental. Liberation Sans is on no chain, only on
+    custom font list instead of leaving it accidental. Liberation Sans is on no chain, only on
     the sans-serif row, so serif and monospace answer from the second row (`step=rows`) and no
     generic answers from a chain.
     """
