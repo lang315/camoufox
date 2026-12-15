@@ -2626,6 +2626,7 @@ export async function launchOptions({
 		targetOs,
 		callerKeys,
 		gpuDrawn,
+		utilsDeps.hostCpuCount(),
 		i_know_what_im_doing,
 	);
 	if (incoherent.length && debug) {

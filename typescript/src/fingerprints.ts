@@ -963,10 +963,10 @@ export function warnAppleSiliconOverHost(
 	targetOs: string,
 	callerKeys: ReadonlySet<string>,
 	gpuDrawn: boolean,
+	usable: number | null,
 	iKnowWhatImDoing?: boolean,
 ): void {
 	const claimed = config["navigator.hardwareConcurrency"];
-	const usable = hostCpuCount();
 	if (
 		targetOs !== "mac" ||
 		config["cpu:arch"] !== "arm" ||
