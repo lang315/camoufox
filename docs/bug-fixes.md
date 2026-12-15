@@ -14,7 +14,7 @@ later change should read first.
 
 ## #705: goapi dropped or misread a `Config.Extra` key that has a named field
 
-**Resolved by:** #705. **Related:** #614 put such values in `Extra` when a config is decoded; #701 made the core count and the pin read `Extra`.
+**Resolved by:** #705. **Related:** #614 put such values in `Extra` when a config is decoded; #701 made the core count and the pin read `Extra`; #728 files the empty-value case.
 
 **Symptom.** `Config{Extra: {"navigator.hardwareConcurrency": 2}}` reported another count, and `cpu:arch` with `cpu:manufacturer` in `Extra` left `general.cpu_identity` unset. Python keeps both.
 
@@ -27,14 +27,18 @@ if cfg.CPUArch == "x86" || cfg.CPUArch == "" {
 }
 ```
 
-**Fix.** `planLaunch` calls `Config.Promote` after the type check: each such key moves into its field, through the same code `UnmarshalJSON` uses. A key set both ways fails the launch. A value the field does not hold stays in `Extra`: `validate_config` accepts a bool for a number and any value for a key the build removed, so those still launch, and a drawn field still replaces them. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it.
+**Fix.** `planLaunch` calls `Config.Promote(schema)` after the type check: each such key moves into its field, through the decoding `UnmarshalJSON` uses. The same key set as a field and in `Extra` fails the launch, naming both. An empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it is no second setting (#728). A value the field does not hold (`"fonts": [1]`, a bool for a number, `1<<32` for a `uint32`) fails with `ErrInvalidPropertyType`, naming the key and the field's type; the schema accepts these. A key `properties.json` marks removed is not moved and not checked. Teaching each reader to look in `Extra` was not done: every new reader would have to remember it. The decision is `goapi-extra-key-with-a-field-is-moved-into-it` in `ci/tribal-rules.yml`.
 
-**Evidence.** `goapi/extra_keys_test.go` fails on `2a773d03`: count 0 where `Extra` says 2, no `general.cpu_identity`, and no error for a key set both ways. With the fix `go test ./...` in `goapi` and `python -m pytest ci/tests -q` pass, and removing the `Promote` call turns the tests red again.
+The options that write config keys (`WithMainWorldEval`, `WithCanvasNoise`, `WithWebRTCLocalIP`) used to write fields of the caller's `Config` through the pointer `WithConfig` stores, so a launch changed its argument and `WithMainWorldEval` before `WithConfig` was lost. They record their values on the launch, and `planLaunch` writes them into its own copy after `Promote`.
+
+**Behaviour change.** `WithMainWorldEval(true)` now follows Python's `set_into(config, 'allowMainWorld', True)` (`utils.py`): an `allowMainWorld` the caller's `Config` sets, as a field or in `Extra`, is kept, where the option used to overwrite the field. `WithMainWorldEval(false)` sets nothing, as in Python. `WithCanvasNoise` and `WithWebRTCLocalIP` have no Python option and still win over the caller's keys. A launch whose `Config` held `{"screen.width": true}` now fails instead of passing the value on.
+
+**Evidence.** `goapi/extra_keys_test.go` fails on `c86bb509` and passes with the fix: a value the field cannot hold raised no error, `Timezone` with an empty `Extra["timezone"]` was refused as set both ways, and the caller's `Config` was written to by the options. On `2a773d03`, before the first fix, the count read 0 where `Extra` said 2, there was no `general.cpu_identity`, and no error for a key set both ways. Removing the `Promote` call, or the caller's-key check of `allowMainWorld`, turns the tests red again.
 
 **What misled the investigation.**
 
-- The both-set check read the config after the options had written into it: `WithMainWorldEval`, `WithCanvasNoise` and `WithWebRTCLocalIP` set fields of the caller's `Config`, so a key in `Extra` beside one of them looked like a caller setting both. Those options now drop the same key of `Extra`, as the field already won over it.
-- `UnmarshalJSON` never fails a value the field cannot hold; it keeps it in `Extra`. "Fails as the decoder fails it" is therefore the schema check (`ErrInvalidPropertyType`), which a bool for a number and an array of the wrong elements pass.
+- The first both-set check read the config after the options had written into it, so a key in `Extra` beside `WithMainWorldEval` looked like a caller setting both. The first repair deleted the key from the caller's `Extra` in each option, which wrote the caller's map; the options now never touch it.
+- `UnmarshalJSON` never fails a value the field cannot hold; it keeps it in `Extra`, and the schema check accepts a bool for a number and any array. "Fails as the decoder fails it" is therefore a new check in `Promote`.
 
 ## #588: goapi's cancelled `Launch` could return the dead browser's pipe error
 

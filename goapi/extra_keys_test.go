@@ -6,6 +6,8 @@ import (
 	"io"
 	"maps"
 	"math/rand/v2"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -54,8 +56,7 @@ func TestPlanLaunchKeepsAnExtraKeyThatHasAField(t *testing.T) {
 	}
 }
 
-// #705: a key set both ways is refused, and a value its field does not hold
-// fails as a decoded config's does.
+// #705: a key set both ways is refused, and so is a value its field does not hold.
 func TestPlanLaunchRefusesABadExtraKey(t *testing.T) {
 	_, err := planExtra(t, &config.Config{
 		NavigatorHardwareConcurrency: config.Uint32(4),
@@ -66,32 +67,87 @@ func TestPlanLaunchRefusesABadExtraKey(t *testing.T) {
 			t.Errorf("set both ways: error %v, want one naming %s", err, name)
 		}
 	}
-	_, err = planExtra(t, &config.Config{Extra: map[string]any{"navigator.hardwareConcurrency": "2"}})
-	if !errors.Is(err, ErrInvalidPropertyType) || !strings.Contains(err.Error(), "navigator.hardwareConcurrency") {
-		t.Errorf("a string count: error %v, want InvalidPropertyType naming the key", err)
+	for key, value := range map[string]any{
+		"navigator.hardwareConcurrency": "2",      // the schema's type check
+		"fonts":                         []any{1}, // an array the schema accepts, of the wrong elements
+		"screen.width":                  true,     // a bool the schema takes for a number
+		"screen.height":                 1 << 32,  // a number the field cannot hold
+	} {
+		_, err := planExtra(t, &config.Config{Extra: map[string]any{key: value}})
+		if !errors.Is(err, ErrInvalidPropertyType) || !strings.Contains(err.Error(), key) {
+			t.Errorf("%s: %v: error %v, want InvalidPropertyType naming the key", key, value, err)
+		}
+	}
+	// The build no longer reads navigator.buildID: it is not promoted, so not checked.
+	if _, err := planExtra(t, &config.Config{Extra: map[string]any{"navigator.buildID": 5}}); err != nil {
+		t.Errorf("a removed key: %v, want none", err)
 	}
 }
 
-// #705: an option that sets a field wins over the same key in Extra, as it won
-// over the field itself: the caller did not set that field.
-func TestPlanLaunchOptionWinsOverAnExtraKey(t *testing.T) {
-	cfg := &config.Config{Extra: map[string]any{
-		"allowMainWorld": false, "canvas:noiseDensity": 0.5, "canvas:noiseStrength": 9, "webrtc:localipv4": "10.0.0.9",
-	}}
-	lc := &launchConfig{}
-	for _, o := range []Option{
-		WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
-		WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(), WithConfig(cfg),
-		WithMainWorldEval(true), WithCanvasNoise(0.001, 2), WithWebRTCLocalIP("192.168.1.5", ""),
-	} {
-		o(lc)
-	}
-	p, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+// #705, #728: an empty value is as unset in Extra as in the field, so it is no
+// second setting of a key the field holds.
+func TestPlanLaunchTakesAnEmptyExtraValueAsUnset(t *testing.T) {
+	p, err := planExtra(t, &config.Config{Timezone: "Europe/Paris", Extra: map[string]any{"timezone": ""}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a := p.cfg.AllowMainWorld; a == nil || !*a || p.cfg.WebRTCLocalIPv4 != "192.168.1.5" ||
-		*p.cfg.CanvasNoiseDensity != 0.001 || *p.cfg.CanvasNoiseStrength != 2 {
-		t.Errorf("config %+v, want the options' values", p.cfg)
+	if p.cfg.Timezone != "Europe/Paris" {
+		t.Errorf("timezone %q, want the field's Europe/Paris", p.cfg.Timezone)
+	}
+}
+
+// #705: the options that write config keys write the launch's copy, whichever
+// order they come in; Python's main_world_eval leaves a key the caller set.
+func TestPlanLaunchOptionsLeaveTheCallersConfigAlone(t *testing.T) {
+	newCfg := func() *config.Config {
+		return &config.Config{Extra: map[string]any{
+			"allowMainWorld": false, "canvas:noiseDensity": 0.5, "canvas:noiseStrength": 9, "webrtc:localipv4": "10.0.0.9",
+		}}
+	}
+	options := []Option{WithMainWorldEval(true), WithCanvasNoise(0.001, 2), WithWebRTCLocalIP("192.168.1.5", "")}
+	for name, order := range map[string]func(Option, []Option) []Option{
+		"before WithConfig": func(c Option, o []Option) []Option { return append(slices.Clone(o), c) },
+		"after WithConfig":  func(c Option, o []Option) []Option { return append([]Option{c}, o...) },
+	} {
+		cfg := newCfg()
+		lc := &launchConfig{}
+		for _, o := range append([]Option{
+			WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
+			WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(),
+		}, order(WithConfig(cfg), options)...) {
+			o(lc)
+		}
+		p, err := planLaunch(context.Background(), lc, "macos", io.Discard)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !reflect.DeepEqual(cfg, newCfg()) {
+			t.Errorf("%s: the caller's Config became %+v", name, cfg)
+		}
+		if a := p.cfg.AllowMainWorld; a == nil || *a {
+			t.Errorf("%s: allowMainWorld %v, want the caller's false", name, a)
+		}
+		if p.cfg.WebRTCLocalIPv4 != "192.168.1.5" || *p.cfg.CanvasNoiseDensity != 0.001 || *p.cfg.CanvasNoiseStrength != 2 {
+			t.Errorf("%s: config %+v, want the options' canvas noise and WebRTC IP", name, p.cfg)
+		}
+	}
+	p, err := planExtra(t, &config.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.cfg.AllowMainWorld != nil {
+		t.Errorf("no option, no key: allowMainWorld %v, want unset", *p.cfg.AllowMainWorld)
+	}
+	lc := &launchConfig{}
+	for _, o := range []Option{WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
+		WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(), WithMainWorldEval(true)} {
+		o(lc)
+	}
+	p, err = planLaunch(context.Background(), lc, "macos", io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := p.cfg.AllowMainWorld; a == nil || !*a {
+		t.Errorf("WithMainWorldEval(true), no key: allowMainWorld %v, want true", a)
 	}
 }

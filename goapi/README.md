@@ -192,10 +192,13 @@ build's `properties.json`, as `validate_config` does, and returns `ErrInvalidPro
 than the property declares, a `voices` entry that lacks a field, or a malformed `voices:speechd`. A key the build does
 not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
-`Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is; setting both fails
-the launch; an option that sets the same field (`WithMainWorldEval`) wins over the key. A value the field does not hold
-(a bool for a number, an array of the wrong elements, or any value of a key the build removed) and an empty one stay in
-`Extra`, where a value the launch draws for the field replaces them.
+`Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is. Setting both fails
+the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it does not. A value the
+field does not hold (`"fonts": [1]`, a bool for a number) fails the launch with `ErrInvalidPropertyType`, naming the key
+and the field's type. A key the build has removed is not moved and not checked. Options that write a key follow
+Python: `WithMainWorldEval(true)` is `set_into(config, 'allowMainWorld', True)`, so an `allowMainWorld` in the
+caller's `Config`, as a field or in `Extra`, wins and `false` sets nothing; `WithCanvasNoise` and `WithWebRTCLocalIP`
+have no Python option, so theirs win over the caller's keys. None of them writes the caller's `Config`.
 `ci/tests/test_goapi_config_validation_vectors.py` holds the type rules to pythonlib's.
 
 **Coherence.** Every identity passes the whole-identity checks of `python/src/camoufox/coherence.py`,

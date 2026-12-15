@@ -52,6 +52,15 @@ type launchConfig struct {
 	skipFingerprint   bool
 	cfg               *config.Config
 
+	// Written into the launch's copy of the config, never the caller's (planLaunch).
+	mainWorldEval bool
+	canvasNoise   *struct {
+		density  float64
+		strength uint32
+	}
+	webrtcLocalIPv4 string
+	webrtcLocalIPv6 string
+
 	canvasPlaceholder *bool // nil: the rendering plan's default (rendering.go)
 	// The rendering plan's answer, which planLaunch sets (rendering.go).
 	canvasCovered  bool
@@ -418,13 +427,10 @@ func WithAllowAddonNewTab() Option { return func(c *launchConfig) { c.allowAddon
 // starting point.
 func WithCanvasNoise(density float64, strengthLSB uint32) Option {
 	return func(c *launchConfig) {
-		if c.cfg == nil {
-			c.cfg = &config.Config{}
-		}
-		c.cfg.CanvasNoiseDensity = config.Float64(density)
-		c.cfg.CanvasNoiseStrength = config.Uint32(strengthLSB)
-		delete(c.cfg.Extra, "canvas:noiseDensity") // the option wins over a key of Extra, as over the field
-		delete(c.cfg.Extra, "canvas:noiseStrength")
+		c.canvasNoise = &struct {
+			density  float64
+			strength uint32
+		}{density, strengthLSB}
 	}
 }
 
@@ -443,15 +449,10 @@ func WithCanvasPlaceholder(on bool) Option {
 // run in the page's own global (pythonlib's main_world_eval). Evaluation is
 // isolated by default because script running in the page's world is visible
 // to the page; this enables the "mw:" prefix, which opts out per call. Without it an "mw:" expression
-// fails with "Main world evaluation is disabled".
+// fails with "Main world evaluation is disabled". As in Python, an allowMainWorld
+// the caller's Config sets is kept, and false sets nothing.
 func WithMainWorldEval(enable bool) Option {
-	return func(c *launchConfig) {
-		if c.cfg == nil {
-			c.cfg = &config.Config{}
-		}
-		c.cfg.AllowMainWorld = config.Bool(enable)
-		delete(c.cfg.Extra, "allowMainWorld")
-	}
+	return func(c *launchConfig) { c.mainWorldEval = enable }
 }
 
 // WithWebRTCLocalIP wires the dead config keys webrtc:localipv4 /
@@ -461,16 +462,11 @@ func WithMainWorldEval(enable bool) Option {
 // strings to leave a slot unset.
 func WithWebRTCLocalIP(ipv4, ipv6 string) Option {
 	return func(c *launchConfig) {
-		if c.cfg == nil {
-			c.cfg = &config.Config{}
-		}
 		if ipv4 != "" {
-			c.cfg.WebRTCLocalIPv4 = ipv4
-			delete(c.cfg.Extra, "webrtc:localipv4")
+			c.webrtcLocalIPv4 = ipv4
 		}
 		if ipv6 != "" {
-			c.cfg.WebRTCLocalIPv6 = ipv6
-			delete(c.cfg.Extra, "webrtc:localipv6")
+			c.webrtcLocalIPv6 = ipv6
 		}
 	}
 }

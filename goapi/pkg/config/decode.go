@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/lang315/camoufox/goapi/internal/errs"
 )
 
 // fieldsByKey maps each CAMOU_CONFIG key to the Config field that holds it.
@@ -35,13 +37,21 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &keys); err != nil {
 		return err
 	}
+	v := reflect.ValueOf(c).Elem()
 	for key, raw := range keys {
-		val, ok, err := c.setField(key, raw)
-		if err != nil {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		var val any
+		if err := dec.Decode(&val); err != nil {
 			return err
 		}
-		if ok {
-			continue
+		// A null is no value for a key the build reads, and a voices value of the
+		// wrong shape is no Voice list: the fields would take both for the zero value.
+		if f, ok := fieldsByKey()[key]; ok && val != nil && shapeError(key, val) == nil {
+			if held, ok := decodeField(f, raw); ok {
+				v.FieldByIndex(f.Index).Set(held)
+				continue
+			}
 		}
 		if c.Extra == nil {
 			c.Extra = map[string]any{}
@@ -51,32 +61,21 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// setField writes raw into the field key names, and reports whether it did: not
-// for a key with no field, or a value the field does not hold. val is raw decoded.
-func (c *Config) setField(key string, raw json.RawMessage) (val any, ok bool, err error) {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.UseNumber()
-	if err := dec.Decode(&val); err != nil {
-		return nil, false, err
-	}
-	// A null is no value for a key the build reads, and a voices value of the
-	// wrong shape is no Voice list: the fields would take both for the zero value.
-	f, found := fieldsByKey()[key]
-	if !found || val == nil || shapeError(key, val) != nil {
-		return val, false, nil
-	}
+// decodeField is raw as a value of the field f, or false for one it does not hold.
+func decodeField(f reflect.StructField, raw json.RawMessage) (reflect.Value, bool) {
 	p := reflect.New(f.Type)
 	if json.Unmarshal(raw, p.Interface()) != nil && json.Unmarshal(integral(raw), p.Interface()) != nil {
-		return val, false, nil
+		return reflect.Value{}, false
 	}
-	reflect.ValueOf(c).Elem().FieldByIndex(f.Index).Set(p.Elem())
-	return val, true, nil
+	return p.Elem(), true
 }
 
 // Promote moves each key of Extra that has a field into it (#705), so it is read
-// and kept as the field is. A key set both ways is an error. What the field does
-// not hold, or Marshal would drop as empty, stays in Extra.
-func (c *Config) Promote() error {
+// and kept as the field is; s says which keys the build has removed, which stay
+// in Extra. A value the field does not hold is an error naming both. A key set
+// as a field and in Extra is an error too, unless the Extra value is empty,
+// which is as unset as the field's own empty value (#728).
+func (c *Config) Promote(s Schema) error {
 	raw, err := structCopy(c).Marshal()
 	if err != nil {
 		return err
@@ -87,28 +86,36 @@ func (c *Config) Promote() error {
 	}
 	for _, key := range slices.Sorted(maps.Keys(c.Extra)) {
 		f, ok := fieldsByKey()[key]
-		if !ok {
+		if !ok || s[key].Removed != "" {
 			continue
-		}
-		if _, set := named[key]; set {
-			return fmt.Errorf("config: Config.%s and Config.Extra[%q] both set %s; set one", f.Name, key, key)
 		}
 		raw, err := json.Marshal(c.Extra[key])
 		if err != nil {
 			return fmt.Errorf("config: marshal extra %q: %w", key, err)
 		}
-		if _, ok, err := c.setField(key, raw); err != nil {
-			return err
-		} else if ok && !omitted(c, f) {
-			delete(c.Extra, key)
+		if string(raw) == "null" {
+			continue // validate_config reports a null of a key the build reads
 		}
+		held, ok := decodeField(f, raw)
+		if !ok {
+			return errs.Tag(errs.InvalidPropertyType, fmt.Errorf(
+				"config: invalid value for property %s: Config.Extra[%q] is %s, which Config.%s (%s) does not hold",
+				key, key, raw, f.Name, f.Type))
+		}
+		if omitted(held) {
+			continue
+		}
+		if _, set := named[key]; set {
+			return fmt.Errorf("config: Config.%s and Config.Extra[%q] both set %s; set one", f.Name, key, key)
+		}
+		reflect.ValueOf(c).Elem().FieldByIndex(f.Index).Set(held)
+		delete(c.Extra, key)
 	}
 	return nil
 }
 
-// omitted is whether Marshal leaves the field out: omitempty's empty values.
-func omitted(c *Config, f reflect.StructField) bool {
-	v := reflect.ValueOf(c).Elem().FieldByIndex(f.Index)
+// omitted is whether Marshal leaves a field holding v out: omitempty's empty values.
+func omitted(v reflect.Value) bool {
 	switch v.Kind() {
 	case reflect.String, reflect.Slice, reflect.Map:
 		return v.Len() == 0
