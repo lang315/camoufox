@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -57,6 +59,14 @@ def parse_vitest_junit(path: Path) -> Dict[str, str]:
             continue
         outcomes[tid] = outcome
     return outcomes
+
+
+SCRATCH_GLOB = "camoufox-launch-test-*"
+
+
+def leaked_scratch(tmp: Path) -> List[str]:
+    """The launch tests' scratch directories (tests/launch-host.ts) still in `tmp`."""
+    return sorted(p.name for p in tmp.glob(SCRATCH_GLOB))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -142,11 +152,25 @@ def main(argv: Optional[List[str]] = None) -> int:
     # The browser gate runs the e2e file alone: the unit suite already ran in
     # tier 1, and running it again here would need that job's prerequisites.
     files = ["tests/e2e.test.ts"] if args.browser else []
-    proc = run(
-        ["pnpm", "exec", "vitest", "run",
-         "--reporter=default", "--reporter=junit", f"--outputFile.junit={junit}", *files],
-        cwd=TYPESCRIPT, env=env, timeout=args.timeout, tee=True, capture=False,
-    )
+    # The suite gets a temp dir of its own, so what it leaves behind is told
+    # from another process's: every launch test file makes a scratch directory
+    # and must remove it (#721).
+    tmp = Path(tempfile.mkdtemp(prefix="camoufox-ts-tmp-"))
+    scratch_before = leaked_scratch(tmp)
+    try:
+        proc = run(
+            ["pnpm", "exec", "vitest", "run",
+             "--reporter=default", "--reporter=junit", f"--outputFile.junit={junit}", *files],
+            cwd=TYPESCRIPT, env={**env, "TMPDIR": str(tmp), "TMP": str(tmp), "TEMP": str(tmp)},
+            timeout=args.timeout, tee=True, capture=False,
+        )
+        left = [d for d in leaked_scratch(tmp) if d not in scratch_before]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    for name in left:
+        result.note(f"left behind in the temp dir: {name}")
+    result.record(f"the suite leaves no {SCRATCH_GLOB} behind",
+                  evidence.FAIL if left else evidence.PASS)
     outcomes = parse_vitest_junit(junit)
     if not outcomes:
         result.note(f"vitest exited {proc.code} with no junit output; the suite did not run")

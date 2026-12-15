@@ -12,6 +12,39 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #721: the TypeScript launch tests left a temp directory behind on every run
+
+**Resolved by:** #721. Refs #269 (the cache-escape check this sits beside).
+
+**Symptom.** On one development machine `$TMPDIR` held 1341 `camoufox-launch-test-*` directories and 61.6 GB after a week of `vitest run`. Each held an isolated camoufox cache and a `home/`.
+
+**Root cause.** `typescript/tests/launch-host.ts` makes its scratch directory when the module loads and nothing ever removed it:
+
+```ts
+export const SCRATCH = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-launch-test-"));
+```
+
+Every test file that imports the module makes one, so each full run leaked one per importing file. The suite's other scratch directories had a teardown (`tests/isolate-cache.ts` and `tests/cache-home.ts` remove theirs in `afterAll` and `afterEach`); this one was written without one, and the cache-escape check from #269 asks whether a path escapes the temp root, not whether anything is left in it.
+
+**Fix.** `launch-host.ts` registers `afterAll(() => fs.rmSync(SCRATCH, { recursive: true, force: true }))` next to the `mkdtempSync` that makes it. `force` ignores only a directory that is already gone; any other failure throws, and vitest fails the file when an `afterAll` hook throws (its runner marks the suite failed and still runs the remaining hooks). `ci/run_typescript.py` now runs vitest with a temp dir of its own (`TMPDIR`, `TMP`, `TEMP`) and records the test "the suite leaves no camoufox-launch-test-* behind", comparing the directory's matching entries before and after the run, so a leak from any test file is a red gate. The private directory is what makes the comparison safe on a machine where other processes also write to the shared temp dir.
+
+Not done: deleting the directories already on a machine. They may belong to a run in progress.
+
+**Evidence.** The gate, `python -m ci.run_typescript`, with the check and the old `launch-host.ts`, then with the fix:
+
+```text
+# before the fix
+[typescript] left behind in the temp dir: camoufox-launch-test-...   (10 directories)
+the suite leaves no camoufox-launch-test-* behind: fail
+
+# after the fix
+the suite leaves no camoufox-launch-test-* behind: pass
+```
+
+A mutation check: making the removal throw (it removed `SCRATCH/nope`) turned `tests/quietly.test.ts` red with `ENOENT`, so a failed removal does fail the suite. `ci/tests/test_ci.py` has two tests of the check, one that leaves a directory and one that does not.
+
+**What misled.** The issue counts 13 importing test files, the tree now has 16, and the unfixed run left 10 directories. Neither file count predicts the leak, so the check asserts that nothing is left, not a number.
+
 ## #628: the geoip locale was an unseeded draw
 
 **Resolved by:** #628.
