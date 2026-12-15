@@ -49,6 +49,11 @@ voices, which follow the locale, stay the same. A fresh identity still draws the
 population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
+goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Python's `launch_options()` passes through. Every call takes a
+`context.Context`, and its deadline or cancellation bounds the call, `Launch` included. `slow_mo` only slows each call down to make a run
+watchable, so it is left to a debugger. The difference is deliberate: `ci/conformance-diffs.yml` lists both under the
+`goapi-has-no-slow-mo-or-timeout` rule in `ci/tribal-rules.yml`.
+
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`
