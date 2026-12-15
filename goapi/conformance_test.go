@@ -260,7 +260,7 @@ func planScenario(kwargs, special map[string]any, ph placeholders) conformancePl
 // scenarioOptions maps a launch_options() call onto goapi options, returning
 // the inputs it has no option for and those whose value its types cannot hold.
 func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string, []string) {
-	var opts, last []Option
+	var opts []Option
 	var unmapped, refused []string
 	for k, v := range kwargs {
 		ok := true
@@ -444,8 +444,7 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 		case "canvas_noise":
 			opts = append(opts, WithCanvasPlaceholder(v.(bool)))
 		case "main_world_eval":
-			// After WithConfig, which replaces the config it writes to.
-			last = append(last, WithMainWorldEval(v.(bool)))
+			opts = append(opts, WithMainWorldEval(v.(bool)))
 		case "ff_version":
 			opts = append(opts, WithFirefoxVersion(fmt.Sprint(v)))
 		case "user_data_dir":
@@ -457,7 +456,7 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			unmapped = append(unmapped, "kwarg:"+k)
 		}
 	}
-	return append(opts, last...), unmapped, refused
+	return opts, unmapped, refused
 }
 
 func remarshal(from, to any) error {
