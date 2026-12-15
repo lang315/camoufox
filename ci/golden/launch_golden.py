@@ -383,6 +383,8 @@ scenario('fonts_custom', fingerprint=FP['linux'], os='linux', fonts=['Arial', 'H
 scenario('fonts_custom_only', fingerprint=FP['windows'], os='windows', fonts=['Arial'], custom_fonts_only=True)
 scenario('fonts_custom_only_missing', fingerprint=FP['windows'], os='windows', custom_fonts_only=True)
 scenario('fonts_config', fingerprint=FP['macos'], os='macos', config={'fonts': ['Helvetica', 'Menlo']})
+scenario('fonts_config_custom', fingerprint=FP['macos'], os='macos', config={'fonts': ['Helvetica', 'Menlo']},
+         fonts=['Menlo', 'My Font'])
 scenario('fonts_config_empty', fingerprint=FP['macos'], os='macos', config={'fonts': []})
 scenario('voices_config', fingerprint=FP['macos'], os='macos', config={'voices': [
     {'lang': 'en-US', 'name': 'Samantha', 'voiceUri': 'com.apple.voice.compact.en-US.Samantha', 'isDefault': True,

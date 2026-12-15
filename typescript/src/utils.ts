@@ -1721,9 +1721,10 @@ export interface LaunchOptions {
 	locale?: string | string[];
 	/** List of Firefox addons to use (paths to extracted addons). */
 	addons?: string[];
-	/** Fonts to load into Camoufox (in addition to the target `os`'s). */
+	/** Font families to claim in addition to the identity's drawn list (or to
+	 * `config.fonts`, when set). A family the list holds is not repeated. */
 	fonts?: string[];
-	/** If enabled, OS-specific system fonts will not be passed to Camoufox. */
+	/** If enabled, claim `fonts` alone, and do not pass OS-specific system fonts to Camoufox. */
 	custom_fonts_only?: boolean;
 	/** Default addons to exclude. */
 	exclude_addons?: DefaultAddon[];
@@ -1923,7 +1924,7 @@ export async function launchOptions({
 	);
 	const userSetScreenWindow = isDomainSet(config, "screen.", "window.");
 	const userSetMediaDevices = isDomainSet(config, "mediaDevices:");
-	const userSetFonts = Boolean(fonts?.length) || isDomainSet(config, "fonts");
+	const userSetFonts = isDomainSet(config, "fonts");
 	const userSetVoices = isDomainSet(config, "voices", "voices:speechd");
 	const userSetDnt = "navigator.doNotTrack" in config;
 	const userSetGpc = "navigator.globalPrivacyControl" in config;
@@ -2172,11 +2173,6 @@ export async function launchOptions({
 	// Firefox's stock max_entries, so the real value starts at 1 and grows with
 	// each navigation; pinning it would contradict history.back().
 
-	// Update fonts list
-	if (fonts?.length) {
-		config.fonts = fonts;
-	}
-
 	if (custom_fonts_only) {
 		firefox_user_prefs["gfx.bundled-fonts.activate"] = 0;
 		if (fonts?.length) {
@@ -2211,6 +2207,14 @@ export async function launchOptions({
 			);
 			updateFonts(config, targetOs);
 		}
+	}
+
+	// `fonts` adds to the identity's list (the draw, or the caller's own
+	// config); custom_fonts_only claims the caller's alone.
+	if (fonts?.length) {
+		config.fonts = custom_fonts_only
+			? fonts
+			: [...new Set([...(config.fonts ?? []), ...fonts])];
 	}
 
 	// CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook: it lets the browser-side #162

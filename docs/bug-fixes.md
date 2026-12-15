@@ -12,6 +12,48 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #684: `fonts=` replaced the identity's font list instead of adding to it
+
+**Resolved by:** #684. **Related:** #617 (`WithFonts`).
+
+**Symptom.** `launch_options(fonts=["My Font"])` claimed `["My Font"]` and nothing else, a font list no real device reports, while the README, the docstrings and the TypeScript types all said the families are added to the OS's own.
+
+**Root cause.** daijro/camoufox#519 replaced the `else` branch of `custom_fonts_only`, which called `update_fonts` (a merge of the OS's list into the caller's), with the seeded font draw. The draw was gated on the caller not having set fonts, and `fonts=` counted as having set them:
+
+```python
+_user_set_fonts = bool(fonts) or is_domain_set(config, 'fonts')
+...
+if fonts:
+    config['fonts'] = fonts
+...
+elif not _user_set_fonts or not config.get('fonts'):
+    config['fonts'] = _generate_random_font_subset(...)
+```
+
+TypeScript (`userSetFonts`) and goapi (`WithFonts` assigned over `cfg.Fonts` after the draw) copied that. The docs were never updated.
+
+**Fix.** `fonts=` no longer skips the draw. After the draw, the caller's families are appended to the identity's list without repeats, in the caller's order:
+
+```python
+if fonts:
+    config['fonts'] = fonts if custom_fonts_only else list(dict.fromkeys([*(config.get('fonts') or []), *fonts]))
+```
+
+All three launchers change together. Drawn lists are not sorted (one OS-version base, then the essentials, the addition units and the marker fonts), so the merge appends rather than sorting as the old `update_fonts` merge did. `custom_fonts_only=True` claims `fonts` alone, as before. A `config` that sets `fonts` itself is a manual identity key: it still skips the draw, and `fonts=` now adds to it where it used to replace it.
+
+**Every launch that passes `fonts` now claims more fonts than before:** the drawn list (about 290 families for a Linux identity) plus the caller's. Callers who relied on the replacement pass `custom_fonts_only=True`.
+
+**Evidence.** Red on `origin/main`, green with the fix, in each port:
+
+- Python `test_fonts_option.py`: 3 of 5 failed (`['My Font'] == drawn + ['My Font']`, the repeat case, and `fonts=` over `config['fonts']`); the two controls (`custom_fonts_only`, `config['fonts']` alone) passed.
+- TypeScript `launch.test.ts` "fonts adds to the identity's list": the same 3 of 5 failed.
+- goapi `TestPlanLaunchFonts`: failed on the drawn list and over `WithConfig` fonts.
+- The conformance scenarios `fonts_custom` and the new `fonts_config_custom` agree across the three ports on `config:fonts`.
+
+Breaking each port's merge line turned its tests red again.
+
+**What misled.** `fonts_custom` and `fonts_custom_only` had passed the conformance gate all along: with `fonts=` replacing the list in all three ports, they agreed on a behaviour the docs contradict. A gate that compares ports cannot see a bug they share.
+
 ## #588: goapi's cancelled `Launch` could return the dead browser's pipe error
 
 **Resolved by:** #588.

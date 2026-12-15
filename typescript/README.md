@@ -371,8 +371,8 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 | `humanize` | `boolean \| object` | every channel raw | Driver-side input. `true` is [`myuri()`](#human-input) on every channel; an object picks per channel (`mouse`, `keyboard`, `scroll`) `myuri()`, `myuri({ part: fn })` or `raw()`, an omitted channel being `myuri()`, plus an integer `seed` in [0, 2\*\*32) and myuri's `settings`. The browser never humanizes input; a number is refused. |
 | `screen` | `Screen \| { max_width?, max_height?, min_width?, min_height? }` | the real display when headed | Bounds the generated screen, honoured on both axes (a drawn screen smaller than 1366x768 is then raised to it). When no recorded screen of the OS fits, the whole bound is dropped without a message; a headed launch then still shrinks the screen to its maxima, capping each axis, so a Mac on a 1366x768 display usually claims 1366x768, which no recorded Mac screen is. |
 | `window` | `[number, number]` | generated | Fixed outer window size. |
-| `fonts` | `string[]` | none | Extra font families on top of the OS's own. |
-| `custom_fonts_only` | `boolean` | `false` | Use only `fonts`, not the OS fonts. Warns: the font set no longer matches the OS. |
+| `fonts` | `string[]` | none | Extra font families, added after the identity's drawn list (a family it holds is not repeated). Since #684 every launch that passes `fonts` claims the drawn list as well; it used to claim `fonts` alone. |
+| `custom_fonts_only` | `boolean` | `false` | Claim `fonts` alone, with no drawn list and no bundled OS fonts. Warns: the font set no longer matches the OS. |
 | `addons` | `string[]` | none | Paths to extracted Firefox addons (folders with a `manifest.json`). |
 | `exclude_addons` | `("UBO")[]` | none | Default addons to leave out, e.g. `["UBO"]`. A default launch holds every page request until uBlock Origin has compiled its filter lists, which takes seconds and longer on a small machine; leaving uBO out removes the wait. |
 | `block_images` | `boolean` | `false` | Block image loading. Warns: some WAFs detect it. |

@@ -529,9 +529,14 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	} else if lc.cpu != nil {
 		return nil, errors.New("camoufox: WithCPU draws the identity's CPU, so it cannot combine with WithNoFingerprint")
 	}
-	// utils.py assigns the caller's fonts over the drawn and the config's ones.
+	// utils.py adds the caller's fonts to the identity's list (the draw, or the
+	// config's), after it and without repeats; custom_fonts_only claims them alone.
 	if len(lc.fonts) > 0 {
-		cfg.Fonts = lc.fonts
+		if lc.customFontsOnly {
+			cfg.Fonts = lc.fonts
+		} else {
+			cfg.Fonts = fingerprint.AppendMissing(nil, slices.Concat(cfg.Fonts, lc.fonts))
+		}
 	}
 	if lc.customFontsOnly {
 		emitLeakWarnings(quiet, "custom_fonts_only")
