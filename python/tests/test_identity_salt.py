@@ -6,6 +6,7 @@ distinct values, and every install drew its fonts, voices, GPU, media devices an
 canvas/audio noise seeds from that same short list.
 """
 
+import json
 from contextlib import contextmanager
 from unittest import mock
 
@@ -107,7 +108,9 @@ class TestPinnedIdentityIsStable:
 
     def test_the_salt_follows_a_numbers_spelling(self):
         # 1920.0 and 1920 are two identities (#683); a saved one keeps its spelling.
-        assert fp.identity_salt({"screen": {"width": 1920.0}}) != fp.identity_salt({"screen": {"width": 1920}})
+        saved = {"screen": {"width": 1920.0}}
+        assert fp.identity_salt(saved) != fp.identity_salt({"screen": {"width": 1920}})
+        assert fp.identity_salt(json.loads(json.dumps(saved))) == fp.identity_salt(saved)
 
     def test_salt_of_equal_objects_is_equal(self):
         a = fp.generate_fingerprint(os="windows")

@@ -49,12 +49,13 @@ voices, which follow the locale, stay the same. A fresh identity still draws the
 population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
-A saved identity must be stored and reloaded with its number spellings intact, because the salt hashes
-how each number is written: `1920.0` and `1920` are two identities, in Python and here. fpgen fingerprints
-hold integral floats (`audio.values.*.maxValue`, `webgl2.params.*`), so this is the common case. Decode a
-saved fingerprint, preset or config with `json.Decoder.UseNumber`, which keeps a `json.Number`'s spelling:
-a plain `json.Unmarshal` into `any` turns `1920.0` into the float64 `1920`, which the salt writes as the
-integer and which draws other fonts, voices and media devices than Python does for the same file.
+The salt hashes how each number is written, and Python's `1920.0` and `1920` are two identities. A `Fingerprint` holds
+`float64`, which the salt writes as an integer, so here they are one: a fingerprint saved with `json.Marshal` and
+reloaded with `json.Unmarshal` keeps its salt, and an fpgen fingerprint saved by Python (integral floats such as
+`audio.values.*.maxValue` and `webgl2.params.*`) has another salt here than there, so it draws other fonts, voices and
+media devices. Do not decode a `Fingerprint` with `Decoder.UseNumber` to match Python: the launch reads a number as
+`float64`, and a `json.Number` reads as 0, which loses the window's `screenX`. A `Config` decodes with `UseNumber` itself,
+and a `Preset` is typed, so neither has a spelling to keep (#683).
 
 goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Python's `launch_options()` passes through. Every call takes a
 `context.Context`, and its deadline or cancellation bounds the call, `Launch` included. `slow_mo` only slows each call down to make a run
