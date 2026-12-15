@@ -12,6 +12,28 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #722: an early Xvfb exit raised AttributeError, and a timed-out start stranded its socket
+
+**Resolved by:** #722. Refs #588 and #718 (goapi's port found both).
+
+**Symptom.** With `headless="virtual"`, an Xvfb that exited before reporting a display made `VirtualDisplay.get()` raise `AttributeError: 'NoneType' object has no attribute 'poll'` instead of `CannotExecuteXvfb`. A start that hit the 30 s timeout could leave `/tmp/.X11-unix/X<n>` behind, which pushes every later `-displayfd` number up.
+
+**Root cause.** Python's EOF branch read the exit code after `kill()`, which sets `self.proc = None`:
+
+```python
+if not chunk:
+    self.kill()
+    raise self._error(f"... exit={self.proc.poll()})")
+```
+
+On the timeout path both ports' `kill()` sent SIGKILL while the display number was still unknown. Xvfb cannot remove its socket after SIGKILL, and the launcher cannot name `<n>` to remove it, so it was left. The TypeScript port already read the exit code first.
+
+**Fix.** Python reads the exit code before `kill()`. In both ports `kill()` sends SIGTERM first while the number is unknown, so Xvfb removes its own files: Python waits up to 5 s then SIGKILLs, TypeScript's `kill()` is synchronous, so it arms an unref'd 5 s SIGKILL timer that an exit clears. This is goapi's ordering (#718).
+
+**Evidence.** `python/tests/test_virtdisplay_fake_xvfb.py` and the "an Xvfb that does not report a display" tests in `typescript/tests/virtdisplay.test.ts` run a fake `Xvfb` and a pass-through `setpriv` from a temp dir, so they need no Xvfb and never touch `/tmp/.X11-unix`. The fake creates its socket, never reports a display, and removes the socket on SIGTERM. Red before the fix: Python `AttributeError` and `SIGKILL stranded the socket`; TypeScript timed-out test red. Green after. Breaking either fix's key line turns its test red again. The TypeScript early-exit test is green before the fix too (that port was not affected); it guards the behaviour.
+
+**What misled.** The early-exit bug hides behind a green launcher test suite: every virtdisplay test either used a real Xvfb or a mock `VirtualDisplay`, so `get()`'s failure branches never ran. In TypeScript the early-exit message reads `exit=null`, because the pipe's end can arrive before the child's exit event; that is unchanged here.
+
 ## #721: the TypeScript launch tests left a temp directory behind on every run
 
 **Resolved by:** #721. Refs #269 (the cache-escape check this sits beside).

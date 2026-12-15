@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	CannotExecuteXvfb,
 	VirtualDisplayNotSupported,
@@ -318,3 +318,65 @@ describe.runIf(process.platform === "linux")(
 		});
 	},
 );
+
+describe("an Xvfb that does not report a display (#722)", () => {
+	// A fake Xvfb and a pass-through setpriv lead PATH, and the platform check
+	// is stubbed, so this runs on any host. The fake keeps its socket in a temp
+	// dir; nothing here touches /tmp/.X11-unix.
+	let dir = "";
+	const savedPath = process.env.PATH;
+	afterEach(() => {
+		vi.restoreAllMocks();
+		process.env.PATH = savedPath;
+		delete process.env.FAKE_DIR;
+		fs.rmSync(dir, { recursive: true, force: true });
+	});
+
+	function install(xvfb: string): void {
+		dir = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-fake-xvfb-"));
+		fs.mkdirSync(path.join(dir, "bin"));
+		fs.writeFileSync(
+			path.join(dir, "bin", "setpriv"),
+			'#!/bin/sh\nshift 2\nexec "$@"\n',
+			{ mode: 0o755 },
+		);
+		fs.writeFileSync(path.join(dir, "bin", "Xvfb"), xvfb, { mode: 0o755 });
+		process.env.PATH = `${path.join(dir, "bin")}${path.delimiter}${savedPath}`;
+		process.env.FAKE_DIR = dir;
+		vi.spyOn(VirtualDisplay, "assertLinux").mockImplementation(() => {});
+	}
+
+	it("raises the launcher's error", async () => {
+		install("#!/bin/sh\nexit 1\n");
+		const vd = new VirtualDisplay();
+		await expect(vd.get()).rejects.toThrow(CannotExecuteXvfb);
+		expect(vd.proc).toBeNull();
+	});
+
+	it("lets a timed-out Xvfb remove its own socket", async () => {
+		// Creates its socket, never reports a display, and removes the socket on
+		// SIGTERM as Xvfb does. SIGKILL leaves it behind.
+		install(`#!/bin/sh
+: > "$FAKE_DIR/socket"
+echo $$ > "$FAKE_DIR/pid"
+trap 'rm -f "$FAKE_DIR/socket"; kill $child; exit 0' TERM
+sleep 60 &
+child=$!
+wait $child
+`);
+		const vd = new VirtualDisplay();
+		vd.displayfdTimeoutMs = 1000;
+		await expect(vd.get()).rejects.toThrow(CannotExecuteXvfb);
+		const pid = Number(fs.readFileSync(path.join(dir, "pid"), "utf-8"));
+		const deadline = Date.now() + 5000;
+		while (Date.now() < deadline) {
+			try {
+				process.kill(pid, 0);
+			} catch {
+				break;
+			}
+			await new Promise((r) => setTimeout(r, 25));
+		}
+		expect(fs.existsSync(path.join(dir, "socket"))).toBe(false);
+	});
+});
