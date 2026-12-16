@@ -61,9 +61,7 @@ PAGE = """<!DOCTYPE html><html><head><title>pending</title></head><body>
 const code = document.scripts[0].textContent.split('//WORKER')[0] + 'probe().then(postMessage)';
 const worker = new Worker(URL.createObjectURL(new Blob([code], {type: 'text/javascript'})));
 const fromWorker = new Promise(r => { worker.onmessage = e => r(e.data); });
-Promise.all([probe(), fromWorker]).then(([w, k]) => {
-  document.title = JSON.stringify({window: w, worker: k, setter: window.__hevcSetter || null});
-});
+Promise.all([probe(), fromWorker]).then(([w, k]) => { document.title = JSON.stringify({window: w, worker: k}); });
 </script>
 </body></html>""" % (PROBE + "//WORKER")
 
@@ -104,7 +102,8 @@ def answers(hevc):
 def read(page, url):
     page.goto(url)
     page.wait_for_function("document.title !== 'pending'", timeout=30000)
-    return json.loads(page.title())
+    return {**json.loads(page.title()),
+            "setter": page.evaluate("document.documentElement.dataset.hevcSetter || null")}
 
 
 def measure(url, config, states):
@@ -123,8 +122,11 @@ def measure(url, config, states):
                 context.add_init_script(
                     f'if (typeof window.setHevcSupport === "function") window.setHevcSupport("{state}");')
             else:
-                # A context that never calls it keeps the setter on every document.
-                context.add_init_script("window.__hevcSetter = typeof window.setHevcSupport;")
+                # A context that never calls it keeps the setter on every document. An init
+                # script shares the DOM with the page, not its globals.
+                context.add_init_script(
+                    "const kind = typeof window.setHevcSupport; document.addEventListener("
+                    "'DOMContentLoaded', () => { document.documentElement.dataset.hevcSetter = kind; });")
             pages[state] = context.new_page()
         first = {state: read(page, url) for state, page in pages.items()}
         return first, {state: read(page, url) for state, page in pages.items()}
