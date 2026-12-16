@@ -88,7 +88,7 @@ nor shrunk. A headful launch on a landscape monitor shrinks the claimed screen o
 landscape and at least 1024 wide. Otherwise (a ratio of 2 on a 1920x1080 monitor, say) the screen
 keeps its size and only the window is fitted, so a page that goes fullscreen measures a monitor unlike
 the claimed one. A Linux host's monitor is measured at the window's scale: the
-`layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio`.
+`layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio` as written to that pref (six significant digits: 5/3 is `1.66667`).
 `WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
 headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
 is open. The draw honours both axes and never fails on the bound: when no recorded screen of the OS

@@ -4,6 +4,8 @@
  * fitted. On Linux the monitor is measured at the caller's page scale (#706).
  * The port of python/tests/test_claimed_screen.py.
  */
+import * as fs from "node:fs";
+import * as path from "node:path";
 import * as random from "python-random";
 import {
 	afterEach,
@@ -66,7 +68,7 @@ function fingerprint({
 	return fp;
 }
 
-async function headful(
+async function launchHeadful(
 	extra: Record<string, any>,
 	monitor: [number, number] | null = [1920, 1080],
 ) {
@@ -78,15 +80,20 @@ async function headful(
 					maxHeight: monitor[1],
 				})
 			: null;
-	return configOf(
-		await utils.launchOptions({
-			headless: false,
-			i_know_what_im_doing: true,
-			executable_path: BUNDLE_EXE,
-			env: { DISPLAY: ":0" },
-			...extra,
-		}),
-	);
+	return utils.launchOptions({
+		headless: false,
+		i_know_what_im_doing: true,
+		executable_path: BUNDLE_EXE,
+		env: { DISPLAY: ":0" },
+		...extra,
+	});
+}
+
+async function headful(
+	extra: Record<string, any>,
+	monitor: [number, number] | null = [1920, 1080],
+) {
+	return configOf(await launchHeadful(extra, monitor));
 }
 
 const screen = (c: Record<string, any>) => [
@@ -204,6 +211,72 @@ describe("the claimed screen on a monitor smaller than it", () => {
 			monitor as [number, number],
 		);
 		expect(screen(got)).toEqual(want);
+	});
+
+	// The screen a caller's bound claims at a ratio no display mode offers,
+	// reached by repairing a zoomed one
+	async function launchAtRatio(ratio: number, bound: number[]) {
+		// The instance launch-host reset, not one imported before it
+		const { PLAUSIBLE_DPR } = await import("../src/coherence.js");
+		const plausible = PLAUSIBLE_DPR as Record<string, number[]>;
+		const saved = structuredClone(plausible);
+		for (const os of Object.keys(plausible)) plausible[os] = [ratio];
+		try {
+			return await launchHeadful(
+				{
+					fingerprint: fingerprint({
+						screen: [3840, 2160],
+						window: [500, 300],
+						ratio: ratio * 1.1,
+					}),
+					screen: { maxWidth: bound[0], maxHeight: bound[1] },
+				},
+				null,
+			);
+		} finally {
+			Object.assign(plausible, saved);
+		}
+	}
+
+	async function screenAtRatio(ratio: number, bound: number[]) {
+		return screen(configOf(await launchAtRatio(ratio, bound)));
+	}
+
+	it.each([
+		[5 / 3, [1151, 647]],
+		[12 / 11, [1759, 989]],
+	])("is cut at the scale the browser renders at, %s (#724)", async (ratio, want) => {
+		expect(await screenAtRatio(ratio, [1920, 1080])).toEqual(want);
+	});
+
+	// goapi/testdata/display-scale-vectors.json is the pref and the screen
+	// pythonlib gives each ratio and bound, checked by
+	// ci/tests/test_goapi_display_scale_vectors.py
+	const scaleVectors: {
+		ratio: number;
+		pref: string;
+		bound: number[];
+		screen: number[];
+	}[] = JSON.parse(
+		fs.readFileSync(
+			path.join(__dirname, "../../goapi/testdata/display-scale-vectors.json"),
+			"utf8",
+		),
+	);
+
+	it("replays pythonlib's display scale", async () => {
+		expect(scaleVectors.length).toBeGreaterThan(0);
+		for (const v of scaleVectors) {
+			const options = await launchAtRatio(v.ratio, v.bound);
+			expect(
+				options.firefoxUserPrefs["layout.css.devPixelsPerPx"],
+				`pref of ${v.ratio}`,
+			).toBe(v.pref);
+			expect(
+				screen(configOf(options)),
+				`screen of ${v.ratio} on ${v.bound}`,
+			).toEqual(v.screen);
+		}
 	});
 
 	it("shrinks to a caller's screen bound whatever its shape", async () => {
