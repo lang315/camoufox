@@ -393,6 +393,9 @@ scenario('config_navigator', fingerprint=FP['windows'], os='windows',
                  'navigator.platform': 'Win32', 'navigator.hardwareConcurrency': 6})
 scenario('config_ua_only', {'generate': 'macos'}, config={
     'navigator.userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0'})
+# main_world_eval writes allowMainWorld after the salt and the caller's keys are taken (#733).
+scenario('config_ua_main_world', {'generate': 'macos'}, main_world_eval=True, config={
+    'navigator.userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0'})
 scenario('config_ua_ikwid', {'generate': 'linux'}, i_know_what_im_doing=True, config={
     'navigator.userAgent': 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0'})
 scenario('config_header_ua', fingerprint=FP['linux'], os='linux', config={'headers.User-Agent': 'x'})

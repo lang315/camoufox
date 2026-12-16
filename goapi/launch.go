@@ -377,20 +377,6 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err := cfg.Promote(schema); err != nil {
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
-	// Python's main_world_eval is set_into(config, 'allowMainWorld', True): the
-	// caller's key wins. The two below have no Python option; theirs win.
-	if lc.mainWorldEval && cfg.AllowMainWorld == nil {
-		cfg.AllowMainWorld = config.Bool(true)
-	}
-	if n := lc.canvasNoise; n != nil {
-		cfg.CanvasNoiseDensity, cfg.CanvasNoiseStrength = config.Float64(n.density), config.Uint32(n.strength)
-	}
-	if lc.webrtcLocalIPv4 != "" {
-		cfg.WebRTCLocalIPv4 = lc.webrtcLocalIPv4
-	}
-	if lc.webrtcLocalIPv6 != "" {
-		cfg.WebRTCLocalIPv6 = lc.webrtcLocalIPv6
-	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
 	if lc.iKnow {
@@ -619,6 +605,20 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
+	}
+	// After the salt and the caller's keys, where utils.py writes main_world_eval
+	// (#733). Its set_into leaves the caller's key; the two below have no Python option and win.
+	if lc.mainWorldEval && cfg.AllowMainWorld == nil {
+		cfg.AllowMainWorld = config.Bool(true)
+	}
+	if n := lc.canvasNoise; n != nil {
+		cfg.CanvasNoiseDensity, cfg.CanvasNoiseStrength = config.Float64(n.density), config.Uint32(n.strength)
+	}
+	if lc.webrtcLocalIPv4 != "" {
+		cfg.WebRTCLocalIPv4 = lc.webrtcLocalIPv4
+	}
+	if lc.webrtcLocalIPv6 != "" {
+		cfg.WebRTCLocalIPv6 = lc.webrtcLocalIPv6
 	}
 	if lc.allowAddonNewTab && cfg.AllowAddonNewtab == nil {
 		cfg.AllowAddonNewtab = config.Bool(true)
