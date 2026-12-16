@@ -97,10 +97,35 @@ def _rendered_scale(pref: float) -> float:
     units per CSS pixel divided by it, as float32, rounds to a whole number per
     device pixel (#749), so 2.66667 renders at 60/22.
     """
-    def f32(x: float) -> float:
-        return struct.unpack('f', struct.pack('f', x))[0]
+    return 60 / max(1, math.floor(_f32(60 / _f32(pref)) + 0.5))
 
-    return 60 / max(1, math.floor(f32(60 / f32(pref)) + 0.5))
+
+def _f32(value: float) -> float:
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def _check_scale_pref(prefs: Dict[str, Any]) -> None:
+    """Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a string (#750).
+
+    Firefox reads <= 0 and '' as the system's scale, which is no pref: it is
+    dropped, so the launcher writes the ratio it claims. A float pref is a
+    string, and camoufox.cfg quits the browser on a number.
+    """
+    name = 'layout.css.devPixelsPerPx'
+    if name not in prefs:
+        return
+    value = prefs[name]
+    refused = ValueError(f'{name} must be a finite number written as a string, such as "1.25", not {value!r}')
+    if not isinstance(value, str) or not re.fullmatch(r'([+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)?', value):
+        raise refused
+    try:
+        scale = _f32(float(value or 0))
+    except OverflowError:
+        raise refused from None
+    if not math.isfinite(scale):
+        raise refused
+    if scale <= 0:
+        del prefs[name]
 
 
 def _dpr_pref(ratio: Any) -> str:
@@ -1616,6 +1641,7 @@ def launch_options(
     addons = list(addons or [])
     args = list(args or [])
     firefox_user_prefs = dict(firefox_user_prefs or {})
+    _check_scale_pref(firefox_user_prefs)
 
     # Set default values for optional arguments
     if headless is None:
@@ -1796,13 +1822,10 @@ def launch_options(
     if not _used_preset and isinstance(fingerprint, dict) and not _user_set_screen_window:
         drawn_dpr = (fingerprint.get('window') or {}).get('devicePixelRatio')
         if 'window.devicePixelRatio' not in config and coherence.is_zoomed_ratio(drawn_dpr, target_os):
-            try:
-                caller_scale = float(firefox_user_prefs.get('layout.css.devPixelsPerPx') or -1)
-            except (TypeError, ValueError):
-                caller_scale = -1.0
+            caller_scale = firefox_user_prefs.get('layout.css.devPixelsPerPx')
             config['window.devicePixelRatio'] = drawn_dpr
             coherence.repair_device_pixel_ratio(
-                config, target_os, _rendered_scale(caller_scale) if caller_scale > 0 else None)
+                config, target_os, _rendered_scale(float(caller_scale)) if caller_scale else None)
 
     # A preset whose screen is a phone viewport is not a real desktop device;
     # the floor is normally skipped for presets, on the assumption that a preset

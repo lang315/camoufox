@@ -174,6 +174,25 @@ function dprPref(ratio: number): string {
 	return String(Number(ratio.toPrecision(6)));
 }
 
+/** Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a
+ * string (#750): _check_scale_pref in the Python launcher. */
+function checkScalePref(prefs: Record<string, any>): void {
+	const name = "layout.css.devPixelsPerPx";
+	if (!(name in prefs)) return;
+	const value = prefs[name];
+	const scale = Math.fround(Number(value));
+	if (
+		typeof value !== "string" ||
+		!/^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$/.test(value) ||
+		!Number.isFinite(scale)
+	) {
+		throw new ValueError(
+			`${name} must be a finite number written as a string, such as "1.25", not ${JSON.stringify(value)}`,
+		);
+	}
+	if (scale <= 0) delete prefs[name];
+}
+
 /** Monitor pixels per CSS pixel of the window at the scale it renders at.
  * Linux reports the monitor in pixels at scale 1. On Windows and macOS the
  * host's own scaling is already in the bounds and is not known here, so 1. */
@@ -1908,6 +1927,7 @@ export async function launchOptions({
 	addons = [...(addons ?? [])];
 	args = [...(args ?? [])];
 	firefox_user_prefs = { ...firefox_user_prefs };
+	checkScalePref(firefox_user_prefs);
 
 	// Set default values for optional arguments
 	headless ??= false;

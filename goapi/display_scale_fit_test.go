@@ -22,7 +22,7 @@ func TestPhysicalScale(t *testing.T) {
 		{"linux", nil, nil, 1},
 		{"linux", nil, config.Float64(2), 2},
 		{"linux", map[string]any{"layout.css.devPixelsPerPx": "1.5"}, config.Float64(2), 1.5},
-		{"linux", map[string]any{"layout.css.devPixelsPerPx": 1.25}, nil, 1.25},
+		{"linux", map[string]any{"layout.css.devPixelsPerPx": "1.25"}, nil, 1.25},
 		{"linux", map[string]any{"layout.css.devPixelsPerPx": "-1.0"}, config.Float64(2), 2}, // Firefox's "the system's"
 	} {
 		if got := physicalScale(c.host, c.prefs, c.ratio); got != c.want {

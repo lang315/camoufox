@@ -12,6 +12,26 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #750: a devPixelsPerPx of -1, a word or a number was misread
+
+**Resolved by:** #750. Refs #725, #749.
+
+**Symptom.** With `-1` or `0` the launch claimed a drawn zoomed ratio's nearest display mode while the browser rendered at the system's scale. `'abc'` failed only a Linux headed Python launch; TypeScript and goapi launched. `'inf'` claimed a 0x0 screen. A number (`2`, `1.5`) started a browser that quit at once.
+
+**Root cause.** Each reader parsed the pref on its own, and the value still reached the browser:
+
+```python
+pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)
+```
+
+The launcher's own pref is set with `setdefault`, so a caller's `-1` stayed. A float pref is a string: `camoufox.cfg`'s `setIntPref` fails on it with `NS_ERROR_UNEXPECTED` and quits (e2e run 49828888611).
+
+**Fix.** `_check_scale_pref` (Python), `checkScalePref` (TypeScript and goapi) run before anything reads the pref: `<= 0` and `''` are dropped, a positive finite decimal string is kept, everything else raises. #750 had proposed widening goapi's type switch; numbers never render, so the switch now reads only strings.
+
+**Evidence.** On the #749 branch's sources the new entry-point tests fail: Python 17 of 17, TypeScript 16 of 16, goapi every dropped and refused value except `float32(1.5)` and `nil`, which `PrefsEnvVars` already refused.
+
+**What misled the investigation.** goapi's `float64` and `int` cases read as support for numeric prefs; a launch with one never got as far as rendering.
+
 ## #749: a devPixelsPerPx pref was taken as written, not as Gecko renders it
 
 **Resolved by:** #749. Refs #724, #725.

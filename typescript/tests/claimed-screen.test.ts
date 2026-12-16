@@ -334,6 +334,43 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		expect(screen(got)).toEqual(want);
 	});
 
+	const zoomedWithPref = (value: unknown) =>
+		launchHeadful({
+			fingerprint: fingerprint({
+				screen: [1760, 990],
+				window: [1760, 942],
+				ratio: 1.09091,
+			}),
+			firefox_user_prefs: { "layout.css.devPixelsPerPx": value },
+		});
+
+	// Firefox reads <= 0 and an empty value as the system's scale (#750)
+	it.each(["-1", "0", "", "-0.5"])("takes %j as no pref", async (value) => {
+		const options = await zoomedWithPref(value);
+
+		expect(configOf(options)["window.devicePixelRatio"]).toBe(1);
+		expect(options.firefoxUserPrefs["layout.css.devPixelsPerPx"]).toBe("1");
+	});
+
+	it.each([
+		"abc",
+		"nan",
+		"inf",
+		"-inf",
+		"1e39",
+		" 2",
+		"1_0",
+		"0x2",
+		2,
+		1.5,
+		true,
+		null,
+	])("refuses the scale pref %j", async (value) => {
+		await expect(zoomedWithPref(value)).rejects.toThrow(
+			/layout\.css\.devPixelsPerPx/,
+		);
+	});
+
 	// The screen a caller's bound claims at a ratio no display mode offers,
 	// reached by repairing a zoomed one
 	async function launchAtRatio(ratio: number, bound: number[]) {

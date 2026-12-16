@@ -215,13 +215,10 @@ describe("a preset's window (#671)", () => {
 	it.each([
 		true,
 		false,
-	])("launches with a non-numeric page scale (headless=%s)", async (h) => {
-		const got = await launched({
-			fingerprint_preset: SMALL,
-			headless: h,
-			...pref("abc"),
-		});
-		expect(got["window.outerHeight"]).toBe(720);
+	])("refuses a non-numeric page scale (headless=%s) (#750)", async (h) => {
+		await expect(
+			launched({ fingerprint_preset: SMALL, headless: h, ...pref("abc") }),
+		).rejects.toThrow(/layout\.css\.devPixelsPerPx/);
 	});
 
 	// 960x540 CSS pixels; a window holds its viewport plus 86px of chrome

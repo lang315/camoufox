@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
@@ -325,6 +326,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if err := checkValidOS(name); err != nil {
 			return nil, err
 		}
+	}
+	if err := checkScalePref(lc.firefoxUserPrefs); err != nil {
+		return nil, err
 	}
 	// WithCPU names the OSes itself, as _os_for_cpu does before this check.
 	if lc.webglConfig != nil && len(lc.os) == 0 && lc.cpu == nil {
@@ -1123,21 +1127,42 @@ func renderedScale(pref float64) float64 {
 // devPixelsPerPx is the scale the caller's layout.css.devPixelsPerPx renders at,
 // or 0 for the system's scale (Firefox's -1).
 func devPixelsPerPx(prefs map[string]any) float64 {
-	switch v := prefs["layout.css.devPixelsPerPx"].(type) {
-	case string:
-		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
-			return renderedScale(f)
-		}
-	case float64:
-		if v > 0 {
-			return renderedScale(v)
-		}
-	case int:
-		if v > 0 {
-			return renderedScale(float64(v))
-		}
+	s, _ := prefs["layout.css.devPixelsPerPx"].(string)
+	if f, err := strconv.ParseFloat(s, 64); err == nil && f > 0 {
+		return renderedScale(f)
 	}
 	return 0
+}
+
+var scalePrefNumber = regexp.MustCompile(`^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$`)
+
+// checkScalePref leaves a caller's layout.css.devPixelsPerPx absent or a positive
+// number as a plain string, as utils.py _check_scale_pref does (#750).
+func checkScalePref(prefs map[string]any) error {
+	const name = "layout.css.devPixelsPerPx"
+	v, ok := prefs[name]
+	if !ok {
+		return nil
+	}
+	// Any string kind marshals to the string camoufox.cfg applies; it quits on a number.
+	rv := reflect.ValueOf(v)
+	var s string
+	var f float64
+	var err error
+	if rv.Kind() == reflect.String {
+		if s = rv.String(); s != "" {
+			f, err = strconv.ParseFloat(s, 32) // out of float32's range is an error
+		}
+	}
+	if rv.Kind() != reflect.String || !scalePrefNumber.MatchString(s) || err != nil {
+		return fmt.Errorf("camoufox: %s must be a finite number written as a string, such as \"1.25\", not %#v", name, v)
+	}
+	if f <= 0 {
+		delete(prefs, name)
+	} else {
+		prefs[name] = s
+	}
+	return nil
 }
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds
