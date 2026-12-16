@@ -1918,3 +1918,20 @@ rules:
       precedence is unchanged: a caller's allowMainWorld wins over
       WithMainWorldEval, and the canvas noise and WebRTC IP options win over the
       caller's keys (rule goapi-extra-key-with-a-field-is-moved-into-it).
+
+  - id: a-pref-no-display-mode-offers-leaves-the-ratio
+    title: A zoom-drawn ratio moved to a pref no display mode offers leaves the config, and the pref decides what the page renders at (#725)
+    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go, the ratios rows of ci/tests/test_goapi_coherence_vectors.py
+    evidence:
+      - "issue #725: the device-pixel-ratio rule moved the ratio to a display mode after the window was fitted, and the launch was refused"
+      - "maintainer decision, 2026-12-16 (#725): delete the ratio from the config rather than exempt it from coherence"
+    rationale: >-
+      A drawn devicePixelRatio that is a browser zoom moves to the caller's
+      layout.css.devPixelsPerPx. When that pref is no display mode of the claimed
+      OS, window.devicePixelRatio stays out of the config: the browser reports
+      the ratio it renders at, and the coherence rule has nothing to rescale
+      after the window was fitted. A window.devicePixelRatio the caller sets is
+      untouched. Rejected: keeping the value and exempting it from the rule
+      (a leak warning for a key the caller never set, or a new apply() argument
+      in three ports), and fitting the window after apply(), which leaves the
+      config and the rendering naming different ratios.

@@ -126,6 +126,61 @@ def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pr
     assert config["window.outerHeight"] * float(pref) <= monitor[1]
 
 
+@pytest.mark.parametrize("host_os,os_name,drawn,size,pref,monitor,filled", [
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1920, 1080), False),
+    ("lin", "windows", 1.09091, (1760, 990), "2.66667", (1920, 1080), False),
+    ("lin", "macos", 2.2, (1745, 982), "2.66667", (1920, 1080), False),
+    ("lin", "macos", 2.2, (1745, 982), "1.25", (1920, 1080), False),
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1080, 1920), False),
+    # No outer size recorded: the launcher fills the window
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1920, 1080), True),
+    # Windows and macOS report the monitor already scaled
+    ("win", "windows", 1.09091, (1760, 990), "1.09091", (1366, 768), False),
+    ("mac", "macos", 2.2, (1745, 982), "2.66667", (1366, 768), False),
+])
+def test_a_pref_no_display_mode_offers_leaves_the_ratio_to_the_browser(
+        monkeypatch, host_os, os_name, drawn, size, pref, monitor, filled):
+    """#725: coherence moved the ratio to a display mode after the window was fitted."""
+    monkeypatch.setattr(utils, "OS_NAME", host_os)
+    fp = fingerprint(os_name, screen=size, window=(size[0], size[1] - 48), ratio=drawn)
+    if filled:
+        del fp["window"]["outerWidth"], fp["window"]["outerHeight"]
+    prefs = {"layout.css.devPixelsPerPx": pref}
+
+    config = headful(fp, monitor=monitor, firefox_user_prefs=prefs)
+
+    assert "window.devicePixelRatio" not in config
+    assert prefs == {"layout.css.devPixelsPerPx": pref}
+    scale = float(pref) if host_os == "lin" else 1
+    for axis, position, cap in (("Width", "X", monitor[0]), ("Height", "Y", monitor[1])):
+        start, size_ = config[f"window.screen{position}"], config[f"window.outer{axis}"]
+        assert start >= 0
+        assert (start + size_) * scale <= cap
+
+
+def test_a_headless_launch_leaves_the_ratio_to_the_browser_too():
+    fp = fingerprint(screen=(1760, 990), window=(1760, 942), ratio=1.09091)
+
+    with host(None):
+        config = launch(os=None, fingerprint=fp, headless=True,
+                        firefox_user_prefs={"layout.css.devPixelsPerPx": "1.09091"})
+
+    assert "window.devicePixelRatio" not in config
+    assert screen(config) == (1760, 990)
+
+
+@pytest.mark.parametrize("os_name,drawn,size,pref", [
+    ("windows", 1.09091, (1760, 990), "1.25"),
+    ("macos", 2.2, (1745, 982), "2"),
+])
+def test_a_pref_that_is_a_display_mode_is_claimed(os_name, drawn, size, pref):
+    fp = fingerprint(os_name, screen=size, window=(size[0], size[1] - 48), ratio=drawn)
+
+    config = headful(fp, firefox_user_prefs={"layout.css.devPixelsPerPx": pref})
+
+    assert config["window.devicePixelRatio"] == float(pref)
+
+
 @pytest.mark.parametrize("os_name", ["windows", "macos", "linux"])
 def test_a_portrait_monitor_does_not_bound_the_draw(os_name):
     """Each seed claims the screen it claims with no monitor at all."""

@@ -157,6 +157,85 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		expectWindowOnMonitor(got, 1080, 1920);
 	});
 
+	// #725: coherence moved the ratio to a display mode after the window was fitted
+	it.each([
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1920, 1080], false],
+		["lin", "windows", 1.09091, [1760, 990], "2.66667", [1920, 1080], false],
+		["lin", "macos", 2.2, [1745, 982], "2.66667", [1920, 1080], false],
+		["lin", "macos", 2.2, [1745, 982], "1.25", [1920, 1080], false],
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1080, 1920], false],
+		// No outer size recorded: the launcher fills the window
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1920, 1080], true],
+		// Windows and macOS report the monitor already scaled
+		["win", "windows", 1.09091, [1760, 990], "1.09091", [1366, 768], false],
+		["mac", "macos", 2.2, [1745, 982], "2.66667", [1366, 768], false],
+	] as const)("leaves the ratio to the browser: %s host, %s drawn at %s on %s, pref %s", async (host, os, drawn, size, value, monitor, filled) => {
+		deps.osName = () => host;
+		const fp = fingerprint({
+			os,
+			screen: [size[0], size[1]],
+			window: [size[0], size[1] - 48],
+			ratio: drawn,
+		});
+		if (filled) {
+			delete fp.window.outerWidth;
+			delete fp.window.outerHeight;
+		}
+		const options = await launchHeadful({ fingerprint: fp, ...pref(value) }, [
+			monitor[0],
+			monitor[1],
+		]);
+		const got = configOf(options);
+
+		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);
+		expect(options.firefoxUserPrefs["layout.css.devPixelsPerPx"]).toBe(value);
+		const scale = host === "lin" ? Number(value) : 1;
+		for (const [axis, position, cap] of [
+			["Width", "X", monitor[0]],
+			["Height", "Y", monitor[1]],
+		] as const) {
+			const start = got[`window.screen${position}`];
+			expect(start).toBeGreaterThanOrEqual(0);
+			expect((start + got[`window.outer${axis}`]) * scale).toBeLessThanOrEqual(
+				cap,
+			);
+		}
+	});
+
+	it("leaves the ratio to the browser in a headless launch too", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [1760, 990],
+					window: [1760, 942],
+					ratio: 1.09091,
+				}),
+				headless: true,
+				...pref("1.09091"),
+			},
+			null,
+		);
+
+		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);
+		expect(screen(got)).toEqual([1760, 990]);
+	});
+
+	it.each([
+		["windows", 1.09091, [1760, 990], "1.25"],
+		["macos", 2.2, [1745, 982], "2"],
+	] as const)("claims a pref that is a display mode: %s drawn at %s on %s, pref %s", async (os, drawn, size, value) => {
+		const got = await headful({
+			fingerprint: fingerprint({
+				os,
+				screen: [size[0], size[1]],
+				window: [size[0], size[1] - 48],
+				ratio: drawn,
+			}),
+			...pref(value),
+		});
+		expect(got["window.devicePixelRatio"]).toBe(Number(value));
+	});
+
 	it("is not halved by a ratio of 2", async () => {
 		// 1745x982 at 2.2 is a 1920x1080 screen at 2 seen through a 110% zoom
 		const got = await headful({
