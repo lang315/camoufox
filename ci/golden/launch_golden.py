@@ -414,6 +414,8 @@ scenario('config_host_hiding_empty', fingerprint=FP['macos'], os='macos', config
     'cssMedia:colorGamut': '', 'cssMedia:dynamicRange': '', 'screen:orientation': '',
     'mediaCapabilities:canPlayType': {}, 'mediaCapabilities:decodingInfo': {}})
 scenario('preset_empty_timezone', fingerprint_preset=PR['macos'], config={'timezone': ''})
+scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
+scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': INPUTS['webgl_pairs']['lin'][1][0], 'webGl:renderer': INPUTS['webgl_pairs']['lin'][1][1]})
 scenario('config_webgl_unknown_pair', fingerprint=FP['linux'], os='linux',

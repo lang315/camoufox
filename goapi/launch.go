@@ -829,7 +829,8 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
 	} else {
-		setWebGL(prefs, cfg.WebGLVendor, lc.webgl2Enabled)
+		// A launch that draws no identity claims one only through the caller's vendor.
+		setWebGL(prefs, !lc.skipFingerprint || cfg.WebGLVendor != "", lc.webgl2Enabled)
 	}
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
 	if lc.enableCache {

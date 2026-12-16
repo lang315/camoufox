@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"maps"
 	"testing"
 	"time"
 
@@ -137,6 +138,39 @@ func TestPlanLaunchLocaleOptionDropsACallersEmptyScript(t *testing.T) {
 		}
 		if got, ok := sent["locale:script"]; ok {
 			t.Errorf("locale:script %s sent as %s beside WithLocale(\"zh-CN\"), want it dropped as Python's handle_locales pops it", value, got)
+		}
+	}
+}
+
+// utils.py sets webgl.force-enabled whenever it merges a WebGL identity, whatever
+// the vendor reads, so a caller's empty vendor or renderer leaves it set; a launch
+// that blocks WebGL leaves it unset.
+func TestPlanLaunchForcesWebGLOnForACallersEmptyVendor(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		keys []string
+	}{
+		{"vendor and renderer", []string{"webGl:vendor", "webGl:renderer"}},
+		{"vendor alone", []string{"webGl:vendor"}},
+		{"renderer alone", []string{"webGl:renderer"}},
+	} {
+		extra := map[string]any{}
+		for _, k := range c.keys {
+			extra[k] = ""
+		}
+		p, err := planExtra(t, &config.Config{Extra: maps.Clone(extra)})
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if p.prefs["webgl.force-enabled"] != true {
+			t.Errorf("%s empty: webgl.force-enabled = %v, want true as Python sets it", c.name, p.prefs["webgl.force-enabled"])
+		}
+		blocked, err := planExtra(t, &config.Config{Extra: maps.Clone(extra)}, WithBlockWebGL())
+		if err != nil {
+			t.Fatalf("%s blocked: %v", c.name, err)
+		}
+		if v, set := blocked.prefs["webgl.force-enabled"]; set {
+			t.Errorf("%s empty with WebGL blocked: webgl.force-enabled = %v, want unset", c.name, v)
 		}
 	}
 }
