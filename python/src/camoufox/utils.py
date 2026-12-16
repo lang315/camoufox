@@ -1780,6 +1780,7 @@ def launch_options(
     # from it. A caller's layout.css.devPixelsPerPx is the scale the page
     # renders at, so the ratio moves to that instead: otherwise the page reports
     # one devicePixelRatio and matches another in matchMedia('(resolution)').
+    # One no display mode offers is not claimed: the browser reports its own.
     if not _used_preset and isinstance(fingerprint, dict) and not _user_set_screen_window:
         drawn_dpr = (fingerprint.get('window') or {}).get('devicePixelRatio')
         if 'window.devicePixelRatio' not in config and coherence.is_zoomed_ratio(drawn_dpr, target_os):
