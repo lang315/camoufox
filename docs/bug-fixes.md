@@ -26,11 +26,11 @@ Rule('device-pixel-ratio', _check_device_pixel_ratio, repair_device_pixel_ratio,
 
 The same in TypeScript (`coherence.ts`) and goapi (`coherence.go`).
 
-**Fix.** `repair_device_pixel_ratio` leaves `window.devicePixelRatio` out of the config when the target it was given is no display mode. The geometry is still rescaled to the target, the browser reports the pref itself, and the rule finds nothing to move. A pref that is a display mode is claimed as before, and a `window.devicePixelRatio` the caller set is not touched. Headless launches change the same way: their geometry stays at the pref's scale.
+**Fix.** `repair_device_pixel_ratio` leaves `window.devicePixelRatio` out of the config when the target it was given is no display mode. The geometry is still rescaled to the target, the browser reports the ratio it renders at, and the rule finds nothing to move. A pref that is a display mode is claimed as before, and a `window.devicePixelRatio` the caller set is not touched. Headless launches change the same way: their geometry stays at the pref's scale.
 
 Rejected: keeping the pref's value in the config and exempting it from the rule, either by counting it among the caller's keys (a `LeakWarning` naming a key the caller never set) or by passing the pref to `apply()` (a new argument in three ports). Fitting the window again after `apply()` stops the refusal but leaves the config naming one ratio while the browser renders another.
 
-**Evidence.** Red on `origin/main` in all three launchers: six entry-point cases raise (`test_claimed_screen.py`, `claimed-screen.test.ts`, `claimed_screen_test.go`), and the two display-mode controls pass. Green with the fix. Disabling the new condition turns the six cases and the pythonlib vector replay red again.
+**Evidence.** Red on `origin/main` in all three launchers: the entry-point cases raise (`test_claimed_screen.py`, `claimed-screen.test.ts`, `claimed_screen_test.go`), and the two display-mode controls pass. Green with the fix. Disabling the new condition turns the eight cases red again, and the pythonlib vector replay in goapi and TypeScript. A sweep of 4500 seeded pythonlib launches (100 seeds, three OSes, five prefs, a Linux host on 1080x1920, 1440x2560 and 1920x1080) raised 148 times without the fix and never with it.
 
 **What misled the investigation.** The older fits-on-display tests set the pref but draw a ratio of 1, so no zoom was repaired and `apply()` never rescaled.
 

@@ -354,7 +354,7 @@ def repair_device_pixel_ratio(config: Dict[str, Any], target_os: str,
     """Move the ratio to `target` (the scale a caller renders at) or else the
     nearest display mode, rescaling the CSS geometry so the screen stays the
     display behind it. A target no display mode offers is left out of the
-    config, for the browser to report."""
+    config: the browser reports the ratio it renders at."""
     dpr = config.get('window.devicePixelRatio')
     allowed = PLAUSIBLE_DPR.get(target_os)
     if dpr is None or not allowed:

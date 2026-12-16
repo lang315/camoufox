@@ -209,18 +209,26 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
 		screen        [2]int
 		pref          string
 		width, height uint32
+		filled        bool
 	}{
-		{"linux", false, 1.09091, [2]int{1760, 990}, "1.09091", 1920, 1080},
-		{"linux", false, 1.09091, [2]int{1760, 990}, "2.66667", 1920, 1080},
-		{"linux", true, 2.2, [2]int{1745, 982}, "2.66667", 1920, 1080},
-		{"linux", true, 2.2, [2]int{1745, 982}, "1.25", 1920, 1080},
+		{"linux", false, 1.09091, [2]int{1760, 990}, "1.09091", 1920, 1080, false},
+		{"linux", false, 1.09091, [2]int{1760, 990}, "2.66667", 1920, 1080, false},
+		{"linux", true, 2.2, [2]int{1745, 982}, "2.66667", 1920, 1080, false},
+		{"linux", true, 2.2, [2]int{1745, 982}, "1.25", 1920, 1080, false},
+		{"linux", false, 1.09091, [2]int{1760, 990}, "1.09091", 1080, 1920, false},
+		// No outer size recorded: the launcher fills the window
+		{"linux", false, 1.09091, [2]int{1760, 990}, "1.09091", 1920, 1080, true},
 		// Windows and macOS report the monitor already scaled
-		{"windows", false, 1.09091, [2]int{1760, 990}, "1.09091", 1366, 768},
-		{"macos", true, 2.2, [2]int{1745, 982}, "2.66667", 1366, 768},
+		{"windows", false, 1.09091, [2]int{1760, 990}, "1.09091", 1366, 768, false},
+		{"macos", true, 2.2, [2]int{1745, 982}, "2.66667", 1366, 768, false},
 	} {
-		t.Run(fmt.Sprintf("%s host macos=%t at %s", tc.host, tc.macos, tc.pref), func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s host macos=%t at %s on %dx%d filled=%t", tc.host, tc.macos, tc.pref, tc.width, tc.height, tc.filled), func(t *testing.T) {
 			window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
 			window["devicePixelRatio"] = tc.drawn
+			if tc.filled {
+				delete(window, "outerWidth")
+				delete(window, "outerHeight")
+			}
 			plan := hostPlan(t, tc.host, tc.macos, tc.screen, window,
 				WithDisplay(Display{Width: tc.width, Height: tc.height}),
 				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))

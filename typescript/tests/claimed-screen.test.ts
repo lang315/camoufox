@@ -159,27 +159,32 @@ describe("the claimed screen on a monitor smaller than it", () => {
 
 	// #725: coherence moved the ratio to a display mode after the window was fitted
 	it.each([
-		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1920, 1080]],
-		["lin", "windows", 1.09091, [1760, 990], "2.66667", [1920, 1080]],
-		["lin", "macos", 2.2, [1745, 982], "2.66667", [1920, 1080]],
-		["lin", "macos", 2.2, [1745, 982], "1.25", [1920, 1080]],
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1920, 1080], false],
+		["lin", "windows", 1.09091, [1760, 990], "2.66667", [1920, 1080], false],
+		["lin", "macos", 2.2, [1745, 982], "2.66667", [1920, 1080], false],
+		["lin", "macos", 2.2, [1745, 982], "1.25", [1920, 1080], false],
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1080, 1920], false],
+		// No outer size recorded: the launcher fills the window
+		["lin", "windows", 1.09091, [1760, 990], "1.09091", [1920, 1080], true],
 		// Windows and macOS report the monitor already scaled
-		["win", "windows", 1.09091, [1760, 990], "1.09091", [1366, 768]],
-		["mac", "macos", 2.2, [1745, 982], "2.66667", [1366, 768]],
-	] as const)("leaves the ratio to the browser: %s host, %s drawn at %s on %s, pref %s", async (host, os, drawn, size, value, monitor) => {
+		["win", "windows", 1.09091, [1760, 990], "1.09091", [1366, 768], false],
+		["mac", "macos", 2.2, [1745, 982], "2.66667", [1366, 768], false],
+	] as const)("leaves the ratio to the browser: %s host, %s drawn at %s on %s, pref %s", async (host, os, drawn, size, value, monitor, filled) => {
 		deps.osName = () => host;
-		const options = await launchHeadful(
-			{
-				fingerprint: fingerprint({
-					os,
-					screen: [size[0], size[1]],
-					window: [size[0], size[1] - 48],
-					ratio: drawn,
-				}),
-				...pref(value),
-			},
-			[monitor[0], monitor[1]],
-		);
+		const fp = fingerprint({
+			os,
+			screen: [size[0], size[1]],
+			window: [size[0], size[1] - 48],
+			ratio: drawn,
+		});
+		if (filled) {
+			delete fp.window.outerWidth;
+			delete fp.window.outerHeight;
+		}
+		const options = await launchHeadful({ fingerprint: fp, ...pref(value) }, [
+			monitor[0],
+			monitor[1],
+		]);
 		const got = configOf(options);
 
 		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);

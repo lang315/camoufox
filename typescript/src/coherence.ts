@@ -414,7 +414,7 @@ export function isZoomedRatio(dpr: unknown, targetOs: string): boolean {
  * Move the ratio to `target` (the scale a caller renders at) or else the
  * nearest display mode, rescaling the CSS geometry so the screen stays the
  * display behind it. A target no display mode offers is left out of the
- * config, for the browser to report.
+ * config: the browser reports the ratio it renders at.
  */
 export function repairDevicePixelRatio(
 	config: Config,

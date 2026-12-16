@@ -1900,7 +1900,7 @@ rules:
       A setting needs a reader that the browser does not already satisfy.
 
   - id: a-pref-no-display-mode-offers-leaves-the-ratio
-    title: A zoom-drawn ratio moved to a pref no display mode offers leaves the config, and the pref decides what the page reports (#725)
+    title: A zoom-drawn ratio moved to a pref no display mode offers leaves the config, and the pref decides what the page renders at (#725)
     check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go, the ratios rows of ci/tests/test_goapi_coherence_vectors.py
     evidence:
       - "issue #725: the device-pixel-ratio rule moved the ratio to a display mode after the window was fitted, and the launch was refused"

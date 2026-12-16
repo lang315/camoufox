@@ -126,20 +126,25 @@ def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pr
     assert config["window.outerHeight"] * float(pref) <= monitor[1]
 
 
-@pytest.mark.parametrize("host_os,os_name,drawn,size,pref,monitor", [
-    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1920, 1080)),
-    ("lin", "windows", 1.09091, (1760, 990), "2.66667", (1920, 1080)),
-    ("lin", "macos", 2.2, (1745, 982), "2.66667", (1920, 1080)),
-    ("lin", "macos", 2.2, (1745, 982), "1.25", (1920, 1080)),
+@pytest.mark.parametrize("host_os,os_name,drawn,size,pref,monitor,filled", [
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1920, 1080), False),
+    ("lin", "windows", 1.09091, (1760, 990), "2.66667", (1920, 1080), False),
+    ("lin", "macos", 2.2, (1745, 982), "2.66667", (1920, 1080), False),
+    ("lin", "macos", 2.2, (1745, 982), "1.25", (1920, 1080), False),
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1080, 1920), False),
+    # No outer size recorded: the launcher fills the window
+    ("lin", "windows", 1.09091, (1760, 990), "1.09091", (1920, 1080), True),
     # Windows and macOS report the monitor already scaled
-    ("win", "windows", 1.09091, (1760, 990), "1.09091", (1366, 768)),
-    ("mac", "macos", 2.2, (1745, 982), "2.66667", (1366, 768)),
+    ("win", "windows", 1.09091, (1760, 990), "1.09091", (1366, 768), False),
+    ("mac", "macos", 2.2, (1745, 982), "2.66667", (1366, 768), False),
 ])
 def test_a_pref_no_display_mode_offers_leaves_the_ratio_to_the_browser(
-        monkeypatch, host_os, os_name, drawn, size, pref, monitor):
+        monkeypatch, host_os, os_name, drawn, size, pref, monitor, filled):
     """#725: coherence moved the ratio to a display mode after the window was fitted."""
     monkeypatch.setattr(utils, "OS_NAME", host_os)
     fp = fingerprint(os_name, screen=size, window=(size[0], size[1] - 48), ratio=drawn)
+    if filled:
+        del fp["window"]["outerWidth"], fp["window"]["outerHeight"]
     prefs = {"layout.css.devPixelsPerPx": pref}
 
     config = headful(fp, monitor=monitor, firefox_user_prefs=prefs)
