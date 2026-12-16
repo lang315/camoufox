@@ -16,7 +16,7 @@ import (
 // planPinned plans a launch whose config names a user agent, with the options,
 // and returns what the plan sends as the browser's config. exe is shared, so
 // the addons' paths are the same in every plan.
-func planPinned(t *testing.T, exe string, skipFingerprint bool, more ...Option) map[string]any {
+func planPinned(t *testing.T, exe string, noFingerprint bool, more ...Option) map[string]any {
 	t.Helper()
 	cfg := &config.Config{NavigatorUserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"}
 	lc := &launchConfig{}
@@ -24,7 +24,7 @@ func planPinned(t *testing.T, exe string, skipFingerprint bool, more ...Option) 
 		WithExecutablePath(exe), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
 		WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(), WithConfig(cfg),
 	}
-	if skipFingerprint {
+	if noFingerprint {
 		opts = append(opts, WithNoFingerprint())
 	}
 	opts = append(opts, WithGeoIPAddress("8.8.8.8"))

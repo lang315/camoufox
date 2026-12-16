@@ -41,7 +41,20 @@ origin/main launch.go:  FAIL, 33 lines, e.g.
 with the fix:           ok
 ```
 
-Putting each option's write back after `Promote`, one at a time, turns the test red again: 12 lines for `WithMainWorldEval`, 11 for `WithCanvasNoise`, 10 for `WithWebRTCLocalIP`. The conformance scenario `config_ua_main_world` (a UA-pinned config with `main_world_eval=True`) differs from its sibling `config_ua_only` on the unfixed code (fonts, voices and `mediaDevices:micros` move) and does not with the fix.
+Putting each option's write back after `Promote`, one at a time, turns the test red again: 12 lines for `WithMainWorldEval`, 11 for `WithCanvasNoise`, 10 for `WithWebRTCLocalIP`. The conformance scenario `config_ua_main_world` (a UA-pinned config with `main_world_eval=True`) turns the gate red on the unfixed code:
+
+```text
+$ python -m ci.run_conformance    # in a Linux container, origin/main's goapi/launch.go
+unlisted difference: config_ua_main_world: config:fonts
+unlisted difference: config_ua_main_world: config:mediaDevices:microphoneGroups
+unlisted difference: config_ua_main_world: config:mediaDevices:microphoneLabels
+unlisted difference: config_ua_main_world: config:mediaDevices:micros
+unlisted difference: config_ua_main_world: config:mediaDevices:speakerLabels
+unlisted difference: config_ua_main_world: config:voices
+89 of 112 scenarios compared, 6060 keys matched; 6 unlisted differences    # exit 1
+$ python -m ci.run_conformance    # with the fix
+89 of 112 scenarios compared, 6066 keys matched; 0 unlisted differences    # exit 0
+```
 
 **What misled the investigation.**
 

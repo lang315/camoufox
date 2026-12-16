@@ -1901,7 +1901,7 @@ rules:
 
   - id: goapi-options-write-after-the-salt
     title: goapi writes WithMainWorldEval, WithCanvasNoise and WithWebRTCLocalIP after the identity salt and the caller's keys are taken (#733)
-    check: manual   # goapi/option_salt_test.go, ci/golden/launch_golden.py (config_ua_main_world)
+    check: manual   # goapi/option_salt_test.go (TestPlanLaunchOptionsDoNotMoveAPinnedIdentity), ci/golden/launch_golden.py (config_ua_main_world)
     evidence:
       - "python/src/camoufox/utils.py: identity_salt(dict(config)) and _caller_keys = frozenset(config) come before set_into(config, 'allowMainWorld', True) for main_world_eval"
       - "issue #733: with a config that names navigator.userAgent, goapi drew other fonts, voices, WebGL parameters and locale than Python for the same config, because the options were written before the salt"
@@ -1910,5 +1910,7 @@ rules:
       before it moves every draw. Python writes main_world_eval after the salt,
       and the caller's keys are the ones the caller passed, so goapi writes the
       three options where it writes allowAddonNewtab. The canvas noise and WebRTC
-      IP options have no Python option and follow the same place. The precedence
-      is goapi-extra-key-with-a-field-is-moved-into-it's.
+      IP options have no Python option and follow the same place. The #726
+      precedence is unchanged: a caller's allowMainWorld wins over
+      WithMainWorldEval, and the canvas noise and WebRTC IP options win over the
+      caller's keys (rule goapi-extra-key-with-a-field-is-moved-into-it).

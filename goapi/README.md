@@ -48,7 +48,7 @@ draws, comes from the same seed, so a pinned identity behind one country claims 
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
 population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
-`WithMainWorldEval`, `WithCanvasNoise` and `WithWebRTCLocalIP` write their keys after the salt and the caller's keys are taken, where Python writes `main_world_eval`, so they move none of a pinned identity's draws.
+`WithMainWorldEval` writes `allowMainWorld` after the salt and the caller's keys are taken, where Python writes `main_world_eval`; `WithCanvasNoise` and `WithWebRTCLocalIP`, which have no Python option, write theirs there too, so none of them moves a pinned identity's draws.
 
 The salt hashes how each number is written, and Python's `1920.0` and `1920` are two identities. A `Fingerprint` holds
 `float64`, which the salt writes as an integer, so here they are one: a fingerprint saved with `json.Marshal` and
