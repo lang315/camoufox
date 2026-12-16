@@ -255,9 +255,11 @@ the identity cannot have, such as an Intel Mac GPU beside a core count no Intel 
 and drawn again from those that fit. A value set in `WithConfig` is kept as passed, with a leak
 warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
 display mode of its OS offers moves to the nearest one that does, or to `layout.css.devPixelsPerPx`
-when that is set, with the screen rescaled. A portrait or phone-sized screen turns landscape and is
-lifted to 1366x768. `ci/tests/test_goapi_coherence_vectors.py` holds the rules to pythonlib's results,
-and `ci/tests/test_goapi_warnings_data.py` holds `data/warnings.json` to `warnings.yml`.
+when that is set, with the screen rescaled. A pref that is itself no display mode leaves
+`window.devicePixelRatio` out of the config, so the page reports the ratio it renders at. A portrait
+or phone-sized screen turns landscape and is lifted to 1366x768.
+`ci/tests/test_goapi_coherence_vectors.py` holds the rules to pythonlib's results, and
+`ci/tests/test_goapi_warnings_data.py` holds `data/warnings.json` to `warnings.yml`.
 
 **Parity with the Python launcher.** The `conformance` CI gate (`ci/run_conformance.py`) gives goapi
 the input of every scenario `ci/golden/launch_golden.py` records from Python's `launch_options()`

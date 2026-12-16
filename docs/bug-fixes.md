@@ -12,6 +12,45 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #725: a devPixelsPerPx no display mode offers could fail a headful launch
+
+**Resolved by:** #725. Refs #719.
+
+**Symptom.** A headful launch with a caller's `layout.css.devPixelsPerPx` such as `1.09091` or `2.66667` (or `1.25` for a macOS identity) was refused for an identity drawn at a browser zoom: `window.outerWidth 1919 at display scale 1.09091 needs 2093.46 pixels, but this monitor has 1920`. A Windows or macOS host raised too when its monitor was smaller than the drawn screen (1490 px on 1366), and on a larger monitor launched with a config naming a ratio of 1 or 2 while the pref was another.
+
+**Root cause.** `launch_options` moved the drawn ratio to the pref, rescaled the geometry and fitted the window at that scale. `coherence.apply` then saw a ratio that is no display mode, and its `device-pixel-ratio` rule moved it to the nearest mode and rescaled again, growing the fitted window:
+
+```python
+Rule('device-pixel-ratio', _check_device_pixel_ratio, repair_device_pixel_ratio, CSS_GEOMETRY_KEYS),
+```
+
+The same in TypeScript (`coherence.ts`) and goapi (`coherence.go`).
+
+**Fix.** `repair_device_pixel_ratio` leaves `window.devicePixelRatio` out of the config when the target it was given is no display mode. The geometry is still rescaled to the target, the browser reports the ratio it renders at, and the rule finds nothing to move. A pref that is a display mode is claimed as before, and a `window.devicePixelRatio` the caller set is not touched. Headless launches change the same way: their geometry stays at the pref's scale.
+
+Rejected: keeping the pref's value in the config and exempting it from the rule, either by counting it among the caller's keys (a `LeakWarning` naming a key the caller never set) or by passing the pref to `apply()` (a new argument in three ports). Fitting the window again after `apply()` stops the refusal but leaves the config naming one ratio while the browser renders another. The decision is `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+
+**Evidence.** The fix's entry-point tests, on `dc6767c7`'s sources and then with the fix. On the old sources the eight headful cases are refused, the headless case finds a ratio of 1 and a 1920x1080 screen, and the two display-mode controls pass.
+
+```text
+$ pytest python/tests/test_claimed_screen.py -k 'pref_no_display_mode or pref_that_is_a_display or headless_launch_leaves'
+9 failed, 2 passed, 29 deselected in 1.32s       # dc6767c7
+11 passed, 29 deselected in 0.80s                # with the fix
+
+$ cd typescript && vitest run tests/claimed-screen.test.ts -t 'leaves the ratio|display mode'
+Tests  9 failed | 2 passed | 30 skipped (41)     # dc6767c7
+Tests  11 passed | 30 skipped (41)               # with the fix
+
+$ cd goapi && go test -count=1 -v -run 'APrefNoDisplayMode|APrefThatIsADisplayMode' .
+--- FAIL: TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser (0.31s)            # dc6767c7, all 8 subtests
+--- FAIL: TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowserHeadless (0.01s)    # dc6767c7
+ok  	github.com/lang315/camoufox/goapi	0.753s                                    # with the fix, all pass
+```
+
+With the new condition disabled, the same nine cases fail in each port, and so do the new vector rows that goapi and TypeScript replay from pythonlib. A sweep of 4500 seeded pythonlib launches (100 seeds, three OSes, five prefs, a Linux host on 1080x1920, 1440x2560 and 1920x1080) raised 148 times without the fix and never with it.
+
+**What misled the investigation.** The older fits-on-display tests set the pref but draw a ratio of 1, so no zoom was repaired and `apply()` never rescaled.
+
 ## #733: goapi hashed WithMainWorldEval, WithCanvasNoise and WithWebRTCLocalIP into a pinned identity's salt
 
 **Resolved by:** #733. Refs #705, #628.
@@ -440,7 +479,7 @@ Tests  27 passed (27)
 
 **What misled the investigation.** Only a Linux host divides the monitor by a drawn ratio, so two older fits-on-display tests passed on macOS and failed in CI. And seeding `random` does not seed the identity salt, drawn from `secrets`: a first comparison showed fonts and GPUs differing where nothing had changed.
 
-**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS can still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor (#725).
+**Not covered.** A fullscreen page measures the monitor, which differs from a kept screen. A caller's `layout.css.devPixelsPerPx` that is no display mode of the claimed OS could still fail a headful launch of an identity drawn at a browser zoom, as before: the coherence repair rescales the geometry after it was fitted, and can also leave the window's position partly off the monitor (#725, since fixed, see above).
 
 ## #588: goapi's cancelled `Launch` could return the dead browser's pipe error
 

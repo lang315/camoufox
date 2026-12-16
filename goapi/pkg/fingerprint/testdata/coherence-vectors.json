@@ -2383,6 +2383,139 @@
     "window.screenX": -7,
     "window.screenY": -7
    }
+  },
+  {
+   "os": "win",
+   "drawn": 1.0909090909090908,
+   "scale": 1.09091,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   }
+  },
+  {
+   "os": "mac",
+   "drawn": 2.2,
+   "scale": 1.25,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 3098,
+    "screen.height": 1742,
+    "screen.availWidth": 3098,
+    "screen.availHeight": 1665,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 3098,
+    "window.outerHeight": 1677,
+    "window.innerWidth": 3098,
+    "window.innerHeight": 1420,
+    "window.screenX": -12,
+    "window.screenY": -12
+   }
+  },
+  {
+   "os": "mac",
+   "drawn": 2.2,
+   "scale": 2.66667,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1452,
+    "screen.height": 817,
+    "screen.availWidth": 1452,
+    "screen.availHeight": 780,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1452,
+    "window.outerHeight": 786,
+    "window.innerWidth": 1452,
+    "window.innerHeight": 666,
+    "window.screenX": -6,
+    "window.screenY": -6
+   }
+  },
+  {
+   "os": "mac",
+   "drawn": 2.2,
+   "scale": 2,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1936,
+    "screen.height": 1089,
+    "screen.availWidth": 1936,
+    "screen.availHeight": 1041,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1936,
+    "window.outerHeight": 1048,
+    "window.innerWidth": 1936,
+    "window.innerHeight": 888,
+    "window.screenX": -8,
+    "window.screenY": -8,
+    "window.devicePixelRatio": 2
+   }
   }
  ],
  "windows": [
