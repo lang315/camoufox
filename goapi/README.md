@@ -46,7 +46,7 @@ nothing pins is salted from the launch's random source, so `WithRand` reproduces
 fonts, media devices, WebGL values or canvas seed. The locale geoip draws for the exit's country, and a bare `WithLocale`
 draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
-population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
+population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 `WithMainWorldEval` writes `allowMainWorld` after the salt and the caller's keys are taken, where Python writes `main_world_eval`; `WithCanvasNoise` and `WithWebRTCLocalIP`, which have no Python option, write theirs there too, so none of them moves a pinned identity's draws.
 
