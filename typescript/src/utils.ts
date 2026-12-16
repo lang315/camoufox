@@ -184,7 +184,9 @@ function checkScalePref(prefs: Record<string, any>): void {
 	if (
 		typeof value !== "string" ||
 		!/^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$/.test(value) ||
-		!Number.isFinite(scale)
+		!Number.isFinite(scale) ||
+		// 60 / a tiny pref, Gecko's app units per device pixel, overflows float32
+		(scale > 0 && !Number.isFinite(Math.fround(60 / scale)))
 	) {
 		throw new ValueError(
 			`${name} must be a finite number written as a string, such as "1.25", not ${JSON.stringify(value)}`,

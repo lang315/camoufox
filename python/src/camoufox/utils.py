@@ -122,7 +122,8 @@ def _check_scale_pref(prefs: Dict[str, Any]) -> None:
         scale = _f32(float(value or 0))
     except OverflowError:
         raise refused from None
-    if not math.isfinite(scale):
+    # 60 / a tiny pref, Gecko's app units per device pixel, overflows float32
+    if not math.isfinite(scale) or (scale > 0 and 60 / scale > 3.4e38):
         raise refused
     if scale <= 0:
         del prefs[name]

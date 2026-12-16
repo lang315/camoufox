@@ -358,6 +358,7 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		"inf",
 		"-inf",
 		"1e39",
+		"1e-40",
 		" 2",
 		"1_0",
 		"0x2",

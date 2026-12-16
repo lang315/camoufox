@@ -1147,23 +1147,26 @@ func checkScalePref(prefs map[string]any) error {
 	if !ok {
 		return nil
 	}
+	refused := fmt.Errorf("camoufox: %s must be a finite number written as a string, such as \"1.25\", not %#v", name, v)
 	// Any string kind marshals to the string camoufox.cfg applies; it quits on a number.
 	rv := reflect.ValueOf(v)
-	var s string
-	var f float64
-	var err error
-	if rv.Kind() == reflect.String {
-		if s = rv.String(); s != "" {
-			f, err = strconv.ParseFloat(s, 32) // out of float32's range is an error
-		}
+	if rv.Kind() != reflect.String || !scalePrefNumber.MatchString(rv.String()) {
+		return refused
 	}
-	if rv.Kind() != reflect.String || !scalePrefNumber.MatchString(s) || err != nil {
-		return fmt.Errorf("camoufox: %s must be a finite number written as a string, such as \"1.25\", not %#v", name, v)
+	str := rv.String()
+	var f float64
+	if str != "" {
+		var err error
+		f, err = strconv.ParseFloat(str, 32) // out of float32's range is an error
+		// 60 / a tiny pref, Gecko's app units per device pixel, overflows float32
+		if err != nil || f > 0 && math.IsInf(float64(float32(60/f)), 0) {
+			return refused
+		}
 	}
 	if f <= 0 {
 		delete(prefs, name)
 	} else {
-		prefs[name] = s
+		prefs[name] = str
 	}
 	return nil
 }

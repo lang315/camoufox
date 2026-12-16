@@ -26,9 +26,9 @@ pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)
 
 The launcher's own pref is set with `setdefault`, so a caller's `-1` stayed. A float pref is a string: `camoufox.cfg`'s `setIntPref` fails on it with `NS_ERROR_UNEXPECTED` and quits (e2e run 49828888611).
 
-**Fix.** `_check_scale_pref` (Python), `checkScalePref` (TypeScript and goapi) run before anything reads the pref: `<= 0` and `''` are dropped, a positive finite decimal string is kept, everything else raises. #750 had proposed widening goapi's type switch; numbers never render, so the switch now reads only strings.
+**Fix.** `_check_scale_pref` (Python), `checkScalePref` (TypeScript and goapi) run before anything reads the pref: `<= 0` and `''` are dropped, a positive finite decimal string is kept, everything else raises. #750 had proposed widening goapi's type switch; numbers never render, so the switch now reads only strings. A pref so small that 60 / pref overflows float32 (`1e-40`) is refused too. The rule is `a-scale-pref-is-a-positive-string-or-none` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
 
-**Evidence.** On the #749 branch's sources the new entry-point tests fail: Python 17 of 17, TypeScript 16 of 16, goapi every dropped and refused value except `float32(1.5)` and `nil`, which `PrefsEnvVars` already refused.
+**Evidence.** On the #749 branch's sources the new entry-point tests fail: Python 17 of 17, TypeScript 16 of 16, goapi every dropped and refused value except `float32(1.5)` and `nil`, which `PrefsEnvVars` already refused. With the fix they pass in all three; keeping a `<= 0` pref instead of dropping it turns 4 red again in each port.
 
 **What misled the investigation.** goapi's `float64` and `int` cases read as support for numeric prefs; a launch with one never got as far as rendering.
 

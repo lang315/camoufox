@@ -348,7 +348,7 @@ func TestAScalePrefIsAPositiveStringOrNone(t *testing.T) {
 			t.Errorf("%q: window.devicePixelRatio %v, pref %v, want 1 and \"1\"", value, r, p.prefs[pref])
 		}
 	}
-	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
+	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", "1e-40", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
 		if _, err := plan(value); err == nil || !strings.Contains(err.Error(), pref) {
 			t.Errorf("%#v: error %v, want one naming the pref", value, err)
 		}

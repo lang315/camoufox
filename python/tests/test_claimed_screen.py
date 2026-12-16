@@ -284,7 +284,7 @@ def test_a_pref_that_names_the_systems_scale_is_no_pref(value):
     assert options["firefox_user_prefs"][SCALE_PREF] == "1"
 
 
-@pytest.mark.parametrize("value", ["abc", "nan", "inf", "-inf", "1e39", " 2", "1_0", "0x2", 2, 2.0, 1.5, True, None])
+@pytest.mark.parametrize("value", ["abc", "nan", "inf", "-inf", "1e39", "1e-40", " 2", "1_0", "0x2", 2, 2.0, 1.5, True, None])
 def test_a_pref_firefox_cannot_take_as_a_scale_is_refused(value):
     with pytest.raises(ValueError, match="layout.css.devPixelsPerPx"):
         options_for_pref(value)
