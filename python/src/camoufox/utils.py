@@ -1,8 +1,10 @@
 import json
+import math
 import os
 import platform
 import re
 import shutil
+import struct
 from functools import wraps
 from os import environ, fspath
 from os.path import realpath
@@ -86,8 +88,19 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     if OS_NAME != 'lin':
         return 1.0
     pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
-    # The ratio as launch_options writes it as the pref: 1.66667 renders, not 5/3
-    return pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1))
+    # Without a caller's pref, launch_options writes the claimed ratio as one
+    return _rendered_scale(pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
+
+
+def _rendered_scale(pref: float) -> float:
+    """The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+    units per CSS pixel divided by it, as float32, rounds to a whole number per
+    device pixel (#749), so 2.66667 renders at 60/22.
+    """
+    def f32(x: float) -> float:
+        return struct.unpack('f', struct.pack('f', x))[0]
+
+    return 60 / max(1, math.floor(f32(60 / f32(pref)) + 0.5))
 
 
 def _dpr_pref(ratio: Any) -> str:
@@ -1788,7 +1801,8 @@ def launch_options(
             except (TypeError, ValueError):
                 caller_scale = -1.0
             config['window.devicePixelRatio'] = drawn_dpr
-            coherence.repair_device_pixel_ratio(config, target_os, caller_scale if caller_scale > 0 else None)
+            coherence.repair_device_pixel_ratio(
+                config, target_os, _rendered_scale(caller_scale) if caller_scale > 0 else None)
 
     # A preset whose screen is a phone viewport is not a real desktop device;
     # the floor is normally skipped for presets, on the assumption that a preset

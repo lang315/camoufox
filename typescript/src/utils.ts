@@ -184,10 +184,19 @@ function physicalScale(
 	if (utilsDeps.osName() !== "lin") return 1;
 	// -1 is Firefox's "the system's".
 	const pref = Number(prefs["layout.css.devPixelsPerPx"] ?? -1);
-	// The ratio as launchOptions writes it as the pref, which is what renders
-	return pref > 0
-		? pref
-		: Number(dprPref(Number(config["window.devicePixelRatio"] || 1)));
+	// Without a caller's pref, launchOptions writes the claimed ratio as one
+	return renderedScale(
+		pref > 0
+			? pref
+			: Number(dprPref(Number(config["window.devicePixelRatio"] || 1))),
+	);
+}
+
+/** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+ * units per CSS pixel divided by it, as float32, rounds to a whole number per
+ * device pixel (#749), so 2.66667 renders at 60/22. */
+function renderedScale(pref: number): number {
+	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
 }
 
 /** The host OS in fonts.json / target_os terms ('mac', 'win', 'lin'). */
@@ -2142,7 +2151,7 @@ export async function launchOptions({
 			coherence.repairDevicePixelRatio(
 				config,
 				targetOs,
-				callerScale > 0 ? callerScale : undefined,
+				callerScale > 0 ? renderedScale(callerScale) : undefined,
 			);
 		}
 	}

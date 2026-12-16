@@ -110,8 +110,8 @@ func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
 		pref          string
 		width, height uint32
 	}{
-		// int(1430 / 1.1) * 1.1 is 1430.0000000000002
-		{"1.1", 1430, 1080},
+		// 2.06897 renders at 60/29, and int(1740 / (60/29)) * (60/29) passes 1740
+		{"2.06897", 1740, 1080},
 		{"1.09091", 1080, 1920}, {"1.09091", 1366, 768}, {"1.09091", 3840, 2160},
 		{"1.66667", 1080, 1920}, {"1.66667", 1366, 768}, {"1.66667", 3840, 2160},
 		{"2.66667", 1080, 1920}, {"2.66667", 1366, 768}, {"2.66667", 3840, 2160},
@@ -280,6 +280,35 @@ func TestAPrefThatIsADisplayModeIsClaimed(t *testing.T) {
 			WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
 		if r := cfg.WindowDevicePixelRatio; r == nil || *r != tc.want {
 			t.Errorf("pref %s: window.devicePixelRatio %v, want %v", tc.pref, r, tc.want)
+		}
+	}
+}
+
+// #749: Gecko rounds 60 app units per CSS pixel / the pref to a whole number, in
+// float32, so 2.66667 renders at 60/22 and 4.8 at 60/12.
+func TestTheScreenIsCutAtTheScaleGeckoRoundsThePrefTo(t *testing.T) {
+	for _, tc := range []struct {
+		pref     string
+		headless bool
+		drawn    float64
+		screen   [2]int
+		monitor  Display
+		want     [2]uint32
+	}{
+		{"2.66667", false, 1, [2]int{3840, 2160}, Display{Width: 3840, Height: 2160}, [2]uint32{1408, 792}},
+		{"4.8", false, 1, [2]int{3840, 2160}, Display{Width: 7680, Height: 4320}, [2]uint32{1536, 864}},
+		// A drawn zoom moves to the rendered scale: 3520 x 1.09091 device pixels at 60/22
+		{"2.66667", true, 1.09091, [2]int{3520, 1980}, Display{}, [2]uint32{1408, 792}},
+	} {
+		window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
+		window["devicePixelRatio"] = tc.drawn
+		opts := []Option{WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref), WithHeadless(tc.headless)}
+		if !tc.headless {
+			opts = append(opts, WithDisplay(tc.monitor))
+		}
+		cfg := monitorPlan(t, false, tc.screen, window, opts...)
+		if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.want {
+			t.Errorf("pref %s headless=%t: screen %v, want %v", tc.pref, tc.headless, got, tc.want)
 		}
 	}
 }

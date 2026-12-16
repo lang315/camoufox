@@ -167,11 +167,11 @@ class TestCallerGeometry:
 
         assert outer(config) == want
 
-    # The fit check reads the ratio as the pref writes it, at six digits
+    # The fit check reads the scale Gecko renders the pref at: 8/3 is 60/22 (#749)
     @pytest.mark.parametrize("ratio,want", [
-        (1.0909090909090908, (1759, 989)), (5 / 3, (1151, 647)), (8 / 3, (719, 404)),
+        (1.0909090909090908, (1760, 990)), (5 / 3, (1152, 648)), (8 / 3, (704, 396)),
     ])
-    def test_a_ratio_the_pref_rounds_up(self, ratio, want):
+    def test_a_ratio_the_pref_rounds_to_app_units(self, ratio, want):
         config = preset_launch(PRESETS["windows"][0], display=Screen(max_width=1920, max_height=1080),
                                headless=False, config={"window.devicePixelRatio": ratio})
 
@@ -190,11 +190,11 @@ class TestCallerGeometry:
         assert outer(preset_launch(preset, display=Screen(max_width=1920, max_height=1080), headless=headless)) == want
 
     def test_a_filled_size_survives_the_float_product(self):
-        # int(1430 / 1.1) * 1.1 is 1430.0000000000002
-        config = preset_launch(PRESETS["windows"][0], display=Screen(max_width=1430, max_height=1080),
-                               headless=False, firefox_user_prefs={"layout.css.devPixelsPerPx": "1.1"})
+        # 2.06897 renders at 60/29, and int(1740 / (60/29)) * (60/29) passes 1740
+        config = preset_launch(PRESETS["windows"][0], display=Screen(max_width=1740, max_height=1080),
+                               headless=False, firefox_user_prefs={"layout.css.devPixelsPerPx": "2.06897"})
 
-        assert outer(config)[0] == 1299
+        assert outer(config)[0] == 840
 
     def test_a_pinned_size_that_does_not_fit_raises(self):
         with pytest.raises(ValueError, match="window.outerHeight 900 at display scale 1 needs 900 pixels"):

@@ -12,6 +12,35 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #749: a devPixelsPerPx pref was taken as written, not as Gecko renders it
+
+**Resolved by:** #749. Refs #724, #725.
+
+**Symptom.** At a caller's `layout.css.devPixelsPerPx` of `2.66667`, the launchers claimed a 1439x809 screen on a 3840x2160 monitor. That is 3925 device pixels wide. Found by reading the code, then measured.
+
+**Root cause.** Gecko counts 60 app units per CSS pixel and rounds the app units per device pixel to a whole number (`nsDeviceContext::ComputeAppUnitsPerDevPixelForWidgetScale`, `std::max(1, NS_lround(AppUnitsPerCSSPixel() / aScale.scale))`, a float division), so `2.66667` renders at 60/22. All three launchers fitted the window, and moved a drawn zoomed ratio, at the number as written:
+
+```python
+return pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1))
+```
+
+Measured on main's browser under Xvfb (e2e run 49828888611, a 1000x700 window with no ratio in the config):
+
+| pref | `devicePixelRatio` | X window |
+|---|---|---|
+| 2.66667 | 2.72727 | 2727x1909 (as written: 2667x1867) |
+| 2.72727 | 2.72727 | 2727x1909 |
+| 1.25 | 1.25 | 1250x875 |
+| 1.09091 | 1.09091 | 1091x764 |
+
+**Fix.** `_rendered_scale` (Python), `renderedScale` (TypeScript and goapi) return `60 / max(1, round(float32(60 / float32(pref))))`, used where the pref is read as a scale: the window fit and the target of a drawn zoomed ratio. `float32` matters: 60 / 4.8 rounds to 12 in Gecko and to 13 in float64.
+
+This corrects #724's premise that `1.66667` renders at 1.66667: it renders at 60/36, so 5/3 on a 1920-wide monitor claims 1152, not 1151. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at.
+
+**Evidence.** The new entry-point tests on `0d34ed49`'s sources got `(1439, 809)`, `(1600, 900)` and `(1440, 810)` where `(1408, 792)`, `(1536, 864)` and `(1408, 792)` are expected, in all three ports. With the helper returning the pref unchanged they fail again.
+
+**What misled the investigation.** `1.09091`, `1.25` and `1.66667`, the values the earlier tests used, render within a fraction of a pixel of the number written, so dividing by either passed everywhere but at a boundary.
+
 ## #732: goapi contexts of one preset shared their fonts and voices
 
 **Resolved by:** #732.
