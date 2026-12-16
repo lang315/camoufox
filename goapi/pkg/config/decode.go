@@ -75,7 +75,9 @@ func decodeField(f reflect.StructField, raw json.RawMessage) (reflect.Value, boo
 // and kept as the field is; s says which keys the build has removed, which stay
 // in Extra. A value the field does not hold is an error naming both. A key set
 // as a field and in Extra is an error too, unless the Extra value is empty,
-// which is as unset as the field's own empty value (#728).
+// which is as unset as the field's own empty value (#728). An empty value stays
+// in Extra, where Has reads it as a key the caller set, as Python does; an empty
+// list or map a field holds is recorded there too, so both ways behave the same.
 func (c *Config) Promote(s Schema) error {
 	raw, err := structCopy(c).Marshal()
 	if err != nil {
@@ -114,14 +116,27 @@ func (c *Config) Promote(s Schema) error {
 	}
 	v := reflect.ValueOf(c).Elem()
 	for key, f := range fieldsByKey() {
-		if fv := v.FieldByIndex(f.Index); fv.Kind() == reflect.Slice && !fv.IsNil() && fv.Len() == 0 {
+		fv := v.FieldByIndex(f.Index)
+		if k := fv.Kind(); (k == reflect.Slice || k == reflect.Map) && !fv.IsNil() && fv.Len() == 0 {
 			if c.Extra == nil {
 				c.Extra = map[string]any{}
 			}
-			c.Extra[key] = []any{}
+			if k == reflect.Slice {
+				c.Extra[key] = []any{}
+			} else {
+				c.Extra[key] = map[string]any{}
+			}
 		}
 	}
 	return nil
+}
+
+// Has is whether the caller set key, even to an empty value, which stays in
+// Extra (#728): a draw that fills an unset field leaves such a key as set, as
+// utils.py's presence tests do.
+func (c *Config) Has(key string) bool {
+	_, ok := c.Extra[key]
+	return ok
 }
 
 // omitted is whether Marshal leaves a field holding v out: omitempty's empty values.

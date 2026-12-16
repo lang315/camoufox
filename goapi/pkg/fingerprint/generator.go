@@ -403,20 +403,21 @@ func Generate(cfg *config.Config, opts Options) error {
 	// Per-OS media codec matrix (#6): keep canPlayType / isTypeSupported /
 	// decodingInfo coherent with the spoofed OS instead of leaking the host's
 	// real decoder support.
-	if len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 {
+	if len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 &&
+		!cfg.Has("mediaCapabilities:canPlayType") && !cfg.Has("mediaCapabilities:decodingInfo") {
 		cfg.MediaCanPlayType, cfg.MediaDecodingInfo = mediaCodecProfile(targetOS)
 	}
 
 	// CSS media features (#8): default to the low-entropy "blends" values so a
 	// wide-gamut/HDR monitor and host accessibility settings don't leak; pick
 	// prefers-color-scheme per-profile so instances don't all report one theme.
-	if cfg.CSSColorGamut == "" {
+	if cfg.CSSColorGamut == "" && !cfg.Has("cssMedia:colorGamut") {
 		cfg.CSSColorGamut = "srgb"
 	}
-	if cfg.CSSDynamicRange == "" {
+	if cfg.CSSDynamicRange == "" && !cfg.Has("cssMedia:dynamicRange") {
 		cfg.CSSDynamicRange = "standard"
 	}
-	if cfg.CSSPrefersColorScheme == "" {
+	if cfg.CSSPrefersColorScheme == "" && !cfg.Has("cssMedia:prefersColorScheme") {
 		if rng.IntN(2) == 0 {
 			cfg.CSSPrefersColorScheme = "light"
 		} else {
@@ -427,7 +428,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	// screen.orientation (#20): derive from the spoofed dimensions so the real
 	// host orientation doesn't leak. Desktop presets are landscape (width >=
 	// height) → landscape-primary; angle 0 for the primary orientation.
-	if cfg.ScreenOrientation == "" {
+	if cfg.ScreenOrientation == "" && !cfg.Has("screen:orientation") {
 		cfg.ScreenOrientation = "landscape-primary"
 		if cfg.ScreenWidth != nil && cfg.ScreenHeight != nil && *cfg.ScreenHeight > *cfg.ScreenWidth {
 			cfg.ScreenOrientation = "portrait-primary"

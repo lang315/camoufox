@@ -1815,7 +1815,7 @@ rules:
     evidence:
       - "issue #705, maintainer comment: a key in Config.Extra that has a named field is moved into that field when the launch starts, as Python keeps every key the caller sets; set both ways it is refused with an error naming both; a value the field does not hold fails loudly, naming the key and the field's type; a key properties.json marks removed is not promoted"
       - "issue #728: an empty value (voices [], timezone \"\") counts as unset, so it is no second setting of a field"
-      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale: or mediaDevices: key) is still a key the caller set, which Python's is_domain_set and setdefault keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale:, mediaDevices:, cssMedia:, webGl: key and others) is still a key the caller set, which Python's is_domain_set, setdefault and key-presence checks keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
     rationale: >-
       Every reader of the launch config reads the named fields, and a drawn
       field replaces the key of the same name in Extra, so a key left there was
@@ -1825,5 +1825,5 @@ rules:
       option that Python implements that way leaves the caller's key, and the
       options write the launch's copy of the config, never the caller's.
       An empty value stays in Extra (a JSON decode puts it there, and Promote
-      copies an empty list a field holds), so the draws that ask "did the
-      caller set this" read Extra's key rather than a field that reads empty.
+      copies an empty list or map a field holds), so the draws that ask "did the
+      caller set this" read Config.Has rather than a field that reads empty.

@@ -41,7 +41,7 @@ func appVersionFromUserAgent(ua string) string {
 // setAppVersion derives navigator.appVersion from the final user agent: left
 // unset it falls through to the host's value and contradicts the identity's OS.
 func setAppVersion(cfg *config.Config) {
-	if cfg.NavigatorAppVersion == "" {
+	if cfg.NavigatorAppVersion == "" && !cfg.Has("navigator.appVersion") {
 		cfg.NavigatorAppVersion = appVersionFromUserAgent(cfg.NavigatorUserAgent)
 	}
 }

@@ -286,23 +286,23 @@ func claimDevice(cfg *config.Config, osName string, rng *pyrandom.Random, gpu gp
 	// Assigned rather than merged through JSON, which would read the numbers
 	// asJSONNumbers keeps as text back as float64. A key set is kept.
 	set := func(dst *map[string]any, k string) {
-		if *dst == nil {
+		if *dst == nil && !cfg.Has(k) {
 			*dst = keys[k].(map[string]any)
 		}
 	}
-	if cfg.WebGLVendor == "" {
+	if cfg.WebGLVendor == "" && !cfg.Has("webGl:vendor") {
 		cfg.WebGLVendor, _ = keys["webGl:vendor"].(string)
 	}
-	if cfg.WebGLRenderer == "" {
+	if cfg.WebGLRenderer == "" && !cfg.Has("webGl:renderer") {
 		cfg.WebGLRenderer, _ = keys["webGl:renderer"].(string)
 	}
-	if cfg.WebGLSupportedExtensions == nil {
+	if cfg.WebGLSupportedExtensions == nil && !cfg.Has("webGl:supportedExtensions") {
 		cfg.WebGLSupportedExtensions = keys["webGl:supportedExtensions"].([]string)
 	}
 	set(&cfg.WebGLParameters, "webGl:parameters")
 	set(&cfg.WebGLShaderPrecisionFormats, "webGl:shaderPrecisionFormats")
 	if webgl2 {
-		if cfg.WebGL2SupportedExtensions == nil {
+		if cfg.WebGL2SupportedExtensions == nil && !cfg.Has("webGl2:supportedExtensions") {
 			cfg.WebGL2SupportedExtensions = keys["webGl2:supportedExtensions"].([]string)
 		}
 		set(&cfg.WebGL2Parameters, "webGl2:parameters")

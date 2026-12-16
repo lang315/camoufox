@@ -1351,10 +1351,10 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC 
 	}
 	if info.IP != "" && !blockWebRTC {
 		if strings.Contains(info.IP, ":") {
-			if cfg.WebRTCIPv6 == "" {
+			if cfg.WebRTCIPv6 == "" && !cfg.Has("webrtc:ipv6") {
 				cfg.WebRTCIPv6 = info.IP
 			}
-		} else if cfg.WebRTCIPv4 == "" {
+		} else if cfg.WebRTCIPv4 == "" && !cfg.Has("webrtc:ipv4") {
 			cfg.WebRTCIPv4 = info.IP
 		}
 	}

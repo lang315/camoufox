@@ -12,10 +12,10 @@ import (
 )
 
 // #728: an empty value the caller sets is kept, as Python keeps every key the
-// caller sets: voices [] leaves the identity no voices, a mediaDevices: key stops
-// the device draw, and geoip's setdefault('timezone') and own_locale leave a
-// timezone and a locale key the caller set. A string cannot be set empty through
-// its named field (it reads as unset), so those cases come as Extra or JSON.
+// caller sets: its draws test for the key (is_domain_set, setdefault, a key
+// already in the config), not for a value that reads empty. A string cannot be
+// set empty through its named field, so those cases come as Extra or JSON; a
+// list or map comes through the field too.
 func TestPlanLaunchKeepsACallersEmptyValue(t *testing.T) {
 	t.Cleanup(SetLocate(func(_ context.Context, ip, _ string, _ io.Writer) (*proxy.GeoInfo, error) {
 		return &proxy.GeoInfo{IP: ip, Timezone: "America/Chicago", CountryISO: "US", Latitude: 37.751, Longitude: -97.822}, nil
@@ -32,6 +32,14 @@ func TestPlanLaunchKeepsACallersEmptyValue(t *testing.T) {
 		{"voices on linux", "voices", "[]", &config.Config{Voices: []config.Voice{}}, []Option{WithOS("linux")}, []string{"voices:speechd"}},
 		{"microphone labels", "mediaDevices:microphoneLabels", "[]", &config.Config{MediaDevicesMicrophoneLabels: []string{}}, nil,
 			[]string{"mediaDevices:micros", "mediaDevices:webcams", "mediaDevices:speakers"}},
+		{"app version", "navigator.appVersion", `""`, nil, nil, nil},
+		{"color gamut", "cssMedia:colorGamut", `""`, nil, nil, nil},
+		{"orientation", "screen:orientation", `""`, nil, nil, nil},
+		{"codecs", "mediaCapabilities:canPlayType", `{}`, &config.Config{MediaCanPlayType: map[string]string{}}, nil, nil},
+		{"WebGL vendor", "webGl:vendor", `""`, nil, nil, nil},
+		{"WebGL extensions", "webGl:supportedExtensions", `[]`, &config.Config{WebGLSupportedExtensions: []string{}}, nil, nil},
+		{"WebGL parameters", "webGl:parameters", `{}`, &config.Config{WebGLParameters: map[string]any{}}, nil, nil},
+		{"WebRTC address", "webrtc:ipv4", `""`, nil, geo, nil},
 		{"timezone", "timezone", `""`, nil, geo, nil},
 		{"locale", "locale:language", `""`, nil, geo, []string{"locale:region", "locale:script"}},
 	} {
