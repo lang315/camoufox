@@ -2,11 +2,14 @@ package camoufox
 
 import (
 	"context"
+	"encoding/json"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
+	"github.com/lang315/camoufox/goapi/pkg/juggler"
 )
 
 // #744, #746: no browser reports an empty CPU architecture, maker or user agent,
@@ -43,6 +46,35 @@ func TestPlanLaunchRefusesAnEmptyIdentityKey(t *testing.T) {
 			_, err := planLaunch(context.Background(), lc, "macos", io.Discard)
 			if err == nil || err.Error() != message {
 				t.Errorf("%s (%s): error %v, want %q", key, name, err, message)
+			}
+		}
+	}
+}
+
+// #746: a preset's own userAgent "" is refused too, for a launch and a context.
+// A preset without the key is not.
+func TestAPresetsEmptyUserAgentIsRefused(t *testing.T) {
+	const message = "navigator.userAgent must be a user agent string, not ''"
+	b := &Browser{info: juggler.BrowserGetInfoResult{Version: "Firefox/152.0"}, window: launchWindow{outer: [2]uint32{1280, 1040}}}
+	for name, tc := range map[string]struct {
+		navigator string
+		refused   bool
+	}{
+		"empty":  {`{"userAgent": "", "platform": "Win32"}`, true},
+		"absent": {`{"platform": "Win32"}`, false},
+	} {
+		var preset fingerprint.Preset
+		raw := `{"navigator": ` + tc.navigator + `, "screen": {"width": 1920, "height": 1080, "colorDepth": 24}}`
+		if err := json.Unmarshal([]byte(raw), &preset); err != nil {
+			t.Fatal(err)
+		}
+		_, launchErr := planExtra(t, &config.Config{}, WithPreset(preset))
+		var co contextConfig
+		WithContextPreset(preset)(&co)
+		_, contextErr := b.planContext(context.Background(), co)
+		for path, err := range map[string]error{"launch": launchErr, "context": contextErr} {
+			if got := err != nil && strings.HasSuffix(err.Error(), message); got != tc.refused {
+				t.Errorf("%s userAgent, %s: error %v, want refused %v", name, path, err, tc.refused)
 			}
 		}
 	}

@@ -1710,6 +1710,7 @@ export function fromPreset(
 	const config: Config = {};
 
 	const nav: Record<string, any> = preset.navigator ?? {};
+	refuseEmptyIdentity({ "navigator.userAgent": nav.userAgent });
 	if (pyTruthy(nav.userAgent)) {
 		let ua: string = nav.userAgent;
 		if (ffVersion) {

@@ -1611,6 +1611,7 @@ def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[i
     config: Dict[str, Any] = {}
 
     nav = preset.get('navigator', {})
+    refuse_empty_identity({'navigator.userAgent': nav.get('userAgent')})
     if nav.get('userAgent'):
         ua = nav['userAgent']
         # Replace Firefox version in UA if ff_version is provided

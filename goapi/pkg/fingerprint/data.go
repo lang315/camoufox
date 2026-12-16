@@ -46,6 +46,25 @@ type PresetNavigator struct {
 	Oscpu               string `json:"oscpu,omitempty"`
 	HardwareConcurrency int    `json:"hardwareConcurrency,omitempty"`
 	MaxTouchPoints      *int   `json:"maxTouchPoints,omitempty"`
+	emptyUserAgent      bool
+}
+
+// UnmarshalJSON notes a userAgent the preset sets to "", which the field alone
+// reads as unset.
+func (n *PresetNavigator) UnmarshalJSON(data []byte) error {
+	type plain PresetNavigator
+	var p struct {
+		plain
+		UserAgent *string `json:"userAgent"`
+	}
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	*n = PresetNavigator(p.plain)
+	if p.UserAgent != nil {
+		n.UserAgent, n.emptyUserAgent = *p.UserAgent, *p.UserAgent == ""
+	}
+	return nil
 }
 
 type PresetScreen struct {

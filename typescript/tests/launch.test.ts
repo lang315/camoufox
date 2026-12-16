@@ -2278,6 +2278,28 @@ describe("an empty navigator.userAgent", () => {
 		).toThrow(refusal);
 	});
 
+	const emptyUaPreset = () => {
+		const preset = fingerprints.getRandomPreset("windows", "150") as any;
+		return { ...preset, navigator: { ...preset.navigator, userAgent: "" } };
+	};
+
+	it("is refused in a launch's preset", async () => {
+		await expect(
+			launch({
+				fingerprint_preset: emptyUaPreset(),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused in a context's preset", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({ preset: emptyUaPreset() }),
+		).toThrow(refusal);
+	});
+
 	it("is refused before any leak warning", async () => {
 		const { error, warnings: caught } = await warnings.recordWarnings(() =>
 			utils.launchOptions({

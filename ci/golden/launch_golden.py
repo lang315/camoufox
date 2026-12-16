@@ -420,6 +420,8 @@ scenario('preset_empty_timezone', fingerprint_preset=PR['macos'], config={'timez
 scenario('preset_empty_platform', fingerprint_preset=PR['macos'], config={'navigator.platform': ''})
 scenario('preset_empty_oscpu', fingerprint_preset=PR['windows'], config={'navigator.oscpu': ''})
 scenario('preset_empty_user_agent', fingerprint_preset=PR['macos'], config={'navigator.userAgent': ''})
+scenario('preset_own_empty_user_agent',
+         fingerprint_preset={**PR['macos'], 'navigator': {**PR['macos']['navigator'], 'userAgent': ''}})
 scenario('config_empty_user_agent', fingerprint=FP['windows'], os='windows', config={'navigator.userAgent': ''})
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})

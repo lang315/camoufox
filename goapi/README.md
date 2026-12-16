@@ -146,8 +146,9 @@ set or with `WithPinCPUCores(true)` on Linux or Windows. `WithCPU` cannot combin
 `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
 The launch also fails, as Python's does, for an empty `cpu:arch`, `cpu:manufacturer` or `navigator.userAgent`: no
-browser reports one. An empty value reaches it in `Config.Extra`, which is where `config.Config`'s `UnmarshalJSON` puts one it decodes
-from JSON, because the named field would read it as unset.
+browser reports one. An empty value reaches it in `Config.Extra`, which is where `config.Config`'s `UnmarshalJSON` puts
+one it decodes from JSON, because the named field would read it as unset. A preset decoded from JSON whose own
+`userAgent` is `""` fails a launch and `NewContext` too; in a Go literal, an empty field is unset.
 
 **Core count.** A page times parallel workers and measures the cores the browser may use, so
 `navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with
