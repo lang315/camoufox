@@ -46,7 +46,7 @@ nothing pins is salted from the launch's random source, so `WithRand` reproduces
 fonts, media devices, WebGL values or canvas seed. The locale geoip draws for the exit's country, and a bare `WithLocale`
 draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
-population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
+population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 `WithMainWorldEval` writes `allowMainWorld` after the salt and the caller's keys are taken, where Python writes `main_world_eval`; `WithCanvasNoise` and `WithWebRTCLocalIP`, which have no Python option, write theirs there too, so none of them moves a pinned identity's draws.
 
@@ -344,7 +344,8 @@ mac, _ := b.NewContext(ctx,
 ```
 
 - `WithOS("windows", "linux")` keeps every Mac out of the launch's draw. A browser drawn as an Apple Silicon Mac has no Windows context.
-- `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead.
+- `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead. Its
+  fonts and voices are still drawn fresh for each context, as Python's `NewContext` does.
 - `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.
 - A context claims the CPU architecture its browser computes as (`general.cpu_identity`, set by the launch's identity or `WithCPU`), as Python's `NewContext` does: it draws a GPU that sits beside that CPU, an OS that CPU runs when none is given (an x86 browser gives a macOS context an Intel Mac, an ARM one an Apple Silicon Mac), and `NewContext` fails, with Python's reason, when no recorded GPU fits or a preset or the host's GPU claims the other architecture. Launch a separate browser for an identity with another CPU.
