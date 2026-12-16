@@ -2161,8 +2161,8 @@ export async function launchOptions({
 			!("window.devicePixelRatio" in config) &&
 			coherence.isZoomedRatio(drawnDpr, targetOs)
 		) {
-			// A caller's layout.css.devPixelsPerPx is the scale the page renders
-			// at, so the ratio moves to that: otherwise the page reports one
+			// The scale a caller's layout.css.devPixelsPerPx renders at is what
+			// the page sees, so the ratio moves to that: otherwise the page reports one
 			// devicePixelRatio and matches another in matchMedia('(resolution)').
 			// One no display mode offers is not claimed: the browser reports its own.
 			const callerScale = Number(

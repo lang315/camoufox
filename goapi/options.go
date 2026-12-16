@@ -109,8 +109,8 @@ type Display struct {
 // key. So is the screen on a landscape monitor, when the result is landscape and
 // at least 1024 wide; a portrait or square monitor shrinks no screen. A window that still needs more pixels than the monitor has (or,
 // with VisibleHeight, more height than it shows) fails the launch. On a Linux
-// host the window's scale (layout.css.devPixelsPerPx, else
-// window.devicePixelRatio) multiplies its size. Headless launches and
+// host the window's scale (what layout.css.devPixelsPerPx, else
+// window.devicePixelRatio, renders at) multiplies its size. Headless launches and
 // WithVirtualDisplay ignore it and measure nothing. WithScreen takes the place
 // of its width and height.
 func WithDisplay(d Display) Option { return func(c *launchConfig) { c.display = &d } }

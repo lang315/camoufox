@@ -1816,8 +1816,8 @@ def launch_options(
     # 1.0909 is a 1920x1080 monitor at 110%): it moves to the display's scale
     # with the geometry rescaled, so the screen is the display it was recorded
     # on. Here, before the display clamp and the available area are derived
-    # from it. A caller's layout.css.devPixelsPerPx is the scale the page
-    # renders at, so the ratio moves to that instead: otherwise the page reports
+    # from it. The scale a caller's layout.css.devPixelsPerPx renders at is
+    # what the page sees, so the ratio moves to that instead: otherwise the page reports
     # one devicePixelRatio and matches another in matchMedia('(resolution)').
     # One no display mode offers is not claimed: the browser reports its own.
     if not _used_preset and isinstance(fingerprint, dict) and not _user_set_screen_window:
