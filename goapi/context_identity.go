@@ -137,7 +137,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	// An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
 	intelMac := b.cpuArch == "x86" && targetOS == "macos"
 	// HostOS stays empty, so Generate draws the codec maps; the init script sends none of them (Refs #739).
-	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, FreshPreset: true, Rand: rng}); err != nil {
+	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, UnpinnedPreset: true, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
 	if hostGPU != nil {

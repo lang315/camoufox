@@ -63,9 +63,9 @@ type Options struct {
 	// Preset, if set, is the device used instead of a drawn one, as Python's
 	// fingerprint_preset dict.
 	Preset *Preset
-	// FreshPreset says Preset does not pin the identity, as a context's preset
+	// UnpinnedPreset says Preset does not pin the identity, as a context's preset
 	// does not in Python: the salt is drawn like an unpinned identity's (#732).
-	FreshPreset bool
+	UnpinnedPreset bool
 	// RandomPreset draws a bundled preset of OS instead of generating the
 	// identity from the fpgen model, as Python's fingerprint_preset=True.
 	RandomPreset bool
@@ -90,7 +90,7 @@ type Options struct {
 	Fingerprint Fingerprint
 	// FreshSalt is the salt of an identity nothing pins (identity_salt() with no
 	// argument); nil draws it from Rand. A pinned identity's salt comes from
-	// Fingerprint, Preset (unless FreshPreset) or the caller's config, as
+	// Fingerprint, Preset (unless UnpinnedPreset) or the caller's config, as
 	// IdentitySalt.
 	FreshSalt *uint64
 }
@@ -599,14 +599,15 @@ func Salt(cfg *config.Config, opts Options) (uint64, error) {
 
 // PinnedSalt is launch_options' choice of salt: from the fingerprint, else the
 // preset, else the caller's config when it names a user agent. pinned is false
-// for an identity nothing pins (a FreshPreset one too), whose salt is drawn fresh. cfg is hashed as it
-// stands, so a caller that draws nothing takes it before the launch writes into it.
+// for an identity nothing pins (an UnpinnedPreset one too), whose salt is drawn
+// fresh. cfg is hashed as it stands, so a caller that draws nothing takes it
+// before the launch writes into it.
 func PinnedSalt(cfg *config.Config, opts Options) (salt uint64, pinned bool, err error) {
 	var from any
 	switch {
 	case opts.Fingerprint != nil:
 		from = map[string]any(opts.Fingerprint)
-	case opts.Preset != nil && opts.FreshPreset:
+	case opts.Preset != nil && opts.UnpinnedPreset:
 		return 0, false, nil
 	case opts.Preset != nil:
 		from = opts.Preset
