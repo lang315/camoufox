@@ -417,12 +417,22 @@ scenario('config_host_hiding_empty', fingerprint=FP['macos'], os='macos', config
     'cssMedia:colorGamut': '', 'cssMedia:dynamicRange': '', 'screen:orientation': '',
     'mediaCapabilities:canPlayType': {}, 'mediaCapabilities:decodingInfo': {}})
 scenario('preset_empty_timezone', fingerprint_preset=PR['macos'], config={'timezone': ''})
+scenario('preset_empty_platform', fingerprint_preset=PR['macos'], config={'navigator.platform': ''})
+scenario('preset_empty_oscpu', fingerprint_preset=PR['windows'], config={'navigator.oscpu': ''})
+scenario('preset_empty_user_agent', fingerprint_preset=PR['macos'], config={'navigator.userAgent': ''})
+scenario('preset_own_empty_user_agent',
+         fingerprint_preset={**PR['macos'], 'navigator': {**PR['macos']['navigator'], 'userAgent': ''}})
+scenario('config_empty_user_agent', fingerprint=FP['windows'], os='windows', config={'navigator.userAgent': ''})
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': INPUTS['webgl_pairs']['lin'][1][0], 'webGl:renderer': INPUTS['webgl_pairs']['lin'][1][1]})
 scenario('config_webgl_unknown_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': 'Nope', 'webGl:renderer': 'Nope GPU'})
+# An empty CPU key is refused before any draw (#744).
+scenario('config_cpu_arch_empty', fingerprint=FP['linux'], os='linux', config={'cpu:arch': ''})
+scenario('config_cpu_arch_empty_preset', fingerprint_preset=PR['windows'], config={'cpu:arch': ''})
+scenario('config_cpu_manufacturer_empty', fingerprint=FP['windows'], os='windows', config={'cpu:manufacturer': ''})
 scenario('config_unknown_key', fingerprint=FP['linux'], os='linux',
          config={'not.a.real.property': {'a': [1, 'b', None, True]}, 'also.unknown': 'x'})
 scenario('config_bad_type', fingerprint=FP['linux'], os='linux', config={'navigator.buildID': 5})

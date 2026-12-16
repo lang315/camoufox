@@ -2,6 +2,7 @@ package fingerprint
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -697,6 +698,28 @@ func cpuRefusal(arch, maker *string, targetOS string) string {
 		return fmt.Sprintf("no %s machine has an %s CPU", osName, *arch)
 	}
 	return ""
+}
+
+var errEmptyUserAgent = errors.New("navigator.userAgent must be a user agent string, not ''")
+
+// RefuseEmptyIdentity is coherence.refuse_empty_identity: no browser reports an
+// empty CPU architecture, maker or user agent. An unset Config field is not one;
+// an empty value the caller set stays in Extra (#728).
+func RefuseEmptyIdentity(cfg *config.Config) error {
+	c, err := identityOf(cfg)
+	if err != nil {
+		return err
+	}
+	if c["cpu:arch"] == "" {
+		return errors.New("cpu:arch must be one of ('x86', 'arm'), not ''")
+	}
+	if c["cpu:manufacturer"] == "" {
+		return errors.New("cpu:manufacturer must name a CPU maker, not ''")
+	}
+	if c["navigator.userAgent"] == "" {
+		return errEmptyUserAgent
+	}
+	return nil
 }
 
 // gpuCPU is coherence.gpu_cpu: the CPU architecture this GPU implies and the

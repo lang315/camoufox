@@ -22,6 +22,7 @@ import {
 	fitCoreCount,
 	hardwareCpu,
 	intelMacConditions,
+	refuseEmptyIdentity,
 } from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
@@ -1709,6 +1710,7 @@ export function fromPreset(
 	const config: Config = {};
 
 	const nav: Record<string, any> = preset.navigator ?? {};
+	refuseEmptyIdentity({ "navigator.userAgent": nav.userAgent });
 	if (pyTruthy(nav.userAgent)) {
 		let ua: string = nav.userAgent;
 		if (ffVersion) {
@@ -2040,6 +2042,7 @@ export function generateContextFingerprint({
 	 * unset sends nothing, so the launch's claim answers. */
 	hevc_host?: TargetOS | null;
 } = {}): ContextFingerprint {
+	refuseEmptyIdentity(config_overrides ?? {});
 	// Only a well-formed record counts; anything else is no record.
 	const lw = isLaunchWindow(launch_window) ? launch_window : null;
 	let config: Config;

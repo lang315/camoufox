@@ -205,6 +205,9 @@ func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Ra
 				return "", 0, err
 			}
 		}
+		if preset.Navigator.emptyUserAgent {
+			return "", 0, errEmptyUserAgent
+		}
 		applyPreset(cfg, preset, opts.FirefoxVersion)
 		return OSFromPlatform(preset.Navigator.Platform), preset.Screen.DevicePixelRatio, nil
 	}
