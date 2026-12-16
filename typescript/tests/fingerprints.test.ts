@@ -38,6 +38,7 @@ import {
 	versionlessUa,
 	WINDOWS_11_MARKER_FONTS,
 } from "../src/fingerprints.js";
+import { parsePyJson } from "../src/index.js";
 import { LOCAL_DATA } from "../src/paths.js";
 import { PyFloat } from "../src/pycompat.js";
 import { MODEL } from "./fpgen-setup.js";
@@ -756,6 +757,26 @@ describe("font distribution (test_font_distribution.py)", () => {
 	it("a native identity claims only the OS base", () => {
 		const native = generateRandomFontSubset("linux", 0, true);
 		expect(native).toEqual(generateRandomFontSubset("linux", 99, true));
+	});
+});
+
+describe("a saved identity keeps its number spellings (#683)", () => {
+	// A float spelled 1920.0 and an integer 1920 are two identities; JSON.parse
+	// cannot tell them apart, the package's parsePyJson can.
+	const saved = (width: string) => `{"screen":{"width":${width}}}`;
+	it("parsePyJson, from the package root, keeps 1920.0 a float", () => {
+		expect(String(parsePyJson(saved("1920.0")).screen.width)).toBe("1920.0");
+		expect(String(parsePyJson(saved("1920")).screen.width)).toBe("1920");
+	});
+	it("the salt differs for 1920.0 and 1920 when read with parsePyJson", () => {
+		expect(identitySalt(parsePyJson(saved("1920.0")))).not.toBe(
+			identitySalt(parsePyJson(saved("1920"))),
+		);
+	});
+	it("JSON.parse reads both spellings alike, so the salt does not tell them apart", () => {
+		expect(identitySalt(JSON.parse(saved("1920.0")))).toBe(
+			identitySalt(JSON.parse(saved("1920"))),
+		);
 	});
 });
 

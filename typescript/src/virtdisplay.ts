@@ -54,6 +54,8 @@ export class VirtualDisplay {
 	debug: boolean;
 	screen: string;
 	composite: boolean;
+	/** How long get() waits for the server's display number. */
+	displayfdTimeoutMs = DISPLAYFD_READ_TIMEOUT_MS;
 	proc: ChildProcess | null = null;
 	protected _display: number | null = null;
 	/** What get() calls the server in its errors. */
@@ -250,11 +252,11 @@ export class VirtualDisplay {
 					this.kill();
 					reject(
 						this.error(
-							`${this.serverName} did not report a display within ${DISPLAYFD_READ_TIMEOUT_MS}ms`,
+							`${this.serverName} did not report a display within ${this.displayfdTimeoutMs}ms`,
 						),
 					);
 				});
-			}, DISPLAYFD_READ_TIMEOUT_MS);
+			}, this.displayfdTimeoutMs);
 
 			stream.on("data", (chunk) => {
 				buf += chunk.toString();
@@ -291,7 +293,9 @@ export class VirtualDisplay {
 	/**
 	 * Stop Xvfb if it is running, and remove its lock and socket either way: a
 	 * killed Xvfb leaves its socket behind, and every stranded one pushes
-	 * -displayfd's next display number higher.
+	 * -displayfd's next display number higher. Before the server has reported its
+	 * number those paths cannot be named, so SIGTERM comes first and Xvfb removes
+	 * them itself; a SIGKILL follows after 5 s if it is still running.
 	 */
 	kill(): void {
 		if (!this.proc) return;
@@ -301,7 +305,15 @@ export class VirtualDisplay {
 				console.log("Terminating virtual display:", this._display);
 			}
 			try {
-				this.proc.kill("SIGKILL");
+				if (this._display === null) {
+					const proc = this.proc;
+					proc.kill("SIGTERM");
+					const hard = setTimeout(() => proc.kill("SIGKILL"), 5000);
+					hard.unref();
+					proc.once("exit", () => clearTimeout(hard));
+				} else {
+					this.proc.kill("SIGKILL");
+				}
 			} catch {
 				// Already gone.
 			}

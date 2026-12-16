@@ -403,6 +403,26 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 and `from_options` (an object from `launchOptions()` to use as is).
 `launchServer()` also takes `port` and `ws_path`.
 
+**Saving a pinned identity.** An identity pinned with `fingerprint`, `fingerprint_preset` or a `config`
+naming `navigator.userAgent` draws the same fonts, voices, GPU and media devices on every launch, because
+those draws are seeded from a hash of the pinned value, and the hash includes how each number is written:
+`1920.0` and `1920` are two identities, as in Python. fpgen fingerprints hold integral floats
+(`audio.values.*.maxValue`, `webgl2.params.*`), so this is the common case. A bundled preset holds no integral
+float, so only a preset object you saved yourself can carry one. JavaScript has one number type:
+`JSON.parse` turns `1920.0` into `1920`, and `JSON.stringify` writes `1920`, so a round trip through either
+changes the salt and with it every draw. Keep a saved identity as the JSON text it was saved as (from
+Python's `json.dump`, or fpgen), and read it with `parsePyJson`, which keeps `1920.0` a float:
+
+```javascript
+import { readFileSync } from "node:fs";
+import { Camoufox, parsePyJson } from "camoufox";
+
+const fingerprint = parsePyJson(readFileSync("fingerprint.json", "utf8"));
+const browser = await Camoufox({ fingerprint });
+```
+
+Do not write the parsed object back with `JSON.stringify`: it drops the spelling again. Save the text.
+
 ## CLI
 
 `npx camoufox <command>`. The commands match the Python package's.

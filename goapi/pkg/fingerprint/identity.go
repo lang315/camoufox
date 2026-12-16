@@ -19,9 +19,11 @@ import (
 
 // IdentitySalt is identity_salt (python/src/camoufox/fingerprints.py) for an
 // identity the caller pinned: the first 8 bytes, big-endian, of the SHA-256 of
-// the value as orjson writes it with sorted keys. The same pinned fingerprint,
-// preset or config gets the same salt, and so the same fonts and voices, in
-// both launchers.
+// the value as orjson writes it with sorted keys. The same pinned preset or
+// config, or a fingerprint goapi saved itself, gets the same salt, and so the
+// same fonts and voices, in both launchers. A fingerprint Python saved with an
+// integral float such as 1920.0 does not: JSON decoding here makes it a float64,
+// which is written as an integer (#738).
 //
 // A float64 with no fraction is written as an integer: JSON decoding makes every
 // number a float64, so a Python int (the common case) cannot otherwise be told
