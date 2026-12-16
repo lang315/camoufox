@@ -189,6 +189,51 @@ function hostOsKey(): TargetOS | null {
 	);
 }
 
+const HEVC_CODECS = ["hvc1", "hev1"];
+const MEDIA_CODEC_KEYS = [
+	"mediaCapabilities:canPlayType",
+	"mediaCapabilities:decodingInfo",
+];
+
+/**
+ * Keys that stop the browser answering from this machine where the identity
+ * should answer. Without them the display's colour gamut and HDR, the screen's
+ * orientation and, for an identity of another OS, the decoders settle what a
+ * page reads (#612). A key the caller set is kept.
+ */
+export function setHostHidingKeys(
+	config: Record<string, any>,
+	targetOs: string,
+	hostOs: string | null,
+): void {
+	setInto(config, "cssMedia:colorGamut", "srgb");
+	setInto(config, "cssMedia:dynamicRange", "standard");
+	const width = config["screen.width"];
+	const height = config["screen.height"];
+	const portrait = !!(width && height && height > width);
+	setInto(
+		config,
+		"screen:orientation",
+		portrait ? "portrait-primary" : "landscape-primary",
+	);
+	setInto(config, "screen:orientationAngle", 0);
+	// HEVC is what separates the decoders a Windows or macOS Firefox has from a
+	// Linux one's. On the host's own OS the real decoder answers, so a claim could
+	// only be wrong there.
+	if (targetOs !== hostOs && !MEDIA_CODEC_KEYS.some((key) => key in config)) {
+		const hevc = targetOs === "win" || targetOs === "mac";
+		config["mediaCapabilities:canPlayType"] = Object.fromEntries(
+			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
+		);
+		config["mediaCapabilities:decodingInfo"] = Object.fromEntries(
+			HEVC_CODECS.map((c) => [
+				c,
+				{ supported: hevc, smooth: hevc, powerEfficient: hevc },
+			]),
+		);
+	}
+}
+
 // navigator.storage.estimate().quota is not a constant: Gecko derives it from
 // the disk. GetTemporaryStorageLimit() (dom/quota/ActorsParent.cpp) takes
 // nsIFile::GetDiskCapacity() of the storage directory and halves it, then
@@ -2188,6 +2233,8 @@ export async function launchOptions({
 	// Deliberately NOT setting window.history.length: browser/settings/camoufox.cfg runs
 	// Firefox's stock max_entries, so the real value starts at 1 and grows with
 	// each navigation; pinning it would contradict history.back().
+
+	setHostHidingKeys(config, targetOs, utilsDeps.hostOsKey());
 
 	if (custom_fonts_only) {
 		firefox_user_prefs["gfx.bundled-fonts.activate"] = 0;

@@ -47,7 +47,8 @@ type Options struct {
 	// HostOS is the machine the browser runs on ("windows" | "macos" |
 	// "linux"; config.HostOS). An identity of the host's own macOS or Windows
 	// is native: the browser renders the real system fonts, so only that OS's
-	// essential fonts are claimed.
+	// essential fonts are claimed, and it keeps the real HEVC decoder. Empty:
+	// the host is unknown and every identity claims its OS's HEVC.
 	HostOS string
 	// HostCPUs is the host's logical CPU count; navigator.hardwareConcurrency is
 	// that count snapped down into the plausible ones, unless PinCPUCores is set
@@ -393,36 +394,23 @@ func Generate(cfg *config.Config, opts Options) error {
 		setMediaDevices(cfg, seed)
 	}
 
-	// Rendering-consistency default (matches donutbrowser): suppress
-	// OS/theme-dependent chrome styling so canvas/screenshot surfaces do
-	// not leak the host theme. Caller-overridable.
-	if cfg.DisableTheming == nil {
-		cfg.DisableTheming = config.Bool(true)
-	}
-
 	// Per-OS media codec matrix (#6): keep canPlayType / isTypeSupported /
 	// decodingInfo coherent with the spoofed OS instead of leaking the host's
-	// real decoder support.
-	if len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 &&
+	// real decoder support. On the host's own OS the real decoder answers, so a
+	// claim could only be wrong there (#612).
+	if targetOS != opts.HostOS && len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 &&
 		!cfg.Has("mediaCapabilities:canPlayType") && !cfg.Has("mediaCapabilities:decodingInfo") {
 		cfg.MediaCanPlayType, cfg.MediaDecodingInfo = mediaCodecProfile(targetOS)
 	}
 
-	// CSS media features (#8): default to the low-entropy "blends" values so a
-	// wide-gamut/HDR monitor and host accessibility settings don't leak; pick
-	// prefers-color-scheme per-profile so instances don't all report one theme.
+	// CSS media features (#8): default to the standard monitor, so a
+	// wide-gamut or HDR display does not leak. The colour scheme is the host's,
+	// as camoufox.cfg leaves it (#612).
 	if cfg.CSSColorGamut == "" && !cfg.Has("cssMedia:colorGamut") {
 		cfg.CSSColorGamut = "srgb"
 	}
 	if cfg.CSSDynamicRange == "" && !cfg.Has("cssMedia:dynamicRange") {
 		cfg.CSSDynamicRange = "standard"
-	}
-	if cfg.CSSPrefersColorScheme == "" && !cfg.Has("cssMedia:prefersColorScheme") {
-		if rng.IntN(2) == 0 {
-			cfg.CSSPrefersColorScheme = "light"
-		} else {
-			cfg.CSSPrefersColorScheme = "dark"
-		}
 	}
 
 	// screen.orientation (#20): derive from the spoofed dimensions so the real

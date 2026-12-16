@@ -259,7 +259,7 @@ func TestRuntimeSpoofs(t *testing.T) {
 		}
 	})
 
-	// #8 CSS media: color-gamut, dynamic-range, prefers-color-scheme.
+	// #8 CSS media: color-gamut and dynamic-range. The colour scheme is the host's (#612).
 	t.Run("css_media", func(t *testing.T) {
 		if !evalBool(t, ctx, p, `matchMedia('(color-gamut: srgb)').matches`) {
 			t.Error("color-gamut srgb should match")
@@ -269,10 +269,6 @@ func TestRuntimeSpoofs(t *testing.T) {
 		}
 		if evalBool(t, ctx, p, `matchMedia('(dynamic-range: high)').matches`) {
 			t.Error("dynamic-range high should NOT match (spoofed standard)")
-		}
-		scheme := cfg.CSSPrefersColorScheme // "light" or "dark"
-		if !evalBool(t, ctx, p, `matchMedia('(prefers-color-scheme: `+scheme+`)').matches`) {
-			t.Errorf("prefers-color-scheme should be %q", scheme)
 		}
 	})
 

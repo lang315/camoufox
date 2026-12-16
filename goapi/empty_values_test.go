@@ -41,7 +41,6 @@ func TestPlanLaunchKeepsACallersEmptyValue(t *testing.T) {
 		{"WebGL extensions", "webGl:supportedExtensions", `[]`, &config.Config{WebGLSupportedExtensions: []string{}}, nil, nil},
 		{"WebGL parameters", "webGl:parameters", `{}`, &config.Config{WebGLParameters: map[string]any{}}, nil, nil},
 		{"dynamic range", "cssMedia:dynamicRange", `""`, nil, nil, nil},
-		{"color scheme", "cssMedia:prefersColorScheme", `""`, nil, nil, nil},
 		{"decoding info", "mediaCapabilities:decodingInfo", `{}`, &config.Config{MediaDecodingInfo: map[string]config.MediaDecodeInfo{}}, nil, nil},
 		{"WebGL renderer", "webGl:renderer", `""`, nil, nil, nil},
 		{"WebGL precision", "webGl:shaderPrecisionFormats", `{}`, &config.Config{WebGLShaderPrecisionFormats: map[string]any{}}, nil, nil},
