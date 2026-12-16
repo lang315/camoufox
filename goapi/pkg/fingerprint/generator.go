@@ -40,8 +40,8 @@ type Options struct {
 	// devicePixelRatio (nil: none claimed), the monitor in CSS pixels at the
 	// scale the window renders at. Nil leaves the window unbounded.
 	Display func(ratio *float64) *Display
-	// DevPixelsPerPx is the caller's layout.css.devPixelsPerPx, the scale the
-	// page renders at (0: the system's). A fingerprint's zoomed
+	// DevPixelsPerPx is the scale the caller's layout.css.devPixelsPerPx renders
+	// at (0: the system's). A fingerprint's zoomed
 	// devicePixelRatio moves to it, or is left out when it is no display mode,
 	// so the page reports the ratio it renders at.
 	DevPixelsPerPx float64
