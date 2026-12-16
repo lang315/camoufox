@@ -9,9 +9,9 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
-// #744: no machine reports an empty CPU architecture or maker, so a launch
-// refuses one the caller set, as Python does, rather than sending it.
-func TestPlanLaunchRefusesAnEmptyCPUKey(t *testing.T) {
+// #744, #746: no browser reports an empty CPU architecture, maker or user agent,
+// so a launch refuses one the caller set, as Python does, rather than sending it.
+func TestPlanLaunchRefusesAnEmptyIdentityKey(t *testing.T) {
 	exe := plannedBuild(t)
 	preset := fingerprint.Preset{
 		Navigator: fingerprint.PresetNavigator{
@@ -22,8 +22,9 @@ func TestPlanLaunchRefusesAnEmptyCPUKey(t *testing.T) {
 		WebGL:  fingerprint.PresetWebGL{UnmaskedVendor: "Apple", UnmaskedRenderer: "Apple M1, or similar"},
 	}
 	for key, message := range map[string]string{
-		"cpu:arch":         "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''",
-		"cpu:manufacturer": "camoufox: cpu:manufacturer must name a CPU maker, not ''",
+		"cpu:arch":            "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''",
+		"cpu:manufacturer":    "camoufox: cpu:manufacturer must name a CPU maker, not ''",
+		"navigator.userAgent": "camoufox: navigator.userAgent must be a user agent string, not ''",
 	} {
 		for name, source := range map[string]Option{
 			"drawn": nil, "preset": WithPreset(preset), "no fingerprint": WithNoFingerprint(),

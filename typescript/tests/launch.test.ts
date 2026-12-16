@@ -2249,3 +2249,46 @@ describe("an empty cpu:arch beside other launch options", () => {
 		expect(caught.filter((w) => w.category === "LeakWarning")).toEqual([]);
 	});
 });
+
+describe("an empty navigator.userAgent", () => {
+	const refusal = "navigator.userAgent must be a user agent string, not ''";
+	const config = () => ({ "navigator.userAgent": "" });
+
+	it.each([
+		["a drawn", () => undefined],
+		["a preset", () => fingerprints.getRandomPreset("windows", "150")],
+	])("is refused by %s launch", async (_, preset) => {
+		await expect(
+			launch({
+				config: config(),
+				fingerprint_preset: preset(),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused in a context's overrides", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({
+				os: "linux",
+				config_overrides: config(),
+			}),
+		).toThrow(refusal);
+	});
+
+	it("is refused before any leak warning", async () => {
+		const { error, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				config: config(),
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		);
+		expect((error as Error | undefined)?.message).toBe(refusal);
+		expect(caught.filter((w) => w.category === "LeakWarning")).toEqual([]);
+	});
+});

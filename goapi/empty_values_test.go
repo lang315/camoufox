@@ -100,7 +100,7 @@ func TestPlanLaunchKeepsACallersEmptyValueOverAPreset(t *testing.T) {
 		Timezone: "Asia/Tokyo",
 	}
 	for _, key := range []string{
-		"navigator.userAgent", "navigator.platform", "navigator.oscpu", "webGl:vendor", "webGl:renderer", "timezone",
+		"navigator.platform", "navigator.oscpu", "webGl:vendor", "webGl:renderer", "timezone",
 	} {
 		p, err := planExtra(t, &config.Config{Extra: map[string]any{key: ""}}, WithOS("macos"), WithPreset(preset))
 		if err != nil {
