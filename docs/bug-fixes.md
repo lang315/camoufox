@@ -20,9 +20,48 @@ later change should read first.
 
 **Root cause.** `planContext` passed the preset to `fingerprint.Generate` as `Options.Preset`, and `PinnedSalt` salts any preset with `IdentitySalt(preset)`. That is `launch_options`' rule. `generate_context_fingerprint` calls `from_preset` with no salt, which draws a fresh one.
 
+```go
+// PinnedSalt, pkg/fingerprint/generator.go
+case opts.Preset != nil:
+    from = opts.Preset
+```
+
+```python
+# from_preset, python/src/camoufox/fingerprints.py
+if salt is None:
+    salt = identity_salt()
+```
+
 **Fix.** `Options.UnpinnedPreset`, set only by `planContext`, leaves the identity unpinned, so `Generate` draws the salt from the context's random source. The launch path keeps a `WithPreset` identity pinned. Setting `FreshSalt` instead does not work: a preset wins over it.
 
-**Evidence.** `TestTwoContextsOfOnePresetDrawTheirOwnIdentity` failed on the base commit (`two contexts of one preset drew the same 281 fonts`); it passes with the fix.
+**Behaviour change.** A caller who relied on contexts of one preset repeating their fonts and voices now gets fresh ones.
+
+**Evidence.**
+
+```text
+# base: origin/main's context_identity.go and generator.go, with the new test
+$ go test -run TestTwoContextsOfOnePresetDrawTheirOwnIdentity -v .
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+    context_plan_test.go:85: two contexts of one preset drew the same 281 fonts
+--- FAIL: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+FAIL
+FAIL	github.com/lang315/camoufox/goapi	0.391s
+FAIL
+
+# with the fix
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+--- PASS: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+PASS
+ok  	github.com/lang315/camoufox/goapi	0.388s
+
+# mutation: UnpinnedPreset: true removed from planContext
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+    context_plan_test.go:85: two contexts of one preset drew the same 281 fonts
+--- FAIL: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+FAIL
+FAIL	github.com/lang315/camoufox/goapi	0.383s
+FAIL
+```
 
 **What misled.** A first test also compared voices. They stayed equal with the fix, because most seeds draw the stock Windows voice list, so only the fonts show the salt.
 

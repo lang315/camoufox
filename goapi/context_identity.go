@@ -37,6 +37,8 @@ type contextConfig struct {
 func WithContextOS(os string) ContextOption { return func(c *contextConfig) { c.os = os } }
 
 // WithContextPreset takes the context's device from p instead of drawing one.
+// Its fonts and voices are drawn fresh for each context, as Python's NewContext
+// draws them: the preset does not pin them.
 func WithContextPreset(p fingerprint.Preset) ContextOption {
 	return func(c *contextConfig) { c.preset = &p }
 }
