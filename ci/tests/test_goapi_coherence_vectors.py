@@ -117,6 +117,7 @@ RATIOS = [
     ("win", 1.0909090909090908, 1.09091),
     ("mac", 2.2, 1.25),
     ("mac", 2.2, 2.66667),
+    # Control: a pref that is a display mode is claimed
     ("mac", 2.2, 2),
 ]
 

@@ -517,7 +517,7 @@ describe("shipped data (test_shipped_data.py)", () => {
 	}
 });
 
-// goapi/testdata's zoomed-ratio rows, generated from pythonlib by
+// goapi/pkg/fingerprint's zoomed-ratio vectors, generated from pythonlib by
 // ci/tests/test_goapi_coherence_vectors.py
 it("repairs a zoomed devicePixelRatio as pythonlib does", () => {
 	const { ratios } = JSON.parse(
