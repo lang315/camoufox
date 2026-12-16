@@ -314,6 +314,11 @@ scenario('geoip_block_webrtc', fingerprint=FP['macos'], os='macos', geoip='203.0
 scenario('geoip_with_locale', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8', locale='es-MX')
 scenario('geoip_manual_timezone', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8',
          config={'timezone': 'Europe/Paris', 'locale:language': 'fr', 'locale:region': 'FR'})
+scenario('geoip_empty_timezone', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8', config={'timezone': ''})
+scenario('geoip_empty_webrtc', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8', config={'webrtc:ipv4': ''})
+scenario('geoip_empty_navigator_language', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8', config={'navigator.language': ''})
+scenario('locale_empty_script', fingerprint=FP['linux'], os='linux', locale='zh-CN', config={'locale:script': ''})
+scenario('geoip_empty_locale', fingerprint=FP['macos'], os='macos', geoip='8.8.8.8', config={'locale:language': ''})
 scenario('geoip_db_named', fingerprint=FP['linux'], os='linux', geoip='8.8.8.8', geoip_db='MaxMind GeoLite2')
 scenario('geoip_unknown_ip', fingerprint=FP['linux'], os='linux', geoip='192.0.2.1')
 scenario('geoip_invalid_ip', fingerprint=FP['linux'], os='linux', geoip='not-an-ip')
@@ -377,6 +382,8 @@ scenario('fonts_config_empty', fingerprint=FP['macos'], os='macos', config={'fon
 scenario('voices_config', fingerprint=FP['macos'], os='macos', config={'voices': [
     {'lang': 'en-US', 'name': 'Samantha', 'voiceUri': 'com.apple.voice.compact.en-US.Samantha', 'isDefault': True,
      'isLocalService': True}]})
+scenario('voices_config_empty', fingerprint=FP['macos'], os='macos', config={'voices': []})
+scenario('voices_config_empty_linux', fingerprint=FP['linux'], os='linux', config={'voices': []})
 scenario('voices_config_bad', fingerprint=FP['macos'], os='macos', config={'voices': ['Samantha:en-US:local']})
 scenario('voices_config_missing_field', fingerprint=FP['macos'], os='macos', config={'voices': [{'lang': 'en-US'}]})
 
@@ -403,6 +410,15 @@ scenario('config_accept_encoding', fingerprint=FP['linux'], os='linux', config={
 scenario('config_removed_audio_seed', fingerprint=FP['linux'], os='linux', config={'audio:seed': 42})
 scenario('config_instant_animations', fingerprint=FP['linux'], os='linux', config={'instantAnimations': True})
 scenario('config_media_devices', fingerprint=FP['linux'], os='linux', config={'mediaDevices:micros': 0})
+scenario('config_media_devices_empty', fingerprint=FP['linux'], os='linux', config={'mediaDevices:microphoneLabels': []})
+scenario('config_empty_values', fingerprint=FP['macos'], os='macos', config={
+    'navigator.appVersion': '', 'webGl:supportedExtensions': [], 'webGl:parameters': {}})
+scenario('config_host_hiding_empty', fingerprint=FP['macos'], os='macos', config={
+    'cssMedia:colorGamut': '', 'cssMedia:dynamicRange': '', 'screen:orientation': '',
+    'mediaCapabilities:canPlayType': {}, 'mediaCapabilities:decodingInfo': {}})
+scenario('preset_empty_timezone', fingerprint_preset=PR['macos'], config={'timezone': ''})
+scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
+scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': INPUTS['webgl_pairs']['lin'][1][0], 'webGl:renderer': INPUTS['webgl_pairs']['lin'][1][1]})
 scenario('config_webgl_unknown_pair', fingerprint=FP['linux'], os='linux',

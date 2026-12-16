@@ -828,8 +828,11 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
-	} else {
-		setWebGL(prefs, cfg.WebGLVendor, lc.webgl2Enabled)
+	}
+	// utils.py's webgl_off: blocked, or the caller's own pref, merges no identity.
+	if off, _ := prefs["webgl.disabled"].(bool); !off {
+		// A launch that draws no identity claims one only through the caller's vendor.
+		setWebGL(prefs, !lc.skipFingerprint || cfg.WebGLVendor != "", lc.webgl2Enabled)
 	}
 	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
 	if lc.enableCache {
@@ -1287,6 +1290,7 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 		emitLeakWarnings(warn, leakWarning("no_region"))
 	}
 	cfg.LocaleLanguage, cfg.LocaleRegion, cfg.LocaleScript = l.Language, l.Region, l.Script
+	delete(cfg.Extra, "locale:script") // handle_locales pops it; a caller's empty one stays in Extra (#728)
 	if l.All != "" {
 		cfg.LocaleAll = l.All
 	}
@@ -1301,15 +1305,19 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 // navigator.language and the Accept-Language header count: the browser answers
 // from them before the locale:* keys. With WebRTC blocked it gets no IP.
 func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC bool) error {
-	if cfg.LocaleLanguage == "" && cfg.LocaleScript == "" && cfg.LocaleRegion == "" && cfg.LocaleAll == "" &&
-		cfg.NavigatorLanguage == "" && cfg.HeadersAcceptLanguage == "" {
+	// A key the caller set counts even empty, as utils.py's is_domain_set and setdefault read it (#728).
+	ownLocale, err := fingerprint.DomainSet(cfg, "navigator.language", "headers.Accept-Language", "locale:")
+	if err != nil {
+		return err
+	}
+	if !ownLocale {
 		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}
 		cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
 	}
-	if info.Timezone != "" && cfg.Timezone == "" {
+	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone
 	}
 	if cfg.GeolocationLatitude == nil {
@@ -1320,10 +1328,10 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC 
 	}
 	if info.IP != "" && !blockWebRTC {
 		if strings.Contains(info.IP, ":") {
-			if cfg.WebRTCIPv6 == "" {
+			if cfg.WebRTCIPv6 == "" && !cfg.Has("webrtc:ipv6") {
 				cfg.WebRTCIPv6 = info.IP
 			}
-		} else if cfg.WebRTCIPv4 == "" {
+		} else if cfg.WebRTCIPv4 == "" && !cfg.Has("webrtc:ipv4") {
 			cfg.WebRTCIPv4 = info.IP
 		}
 	}

@@ -62,6 +62,46 @@ $ python -m ci.run_conformance    # with the fix
 - The first version of the test compared plans built from separate temporary browser directories, so every plan differed in its `addons` paths and the test was red for a reason that had nothing to do with the bug. The plans now share one directory.
 - On a `WithNoFingerprint` launch nothing is drawn, so the pinned salt moves no fonts or voices; only a geoip locale shows it. A test without geoip is green there on the unfixed code.
 
+## #728: goapi drew over an empty value the caller set, where Python keeps it
+
+**Resolved by:** #728. Refs #705 (whose empty-is-unset rule this is the exception to) and #596.
+
+**Symptom.** `Config{Voices: []config.Voice{}}`, `Extra{"voices": []}` and `{"voices": []}` decoded from JSON all launched with a drawn voice list; Python's `config={'voices': []}` reaches the browser as an empty list. A caller's `timezone: ""` or `locale:language: ""` lost to the geoip draw, an empty `mediaDevices:microphoneLabels` list in a field did not stop the device draw, and `navigator.appVersion`, `cssMedia:*`, `screen:orientation`, the WebGL strings, lists and maps, `mediaCapabilities:canPlayType` and `webrtc:ipv4` were all drawn over; with a preset, so were the keys its merge fills (user agent, platform, `oscpu`, the GPU strings).
+
+**Root cause.** Python reads these keys by presence: `_user_set_voices = is_domain_set(config, 'voices', 'voices:speechd')`, `config.setdefault('timezone', value)`, `own_locale = is_domain_set(config, 'navigator.language', 'headers.Accept-Language', 'locale:')`, and a merge that keeps a key already in the config. goapi read the named fields, which are `omitempty`, so an empty one cannot be told from an unset one:
+
+```go
+if osKey(targetOS) != "lin" && len(cfg.Voices) == 0 { /* draw */ }
+if info.Timezone != "" && cfg.Timezone == "" { cfg.Timezone = info.Timezone }
+```
+
+A drawn field also wins over the same key in `Extra` when the config is marshalled, so a kept `Extra` value was overwritten. A JSON `""` or `[]` went into its field and was dropped by `omitempty`, so it never reached the browser at all.
+
+**Fix.** An empty value now stays in `Config.Extra`, which `Config.Has` and `fingerprint.DomainSet` read as a key the caller set: `UnmarshalJSON` puts it there instead of in its field, and `Promote` records an empty list or map a field holds. Every draw that tested a field for emptiness where Python tests for the key now also asks `Has`, or `DomainSet` for a domain: `Generate`'s voices, `setAppVersion`, the `cssMedia:`, orientation and codec defaults, `claimDevice`'s WebGL keys, and `applyPreset`, and `applyGeo`'s timezone, locale and WebRTC address. `fonts: []` is still drawn, as in Python (`elif not _user_set_fonts or not config.get('fonts')`). Tried and dropped: a pointer field type (a public API change). A string field set to `""` in Go code stays indistinguishable from unset, so it is set through `Extra` or JSON; the README says so.
+
+**Evidence.** Python was the oracle: every string, list and map key of `config.Config` set empty in a launch recorded from `launch_options()`, then planned by goapi. After the fix every key matches Python's, except `fonts` (drawn in both ports, with different fonts on a macOS host) and `cpu:arch` (Python raises). `TestPlanLaunchKeepsACallersEmptyValue` (`goapi/empty_values_test.go`) plans a launch through `Extra`, JSON and the named field, for voices (Windows and Linux), media devices, app version, the CSS media keys, orientation, codecs, the WebGL keys, a geoip timezone, locale and WebRTC address; a second test does the same over a preset. Breaking each gate in turn turned it red again, except the `webGl2:` keys: they are gated like `webGl:` but drawn only for a device with WebGL2, which no probe reached. The conformance scenarios `voices_config_empty`, `voices_config_empty_linux`, `config_media_devices_empty`, `config_empty_values`, `config_host_hiding_empty`, `config_webgl_pair_empty`, `config_webgl_vendor_empty`, `preset_empty_timezone`, `geoip_empty_timezone`, `geoip_empty_locale`, `geoip_empty_navigator_language`, `geoip_empty_webrtc` and `locale_empty_script` record Python's answer. Python sets `webgl.force-enabled` whenever it merges a WebGL identity, whatever the vendor reads, while goapi's `setWebGL` tested `webglVendor != ""`; with the vendor kept empty it left the pref unset, so `setWebGL` now takes whether the launch claims an identity (`TestPlanLaunchForcesWebGLOnForACallersEmptyVendor`, with WebGL blocked, or turned off by the caller's `webgl.disabled` pref, still leaving it unset). A `WithLocale` launch drops a caller's empty `locale:script` as Python's `handle_locales` pops it (`TestPlanLaunchLocaleOptionDropsACallersEmptyScript`).
+
+```text
+$ cd goapi && go test -run 'TestPlanLaunchKeepsACallersEmptyValue|TestPlanLaunchLocaleOptionDrops' .   # the fix's tests, origin/main's sources
+--- FAIL: TestPlanLaunchKeepsACallersEmptyValue (0.95s)
+    empty_values_test.go:77: voices via Extra: voices sent as "[{\"voiceUri\":\"urn:moz-tts:sapi:Microsoft David - ...", want the caller's []
+    empty_values_test.go:81: locale via JSON: locale:script drawn as "Latn" over the caller's empty value
+--- FAIL: TestPlanLaunchKeepsACallersEmptyValueOverAPreset (0.04s)
+    empty_values_test.go:117: navigator.platform sent as "\"MacIntel\"", want the caller's empty value over the preset's
+    empty_values_test.go:117: timezone sent as "\"Asia/Tokyo\"", want the caller's empty value over the preset's
+--- FAIL: TestPlanLaunchLocaleOptionDropsACallersEmptyScript (0.03s)
+    empty_values_test.go:139: locale:script "" sent as "" beside WithLocale("zh-CN"), want it dropped as Python's handle_locales pops it
+FAIL	github.com/lang315/camoufox/goapi	1.496s     # 72 lines in all
+
+$ go test -count=1 -v -run '...same...' .   # with the fix
+--- PASS: TestPlanLaunchKeepsACallersEmptyValue (0.99s)
+--- PASS: TestPlanLaunchKeepsACallersEmptyValueOverAPreset (0.04s)
+--- PASS: TestPlanLaunchLocaleOptionDropsACallersEmptyScript (0.03s)
+ok  	github.com/lang315/camoufox/goapi	1.452s
+```
+
+**What misled.** `Extra{"voices": []}` already counted in `DomainSet`, and the `mediaDevices:` case through `Extra` already passed, so the bug looked like one key. It was a class: every draw that tests a field for emptiness where Python tests for the key. Only the oracle over every key showed its size. The first `setWebGL` change gated on `WithBlockWebGL` alone and forced WebGL on over a caller's `webgl.disabled` pref, which the `webgl_disabled_pref` scenarios caught in the Linux conformance job: a macOS run of the conformance check differs from the goldens on about a thousand host lines, so compare its differences with `origin/main`'s per scenario, not by eye.
+
 ## #724: the screen clamp divided by a scale the browser does not render at
 
 **Resolved by:** #724. Refs #706.
