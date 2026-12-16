@@ -113,6 +113,11 @@ _QUOTA_FIXED_LIMIT_PREF = 'dom.quotaManager.temporaryStorage.fixedLimit'
 _INT32_MAX = 2**31 - 1
 
 
+def quota_limit_kb(total_bytes: int) -> int:
+    """The value of the fixedLimit pref for a disk of this capacity: half of it, in KB."""
+    return min(total_bytes // 2 // 1024, _INT32_MAX)
+
+
 def _stock_profile_disk_capacity_kb() -> Optional[int]:
     """Half the capacity of the disk a stock Firefox profile would live on, in KB.
 
@@ -147,8 +152,36 @@ def _stock_profile_disk_capacity_kb() -> Optional[int]:
         except OSError:
             continue
         if total > 0:
-            return min(total // 2 // 1024, _INT32_MAX)
+            return quota_limit_kb(total)
     return None
+
+
+_HEVC_CODECS = ('hvc1', 'hev1')
+_MEDIA_CODEC_KEYS = ('mediaCapabilities:canPlayType', 'mediaCapabilities:decodingInfo')
+
+
+def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> None:
+    """Keys that stop the browser answering from this machine where the identity should answer.
+
+    Without them the display's colour gamut and HDR, the screen's orientation and,
+    for an identity of another OS, the decoders settle what a page reads (#612).
+    A key the caller set is kept.
+    """
+    set_into(config, 'cssMedia:colorGamut', 'srgb')
+    set_into(config, 'cssMedia:dynamicRange', 'standard')
+    width, height = config.get('screen.width'), config.get('screen.height')
+    portrait = bool(width and height and height > width)
+    set_into(config, 'screen:orientation', 'portrait-primary' if portrait else 'landscape-primary')
+    set_into(config, 'screen:orientationAngle', 0)
+    # HEVC is what separates the decoders a Windows or macOS Firefox has from a
+    # Linux one's. On the host's own OS the real decoder answers, so a claim could
+    # only be wrong there.
+    if target_os != host_os and not any(key in config for key in _MEDIA_CODEC_KEYS):
+        hevc = target_os in ('win', 'mac')
+        config['mediaCapabilities:canPlayType'] = {c: 'probably' if hevc else '' for c in _HEVC_CODECS}
+        config['mediaCapabilities:decodingInfo'] = {
+            c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
+        }
 
 
 def _generate_fontconfig(
@@ -1841,6 +1874,8 @@ def launch_options(
     # a depth of, say, 4 while history.back() -- which reads the real session
     # history -- does nothing. Any page can check that pair. The property stays
     # in properties.json for callers who want to override it by hand.
+
+    set_host_hiding_keys(config, target_os, _host_os_key())
 
     if custom_fonts_only:
         firefox_user_prefs['gfx.bundled-fonts.activate'] = 0

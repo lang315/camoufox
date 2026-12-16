@@ -32,6 +32,44 @@ so it divided by 5/3 and claimed 1152, which is 1920.004 device pixels. Only the
 
 **What misled the investigation.** A launch cannot reach this by itself: the ratios a drawn identity carries are display modes (1.25, 1.75, 2), whose `%g` spelling is exact, and a ratio no display offers is repaired to one. The tests reach 5/3 by putting it in the plausible set for the run. Only a repaired zoom or a caller's `screen` bound lands on a fractional scale, so the one-pixel difference is rare in practice.
 
+## #612: the host answered what an identity should have, and goapi set prefs Firefox already answers
+
+**Resolved by:** #612.
+
+**Symptom.** A launch read the machine behind it where a page asks the identity: `matchMedia('(color-gamut: p3)')` and `(video-dynamic-range: high)` on a wide-gamut or HDR monitor, `screen.orientation` on a rotated one, `canPlayType('video/mp4; codecs="hvc1"')` and `decodingInfo` on a host whose decoders belong to another OS than the identity's (a Linux host claiming Windows answered `""` where Windows says `probably`), and `navigator.storage.estimate().quota` of a goapi launch on a tmpfs temp dir. goapi differed from Python on 19 keys (`ci/conformance-diffs.yml`, owner #612), and set ten prefs and two config keys the browser does not need.
+
+**Root cause.** Python and TypeScript set none of `cssMedia:*`, `screen:orientation*` and `mediaCapabilities:*`, so `css-media-spoofing.patch`, `screen-orientation-spoofing.patch` and `media-codec-spoofing.patch` fell through to the host (`Gecko_MediaFeatures_ColorGamut` reads `dx->GetColorGamut()`, `ScreenOrientation::GetType` the real orientation, `GetMediaCanPlayType` returns `nullopt`, so the real decoder answers). goapi had no `dom.quotaManager.temporaryStorage.fixedLimit` (`utils.py` pins it to the disk a stock profile lives on). The other way round, goapi set prefs and keys that restate or duplicate the browser: `browser.sessionhistory.max_entries` (`camoufox.cfg:265` is 50), `max_total_viewers` (Firefox's `all.js` is -1), `network.http.http3.enable` under a proxy (`HttpBaseChannel::Http3Allowed()` in Firefox 159 already refuses a non-direct, non-HTTP/3 proxy), `network.http.http3.enabled` (no such pref), six `ui.font.*` (`nsLayoutUtils::ComputeSystemFont` answers a content document first, and goapi's Linux `Cantarell` disagreed with the patch's `Ubuntu`), `disableTheming` (removed in 156.0.1-beta.37) and a coin-flipped `cssMedia:prefersColorScheme` (`camoufox.cfg` leaves it to the host since a pinned scheme contradicted a dark desktop).
+
+**Fix.** Python (`utils.set_host_hiding_keys`) and TypeScript (`setHostHidingKeys`) set `cssMedia:colorGamut` srgb, `cssMedia:dynamicRange` standard, `screen:orientation` from the final screen's shape with angle 0, and goapi's HEVC pair, the last only when the identity's OS is not the host's (`_host_os_key`, `hostOsKey`, `config.HostOS`). `mediaCapabilities:*` are registered in `properties.json` as `dict`. goapi (`quota.go`) pins the quota pref with Python's arithmetic and loses those ten prefs, `disableTheming` and the colour-scheme draw. Decided in `launchers-claim-a-standard-monitor`, `colour-scheme-follows-the-host`, `hevc-is-claimed-only-for-another-os` and `goapi-sets-no-pref-firefox-already-answers` (`ci/tribal-rules.yml`). `goapi/testdata/quota-limit-vectors.json` holds pythonlib's `quota_limit_kb` for 15 disk sizes, the int32 edges among them.
+
+**Evidence.** Each port's test on the unfixed code, then with the fix:
+
+```text
+$ pytest python/tests/test_host_hiding_config_keys.py      # before
+12 failed, 6 passed    # KeyError: 'mediaCapabilities:canPlayType', no cssMedia:colorGamut
+$ vitest run tests/host-hiding-keys.test.ts                # before
+Tests  12 failed | 6 passed (18)
+$ go test -run 'TestHEVCIsClaimedOnlyForAnotherOS|TestPlanLeavesTheThemeToTheHost|TestPlanSetsNoPrefFirefoxAlreadyAnswers' .   # before
+windows identity on a windows host: claims HEVC true, want false
+the plan sets "cssMedia:prefersColorScheme"
+plain launch sets browser.sessionhistory.max_entries = 50
+proxied launch sets network.http.http3.enable = false
+proxied launch sets ui.font.caption = Segoe UI
+$ go vet .   # the quota test before quota.go
+undefined: SetStockProfileDiskKB, undefined: quotaLimitKB
+
+$ pytest python/tests/test_host_hiding_config_keys.py      # fix
+18 passed
+$ vitest run tests/host-hiding-keys.test.ts
+Tests  18 passed (18)
+$ go test -run 'TestHEVC|TestPlan|TestQuota|TestTheStockProfile' .
+ok
+```
+
+Dropping the host condition turns Python 3 tests red, TypeScript 3 and `TestHEVCIsClaimedOnlyForAnotherOS` red; dropping the angle turns Python's red; dropping the quota line turns `TestPlanPinsTheStorageQuotaToTheHostsDisk` red (`fixedLimit = <nil>`). With the keys in both, all 19 entries left `ci/conformance-diffs.yml`: the gate's comparison, run here against goldens recorded on macOS, differs on none of the 19 keys, and a control that must differ shows the golden and the plan both carry them.
+
+**What misled the investigation.** The brief and the first note called the dynamic-range media query unhooked, a gap. Firefox 159's `Gecko_MediaFeatures_DynamicRange` returns `standard` unconditionally (bug 1759772), so only `video-dynamic-range` reads the monitor, and the patch hooks that. And `network.http.http3.enabled` looked like a second spelling of the real pref; it is in no `StaticPrefList.yaml`, so goapi had been setting a pref nothing reads.
+
 ## #723: concurrent `Browser.Close` calls raced on `exec.Cmd.Wait`
 
 **Resolved by:** #723. Refs #588 (found in the review of #718).

@@ -12,22 +12,12 @@ import (
 
 // knownConfigOnlyKeys are CAMOU keys the patched binary reads and config.go
 // emits, but which are not yet registered in browser/settings/properties.json (the
-// canonical schema). They are live — shipped in media-codec-spoofing — so
-// properties.json simply lags. Freezing them here means a NEW divergence fails
-// the test while this documented lag passes. When properties.json is updated to
-// register a key, remove it from this set.
-//
-// The cssMedia:* and screen:orientation* keys that used to sit here were
-// declared in properties.json during the beta.31 sync, so they are gone.
-//
-// The two below are read by a raw data.find("mediaCapabilities:...") in
-// browser/additions/camoucfg/MaskConfig.hpp. Upstream's schema guard
-// (python/tests/test_config_schema.py) only matches MaskConfig::Get*/Has*
-// string literals, so it cannot see them: this set is their only watchdog.
-var knownConfigOnlyKeys = map[string]bool{
-	"mediaCapabilities:canPlayType":  true,
-	"mediaCapabilities:decodingInfo": true,
-}
+// canonical schema). Freezing them here means a NEW divergence fails the test
+// while a documented lag passes. When properties.json is updated to register a
+// key, remove it from this set. None lags now: mediaCapabilities:canPlayType and
+// :decodingInfo, which MaskConfig.hpp reads through a raw data.find that
+// python/tests/test_config_schema.py cannot see, were registered in #612.
+var knownConfigOnlyKeys = map[string]bool{}
 
 // configJSONKeys reflects the top-level CAMOU_CONFIG keys config.Config emits.
 func configJSONKeys() map[string]bool {
