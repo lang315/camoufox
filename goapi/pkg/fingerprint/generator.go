@@ -682,9 +682,9 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 	if nav.HardwareConcurrency > 0 && cfg.NavigatorHardwareConcurrency == nil {
 		cfg.NavigatorHardwareConcurrency = config.Uint32(uint32(nav.HardwareConcurrency))
 	}
-	if oscpu := cfg.NavigatorOscpu == "" && !cfg.Has("navigator.oscpu"); oscpu && nav.Oscpu != "" {
+	if oscpuUnset := cfg.NavigatorOscpu == "" && !cfg.Has("navigator.oscpu"); oscpuUnset && nav.Oscpu != "" {
 		cfg.NavigatorOscpu = nav.Oscpu
-	} else if oscpu && nav.Platform != "" {
+	} else if oscpuUnset && nav.Platform != "" {
 		switch {
 		case nav.Platform == "MacIntel":
 			cfg.NavigatorOscpu = "Intel Mac OS X 10.15"

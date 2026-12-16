@@ -29,7 +29,26 @@ A drawn field also wins over the same key in `Extra` when the config is marshall
 
 **Fix.** An empty value now stays in `Config.Extra`, which `Config.Has` and `fingerprint.DomainSet` read as a key the caller set: `UnmarshalJSON` puts it there instead of in its field, and `Promote` records an empty list or map a field holds. Every draw that tested a field for emptiness where Python tests for the key now also asks `Has`, or `DomainSet` for a domain: `Generate`'s voices, `setAppVersion`, the `cssMedia:`, orientation and codec defaults, `claimDevice`'s WebGL keys, and `applyPreset`, and `applyGeo`'s timezone, locale and WebRTC address. `fonts: []` is still drawn, as in Python (`elif not _user_set_fonts or not config.get('fonts')`). Tried and dropped: a pointer field type (a public API change). A string field set to `""` in Go code stays indistinguishable from unset, so it is set through `Extra` or JSON; the README says so.
 
-**Evidence.** Python was the oracle: every string, list and map key of `config.Config` set empty in a launch recorded from `launch_options()`, then planned by goapi. After the fix every key matches Python's, except `fonts` (drawn in both ports, with different fonts on a macOS host) and `cpu:arch` (Python raises). `TestPlanLaunchKeepsACallersEmptyValue` (`goapi/empty_values_test.go`) plans a launch through `Extra`, JSON and the named field, for voices (Windows and Linux), media devices, app version, the CSS media keys, orientation, codecs, the WebGL keys, a geoip timezone, locale and WebRTC address; a second test does the same over a preset. On `origin/main` it failed with 73 lines, for example `timezone via Extra: timezone sent as "America/Chicago", want the caller's ""`; with the fix it passes. Breaking each gate in turn turned it red again, except the `webGl2:` keys: they are gated like `webGl:` but drawn only for a device with WebGL2, which no probe reached. The conformance scenarios `voices_config_empty`, `voices_config_empty_linux`, `config_media_devices_empty`, `config_empty_values`, `geoip_empty_timezone`, `geoip_empty_locale` and `geoip_empty_webrtc` record Python's answer.
+**Evidence.** Python was the oracle: every string, list and map key of `config.Config` set empty in a launch recorded from `launch_options()`, then planned by goapi. After the fix every key matches Python's, except `fonts` (drawn in both ports, with different fonts on a macOS host) and `cpu:arch` (Python raises). `TestPlanLaunchKeepsACallersEmptyValue` (`goapi/empty_values_test.go`) plans a launch through `Extra`, JSON and the named field, for voices (Windows and Linux), media devices, app version, the CSS media keys, orientation, codecs, the WebGL keys, a geoip timezone, locale and WebRTC address; a second test does the same over a preset. Breaking each gate in turn turned it red again, except the `webGl2:` keys: they are gated like `webGl:` but drawn only for a device with WebGL2, which no probe reached. The conformance scenarios `voices_config_empty`, `voices_config_empty_linux`, `config_media_devices_empty`, `config_empty_values`, `config_host_hiding_empty`, `preset_empty_timezone`, `geoip_empty_timezone`, `geoip_empty_locale`, `geoip_empty_navigator_language`, `geoip_empty_webrtc` and `locale_empty_script` record Python's answer. A `WithLocale` launch drops a caller's empty `locale:script` as Python's `handle_locales` pops it (`TestPlanLaunchLocaleOptionDropsACallersEmptyScript`).
+
+```text
+$ cd goapi && go test -run 'TestPlanLaunchKeepsACallersEmptyValue|TestPlanLaunchLocaleOptionDrops' .   # the fix's tests, origin/main's sources
+--- FAIL: TestPlanLaunchKeepsACallersEmptyValue (0.95s)
+    empty_values_test.go:77: voices via Extra: voices sent as "[{\"voiceUri\":\"urn:moz-tts:sapi:Microsoft David - ...", want the caller's []
+    empty_values_test.go:81: locale via JSON: locale:script drawn as "Latn" over the caller's empty value
+--- FAIL: TestPlanLaunchKeepsACallersEmptyValueOverAPreset (0.04s)
+    empty_values_test.go:117: navigator.platform sent as "\"MacIntel\"", want the caller's empty value over the preset's
+    empty_values_test.go:117: timezone sent as "\"Asia/Tokyo\"", want the caller's empty value over the preset's
+--- FAIL: TestPlanLaunchLocaleOptionDropsACallersEmptyScript (0.03s)
+    empty_values_test.go:139: locale:script "" sent as "" beside WithLocale("zh-CN"), want it dropped as Python's handle_locales pops it
+FAIL	github.com/lang315/camoufox/goapi	1.496s     # 72 lines in all
+
+$ go test -count=1 -v -run '...same...' .   # with the fix
+--- PASS: TestPlanLaunchKeepsACallersEmptyValue (0.99s)
+--- PASS: TestPlanLaunchKeepsACallersEmptyValueOverAPreset (0.04s)
+--- PASS: TestPlanLaunchLocaleOptionDropsACallersEmptyScript (0.03s)
+ok  	github.com/lang315/camoufox/goapi	1.452s
+```
 
 **What misled.** `Extra{"voices": []}` already counted in `DomainSet`, and the `mediaDevices:` case through `Extra` already passed, so the bug looked like one key. It was a class: every draw that tests a field for emptiness where Python tests for the key. Only the oracle over every key showed its size.
 

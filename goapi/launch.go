@@ -1287,6 +1287,7 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 		emitLeakWarnings(warn, leakWarning("no_region"))
 	}
 	cfg.LocaleLanguage, cfg.LocaleRegion, cfg.LocaleScript = l.Language, l.Region, l.Script
+	delete(cfg.Extra, "locale:script") // handle_locales pops it; a caller's empty one stays in Extra (#728)
 	if l.All != "" {
 		cfg.LocaleAll = l.All
 	}

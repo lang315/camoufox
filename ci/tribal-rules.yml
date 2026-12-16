@@ -1811,7 +1811,7 @@ rules:
 
   - id: goapi-extra-key-with-a-field-is-moved-into-it
     title: A goapi Config.Extra key that has a named field is moved into it at launch; set both ways it fails, an empty value is no second setting but a key the caller set empty is kept, a value the field does not hold fails (#705, #728)
-    check: manual   # goapi/extra_keys_test.go, goapi/pkg/config/decode_test.go
+    check: manual   # goapi/extra_keys_test.go, goapi/empty_values_test.go, goapi/pkg/config/decode_test.go
     evidence:
       - "issue #705, maintainer comment: a key in Config.Extra that has a named field is moved into that field when the launch starts, as Python keeps every key the caller sets; set both ways it is refused with an error naming both; a value the field does not hold fails loudly, naming the key and the field's type; a key properties.json marks removed is not promoted"
       - "issue #728: an empty value (voices [], timezone \"\") counts as unset, so it is no second setting of a field"

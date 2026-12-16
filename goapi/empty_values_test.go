@@ -118,3 +118,25 @@ func TestPlanLaunchKeepsACallersEmptyValueOverAPreset(t *testing.T) {
 		}
 	}
 }
+
+// handle_locales pops locale:script before it writes the locale option's keys, so
+// a language with no default script never keeps the caller's, empty or not.
+func TestPlanLaunchLocaleOptionDropsACallersEmptyScript(t *testing.T) {
+	for _, value := range []string{`""`, `"Latn"`} {
+		p, err := planExtra(t, &config.Config{Extra: map[string]any{"locale:script": json.RawMessage(value)}}, WithLocale("zh-CN"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, err := p.cfg.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var sent map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &sent); err != nil {
+			t.Fatal(err)
+		}
+		if got, ok := sent["locale:script"]; ok {
+			t.Errorf("locale:script %s sent as %s beside WithLocale(\"zh-CN\"), want it dropped as Python's handle_locales pops it", value, got)
+		}
+	}
+}
