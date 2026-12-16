@@ -423,6 +423,10 @@ scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': INPUTS['webgl_pairs']['lin'][1][0], 'webGl:renderer': INPUTS['webgl_pairs']['lin'][1][1]})
 scenario('config_webgl_unknown_pair', fingerprint=FP['linux'], os='linux',
          config={'webGl:vendor': 'Nope', 'webGl:renderer': 'Nope GPU'})
+# An empty CPU key is refused before any draw (#744).
+scenario('config_cpu_arch_empty', fingerprint=FP['linux'], os='linux', config={'cpu:arch': ''})
+scenario('config_cpu_arch_empty_preset', fingerprint_preset=PR['windows'], config={'cpu:arch': ''})
+scenario('config_cpu_manufacturer_empty', fingerprint=FP['windows'], os='windows', config={'cpu:manufacturer': ''})
 scenario('config_unknown_key', fingerprint=FP['linux'], os='linux',
          config={'not.a.real.property': {'a': [1, 'b', None, True]}, 'also.unknown': 'x'})
 scenario('config_bad_type', fingerprint=FP['linux'], os='linux', config={'navigator.buildID': 5})

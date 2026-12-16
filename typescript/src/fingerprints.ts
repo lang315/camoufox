@@ -22,6 +22,7 @@ import {
 	fitCoreCount,
 	hardwareCpu,
 	intelMacConditions,
+	refuseEmptyCpu,
 } from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
@@ -2027,6 +2028,7 @@ export function generateContextFingerprint({
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
 } = {}): ContextFingerprint {
+	refuseEmptyCpu(config_overrides ?? {});
 	// Only a well-formed record counts; anything else is no record.
 	const lw = isLaunchWindow(launch_window) ? launch_window : null;
 	let config: Config;

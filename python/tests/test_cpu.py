@@ -8,9 +8,15 @@ with its GPU and OS, and sent to the browser as general.cpu_identity.
 """
 
 import pytest
+from test_launch_geometry import host, launch
 
 from camoufox import coherence
-from camoufox.fingerprints import X86_INTEL_SHARE, is_software_renderer, set_cpu_default
+from camoufox.fingerprints import (
+    X86_INTEL_SHARE,
+    generate_context_fingerprint,
+    is_software_renderer,
+    set_cpu_default,
+)
 from camoufox.pkgman import LAUNCHER_CONSTANTS
 from camoufox.utils import _os_for_cpu, cpu_identity_pref, vpx_realtime_only
 from camoufox.webgl import sample_webgl_for_screen
@@ -223,3 +229,26 @@ def test_vpx_is_realtime_only_on_arm_windows_and_linux():
     for os_ in ("win", "lin", "mac"):
         assert not vpx_realtime_only({"cpu:arch": "x86", "cpu:manufacturer": "amd"}, os_)
     assert not vpx_realtime_only({}, "lin")
+
+
+# --- an empty key the caller set (#744) --------------------------------------
+
+EMPTY_CPU_KEYS = [
+    ("cpu:arch", "cpu:arch must be one of ('x86', 'arm'), not ''"),
+    ("cpu:manufacturer", "cpu:manufacturer must name a CPU maker, not ''"),
+]
+
+
+@pytest.mark.parametrize("key,message", EMPTY_CPU_KEYS)
+def test_a_launch_refuses_an_empty_cpu_key(key, message):
+    # Linux: the one synthetic draw that used to succeed, claiming llvmpipe.
+    with host(None), pytest.raises(ValueError) as refused:
+        launch(os="linux", config={key: ""})
+    assert str(refused.value) == message
+
+
+@pytest.mark.parametrize("key,message", EMPTY_CPU_KEYS)
+def test_a_context_override_refuses_an_empty_cpu_key(key, message):
+    with pytest.raises(ValueError) as refused:
+        generate_context_fingerprint(os="linux", config_overrides={key: ""})
+    assert str(refused.value) == message

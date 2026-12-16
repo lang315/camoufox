@@ -1949,6 +1949,7 @@ export async function launchOptions({
 	if (!i_know_what_im_doing) {
 		warnManualConfig(config);
 	}
+	coherence.refuseEmptyCpu(config);
 	const userSetNavigator = isDomainSet(config, "navigator.");
 	if (cpu !== undefined && cpu !== null) {
 		const pin = Boolean(pin_cpu_cores);

@@ -12,6 +12,31 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #744: an empty cpu:arch or cpu:manufacturer reached the browser in some launches and failed in others
+
+**Resolved by:** #744. Refs #728 and #596.
+
+**Symptom.** `launch_options(config={'cpu:arch': ''})` raised `ValueError: No GPU fpgen has recorded from Firefox on win sits beside a  CPU` for a drawn Windows or macOS identity. A drawn Linux one launched claiming llvmpipe, and with a preset, a `webgl_config`, the host's GPU or `block_webgl` the empty value went to the browser. goapi launched in every case, added a `cpu:manufacturer` from the GPU beside the empty architecture, and set `general.cpu_identity`.
+
+**Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi read `""` as an unset architecture (`gpuFitsCPU`, `SetCPUDefault`, `CPUIdentityPref`).
+
+**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
+
+**Evidence.** `test_a_launch_refuses_an_empty_cpu_key`, `test_a_context_override_refuses_an_empty_cpu_key` (`python/tests/test_cpu.py`), `an empty cpu:arch` (`typescript/tests/launch.test.ts`) and `TestPlanLaunchRefusesAnEmptyCPUKey` (`goapi/empty_cpu_test.go`) fail without the check and pass with it. The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
+
+```text
+unlisted difference: config_cpu_arch_empty: error
+unlisted difference: config_cpu_arch_empty_preset: error
+unlisted difference: config_cpu_manufacturer_empty: error
+102 of 128 scenarios compared, 6946 keys matched; 3 unlisted differences    # exit 1
+102 of 128 scenarios compared, 6946 keys matched; 0 unlisted differences    # exit 0, with it
+```
+
+**What misled the investigation.**
+
+- The issue said pythonlib refuses the value through `cpu_conflict`. It does not: the one `ValueError` seen came from the GPU draw, on an identity that happened to draw one. Probing one launch says nothing about the other paths.
+- Running the launch goldens on macOS makes every scenario differ, the controls too, so a comparison there is no evidence. The matrix was taken in a Linux container with control rows that matched.
+
 ## #733: goapi hashed WithMainWorldEval, WithCanvasNoise and WithWebRTCLocalIP into a pinned identity's salt
 
 **Resolved by:** #733. Refs #705, #628.

@@ -768,6 +768,19 @@ export function hardwareCpuVendor(
 }
 
 /**
+ * Refuse a caller's empty CPU key before any draw, as
+ * coherence.refuse_empty_cpu does: no machine reports one.
+ */
+export function refuseEmptyCpu(config: Config): void {
+	if (config["cpu:arch"] === "") {
+		throw new ValueError("cpu:arch must be one of ('x86', 'arm'), not ''");
+	}
+	if (config["cpu:manufacturer"] === "") {
+		throw new ValueError("cpu:manufacturer must name a CPU maker, not ''");
+	}
+}
+
+/**
  * Why the claimed CPU cannot sit in this machine, or null. `coresNote` says
  * where a contradicting core count came from.
  */

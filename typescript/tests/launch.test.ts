@@ -2193,3 +2193,29 @@ describe("test_caller_config_kept", () => {
 		expect(drawn.warned).toBe(false);
 	});
 });
+
+// python/tests/test_cpu.py, an empty key the caller set (#744).
+describe.each([
+	["cpu:arch", "cpu:arch must be one of ('x86', 'arm'), not ''"],
+	["cpu:manufacturer", "cpu:manufacturer must name a CPU maker, not ''"],
+])("an empty %s", (key, message) => {
+	it("is refused by a launch", async () => {
+		await expect(
+			launch({
+				config: { [key]: "" },
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(message);
+	});
+
+	it("is refused in a context's overrides", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({
+				os: "linux",
+				config_overrides: { [key]: "" },
+			}),
+		).toThrow(message);
+	});
+});

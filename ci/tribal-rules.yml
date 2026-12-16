@@ -1918,3 +1918,18 @@ rules:
       precedence is unchanged: a caller's allowMainWorld wins over
       WithMainWorldEval, and the canvas noise and WebRTC IP options win over the
       caller's keys (rule goapi-extra-key-with-a-field-is-moved-into-it).
+
+  - id: empty-cpu-key-is-refused
+    title: An empty cpu:arch or cpu:manufacturer the caller set is refused in pythonlib, the TypeScript launcher and goapi, before any draw (#744)
+    check: manual   # python/tests/test_cpu.py, typescript/tests/launch.test.ts, goapi/empty_cpu_test.go, ci/golden/launch_golden.py (config_cpu_*_empty*)
+    evidence:
+      - "maintainer decision 2026-12-16 (#744): an empty cpu:arch is refused in every launcher; pythonlib used to send it and claim llvmpipe on Linux"
+      - "measured before the fix, launch_options(config={'cpu:arch': ''}): a synthetic Windows or macOS identity raised from the GPU draw, a synthetic Linux one claimed llvmpipe, and a preset, a named or host GPU and block_webgl sent the empty value to the browser"
+      - "python/src/camoufox/coherence.py resolve_cpu: no machine has a CPU of architecture '' or made by ''"
+    rationale: >-
+      No machine reports an empty architecture or maker, and what happened to
+      one depended on whether a GPU had to be drawn. The refusal sits where each
+      launcher first reads the caller's CPU keys (the launch's config, and a
+      context's config_overrides), not in the GPU draw, and its message is the
+      same in all three. This is the one empty value the launchers do not keep
+      (rule goapi-extra-key-with-a-field-is-moved-into-it keeps the others).
