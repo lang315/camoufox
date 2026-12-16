@@ -30,7 +30,24 @@ The same in TypeScript (`coherence.ts`) and goapi (`coherence.go`).
 
 Rejected: keeping the pref's value in the config and exempting it from the rule, either by counting it among the caller's keys (a `LeakWarning` naming a key the caller never set) or by passing the pref to `apply()` (a new argument in three ports). Fitting the window again after `apply()` stops the refusal but leaves the config naming one ratio while the browser renders another. The decision is `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
 
-**Evidence.** Red on `origin/main` in all three launchers: the entry-point cases raise (`test_claimed_screen.py`, `claimed-screen.test.ts`, `claimed_screen_test.go`), and the two display-mode controls pass. Green with the fix. Disabling the new condition turns the eight cases red again, and the pythonlib vector replay in goapi and TypeScript. A sweep of 4500 seeded pythonlib launches (100 seeds, three OSes, five prefs, a Linux host on 1080x1920, 1440x2560 and 1920x1080) raised 148 times without the fix and never with it.
+**Evidence.** The fix's entry-point tests, on `dc6767c7`'s sources and then with the fix. On the old sources the eight headful cases are refused, the headless case finds a ratio of 1 and a 1920x1080 screen, and the two display-mode controls pass.
+
+```text
+$ pytest python/tests/test_claimed_screen.py -k 'pref_no_display_mode or pref_that_is_a_display or headless_launch_leaves'
+9 failed, 2 passed, 29 deselected in 1.32s       # dc6767c7
+11 passed, 29 deselected in 0.80s                # with the fix
+
+$ cd typescript && vitest run tests/claimed-screen.test.ts -t 'leaves the ratio|display mode'
+Tests  9 failed | 2 passed | 30 skipped (41)     # dc6767c7
+Tests  11 passed | 30 skipped (41)               # with the fix
+
+$ cd goapi && go test -count=1 -v -run 'APrefNoDisplayMode|APrefThatIsADisplayMode' .
+--- FAIL: TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser (0.31s)            # dc6767c7, all 8 subtests
+--- FAIL: TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowserHeadless (0.01s)    # dc6767c7
+ok  	github.com/lang315/camoufox/goapi	0.753s                                    # with the fix, all pass
+```
+
+With the new condition disabled, the same nine cases fail in each port, and so do the new vector rows that goapi and TypeScript replay from pythonlib. A sweep of 4500 seeded pythonlib launches (100 seeds, three OSes, five prefs, a Linux host on 1080x1920, 1440x2560 and 1920x1080) raised 148 times without the fix and never with it.
 
 **What misled the investigation.** The older fits-on-display tests set the pref but draw a ratio of 1, so no zoom was repaired and `apply()` never rescaled.
 

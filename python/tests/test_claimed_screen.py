@@ -158,6 +158,17 @@ def test_a_pref_no_display_mode_offers_leaves_the_ratio_to_the_browser(
         assert (start + size_) * scale <= cap
 
 
+def test_a_headless_launch_leaves_the_ratio_to_the_browser_too():
+    fp = fingerprint(screen=(1760, 990), window=(1760, 942), ratio=1.09091)
+
+    with host(None):
+        config = launch(os=None, fingerprint=fp, headless=True,
+                        firefox_user_prefs={"layout.css.devPixelsPerPx": "1.09091"})
+
+    assert "window.devicePixelRatio" not in config
+    assert screen(config) == (1760, 990)
+
+
 @pytest.mark.parametrize("os_name,drawn,size,pref", [
     ("windows", 1.09091, (1760, 990), "1.25"),
     ("macos", 2.2, (1745, 982), "2"),

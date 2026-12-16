@@ -444,7 +444,8 @@ export function repairDevicePixelRatio(
 			config[key] = roundHalfEven(value * scale);
 		}
 	}
-	// Kept, the device-pixel-ratio rule would move it again and grow the fitted window (#725)
+	// A ratio no display mode offers would be moved again by the device-pixel-ratio rule,
+	// after the window was fitted, and grow it (#725): leave it to the browser
 	if (isZoomedRatio(best, targetOs)) {
 		delete config["window.devicePixelRatio"];
 	}

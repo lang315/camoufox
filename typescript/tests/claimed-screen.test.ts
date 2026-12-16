@@ -202,6 +202,24 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		}
 	});
 
+	it("leaves the ratio to the browser in a headless launch too", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [1760, 990],
+					window: [1760, 942],
+					ratio: 1.09091,
+				}),
+				headless: true,
+				...pref("1.09091"),
+			},
+			null,
+		);
+
+		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);
+		expect(screen(got)).toEqual([1760, 990]);
+	});
+
 	it.each([
 		["windows", 1.09091, [1760, 990], "1.25"],
 		["macos", 2.2, [1745, 982], "2"],

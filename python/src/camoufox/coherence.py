@@ -371,7 +371,8 @@ def repair_device_pixel_ratio(config: Dict[str, Any], target_os: str,
         value = config.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             config[key] = int(round(value * scale))
-    # Kept, the device-pixel-ratio rule would move it again and grow the fitted window (#725)
+    # A ratio no display mode offers would be moved again by the device-pixel-ratio rule,
+    # after the window was fitted, and grow it (#725): leave it to the browser
     if is_zoomed_ratio(step, target_os):
         del config['window.devicePixelRatio']
 

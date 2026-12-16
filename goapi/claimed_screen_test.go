@@ -250,6 +250,19 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
 	}
 }
 
+func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowserHeadless(t *testing.T) {
+	window := outerWindow(1760, 942, 1, 0)
+	window["devicePixelRatio"] = 1.09091
+	cfg := hostPlan(t, "linux", false, [2]int{1760, 990}, window, WithHeadless(true),
+		WithFirefoxUserPref("layout.css.devPixelsPerPx", "1.09091")).cfg
+	if r := cfg.WindowDevicePixelRatio; r != nil {
+		t.Errorf("window.devicePixelRatio %v, want none", *r)
+	}
+	if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != [2]uint32{1760, 990} {
+		t.Errorf("screen %v, want [1760 990]", got)
+	}
+}
+
 func TestAPrefThatIsADisplayModeIsClaimed(t *testing.T) {
 	for _, tc := range []struct {
 		macos  bool
