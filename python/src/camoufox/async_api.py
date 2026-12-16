@@ -20,6 +20,7 @@ from .utils import (
     attach_canvas_cover,
     attach_cpu_identity,
     attach_context_defaults,
+    attach_hevc_host,
     attach_launch_fonts,
     attach_launch_window,
     context_canvas_seed,
@@ -28,6 +29,7 @@ from .utils import (
     attach_socks5_auth,
     context_identity,
     host_identity,
+    launch_hevc_host,
     launch_options,
     launch_os,
     needs_exit_geo,
@@ -224,6 +226,7 @@ async def _launch(
     browser._camoufox_host_identity = identity
     attach_canvas_cover(browser, from_options)
     attach_cpu_identity(browser, from_options)
+    attach_hevc_host(browser, from_options)
     return await async_attach_vd(browser, virtual_display)
 
 
@@ -285,6 +288,7 @@ async def AsyncNewContext(
             launch_window=getattr(browser, '_camoufox_launch_window', None),
             cpu_arch=launch_cpu_arch(browser),
             launch_cores=launch_core_count(browser),
+            hevc_host=launch_hevc_host(browser),
         ),
     )
 

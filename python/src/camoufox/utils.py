@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -160,12 +160,22 @@ _HEVC_CODECS = ('hvc1', 'hev1')
 _MEDIA_CODEC_KEYS = ('mediaCapabilities:canPlayType', 'mediaCapabilities:decodingInfo')
 
 
-def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> None:
+class _LaunchEnv(dict):
+    """launch_options()'s env, and the host OS NewContext tells its contexts' HEVC answer against.
+
+    Only a launch whose caller set no codec keys names it. A shallow copy of the
+    options keeps this object; an env the caller built has none (#739)."""
+
+    hevc_host: Optional[str] = None
+
+
+def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> bool:
     """Keys that stop the browser answering from this machine where the identity should answer.
 
     Without them the display's colour gamut and HDR, the screen's orientation and,
     for an identity of another OS, the decoders settle what a page reads (#612).
-    A key the caller set is kept.
+    A key the caller set is kept. Returns whether the codec keys are the launcher's
+    to decide, which they are not once the caller set one.
     """
     set_into(config, 'cssMedia:colorGamut', 'srgb')
     set_into(config, 'cssMedia:dynamicRange', 'standard')
@@ -176,12 +186,14 @@ def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Option
     # HEVC is what separates the decoders a Windows or macOS Firefox has from a
     # Linux one's. On the host's own OS the real decoder answers, so a claim could
     # only be wrong there.
-    if target_os != host_os and not any(key in config for key in _MEDIA_CODEC_KEYS):
-        hevc = target_os in ('win', 'mac')
+    owns_codecs = not any(key in config for key in _MEDIA_CODEC_KEYS)
+    if target_os != host_os and owns_codecs:
+        hevc = claims_hevc(target_os)
         config['mediaCapabilities:canPlayType'] = {c: 'probably' if hevc else '' for c in _HEVC_CODECS}
         config['mediaCapabilities:decodingInfo'] = {
             c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
         }
+    return owns_codecs
 
 
 def _generate_fontconfig(
@@ -678,6 +690,17 @@ def launch_cpu_arch(browser: Any) -> Optional[str]:
     pref = vars(browser).get('_camoufox_cpu_identity')
     return next((key.split('/')[0] for key, value in LAUNCHER_CONSTANTS['cpuIdentityPref'].items()
                  if pref and value == pref), None)
+
+
+def attach_hevc_host(browser: Any, from_options: Dict[str, Any]) -> None:
+    """Record the host OS for NewContext, whose contexts are each told their own
+    HEVC answer; None where the launch's codec keys are not the launcher's (#739)."""
+    browser._camoufox_hevc_host = getattr(from_options.get('env'), 'hevc_host', None)
+
+
+def launch_hevc_host(browser: Any) -> Optional[str]:
+    """attach_hevc_host's record, or None: a browser the launcher did not start."""
+    return vars(browser).get('_camoufox_hevc_host')
 
 
 def vpx_realtime_only(config: Dict[str, Any], target_os: str) -> bool:
@@ -1877,7 +1900,7 @@ def launch_options(
     # history -- does nothing. Any page can check that pair. The property stays
     # in properties.json for callers who want to override it by hand.
 
-    set_host_hiding_keys(config, target_os, _host_os_key())
+    owns_codecs = set_host_hiding_keys(config, target_os, _host_os_key())
 
     if custom_fonts_only:
         firefox_user_prefs['gfx.bundled-fonts.activate'] = 0
@@ -2360,12 +2383,13 @@ def launch_options(
     proxy, proxy_auth = socks5_auth(proxy)
 
     # Prepare environment variables to pass to Camoufox
-    env_vars = {
+    env_vars = _LaunchEnv({
         **get_env_vars(config, target_os, path=executable_path),
         **get_pref_env_vars(firefox_user_prefs),
         **(proxy_auth_env(proxy_auth) if proxy_auth else {}),
         **env,
-    }
+    })
+    env_vars.hevc_host = _host_os_key() if owns_codecs else None
     result = {
         "executable_path": browser_binary,
         "args": args,

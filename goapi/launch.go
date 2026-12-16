@@ -70,6 +70,9 @@ type Browser struct {
 	window        launchWindow
 	launchFonts   []string
 	launchCores   uint32 // navigator.hardwareConcurrency of the launch; 0 is not recorded
+	// The host OS against which each context is told its HEVC answer; "" when the
+	// caller set the launch's codec keys, which then answer for every context.
+	hevcHost string
 }
 
 // defaultOS stands in for WithOS when the caller gives none. Only export_test.go sets it, so a
@@ -235,13 +238,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		pages:          make(map[string]*Page),
 		pageAwaiters:   make(map[string]chan *Page),
 		humanize:       hum,
-		contextHost:    plan.contextHost,
-		cpuArch:        launchCPUArch(plan.prefs),
 		canvasCovered:  lc.canvasCovered,
-		window:         newLaunchWindow(plan.cfg),
-		launchFonts:    plan.cfg.Fonts,
-		launchCores:    orZeroU(plan.cfg.NavigatorHardwareConcurrency),
 	}
+	b.recordLaunch(plan)
 	b.subscribeAttach()
 
 	if err := b.enable(ctx, plan.prefs); err != nil {
@@ -258,6 +257,16 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	return b, nil
 }
 
+// recordLaunch records what NewContext's identities need of the launch.
+func (b *Browser) recordLaunch(plan *launchPlan) {
+	b.contextHost = plan.contextHost
+	b.cpuArch = launchCPUArch(plan.prefs)
+	b.window = newLaunchWindow(plan.cfg)
+	b.launchFonts = plan.cfg.Fonts
+	b.launchCores = orZeroU(plan.cfg.NavigatorHardwareConcurrency)
+	b.hevcHost = plan.hevcHost
+}
+
 // launchPlan is what a launch hands the browser: the identity, the command-line
 // arguments after the profile, the environment and the prefs.
 type launchPlan struct {
@@ -270,6 +279,7 @@ type launchPlan struct {
 	// the rendering plan, as a caller who chose it keeps their contexts as
 	// they ask.
 	contextHost *contextHost
+	hevcHost    string // Browser.hevcHost
 	// The cores the browser is pinned to (0: all of them).
 	pinCores int
 }
@@ -454,6 +464,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	var voiceSeed uint64
 	voicesOS := ""
 	userSetAcceptEncoding := cfg.HeadersAcceptEncoding != ""
+	// Read before Generate writes the launcher's own claim.
+	callerCodecs := len(cfg.MediaCanPlayType) > 0 || len(cfg.MediaDecodingInfo) > 0 ||
+		cfg.Has("mediaCapabilities:canPlayType") || cfg.Has("mediaCapabilities:decodingInfo")
 
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
@@ -767,6 +780,10 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
+	// A launch WithNoFingerprint claims no decoders, so its contexts claim none either.
+	if !callerCodecs && !lc.skipFingerprint {
+		plan.hevcHost = hostOS
+	}
 	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {
 		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
 	}

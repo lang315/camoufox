@@ -71,6 +71,7 @@ SETTERS = [
     "setSpeechVoices",
     "setTimezone",
     "setCanvasSeed",
+    "setHevcSupport",
 ]
 
 # The page reports from its own world. `visible` is what a `for...in` sweep

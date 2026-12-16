@@ -1823,6 +1823,7 @@ export interface InitValues {
 	hardwareConcurrency?: number;
 	webglVendor?: string;
 	webglRenderer?: string;
+	hevcSupport?: "yes" | "no" | "real";
 	screenWidth?: number;
 	screenHeight?: number;
 	screenColorDepth?: number;
@@ -1849,6 +1850,7 @@ export function buildInitScript(values: InitValues): string {
 		["hardwareConcurrency", "setNavigatorHardwareConcurrency"],
 		["webglVendor", "setWebGLVendor"],
 		["webglRenderer", "setWebGLRenderer"],
+		["hevcSupport", "setHevcSupport"],
 	];
 	for (const [key, fnName] of setters) {
 		const val = values[key];
@@ -1953,6 +1955,11 @@ export interface ContextFingerprint {
 	preset: Preset;
 }
 
+/** Whether a Firefox on this OS decodes HEVC. */
+export function claimsHevc(osKey: TargetOS): boolean {
+	return osKey === "win" || osKey === "mac";
+}
+
 /** The OS a navigator.platform value presents, as a Camoufox OS name. */
 export function targetOsFromPlatform(plat: string): SupportedOS {
 	if (plat === "Win32") return "windows";
@@ -2009,6 +2016,7 @@ export function generateContextFingerprint({
 	launch_window,
 	cpu_arch,
 	launch_cores,
+	hevc_host,
 }: {
 	preset?: Preset | null;
 	os?: string | null;
@@ -2028,6 +2036,11 @@ export function generateContextFingerprint({
 	/** The browser's navigator.hardwareConcurrency (utils.launchCoreCount). The
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
+	/** The host OS of a browser whose HEVC claim the launcher owns
+	 * (utils.launchHevcHost). The init script then tells the context to answer
+	 * HEVC as the host's decoder for that OS, and as its own OS does otherwise;
+	 * unset sends nothing, so the launch's claim answers. */
+	hevc_host?: TargetOS | null;
 } = {}): ContextFingerprint {
 	refuseEmptyIdentity(config_overrides ?? {});
 	// Only a well-formed record counts; anything else is no record.
@@ -2258,6 +2271,12 @@ export function generateContextFingerprint({
 				: config.voices,
 		webrtcIP: webrtc_ip || "",
 	};
+	if (hevc_host && nav.platform) {
+		// The OS the init script states, not the `os` asked for (#739).
+		const contextOs = osKeyOf(targetOsFromPlatform(pyStr(nav.platform)));
+		initValues.hevcSupport =
+			contextOs === hevc_host ? "real" : claimsHevc(contextOs) ? "yes" : "no";
+	}
 	const initScript = buildInitScript(initValues);
 
 	const contextOptions: Record<string, any> = {};

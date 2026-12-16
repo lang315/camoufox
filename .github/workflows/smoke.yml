@@ -269,7 +269,8 @@ jobs:
                    "setScreenDimensions","setScreenColorDepth","setNavigatorPlatform",
                    "setNavigatorOscpu","setNavigatorUserAgent",
                    "setNavigatorHardwareConcurrency","setWebGLVendor","setWebGLRenderer",
-                   "setFontList","setSpeechVoices","setWebRTCIPv4","setWebRTCIPv6"]
+                   "setFontList","setSpeechVoices","setWebRTCIPv4","setWebRTCIPv6",
+                   "setHevcSupport"]
           # Firefox's own set[A-Z] names on window. setScrollMarks and setCursor are
           # chrome-only, setResizable is a content-visible 4.x no-op; none is ours.
           NATIVE = ["setTimeout","setInterval","setResizable","setScrollMarks","setCursor"]
@@ -1453,7 +1454,7 @@ jobs:
                         '"setScreenColorDepth","setNavigatorPlatform","setNavigatorOscpu",'
                         '"setNavigatorHardwareConcurrency","setWebGLVendor","setWebGLRenderer",'
                         '"setFontList","setSpeechVoices","setWebRTCIPv4","setWebRTCIPv6",'
-                        '"setNavigatorUserAgent"]'
+                        '"setNavigatorUserAgent","setHevcSupport"]'
                         '.filter(n => typeof window[n] === "function"), '
                         'applied: false, err: null}; '
                         'try { window.setFontList(%s); out.applied = true; } '
