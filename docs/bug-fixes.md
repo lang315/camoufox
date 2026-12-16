@@ -26,6 +26,59 @@ later change should read first.
 
 **What misled.** The guard's first control codec was H.264, which the CI runner cannot decode, so the red run on main's browser also failed on the control, for a reason of its own.
 
+## #732: goapi contexts of one preset shared their fonts and voices
+
+**Resolved by:** #732.
+
+**Symptom.** Found by reading. Every `NewContext(WithContextPreset(p))` of one preset drew the same fonts and voices; Python's `NewContext(preset=p)` draws them anew for each context.
+
+**Root cause.** `planContext` passed the preset to `fingerprint.Generate` as `Options.Preset`, and `PinnedSalt` salts any preset with `IdentitySalt(preset)`. That is `launch_options`' rule. `generate_context_fingerprint` calls `from_preset` with no salt, which draws a fresh one.
+
+```go
+// PinnedSalt, pkg/fingerprint/generator.go
+case opts.Preset != nil:
+    from = opts.Preset
+```
+
+```python
+# from_preset, python/src/camoufox/fingerprints.py
+if salt is None:
+    salt = identity_salt()
+```
+
+**Fix.** `Options.UnpinnedPreset`, set only by `planContext`, leaves the identity unpinned, so `Generate` draws the salt from the context's random source. The launch path keeps a `WithPreset` identity pinned. Setting `FreshSalt` instead does not work: a preset wins over it.
+
+**Behaviour change.** A caller who relied on contexts of one preset repeating their fonts and voices now gets fresh ones.
+
+**Evidence.**
+
+```text
+# base: origin/main's context_identity.go and generator.go, with the new test
+$ go test -run TestTwoContextsOfOnePresetDrawTheirOwnIdentity -v .
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+    context_plan_test.go:85: two contexts of one preset drew the same 281 fonts
+--- FAIL: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+FAIL
+FAIL	github.com/lang315/camoufox/goapi	0.391s
+FAIL
+
+# with the fix
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+--- PASS: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+PASS
+ok  	github.com/lang315/camoufox/goapi	0.388s
+
+# mutation: UnpinnedPreset: true removed from planContext
+=== RUN   TestTwoContextsOfOnePresetDrawTheirOwnIdentity
+    context_plan_test.go:85: two contexts of one preset drew the same 281 fonts
+--- FAIL: TestTwoContextsOfOnePresetDrawTheirOwnIdentity (0.00s)
+FAIL
+FAIL	github.com/lang315/camoufox/goapi	0.383s
+FAIL
+```
+
+**What misled.** A first test also compared voices. They stayed equal with the fix, because most seeds draw the stock Windows voice list, so only the fonts show the salt.
+
 ## #745: three launch-argv rule tests captured no `Popen` call on a macOS host
 
 **Resolved by:** #745.
@@ -442,7 +495,7 @@ goapi      with the fix                exit=0  ok  github.com/lang315/camoufox/g
 
 **Root cause.** `StatisticalLocaleSelector.from_region` and `from_language` (`python/src/camoufox/locales.py`) drew with `np.random.choice(items, p=probabilities)`, numpy's global generator, while the identity's fonts, voices, GPU and media devices draw from `Random(identity_seed(config, salt))`. The TypeScript port drew with `Math.random()` and goapi with the launch's `rand.Rand`, so the three launchers could not agree even given a seed.
 
-**Fix.** The draw is `Random(seed).choices(items, weights)[0]`, one generator per draw, in all three launchers. `launch_options` passes `locale_seed(config, _identity_salt)` (`identity_seed ^ 0x10CA1E`, `LocaleSeed` in goapi, `localeSeed` in TypeScript) to `get_geolocation` and `handle_locales`. `identity_seed` hashes the UA, platform, screen, core count and salt, and none of the locale keys, so the seed does not depend on the locale it draws, and the locale moves no other draw. The constant sets the stream apart: the other draws seed from `identity_seed` itself, and sharing it would give the locale the first uniform they draw. A fresh identity has a fresh salt, so it still draws by the territory's population share. goapi's `TerritoryLocale` and `HandleLocales` take a seed in place of a uniform. A `WithNoFingerprint` launch whose config names a user agent takes its salt from that config before the launch writes into it, as `utils.py` does: hashed after the canvas seed, the salt moved on every launch and so did the language (`TestPlanLaunchNoFingerprintLocaleBelongsToTheCallersConfig`, red first: 5 languages in 40 launches). A context's locale (`NewContext` behind a proxy) stays an unseeded draw: `generate_context_fingerprint` and `from_preset` give every Python context a fresh salt, so a context is never a pinned identity, and it is placed at the exit before its identity is drawn. goapi's context locale takes a random seed too; its pinning of a context preset's salt differs from Python's and is #732's.
+**Fix.** The draw is `Random(seed).choices(items, weights)[0]`, one generator per draw, in all three launchers. `launch_options` passes `locale_seed(config, _identity_salt)` (`identity_seed ^ 0x10CA1E`, `LocaleSeed` in goapi, `localeSeed` in TypeScript) to `get_geolocation` and `handle_locales`. `identity_seed` hashes the UA, platform, screen, core count and salt, and none of the locale keys, so the seed does not depend on the locale it draws, and the locale moves no other draw. The constant sets the stream apart: the other draws seed from `identity_seed` itself, and sharing it would give the locale the first uniform they draw. A fresh identity has a fresh salt, so it still draws by the territory's population share. goapi's `TerritoryLocale` and `HandleLocales` take a seed in place of a uniform. A `WithNoFingerprint` launch whose config names a user agent takes its salt from that config before the launch writes into it, as `utils.py` does: hashed after the canvas seed, the salt moved on every launch and so did the language (`TestPlanLaunchNoFingerprintLocaleBelongsToTheCallersConfig`, red first: 5 languages in 40 launches). A context's locale (`NewContext` behind a proxy) stays an unseeded draw: `generate_context_fingerprint` and `from_preset` give every Python context a fresh salt, so a context is never a pinned identity, and it is placed at the exit before its identity is drawn. goapi's context locale takes a random seed too.
 
 **Behaviour change.** A saved identity may claim another language once after the upgrade, then keeps it.
 
