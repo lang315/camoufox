@@ -15,7 +15,7 @@ Two launches claim yes and no for HEVC, and each opens one context per state,
 all at once. A third launch with no codec keys gives the host's real answers.
 Each context reads from the page's own script and from a dedicated worker:
 canPlayType, MediaSource.isTypeSupported and mediaCapabilities.decodingInfo.
-The non-HEVC control (avc1) must answer alike in every context.
+The non-HEVC control (VP9) must answer alike in every context.
 
 On Linux the host has no HEVC decoder, so "real" and "no" both read unsupported
 there; what tells them apart is measured only on a host that decodes HEVC.
@@ -36,7 +36,8 @@ from helpers import check, launch_kwargs  # noqa: E402
 
 HOST_OS = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
 HEVC = ('video/mp4; codecs="hvc1.1.6.L93.B0"', 'video/mp4; codecs="hev1.1.6.L93.B0"')
-CONTROL = 'video/mp4; codecs="avc1.42E01E"'
+# VP9 is decoded by the browser's own libvpx; H.264 needs the host's libraries.
+CONTROL = 'video/webm; codecs="vp9"'
 
 PROBE = """
 async function probe() {
