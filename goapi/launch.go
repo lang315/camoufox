@@ -828,7 +828,9 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
-	} else {
+	}
+	// utils.py's webgl_off: blocked, or the caller's own pref, merges no identity.
+	if off, _ := prefs["webgl.disabled"].(bool); !off {
 		// A launch that draws no identity claims one only through the caller's vendor.
 		setWebGL(prefs, !lc.skipFingerprint || cfg.WebGLVendor != "", lc.webgl2Enabled)
 	}

@@ -144,7 +144,7 @@ func TestPlanLaunchLocaleOptionDropsACallersEmptyScript(t *testing.T) {
 
 // utils.py sets webgl.force-enabled whenever it merges a WebGL identity, whatever
 // the vendor reads, so a caller's empty vendor or renderer leaves it set; a launch
-// that blocks WebGL leaves it unset.
+// that blocks WebGL, or whose prefs turn it off, leaves it unset.
 func TestPlanLaunchForcesWebGLOnForACallersEmptyVendor(t *testing.T) {
 	for _, c := range []struct {
 		name string
@@ -165,12 +165,14 @@ func TestPlanLaunchForcesWebGLOnForACallersEmptyVendor(t *testing.T) {
 		if p.prefs["webgl.force-enabled"] != true {
 			t.Errorf("%s empty: webgl.force-enabled = %v, want true as Python sets it", c.name, p.prefs["webgl.force-enabled"])
 		}
-		blocked, err := planExtra(t, &config.Config{Extra: maps.Clone(extra)}, WithBlockWebGL())
-		if err != nil {
-			t.Fatalf("%s blocked: %v", c.name, err)
-		}
-		if v, set := blocked.prefs["webgl.force-enabled"]; set {
-			t.Errorf("%s empty with WebGL blocked: webgl.force-enabled = %v, want unset", c.name, v)
+		for how, off := range map[string]Option{"blocked": WithBlockWebGL(), "off by the caller's pref": WithFirefoxUserPref("webgl.disabled", true)} {
+			p, err := planExtra(t, &config.Config{Extra: maps.Clone(extra)}, off)
+			if err != nil {
+				t.Fatalf("%s, WebGL %s: %v", c.name, how, err)
+			}
+			if v, set := p.prefs["webgl.force-enabled"]; set {
+				t.Errorf("%s empty with WebGL %s: webgl.force-enabled = %v, want unset", c.name, how, v)
+			}
 		}
 	}
 }
