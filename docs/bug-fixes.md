@@ -32,6 +32,26 @@ so it divided by 5/3 and claimed 1152, which is 1920.004 device pixels. Only the
 
 **What misled the investigation.** A launch cannot reach this by itself: the ratios a drawn identity carries are display modes (1.25, 1.75, 2), whose `%g` spelling is exact, and a ratio no display offers is repaired to one. The tests reach 5/3 by putting it in the plausible set for the run. Only a repaired zoom or a caller's `screen` bound lands on a fractional scale, so the one-pixel difference is rare in practice.
 
+## #723: concurrent `Browser.Close` calls raced on `exec.Cmd.Wait`
+
+**Resolved by:** #723. Refs #588 (found in the review of #718).
+
+**Symptom.** Two goroutines calling `Close` on one goapi `Browser` made `go test -race` report a data race, and the second call's result was undefined.
+
+**Root cause.** Every `Close` started its own goroutine around the process wait, so two calls ran `exec.Cmd.Wait` at once and wrote the command's state together:
+
+```go
+go func() { done <- b.proc.Wait() }()
+```
+
+The managed display's `kill()` already acted once through a `sync.Once`; the process teardown beside it did not.
+
+**Fix.** The whole teardown (graceful `Browser.close`, connection close, process signal, wait and kill, profile directory removal, display kill) moved into `Browser.teardown`, run through a `sync.Once` on the `Browser`. Every `Close` waits for that one teardown, and the display is still killed after the browser is gone. `Close` returns nil on every path, as before.
+
+**Evidence.** `TestBrowserCloseConcurrentCallsTearDownOnce` (`goapi/close_test.go`) calls `Close` twice at once on a `Browser` around a fake `browserProc` that keeps state in `Wait`, as `exec.Cmd` does, so no real browser is needed. Before the fix `go test -race` printed `WARNING: DATA RACE` and `the process was waited on 2 times, want 1`; after it the test passes. Replacing `b.closeOnce.Do(b.teardown)` with `b.teardown()` turns it red again.
+
+**What misled.** Nothing in `Close` looked unsafe from one caller: the race needs two, and the existing tests all call it once, so only `-race` with concurrent callers shows it.
+
 ## #722: an early Xvfb exit raised AttributeError, and a timed-out start stranded its socket
 
 **Resolved by:** #722. Refs #588 and #718 (goapi's port found both).
