@@ -2,10 +2,13 @@ package camoufox
 
 import (
 	"context"
+	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/juggler"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
@@ -60,5 +63,25 @@ func TestAProxiedContextIsPlacedAtTheExit(t *testing.T) {
 	plan = planOf(t, b, WithContextProxy(proxy.Proxy{Server: "http://127.0.0.1:1"}), WithContextWebRTCIP("2001:db8::2"), WithContextGeolocation(1, 2))
 	if !strings.Contains(plan.initScript, `w.setWebRTCIPv6("2001:db8::2")`) || plan.geolocation.Latitude != 1 {
 		t.Errorf("init script:\n%s\ngeolocation %v: want the caller's WebRTC IP and position", plan.initScript, plan.geolocation)
+	}
+}
+
+// #732: a context's preset does not pin its identity, as Python's NewContext:
+// from_preset draws a fresh salt, so two contexts of one preset draw their own
+// fonts (the voices share that seed, but most Windows draws are the stock list).
+func TestTwoContextsOfOnePresetDrawTheirOwnIdentity(t *testing.T) {
+	seedContexts(t)
+	b := &Browser{info: juggler.BrowserGetInfoResult{Version: "Firefox/152.0"}, window: launchWindow{outer: [2]uint32{1280, 1040}}}
+	preset := fingerprint.Preset{
+		Navigator: fingerprint.PresetNavigator{Platform: "Win32", UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"},
+		Screen:    fingerprint.PresetScreen{Width: 1920, Height: 1080, ColorDepth: 24, DevicePixelRatio: 1},
+	}
+	draw := func(seed uint64) *contextPlan {
+		contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(seed, 732)) }
+		return planOf(t, b, WithContextPreset(preset))
+	}
+	first, second := draw(1), draw(2)
+	if slices.Equal(first.fonts, second.fonts) {
+		t.Errorf("two contexts of one preset drew the same %d fonts", len(first.fonts))
 	}
 }
