@@ -1789,6 +1789,26 @@ rules:
       listed in ci/conformance-diffs.yml under this rule rather than under an
       issue.
 
+  - id: identity-salt-follows-number-spelling
+    title: The identity salt hashes a pinned value as written, so 1920.0 and 1920 are two identities, and the READMEs say so instead of the salt changing (#683, #666)
+    check: manual   # python/tests/test_identity_salt.py, typescript/tests/fingerprints.test.ts
+    evidence:
+      - "issue #683, maintainer comment: keep the salt's input as it is and document it; a saved identity must be stored and reloaded with its number spellings intact; TypeScript keeps them through parsePyJson"
+      - "maintainer decision, 2026-12-15: export parsePyJson from the package root"
+      - "measured on main (4dbc9207): 60 of 60 drawn fpgen fingerprints hold integral floats (audio.values.*.maxValue, webgl2.params.*), and none of the 285 bundled v152 presets does"
+    rationale: >-
+      Normalising the spelling would move almost every saved fpgen identity to
+      other fonts, voices and media devices, which is the change #666 existed
+      to avoid: a site that sees one identity change its font list reads it as
+      spoofed. A bundled preset holds no integral float, so a preset-pinned identity never
+      depended on the spelling. Python keeps the spelling through json.dump and
+      json.loads. TypeScript loses it in JSON.parse and JSON.stringify, so
+      parsePyJson is exported and the saved text is kept. goapi writes a
+      float64 as an integer, so it has no spelling to keep on a Fingerprint,
+      and its launch reads numbers as float64, so a Fingerprint decoded with
+      UseNumber loses window.screenX; a saved fpgen fingerprint therefore has
+      another salt in goapi than in Python (#738).
+
   - id: goapi-extra-key-with-a-field-is-moved-into-it
     title: A goapi Config.Extra key that has a named field is moved into it at launch; set both ways it fails, an empty value is unset, a value the field does not hold fails (#705, #728)
     check: manual   # goapi/extra_keys_test.go, goapi/pkg/config/decode_test.go

@@ -612,7 +612,7 @@ With several OSes on 22 or 23 cores, some seeds that launched before draw anothe
 
 **Fix.** `_seed_str` (Python) and `seedStr` (TypeScript) spell an integral float as its integer. An integer spelling hashes as before, so existing identities keep their draws. goapi's `IdentitySeed` only ever sees an integer and is unchanged.
 
-**Not covered.** `identity_salt` hashes the orjson bytes of whatever pins the identity (the `fingerprint`, the preset, or a `config` naming `navigator.userAgent`), so a float spelling inside that value still changes the salt, and with it the draws. Refs #683. Changing that would move existing identities.
+**Not covered.** `identity_salt` hashes the orjson bytes of whatever pins the identity (the `fingerprint`, the preset, or a `config` naming `navigator.userAgent`), so a float spelling inside that value still changes the salt, and with it the draws. #683 decided to keep the salt and document it, see `identity-salt-follows-number-spelling` in `ci/tribal-rules.yml`.
 
 **Evidence.** `test_an_integral_float_seeds_as_its_integer` (pythonlib, all three keys) and `an integral float seeds as its integer` (TypeScript) fail without the helper and pass with it; both pin the seed `main` gives the integer spelling. The 15 `#666` entries leave `ci/conformance-diffs.yml`.
 

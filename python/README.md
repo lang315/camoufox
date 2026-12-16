@@ -368,6 +368,15 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 `NewBrowser` and `AsyncNewBrowser` also take `persistent_context` and
 `from_options` (a dict from `launch_options()` to use as is).
 
+**Saving a pinned identity.** An identity pinned with `fingerprint`, `fingerprint_preset` or a `config`
+naming `navigator.userAgent` draws the same fonts, voices, GPU and media devices on every launch, because
+those draws are seeded from a hash of the pinned value (`identity_salt`), and the hash includes how each
+number is written: `1920.0` and `1920` are two identities. Store and reload a saved identity with its
+number spellings intact. `json.dump` and `json.loads` do. A tool that rewrites `1.0` as `1` changes the
+salt, and with it every draw. fpgen fingerprints hold integral floats (`audio.values.*.maxValue`,
+`webgl2.params.*`), so this is the common case, not a corner. A bundled preset holds no integral float, so
+only a preset dict you saved yourself can carry one.
+
 ## CLI
 
 `camoufox <command>`, or `python -m camoufox <command>`.
