@@ -86,7 +86,8 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     if OS_NAME != 'lin':
         return 1.0
     pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
-    return pref if pref > 0 else float(config.get('window.devicePixelRatio') or 1)
+    # The ratio as launch_options writes it as the pref: 1.66667 renders, not 5/3
+    return pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1))
 
 
 def _dpr_pref(ratio: Any) -> str:

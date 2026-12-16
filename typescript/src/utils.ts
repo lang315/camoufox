@@ -167,6 +167,12 @@ export const CACHE_PREFS: Record<string, any> = LAUNCHER_CONSTANTS.cachePrefs;
 export const WINDOWS_BEHAVIOUR_PREFS: Record<string, any> =
 	LAUNCHER_CONSTANTS.windowsBehaviourPrefs;
 
+/** The layout.css.devPixelsPerPx that launchOptions writes for a ratio: Python's
+ * `%g`, six significant digits, so 5/3 is "1.66667" and not 1.6666666666666667. */
+function dprPref(ratio: number): string {
+	return String(Number(ratio.toPrecision(6)));
+}
+
 /** Monitor pixels per CSS pixel of the window at the scale it renders at.
  * Linux reports the monitor in pixels at scale 1. On Windows and macOS the
  * host's own scaling is already in the bounds and is not known here, so 1. */
@@ -177,7 +183,10 @@ function physicalScale(
 	if (utilsDeps.osName() !== "lin") return 1;
 	// -1 is Firefox's "the system's".
 	const pref = Number(prefs["layout.css.devPixelsPerPx"] ?? -1);
-	return pref > 0 ? pref : Number(config["window.devicePixelRatio"] || 1);
+	// The ratio as launchOptions writes it as the pref, which is what renders
+	return pref > 0
+		? pref
+		: Number(dprPref(Number(config["window.devicePixelRatio"] || 1)));
 }
 
 /** The host OS in fonts.json / target_os terms ('mac', 'win', 'lin'). */
@@ -2688,7 +2697,7 @@ export async function launchOptions({
 	// on a HiDPI host the host's own scale would otherwise reach (resolution).
 	const dpr = Number(config["window.devicePixelRatio"]);
 	if (dpr && !("layout.css.devPixelsPerPx" in firefox_user_prefs)) {
-		firefox_user_prefs["layout.css.devPixelsPerPx"] = String(dpr);
+		firefox_user_prefs["layout.css.devPixelsPerPx"] = dprPref(dpr);
 	}
 	if (headless === false && !virtual_display && screenCons) {
 		const fit = physicalScale(config, firefox_user_prefs);
