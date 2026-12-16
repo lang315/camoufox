@@ -129,6 +129,9 @@ class Rule(NamedTuple):
     #: caller who set any of them keeps all of them as they were, the repair
     #: itself still runs, and they never block it.
     adjusts: Tuple[str, ...] = ()
+    #: For a rule with no repair: the keys that, set by the caller, are reported
+    #: in `kept`, so the launcher warns about them.
+    names: Tuple[str, ...] = ()
 
 
 def _renderer(config: Dict[str, Any]) -> str:
@@ -679,6 +682,18 @@ def _check_arch_agreement(config: Dict[str, Any], target_os: str) -> Optional[st
     return None
 
 
+def _check_ua_platform(config: Dict[str, Any], target_os: str) -> Optional[str]:
+    ua = str(config.get('navigator.userAgent') or '')
+    platform = str(config.get('navigator.platform') or '')
+    if not ua or not platform:
+        return None
+    ua_os = 'macos' if 'Macintosh' in ua else 'windows' if 'Windows' in ua else 'linux'
+    platform_os = 'windows' if platform == 'Win32' else 'linux' if 'linux' in platform.lower() else 'macos'
+    if ua_os == platform_os:
+        return None
+    return f'user agent {ua!r} beside navigator.platform {platform!r}'
+
+
 RULES: List[Rule] = [
     Rule('apple-silicon-cores', _check_apple_silicon_cores, _repair_apple_silicon_cores),
     Rule('gpu-matches-os', _check_gpu_matches_os, None),
@@ -691,6 +706,7 @@ RULES: List[Rule] = [
     Rule('screen-shape', _check_screen_shape, None),
     Rule('avail-bounds', _check_avail_bounds, _repair_avail_bounds),
     Rule('arch-agreement', _check_arch_agreement, None),
+    Rule('ua-matches-platform', _check_ua_platform, None, names=('navigator.platform', 'navigator.userAgent')),
     Rule('cpu-matches-hardware', _check_cpu, _repair_cpu),
 ]
 
@@ -784,7 +800,10 @@ def apply(config: Dict[str, Any], target_os: str, keep: AbstractSet[str] = froze
     """
     kept: Dict[str, Tuple[str, ...]] = {}
     for rule in RULES:
-        if not rule.repair or not rule.check(config, target_os):
+        if not rule.check(config, target_os):
+            continue
+        if not rule.repair:
+            kept[rule.name] = tuple(k for k in rule.names if k in keep)
             continue
         repaired = dict(config)
         rule.repair(repaired, target_os)

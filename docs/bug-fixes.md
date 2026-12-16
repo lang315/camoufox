@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #753: a user agent of another OS drew two identities and no warning
+
+**Resolved by:** #753. Refs #746 and #758.
+
+**Symptom.** A macOS `navigator.userAgent` beside the Windows preset gave macOS fonts and voices in pythonlib and Windows ones in goapi, with `navigator.appVersion` `5.0 (Windows)` in the first and `5.0 (Macintosh)` in the second. The reverse pair also differed in two scrollbar prefs. No launcher said the user agent contradicted `navigator.platform`.
+
+**Root cause.** goapi's `applySource` returned the preset platform's OS while its later steps took the user agent's (`uaOSDir`), and it derived `appVersion` from the final user agent where `from_preset` keeps the preset's. No coherence rule compared the user agent with the platform, and a rule with no repair could not report the caller's keys.
+
+**Fix.** goapi takes the OS from the final user agent (`targetOSOf`) and sets a preset's `appVersion` from the preset's own. All three launchers gained the report-only coherence rule `ua-matches-platform`. The decision is `a-user-agent-of-another-os-is-kept-and-warned` in `ci/tribal-rules.yml`.
+
+**Evidence.** RED_GREEN
+
+**What misled the investigation.** The issue listed five differing keys, all from a macOS user agent on the Windows preset. A Linux user agent differs in 15 or more, because pythonlib also rewrites `navigator.platform` and `navigator.oscpu` for it.
+
 ## #746: an empty navigator.userAgent built an identity of two operating systems
 
 **Resolved by:** #746. Refs #728, #744 and #753.

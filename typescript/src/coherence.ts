@@ -96,6 +96,11 @@ export interface Rule {
 	 * itself still runs, and they never block it.
 	 */
 	adjusts?: readonly string[];
+	/**
+	 * For a rule with no repair: the keys that, set by the caller, are reported
+	 * in `kept`, so the launcher warns about them.
+	 */
+	names?: readonly string[];
 }
 
 function isNone(value: unknown): boolean {
@@ -859,6 +864,27 @@ function repairCpu(config: Config, targetOs: string): void {
 	}
 }
 
+function checkUaPlatform(config: Config, _targetOs: string): string | null {
+	const str = (key: string) =>
+		pyTruthy(config[key]) ? pyStr(config[key]) : "";
+	const ua = str("navigator.userAgent");
+	const platform = str("navigator.platform");
+	if (!ua || !platform) return null;
+	const uaOs = ua.includes("Macintosh")
+		? "macos"
+		: ua.includes("Windows")
+			? "windows"
+			: "linux";
+	const platformOs =
+		platform === "Win32"
+			? "windows"
+			: platform.toLowerCase().includes("linux")
+				? "linux"
+				: "macos";
+	if (uaOs === platformOs) return null;
+	return `user agent ${pyRepr(ua)} beside navigator.platform ${pyRepr(platform)}`;
+}
+
 export const RULES: readonly Rule[] = [
 	{
 		name: "apple-silicon-cores",
@@ -884,6 +910,12 @@ export const RULES: readonly Rule[] = [
 	{ name: "screen-shape", check: checkScreenShape, repair: null },
 	{ name: "avail-bounds", check: checkAvailBounds, repair: repairAvailBounds },
 	{ name: "arch-agreement", check: checkArchAgreement, repair: null },
+	{
+		name: "ua-matches-platform",
+		check: checkUaPlatform,
+		repair: null,
+		names: ["navigator.platform", "navigator.userAgent"],
+	},
 	{ name: "cpu-matches-hardware", check: checkCpu, repair: repairCpu },
 ];
 
@@ -993,7 +1025,12 @@ export function apply(
 ): Violation[] {
 	const kept = new Map<string, string[]>();
 	for (const rule of RULES) {
-		if (!rule.repair || !rule.check(config, targetOs)) continue;
+		if (!rule.check(config, targetOs)) continue;
+		if (!rule.repair) {
+			const named = (rule.names ?? []).filter((key) => keep.has(key));
+			if (named.length) kept.set(rule.name, named);
+			continue;
+		}
 		const repaired: Config = { ...config };
 		rule.repair(repaired, targetOs);
 		if (rule.adjusts?.some((key) => keep.has(key))) {

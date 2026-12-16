@@ -192,6 +192,19 @@ func fingerprintOS(ua string) (string, error) {
 	return "", fmt.Errorf("fingerprint: could not determine the OS from user agent %q", ua)
 }
 
+// targetOSOf is utils.py get_target_os: the OS of the user agent the identity
+// ends up with, the host's for none, whatever the source's platform says.
+func targetOSOf(ua, hostOS string) string {
+	if ua == "" {
+		return hostOS
+	}
+	os, err := fingerprintOS(ua)
+	if err != nil {
+		return "linux"
+	}
+	return os
+}
+
 // applySource writes the identity's device onto cfg: the fingerprint, the
 // caller's preset, or a drawn preset. It returns the identity's OS and the
 // devicePixelRatio its screen size is CSS pixels for (0: not recorded). A
@@ -209,7 +222,7 @@ func applySource(cfg *config.Config, pf *presetsFile, opts Options, rng *rand.Ra
 			return "", 0, errEmptyUserAgent
 		}
 		applyPreset(cfg, preset, opts.FirefoxVersion)
-		return OSFromPlatform(preset.Navigator.Platform), preset.Screen.DevicePixelRatio, nil
+		return targetOSOf(cfg.NavigatorUserAgent, opts.HostOS), preset.Screen.DevicePixelRatio, nil
 	}
 	if err := applyFingerprint(cfg, opts.Fingerprint, opts.FirefoxVersion, rng); err != nil {
 		return "", 0, err
