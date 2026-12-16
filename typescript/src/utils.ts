@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { inspect, isDeepStrictEqual } from "node:util";
+import { inspect } from "node:util";
 import { ensureModel } from "fpgen-js";
 import * as random from "python-random";
 import { UAParser } from "ua-parser-js";
@@ -206,33 +206,23 @@ const MEDIA_CODEC_KEYS = [
 	"mediaCapabilities:decodingInfo",
 ];
 
-/** The codec keys a launch claims for an identity of another OS than the host's. */
-function hevcClaim(osKey: TargetOS): Record<string, any> {
-	const hevc = claimsHevc(osKey);
-	return {
-		"mediaCapabilities:canPlayType": Object.fromEntries(
-			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
-		),
-		"mediaCapabilities:decodingInfo": Object.fromEntries(
-			HEVC_CODECS.map((c) => [
-				c,
-				{ supported: hevc, smooth: hevc, powerEfficient: hevc },
-			]),
-		),
-	};
-}
+/** The host OS NewContext tells its contexts' HEVC answer against, keyed on
+ * launchOptions()'s env: only a launch whose caller set no codec keys is in it,
+ * and a shallow copy of the options keeps the object (#739). */
+const hevcHosts = new WeakMap<object, TargetOS>();
 
 /**
  * Keys that stop the browser answering from this machine where the identity
  * should answer. Without them the display's colour gamut and HDR, the screen's
  * orientation and, for an identity of another OS, the decoders settle what a
- * page reads (#612). A key the caller set is kept.
+ * page reads (#612). A key the caller set is kept. Returns whether the codec
+ * keys are the launcher's to decide, which they are not once the caller set one.
  */
 export function setHostHidingKeys(
 	config: Record<string, any>,
 	targetOs: string,
 	hostOs: string | null,
-): void {
+): boolean {
 	setInto(config, "cssMedia:colorGamut", "srgb");
 	setInto(config, "cssMedia:dynamicRange", "standard");
 	const width = config["screen.width"];
@@ -247,9 +237,20 @@ export function setHostHidingKeys(
 	// HEVC is what separates the decoders a Windows or macOS Firefox has from a
 	// Linux one's. On the host's own OS the real decoder answers, so a claim could
 	// only be wrong there.
-	if (targetOs !== hostOs && !MEDIA_CODEC_KEYS.some((key) => key in config)) {
-		Object.assign(config, hevcClaim(targetOs as TargetOS));
+	const ownsCodecs = !MEDIA_CODEC_KEYS.some((key) => key in config);
+	if (targetOs !== hostOs && ownsCodecs) {
+		const hevc = claimsHevc(targetOs as TargetOS);
+		config["mediaCapabilities:canPlayType"] = Object.fromEntries(
+			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
+		);
+		config["mediaCapabilities:decodingInfo"] = Object.fromEntries(
+			HEVC_CODECS.map((c) => [
+				c,
+				{ supported: hevc, smooth: hevc, powerEfficient: hevc },
+			]),
+		);
 	}
+	return ownsCodecs;
 }
 
 // navigator.storage.estimate().quota is not a constant: Gecko derives it from
@@ -1524,23 +1525,12 @@ export function launchCpuArch(browser: any): string | null {
 }
 
 /** Record the host OS for NewContext, whose contexts are each told their own
- * HEVC answer; null when the launch's codec keys are not the launcher's own, so
- * a caller's keys keep answering for every context (#739). */
+ * HEVC answer; null where the launch's codec keys are not the launcher's (#739). */
 export function attachHevcHost(
 	browser: any,
 	fromOptions: Record<string, any>,
 ): void {
-	const config = JSON.parse(camouConfigBlob(fromOptions) || "{}");
-	const host = utilsDeps.hostOsKey();
-	const target = getTargetOs(config);
-	const ours = target !== host ? hevcClaim(target) : {};
-	const keys = Object.fromEntries(
-		MEDIA_CODEC_KEYS.filter((key) => key in config).map((key) => [
-			key,
-			config[key],
-		]),
-	);
-	browser._camoufoxHevcHost = isDeepStrictEqual(keys, ours) ? host : null;
+	browser._camoufoxHevcHost = hevcHosts.get(fromOptions.env ?? {}) ?? null;
 }
 
 /** attachHevcHost's record, or null: a browser the launcher did not start. */
@@ -2279,7 +2269,7 @@ export async function launchOptions({
 	// Firefox's stock max_entries, so the real value starts at 1 and grows with
 	// each navigation; pinning it would contradict history.back().
 
-	setHostHidingKeys(config, targetOs, utilsDeps.hostOsKey());
+	const ownsCodecs = setHostHidingKeys(config, targetOs, utilsDeps.hostOsKey());
 
 	if (custom_fonts_only) {
 		firefox_user_prefs["gfx.bundled-fonts.activate"] = 0;
@@ -2843,6 +2833,8 @@ export async function launchOptions({
 		...(proxyAuth ? proxyAuthEnv(proxyAuth) : {}),
 		...env,
 	};
+	const hevcHost = utilsDeps.hostOsKey();
+	if (ownsCodecs && hevcHost) hevcHosts.set(envVars, hevcHost);
 
 	const result: Record<string, any> = {
 		executablePath: resolvedExecutable,

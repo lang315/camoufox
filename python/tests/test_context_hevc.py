@@ -23,6 +23,12 @@ from test_canvas_seed_follows_rendering_plan import (  # noqa: F401
 
 HEVC_CALL = re.compile(r'setHevcSupport\("(\w+)"\)')
 CALLER_KEYS = {"mediaCapabilities:canPlayType": {"hvc1": "maybe"}}
+_DECODES = {"supported": True, "smooth": True, "powerEfficient": True}
+# Exactly what the launcher itself claims for a Windows identity on a Linux host.
+CALLER_KEYS_AS_THE_LAUNCHERS = {
+    "mediaCapabilities:canPlayType": {"hvc1": "probably", "hev1": "probably"},
+    "mediaCapabilities:decodingInfo": {"hvc1": _DECODES, "hev1": _DECODES},
+}
 
 
 @pytest.fixture
@@ -75,11 +81,36 @@ def test_a_preset_context_states_its_presets_os(host):
     assert sent(browser) == [["no"]]
 
 
-@pytest.mark.parametrize("launch_os", ["windows", "linux"])
-def test_a_callers_codec_keys_are_not_overridden(host, launch_os):
+@pytest.mark.parametrize(
+    "launch_os, keys",
+    [("windows", CALLER_KEYS), ("linux", CALLER_KEYS), ("windows", CALLER_KEYS_AS_THE_LAUNCHERS)],
+)
+def test_a_callers_codec_keys_are_not_overridden(host, launch_os, keys):
     host("lin")
-    browser = launch(launch_os, config=dict(CALLER_KEYS))
+    browser = launch(launch_os, config=dict(keys))
     NewContext(browser, os=launch_os)
+    assert sent(browser) == [[]]
+
+
+def test_a_preset_context_of_no_platform_is_sent_nothing(host):
+    host("mac")
+    browser = launch("windows")
+    NewContext(browser, preset={"navigator": {}})
+    assert sent(browser) == [[]]
+
+
+def test_copied_launch_options_still_tell_their_contexts(host):
+    host("lin")
+    options = utils.launch_options(os="windows", headless=True, i_know_what_im_doing=True)
+    browser = any_cpu(NewBrowser(FakePlaywright(), from_options={**options, "slow_mo": 1}))
+    NewContext(browser, os="linux")
+    assert sent(browser) == [["real"]]
+
+
+def test_options_the_launcher_did_not_build_tell_their_contexts_nothing(host):
+    host("lin")
+    browser = any_cpu(NewBrowser(FakePlaywright(), from_options={"headless": True, "env": {}}))
+    NewContext(browser, os="linux")
     assert sent(browser) == [[]]
 
 

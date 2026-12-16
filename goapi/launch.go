@@ -780,7 +780,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
-	if !callerCodecs {
+	// A launch WithNoFingerprint claims no decoders, so its contexts claim none either.
+	if !callerCodecs && !lc.skipFingerprint {
 		plan.hevcHost = hostOS
 	}
 	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {

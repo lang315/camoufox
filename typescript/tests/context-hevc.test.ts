@@ -10,6 +10,12 @@ const { MODEL } = await import("./fpgen-setup.js");
 
 const HEVC_CALL = /setHevcSupport\("(\w+)"\)/g;
 const CALLER_KEYS = { "mediaCapabilities:canPlayType": { hvc1: "maybe" } };
+const DECODES = { supported: true, smooth: true, powerEfficient: true };
+// Exactly what the launcher itself claims for a Windows identity on a Linux host.
+const CALLER_KEYS_AS_THE_LAUNCHERS = {
+	"mediaCapabilities:canPlayType": { hvc1: "probably", hev1: "probably" },
+	"mediaCapabilities:decodingInfo": { hvc1: DECODES, hev1: DECODES },
+};
 
 /** A Playwright BrowserType whose browsers keep their contexts' init scripts. */
 function fakePlaywright() {
@@ -84,13 +90,39 @@ describe.skipIf(!MODEL.ok)("a context's HEVC state", () => {
 	});
 
 	it.each([
-		"windows",
-		"linux",
-	])("a caller's codec keys are not overridden (%s launch)", async (launchOs) => {
+		["windows", CALLER_KEYS],
+		["linux", CALLER_KEYS],
+		["windows", CALLER_KEYS_AS_THE_LAUNCHERS],
+	] as const)("a caller's codec keys are not overridden (%s launch)", async (launchOs, keys) => {
 		host("lin");
-		const browser = await launch(launchOs, { config: { ...CALLER_KEYS } });
+		const browser = await launch(launchOs, { config: { ...keys } });
 		await NewContext(browser, { os: launchOs });
 		expect(sent(browser)).toEqual([[]]);
+	});
+
+	it("a preset context of no platform is sent nothing", async () => {
+		host("mac");
+		const browser = await launch("windows");
+		await NewContext(browser, { preset: { navigator: {} } });
+		expect(sent(browser)).toEqual([[]]);
+	});
+
+	it("copied launch options still tell their contexts", async () => {
+		host("lin");
+		const options = await quietly(() =>
+			utils.launchOptions({
+				os: "windows",
+				headless: true,
+				env: { HOME },
+				i_know_what_im_doing: true,
+			}),
+		);
+		const browser = (await NewBrowser(fakePlaywright(), {
+			from_options: { ...options, slowMo: 1 },
+		})) as any;
+		browser._camoufoxCpuIdentity = undefined;
+		await NewContext(browser, { os: "linux" });
+		expect(sent(browser)).toEqual([["real"]]);
 	});
 
 	it("a browser launched without NewBrowser is sent nothing", async () => {

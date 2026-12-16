@@ -13,8 +13,9 @@ launch's claim. window.setHevcSupport() gives a context its own state:
 
 Two launches claim yes and no for HEVC, and each opens one context per state,
 all at once. A third launch with no codec keys gives the host's real answers.
-Each context reads from the page's own script and from a dedicated worker:
-canPlayType, MediaSource.isTypeSupported and mediaCapabilities.decodingInfo.
+Each context reads canPlayType, MediaSource.isTypeSupported and
+mediaCapabilities.decodingInfo from the page's own script, and decodingInfo
+from a dedicated worker, which has no video element and no MediaSource.
 The non-HEVC control (VP9) must answer alike in every context.
 
 On Linux the host has no HEVC decoder, so "real" and "no" both read unsupported
@@ -60,7 +61,9 @@ PAGE = """<!DOCTYPE html><html><head><title>pending</title></head><body>
 const code = document.scripts[0].textContent.split('//WORKER')[0] + 'probe().then(postMessage)';
 const worker = new Worker(URL.createObjectURL(new Blob([code], {type: 'text/javascript'})));
 const fromWorker = new Promise(r => { worker.onmessage = e => r(e.data); });
-Promise.all([probe(), fromWorker]).then(([w, k]) => { document.title = JSON.stringify({window: w, worker: k}); });
+Promise.all([probe(), fromWorker]).then(([w, k]) => {
+  document.title = JSON.stringify({window: w, worker: k, setter: window.__hevcSetter || null});
+});
 </script>
 </body></html>""" % (PROBE + "//WORKER")
 
@@ -119,6 +122,9 @@ def measure(url, config, states):
             if state:
                 context.add_init_script(
                     f'if (typeof window.setHevcSupport === "function") window.setHevcSupport("{state}");')
+            else:
+                # A context that never calls it keeps the setter on every document.
+                context.add_init_script("window.__hevcSetter = typeof window.setHevcSupport;")
             pages[state] = context.new_page()
         first = {state: read(page, url) for state, page in pages.items()}
         return first, {state: read(page, url) for state, page in pages.items()}
@@ -132,6 +138,7 @@ def main():
         for launch_hevc in (True, False):
             label = f"launch claims {'yes' if launch_hevc else 'no'}"
             first, again = measure(url, claim(launch_hevc), [None, "yes", "no", "real"])
+            check(failures, f"{label}: the browser offers setHevcSupport", first[None]["setter"], "function")
             for state, got in first.items():
                 print(f"  {label}, context {state or 'unset'}:")
                 check(failures, f"{label}, context {state}: unchanged by the other contexts", again[state], got)
@@ -153,7 +160,10 @@ def main():
     for scope, keys in (("window", {"decodingInfo", "isTypeSupported", "canPlayType"}),
                         ("worker", {"decodingInfo"})):
         check(failures, f"{scope} reads what it should", keys <= set(real[scope][HEVC[0]]), True)
-    check(failures, "the control codec is supported", real["window"][CONTROL]["canPlayType"], "probably")
+    for scope in ("window", "worker"):
+        for site, value in real[scope][CONTROL].items():
+            supported = {"decodingInfo": lambda v: v[0], "canPlayType": lambda v: v == "probably"}.get(site, bool)
+            check(failures, f"the control codec is supported: {scope} {site}", supported(value), True)
 
     print()
     if failures:

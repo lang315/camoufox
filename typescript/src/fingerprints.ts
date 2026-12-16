@@ -2271,9 +2271,9 @@ export function generateContextFingerprint({
 				: config.voices,
 		webrtcIP: webrtc_ip || "",
 	};
-	if (hevc_host) {
+	if (hevc_host && nav.platform) {
 		// The OS the init script states, not the `os` asked for (#739).
-		const contextOs = osKeyOf(targetOsFromPlatform(pyStr(nav.platform ?? "")));
+		const contextOs = osKeyOf(targetOsFromPlatform(pyStr(nav.platform)));
 		initValues.hevcSupport =
 			contextOs === hevc_host ? "real" : claimsHevc(contextOs) ? "yes" : "no";
 	}

@@ -419,15 +419,12 @@ func newLaunchWindow(cfg *config.Config) launchWindow {
 // browser running on host: the host's decoder for the host's own OS, else its
 // OS's. Nil, sending nothing, when host is "".
 func hevcState(host string, platform *string) *string {
-	if host == "" {
+	// Without a platform the context keeps the launch's, and so its decoders.
+	if host == "" || platform == nil || *platform == "" {
 		return nil
 	}
-	name := ""
-	if platform != nil {
-		name = *platform
-	}
 	state := "no"
-	switch contextOS := fingerprint.OSFromPlatform(name); {
+	switch contextOS := fingerprint.OSFromPlatform(*platform); {
 	case contextOS == host:
 		state = "real"
 	case fingerprint.ClaimsHEVC(contextOS):

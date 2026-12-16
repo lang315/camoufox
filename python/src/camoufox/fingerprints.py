@@ -2016,9 +2016,9 @@ def generate_context_fingerprint(
         ),
         'webrtcIP': webrtc_ip or '',
     }
-    if hevc_host:
+    if hevc_host and nav.get('platform'):
         # The OS the init script states, not the `os` asked for (#739).
-        context_os = OS_KEYS[platform_to_os(nav.get('platform') or '')]
+        context_os = OS_KEYS[platform_to_os(nav['platform'])]
         init_values['hevcSupport'] = (
             'real' if context_os == hevc_host else 'yes' if claims_hevc(context_os) else 'no'
         )

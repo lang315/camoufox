@@ -1887,7 +1887,9 @@ rules:
       launch keys are process-wide, so a launcher also tells every context its
       own state: "real" for the host's OS, "yes" for another Windows or macOS,
       "no" for another Linux. It tells nothing when the caller set the launch's
-      codec keys, or for a browser it did not launch.
+      codec keys (known by their presence, not their value), for a browser it
+      did not launch, for goapi's WithNoFingerprint, or for a context whose
+      preset names no platform.
 
   - id: goapi-sets-no-pref-firefox-already-answers
     title: goapi sets no pref that restates a Firefox default or that a patch already answers (#612)

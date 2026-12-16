@@ -58,10 +58,34 @@ func TestContextIsSentItsOwnHEVCState(t *testing.T) {
 
 // A caller's codec keys answer for every context: none is told otherwise.
 func TestContextKeepsACallersCodecKeys(t *testing.T) {
-	keys := WithConfig(&config.Config{MediaCanPlayType: map[string]string{"hvc1": "maybe"}})
-	for _, launch := range []string{"windows", "linux"} {
-		if got := hevcStateSent(t, "linux", []Option{WithOS(launch), keys}, WithContextOS(launch)); got != "" {
-			t.Errorf("%s launch with a caller's codec keys: sent %q", launch, got)
+	keys := &config.Config{MediaCanPlayType: map[string]string{"hvc1": "maybe"}}
+	// Exactly what the launcher itself claims for a Windows identity on a Linux host.
+	decodes := config.MediaDecodeInfo{Supported: true, Smooth: true, PowerEfficient: true}
+	asTheLaunchers := &config.Config{
+		MediaCanPlayType:  map[string]string{"hvc1": "probably", "hev1": "probably"},
+		MediaDecodingInfo: map[string]config.MediaDecodeInfo{"hvc1": decodes, "hev1": decodes},
+	}
+	for _, c := range []struct {
+		launch string
+		keys   *config.Config
+	}{{"windows", keys}, {"linux", keys}, {"windows", asTheLaunchers}} {
+		cfg := *c.keys // planLaunch writes into the config it is given
+		if got := hevcStateSent(t, "linux", []Option{WithOS(c.launch), WithConfig(&cfg)}, WithContextOS(c.launch)); got != "" {
+			t.Errorf("%s launch with a caller's codec keys %v: sent %q", c.launch, c.keys.MediaCanPlayType, got)
 		}
+	}
+}
+
+// A launch WithNoFingerprint claims no decoders, so its contexts are told nothing either.
+func TestContextOfANoFingerprintLaunchIsSentNoHEVCState(t *testing.T) {
+	if got := hevcStateSent(t, "linux", []Option{WithNoFingerprint()}, WithContextOS("windows")); got != "" {
+		t.Errorf("a WithNoFingerprint launch: sent %q", got)
+	}
+}
+
+// A preset of no platform leaves the context on the launch's, so nothing is said about it.
+func TestContextPresetOfNoPlatformIsSentNoHEVCState(t *testing.T) {
+	if got := hevcStateSent(t, "macos", []Option{WithOS("windows")}, WithContextPreset(fingerprint.Preset{})); got != "" {
+		t.Errorf("a preset of no platform: sent %q", got)
 	}
 }

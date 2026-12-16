@@ -143,18 +143,19 @@ index d3c404a9e5..6782ca7002 100644
 +    "HevcSupportManager.h",
 +]
 diff --git a/dom/base/nsGlobalWindowInner.cpp b/dom/base/nsGlobalWindowInner.cpp
-index 8b2016a26a..803279bdee 100644
+index 8b2016a26a..4d571456b5 100644
 --- a/dom/base/nsGlobalWindowInner.cpp
 +++ b/dom/base/nsGlobalWindowInner.cpp
-@@ -128,6 +128,7 @@
+@@ -128,6 +128,8 @@
  #include "mozilla/dom/Gamepad.h"
  #include "mozilla/dom/GamepadHandle.h"
  #include "mozilla/dom/GamepadManager.h"
 +#include "mozilla/dom/HevcSupportManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
  #include "mozilla/dom/HashChangeEvent.h"
  #include "mozilla/dom/HashChangeEventBinding.h"
  #include "mozilla/dom/IDBFactory.h"
-@@ -3026,6 +3027,12 @@ bool nsGlobalWindowInner::OriginAgentCluster() const {
+@@ -3026,6 +3028,12 @@ bool nsGlobalWindowInner::OriginAgentCluster() const {
    return false;
  }
  

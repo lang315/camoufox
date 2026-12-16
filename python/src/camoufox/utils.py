@@ -160,23 +160,22 @@ _HEVC_CODECS = ('hvc1', 'hev1')
 _MEDIA_CODEC_KEYS = ('mediaCapabilities:canPlayType', 'mediaCapabilities:decodingInfo')
 
 
-def _hevc_claim(os_key: str) -> Dict[str, Any]:
-    """The codec keys a launch claims for an identity of another OS than the host's."""
-    hevc = claims_hevc(os_key)
-    return {
-        'mediaCapabilities:canPlayType': {c: 'probably' if hevc else '' for c in _HEVC_CODECS},
-        'mediaCapabilities:decodingInfo': {
-            c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
-        },
-    }
+class _LaunchEnv(dict):
+    """launch_options()'s env, and the host OS NewContext tells its contexts' HEVC answer against.
+
+    Only a launch whose caller set no codec keys names it. A shallow copy of the
+    options keeps this object; an env the caller built has none (#739)."""
+
+    hevc_host: Optional[str] = None
 
 
-def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> None:
+def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> bool:
     """Keys that stop the browser answering from this machine where the identity should answer.
 
     Without them the display's colour gamut and HDR, the screen's orientation and,
     for an identity of another OS, the decoders settle what a page reads (#612).
-    A key the caller set is kept.
+    A key the caller set is kept. Returns whether the codec keys are the launcher's
+    to decide, which they are not once the caller set one.
     """
     set_into(config, 'cssMedia:colorGamut', 'srgb')
     set_into(config, 'cssMedia:dynamicRange', 'standard')
@@ -187,8 +186,14 @@ def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Option
     # HEVC is what separates the decoders a Windows or macOS Firefox has from a
     # Linux one's. On the host's own OS the real decoder answers, so a claim could
     # only be wrong there.
-    if target_os != host_os and not any(key in config for key in _MEDIA_CODEC_KEYS):
-        config.update(_hevc_claim(target_os))
+    owns_codecs = not any(key in config for key in _MEDIA_CODEC_KEYS)
+    if target_os != host_os and owns_codecs:
+        hevc = claims_hevc(target_os)
+        config['mediaCapabilities:canPlayType'] = {c: 'probably' if hevc else '' for c in _HEVC_CODECS}
+        config['mediaCapabilities:decodingInfo'] = {
+            c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
+        }
+    return owns_codecs
 
 
 def _generate_fontconfig(
@@ -689,13 +694,8 @@ def launch_cpu_arch(browser: Any) -> Optional[str]:
 
 def attach_hevc_host(browser: Any, from_options: Dict[str, Any]) -> None:
     """Record the host OS for NewContext, whose contexts are each told their own
-    HEVC answer; None when the launch's codec keys are not the launcher's own, so
-    a caller's keys keep answering for every context (#739)."""
-    config = _launch_config(from_options)
-    host, target = _host_os_key(), get_target_os(config)
-    ours = _hevc_claim(target) if target != host else {}
-    keys = {key: config[key] for key in _MEDIA_CODEC_KEYS if key in config}
-    browser._camoufox_hevc_host = host if keys == ours else None
+    HEVC answer; None where the launch's codec keys are not the launcher's (#739)."""
+    browser._camoufox_hevc_host = getattr(from_options.get('env'), 'hevc_host', None)
 
 
 def launch_hevc_host(browser: Any) -> Optional[str]:
@@ -1900,7 +1900,7 @@ def launch_options(
     # history -- does nothing. Any page can check that pair. The property stays
     # in properties.json for callers who want to override it by hand.
 
-    set_host_hiding_keys(config, target_os, _host_os_key())
+    owns_codecs = set_host_hiding_keys(config, target_os, _host_os_key())
 
     if custom_fonts_only:
         firefox_user_prefs['gfx.bundled-fonts.activate'] = 0
@@ -2383,12 +2383,13 @@ def launch_options(
     proxy, proxy_auth = socks5_auth(proxy)
 
     # Prepare environment variables to pass to Camoufox
-    env_vars = {
+    env_vars = _LaunchEnv({
         **get_env_vars(config, target_os, path=executable_path),
         **get_pref_env_vars(firefox_user_prefs),
         **(proxy_auth_env(proxy_auth) if proxy_auth else {}),
         **env,
-    }
+    })
+    env_vars.hevc_host = _host_os_key() if owns_codecs else None
     result = {
         "executable_path": browser_binary,
         "args": args,

@@ -126,10 +126,10 @@ await browser.close();
 Each context answers HEVC (`hvc1`, `hev1`) by its own OS: the host's decoder
 for the host's OS, hardware-decoded for another Windows or macOS, unsupported
 for another Linux. A launch whose `config` sets a `mediaCapabilities:*` key
-keeps that answer in every context, unless its values are exactly what the
-launcher itself would claim for that launch. So does a browser reached with `connect`,
+keeps that answer in every context. So does a browser reached with `connect`,
 or launched with your own `launch(await launchOptions())`: its contexts answer
-as the launch does.
+as the launch does. `NewContext()` takes no codec keys: the ones in
+`generateContextFingerprint`'s `config_overrides` are not applied.
 
 Canvas noise belongs to the browser, not the context (see
 [The canvas on another OS](#the-canvas-on-another-os)). On a browser without it,
