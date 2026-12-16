@@ -219,7 +219,11 @@ than the property declares, a `voices` entry that lacks a field, or a malformed 
 not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
 `Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is. Setting both fails
-the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it does not. A value the
+the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it does not. A key the
+caller sets empty is kept as Python keeps it: `"voices": []` leaves the identity no voices, a `mediaDevices:` key
+stops the device draw, and a `timezone` or `locale:` key stops geoip's. A JSON `Config` holds such a value in `Extra`,
+and an empty list in a field (`Voices: []config.Voice{}`) moves there at launch; a string field set to `""` in Go
+reads as unset, so set it through `Extra`. `fonts: []` is drawn, as Python does. A value the
 field does not hold (`"fonts": [1]`, a bool for a number) fails the launch with `ErrInvalidPropertyType`, naming the key
 and the field's type. A key the build has removed is not moved and not checked. Options that write a key follow
 Python: `WithMainWorldEval(true)` is `set_into(config, 'allowMainWorld', True)`, so an `allowMainWorld` in the

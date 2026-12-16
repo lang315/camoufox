@@ -245,6 +245,10 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerVoices, err := DomainSet(cfg, "voices", "voices:speechd")
+	if err != nil {
+		return err
+	}
 	callerArch, err := DomainSet(cfg, "navigator.platform", "navigator.oscpu")
 	if err != nil {
 		return err
@@ -364,7 +368,8 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 		cfg.Fonts = fonts
 	}
-	if osKey(targetOS) == "lin" && cfg.VoicesSpeechd == nil && len(cfg.Voices) == 0 {
+	// utils.py draws voices only when the caller set neither key, an empty list included.
+	if !callerVoices && osKey(targetOS) == "lin" && cfg.VoicesSpeechd == nil && len(cfg.Voices) == 0 {
 		// A Linux identity's ~14000 voices go to the browser as their grid, from
 		// the release its fonts came from.
 		grid, err := SpeechdGrid(seed)
@@ -373,7 +378,7 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 		cfg.VoicesSpeechd = &grid
 	}
-	if osKey(targetOS) != "lin" && len(cfg.Voices) == 0 {
+	if !callerVoices && osKey(targetOS) != "lin" && len(cfg.Voices) == 0 {
 		// Drawn after the locale is known: the Windows list is the display
 		// language's pack, so an fr-FR identity has French voices.
 		voices, err := RandomVoices(targetOS, VoiceLocale(cfg), seed)

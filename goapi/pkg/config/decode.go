@@ -28,10 +28,11 @@ var fieldsByKey = sync.OnceValue(func() map[string]reflect.StructField {
 	return fields
 })
 
-// UnmarshalJSON reads each key into its field. A key with no field, and a value
-// of another type than its field holds, go to Extra instead of being dropped or
-// refused: the launch checks the caller's config against the build's
-// properties.json, as launch_options does (#614).
+// UnmarshalJSON reads each key into its field. A key with no field, a value of
+// another type than its field holds, and an empty value (which its field would
+// read as unset) go to Extra instead of being dropped or refused: the launch
+// checks the caller's config against the build's properties.json, as
+// launch_options does (#614), and keeps an empty value the caller set (#728).
 func (c *Config) UnmarshalJSON(data []byte) error {
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(data, &keys); err != nil {
@@ -48,7 +49,7 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 		// A null is no value for a key the build reads, and a voices value of the
 		// wrong shape is no Voice list: the fields would take both for the zero value.
 		if f, ok := fieldsByKey()[key]; ok && val != nil && shapeError(key, val) == nil {
-			if held, ok := decodeField(f, raw); ok {
+			if held, ok := decodeField(f, raw); ok && !omitted(held) {
 				v.FieldByIndex(f.Index).Set(held)
 				continue
 			}
@@ -110,6 +111,15 @@ func (c *Config) Promote(s Schema) error {
 		}
 		reflect.ValueOf(c).Elem().FieldByIndex(f.Index).Set(held)
 		delete(c.Extra, key)
+	}
+	v := reflect.ValueOf(c).Elem()
+	for key, f := range fieldsByKey() {
+		if fv := v.FieldByIndex(f.Index); fv.Kind() == reflect.Slice && !fv.IsNil() && fv.Len() == 0 {
+			if c.Extra == nil {
+				c.Extra = map[string]any{}
+			}
+			c.Extra[key] = []any{}
+		}
 	}
 	return nil
 }

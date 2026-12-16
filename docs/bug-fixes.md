@@ -12,6 +12,27 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #728: goapi drew over an empty value the caller set, where Python keeps it
+
+**Resolved by:** #728. Refs #705 (whose empty-is-unset rule this is the exception to) and #596.
+
+**Symptom.** `Config{Voices: []config.Voice{}}`, `Extra{"voices": []}` and `{"voices": []}` decoded from JSON all launched with a drawn voice list; Python's `config={'voices': []}` reaches the browser as an empty list. A caller's `timezone: ""` or `locale:language: ""` lost to the geoip draw, and an empty `mediaDevices:microphoneLabels` list in a field did not stop the device draw.
+
+**Root cause.** Python reads these keys by presence: `_user_set_voices = is_domain_set(config, 'voices', 'voices:speechd')`, `config.setdefault('timezone', value)` and `own_locale = is_domain_set(config, 'navigator.language', 'headers.Accept-Language', 'locale:')`. goapi read the named fields, which are `omitempty`, so an empty one cannot be told from an unset one:
+
+```go
+if osKey(targetOS) != "lin" && len(cfg.Voices) == 0 { /* draw */ }
+if info.Timezone != "" && cfg.Timezone == "" { cfg.Timezone = info.Timezone }
+```
+
+A drawn field also wins over the same key in `Extra` when the config is marshalled, so a kept `Extra` value was overwritten.
+
+**Fix.** An empty value now stays in `Config.Extra`, where `fingerprint.DomainSet` already counts it as a key the caller set: `UnmarshalJSON` puts it there instead of in its field, and `Promote` copies an empty list a field holds. `Generate` skips both voice draws when `DomainSet(cfg, "voices", "voices:speechd")` holds, and `applyGeo` asks `DomainSet` for the locale keys and `timezone` instead of testing the fields. `fonts: []` is still drawn, as in Python (`elif not _user_set_fonts or not config.get('fonts')`). Tried and dropped: zeroing the field in `Promote` (no effect, `omitempty` already drops it) and a pointer field type (a public API change). A string field set to `""` in Go code stays indistinguishable from unset, so it is set through `Extra` or JSON; the README says so.
+
+**Evidence.** `TestPlanLaunchKeepsACallersEmptyValue` (`goapi/empty_values_test.go`) plans a launch through `Extra`, JSON and the named field, for voices (Windows and Linux), an empty microphone label list, a geoip timezone and a geoip locale. On `origin/main` it failed with 24 lines, for example `timezone via Extra: timezone sent as "America/Chicago", want the caller's ""`; with the fix it passes. Breaking the voices gate, the timezone test, the locale test, the JSON decode or the `Promote` copy each turned it red again (6, 2, 6, 4 and 7 failing lines). The conformance scenarios `voices_config_empty`, `voices_config_empty_linux`, `config_media_devices_empty`, `geoip_empty_timezone` and `geoip_empty_locale` record Python's answer.
+
+**What misled.** `Extra{"voices": []}` already counted in `DomainSet`, and the `mediaDevices:` case through `Extra` already passed, so the bug looked like one key. It was a class: every draw that tests a field for emptiness where Python tests for the key.
+
 ## #723: concurrent `Browser.Close` calls raced on `exec.Cmd.Wait`
 
 **Resolved by:** #723. Refs #588 (found in the review of #718).
