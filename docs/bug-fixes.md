@@ -12,6 +12,43 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #733: goapi hashed WithMainWorldEval, WithCanvasNoise and WithWebRTCLocalIP into a pinned identity's salt
+
+**Resolved by:** #733. Refs #705, #628.
+
+**Symptom.** A goapi launch whose `Config` names `navigator.userAgent`, with `WithMainWorldEval(true)`, drew other fonts, voices, WebGL parameters, media devices and locale than the same launch without the option, and than pythonlib's `main_world_eval=True` for the same config. Found by reading the code, not by a run.
+
+**Root cause.** #726 made the options write the launch's own copy of the config, but did it right after `cfg.Promote(schema)`, at the top of `planLaunch`. Everything after it read the config with the options already in it:
+
+```go
+cfg.Promote(schema)
+if lc.mainWorldEval && cfg.AllowMainWorld == nil { cfg.AllowMainWorld = config.Bool(true) } // and the canvas noise, the WebRTC IP
+keep, _ := fingerprint.CallerKeys(cfg)       // counted allowMainWorld as a key the caller set
+fingerprint.PinnedSalt(cfg, ...)             // WithNoFingerprint: hashes cfg.Marshal()
+fingerprint.Generate(cfg, ...)               // pinnedSalt hashes cfg.Marshal() when the UA is named
+```
+
+`utils.py` takes `identity_salt(dict(config))` and `_caller_keys = frozenset(config)` before it writes `set_into(config, 'allowMainWorld', True)`. Before #726 the options wrote into the caller's `Config`, so the salt hashed them then too.
+
+**Fix.** The three writes moved to where `planLaunch` writes `allowAddonNewtab`, after the salt, the caller-key snapshot, the draw and geoip, which is where Python writes `main_world_eval`. The #726 precedence is unchanged: `WithMainWorldEval` applies only when the caller's config has no `allowMainWorld`; the canvas noise and the WebRTC IP options win. `WithCanvasNoise` and `WithWebRTCLocalIP` have no Python option; they go to the same place because they are written the same way, and a key written by an option is no more a caller's key than `allowMainWorld` is.
+
+**Evidence.** `TestPlanLaunchOptionsDoNotMoveAPinnedIdentity` (`goapi/option_salt_test.go`) plans a UA-pinned config with and without each option, on the drawing path and on `WithNoFingerprint` with geoip (the one draw a pinned salt moves there is the locale), and requires every key the option does not write to equal the launch without it.
+
+```text
+origin/main launch.go:  FAIL, 33 lines, e.g.
+  WithMainWorldEval (no fingerprint false): webGl:renderer is "ANGLE (AMD, Radeon HD 3200 ...", want "ANGLE (AMD, Radeon R9 200 Series ..."
+  WithCanvasNoise (no fingerprint true): locale:language is "de", want "en" as without the option
+with the fix:           ok
+```
+
+Putting each option's write back after `Promote`, one at a time, turns the test red again: 12 lines for `WithMainWorldEval`, 11 for `WithCanvasNoise`, 10 for `WithWebRTCLocalIP`. The conformance scenario `config_ua_main_world` (a UA-pinned config with `main_world_eval=True`) differs from its sibling `config_ua_only` on the unfixed code (fonts, voices and `mediaDevices:micros` move) and does not with the fix.
+
+**What misled the investigation.**
+
+- `allowMainWorld` in the caller-key snapshot has no effect a test can see: coherence reads identity keys only, so the snapshot's extra key changes nothing there. The salt is the observable harm, and the move fixes both.
+- The first version of the test compared plans built from separate temporary browser directories, so every plan differed in its `addons` paths and the test was red for a reason that had nothing to do with the bug. The plans now share one directory.
+- On a `WithNoFingerprint` launch nothing is drawn, so the pinned salt moves no fonts or voices; only a geoip locale shows it. A test without geoip is green there on the unfixed code.
+
 ## #612: the host answered what an identity should have, and goapi set prefs Firefox already answers
 
 **Resolved by:** #612.
