@@ -28,10 +28,11 @@ var fieldsByKey = sync.OnceValue(func() map[string]reflect.StructField {
 	return fields
 })
 
-// UnmarshalJSON reads each key into its field. A key with no field, and a value
-// of another type than its field holds, go to Extra instead of being dropped or
-// refused: the launch checks the caller's config against the build's
-// properties.json, as launch_options does (#614).
+// UnmarshalJSON reads each key into its field. A key with no field, a value of
+// another type than its field holds, and an empty value (which its field would
+// read as unset) go to Extra instead of being dropped or refused: the launch
+// checks the caller's config against the build's properties.json, as
+// launch_options does (#614), and keeps an empty value the caller set (#728).
 func (c *Config) UnmarshalJSON(data []byte) error {
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(data, &keys); err != nil {
@@ -48,7 +49,7 @@ func (c *Config) UnmarshalJSON(data []byte) error {
 		// A null is no value for a key the build reads, and a voices value of the
 		// wrong shape is no Voice list: the fields would take both for the zero value.
 		if f, ok := fieldsByKey()[key]; ok && val != nil && shapeError(key, val) == nil {
-			if held, ok := decodeField(f, raw); ok {
+			if held, ok := decodeField(f, raw); ok && !omitted(held) {
 				v.FieldByIndex(f.Index).Set(held)
 				continue
 			}
@@ -74,7 +75,9 @@ func decodeField(f reflect.StructField, raw json.RawMessage) (reflect.Value, boo
 // and kept as the field is; s says which keys the build has removed, which stay
 // in Extra. A value the field does not hold is an error naming both. A key set
 // as a field and in Extra is an error too, unless the Extra value is empty,
-// which is as unset as the field's own empty value (#728).
+// which is as unset as the field's own empty value (#728). An empty value stays
+// in Extra, where Has reads it as a key the caller set, as Python does; an empty
+// list or map a field holds is recorded there too, so both ways behave the same.
 func (c *Config) Promote(s Schema) error {
 	raw, err := structCopy(c).Marshal()
 	if err != nil {
@@ -111,7 +114,29 @@ func (c *Config) Promote(s Schema) error {
 		reflect.ValueOf(c).Elem().FieldByIndex(f.Index).Set(held)
 		delete(c.Extra, key)
 	}
+	v := reflect.ValueOf(c).Elem()
+	for key, f := range fieldsByKey() {
+		fv := v.FieldByIndex(f.Index)
+		if k := fv.Kind(); (k == reflect.Slice || k == reflect.Map) && !fv.IsNil() && fv.Len() == 0 {
+			if c.Extra == nil {
+				c.Extra = map[string]any{}
+			}
+			if k == reflect.Slice {
+				c.Extra[key] = []any{}
+			} else {
+				c.Extra[key] = map[string]any{}
+			}
+		}
+	}
 	return nil
+}
+
+// Has is whether the caller set key, even to an empty value, which stays in
+// Extra (#728): a draw that fills an unset field leaves such a key as set, as
+// utils.py's presence tests do.
+func (c *Config) Has(key string) bool {
+	_, ok := c.Extra[key]
+	return ok
 }
 
 // omitted is whether Marshal leaves a field holding v out: omitempty's empty values.
