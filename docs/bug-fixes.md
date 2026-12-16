@@ -18,20 +18,18 @@ later change should read first.
 
 **Symptom.** Three tests in `browser/tests/native/test_tribal_rules.py` failed on macOS and passed on Linux: the two `-displayfd` tests and the parent-death-signal test. CI runs the suite on Linux only, so it never saw them.
 
-**Root cause.** Test-only. `VirtualDisplay.get()` calls `_assert_linux()` first, which reads `virtdisplay.OS_NAME`, and raises `VirtualDisplayNotSupported` before `Popen` on any other host. The tests faked `Popen` but not the host:
+**Root cause.** Test-only. The tests faked `Popen` but not the host, and `VirtualDisplay.get()` calls this before it reaches `Popen`:
 
 ```python
-try:
-    display.get()
-except Exception:
-    pass
+if OS_NAME != "lin":
+    raise VirtualDisplayNotSupported("Virtual display is only supported on Linux.")
 ```
 
 **Fix.** Both fakes also set `virtdisplay.OS_NAME` to `"lin"`, so the rules are checked on every host.
 
-**Evidence.** On macOS, `pytest browser/tests/native/test_tribal_rules.py` gave `3 failed, 56 passed` before and `59 passed` after. Dropping `-displayfd`, `pass_fds` or the `setpriv` wrapper from `virtdisplay.py` turns the matching test red again, with a non-empty argv.
+**Evidence.** On macOS, `pytest browser/tests/native/test_tribal_rules.py` gave `3 failed, 56 passed` before and `59 passed` after. Dropping `-displayfd`, `pass_fds` or the `setpriv` wrapper from `virtdisplay.py` turns the matching test red again, each with the launch captured.
 
-**What misled.** The helper's `except Exception: pass`, and `pytest.raises(Exception)` in the GPU test, swallowed the host refusal. The failure then blamed the rule when the launch never reached `Popen`.
+**What misled.** The helper's `except Exception: pass` around `get()`, and `pytest.raises(Exception)` in the GPU test, swallowed the host refusal. The failure then blamed the rule when the launch never reached `Popen`.
 
 ## #724: the screen clamp divided by a scale the browser does not render at
 
