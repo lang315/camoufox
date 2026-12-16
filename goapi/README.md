@@ -49,6 +49,14 @@ voices, which follow the locale, stay the same. A fresh identity still draws the
 population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. A `WithContextPreset` pins the context's salt, which Python's `NewContext` does not do (#732).
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 
+The salt hashes how each number is written, and Python's `1920.0` and `1920` are two identities. A `Fingerprint` holds
+`float64`, which the salt writes as an integer, so here they are one: a fingerprint saved with `json.Marshal` and
+reloaded with `json.Unmarshal` keeps its salt, and an fpgen fingerprint saved by Python (integral floats such as
+`audio.values.*.maxValue` and `webgl2.params.*`) has another salt here than there, so it draws other fonts, voices and
+media devices. Do not decode a `Fingerprint` with `Decoder.UseNumber` to match Python: the launch reads a number as
+`float64`, and a `json.Number` reads as 0, which loses the window's `screenX`. A `Config` decodes with `UseNumber` itself,
+and a `Preset` is typed, so neither has a spelling to keep (#683, #738).
+
 goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Python's `launch_options()` passes through. Every call takes a
 `context.Context`, and its deadline or cancellation bounds the call, `Launch` included. `slow_mo` only slows each call down to make a run
 watchable, so it is left to a debugger. The difference is deliberate: `ci/conformance-diffs.yml` lists both under the

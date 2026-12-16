@@ -45,6 +45,8 @@ type Browser struct {
 
 	display *virtualDisplay // nil: no display of this Browser's own
 
+	closeOnce sync.Once // Close's teardown runs once, whoever calls it
+
 	mu       sync.Mutex
 	contexts map[string]*BrowserContext
 	pages    map[string]*Page // by targetId
@@ -1428,8 +1430,14 @@ func (b *Browser) awaitPage(ctx context.Context, targetID string) (*Page, error)
 	}
 }
 
-// Close terminates the browser process and tears down the connection.
+// Close terminates the browser process and tears down the connection. The
+// teardown runs once: a concurrent or later call waits for it and returns.
 func (b *Browser) Close() error {
+	b.closeOnce.Do(b.teardown)
+	return nil
+}
+
+func (b *Browser) teardown() {
 	defer b.display.kill() // after the browser, however its close went
 	// Try a graceful Browser.close first; ignore errors because the
 	// connection may already be torn down.
@@ -1451,7 +1459,6 @@ func (b *Browser) Close() error {
 	if b.ownsProfileDir && b.profileDir != "" {
 		_ = os.RemoveAll(b.profileDir)
 	}
-	return nil
 }
 
 // Info returns the result of Browser.getInfo (userAgent + version)

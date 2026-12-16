@@ -50,6 +50,48 @@ Dropping the host condition turns Python 3 tests red, TypeScript 3 and `TestHEVC
 
 **What misled the investigation.** The brief and the first note called the dynamic-range media query unhooked, a gap. Firefox 159's `Gecko_MediaFeatures_DynamicRange` returns `standard` unconditionally (bug 1759772), so only `video-dynamic-range` reads the monitor, and the patch hooks that. And `network.http.http3.enabled` looked like a second spelling of the real pref; it is in no `StaticPrefList.yaml`, so goapi had been setting a pref nothing reads.
 
+## #723: concurrent `Browser.Close` calls raced on `exec.Cmd.Wait`
+
+**Resolved by:** #723. Refs #588 (found in the review of #718).
+
+**Symptom.** Two goroutines calling `Close` on one goapi `Browser` made `go test -race` report a data race, and the second call's result was undefined.
+
+**Root cause.** Every `Close` started its own goroutine around the process wait, so two calls ran `exec.Cmd.Wait` at once and wrote the command's state together:
+
+```go
+go func() { done <- b.proc.Wait() }()
+```
+
+The managed display's `kill()` already acted once through a `sync.Once`; the process teardown beside it did not.
+
+**Fix.** The whole teardown (graceful `Browser.close`, connection close, process signal, wait and kill, profile directory removal, display kill) moved into `Browser.teardown`, run through a `sync.Once` on the `Browser`. Every `Close` waits for that one teardown, and the display is still killed after the browser is gone. `Close` returns nil on every path, as before.
+
+**Evidence.** `TestBrowserCloseConcurrentCallsTearDownOnce` (`goapi/close_test.go`) calls `Close` twice at once on a `Browser` around a fake `browserProc` that keeps state in `Wait`, as `exec.Cmd` does, so no real browser is needed. Before the fix `go test -race` printed `WARNING: DATA RACE` and `the process was waited on 2 times, want 1`; after it the test passes. Replacing `b.closeOnce.Do(b.teardown)` with `b.teardown()` turns it red again.
+
+**What misled.** Nothing in `Close` looked unsafe from one caller: the race needs two, and the existing tests all call it once, so only `-race` with concurrent callers shows it.
+
+## #722: an early Xvfb exit raised AttributeError, and a timed-out start stranded its socket
+
+**Resolved by:** #722. Refs #588 and #718 (goapi's port found both).
+
+**Symptom.** With `headless="virtual"`, an Xvfb that exited before reporting a display made `VirtualDisplay.get()` raise `AttributeError: 'NoneType' object has no attribute 'poll'` instead of `CannotExecuteXvfb`. A start that hit the 30 s timeout could leave `/tmp/.X11-unix/X<n>` behind, which pushes every later `-displayfd` number up.
+
+**Root cause.** Python's EOF branch read the exit code after `kill()`, which sets `self.proc = None`:
+
+```python
+if not chunk:
+    self.kill()
+    raise self._error(f"... exit={self.proc.poll()})")
+```
+
+On the timeout path both ports' `kill()` sent SIGKILL while the display number was still unknown. Xvfb cannot remove its socket after SIGKILL, and the launcher cannot name `<n>` to remove it, so it was left. The TypeScript port already read the exit code first.
+
+**Fix.** Python reads the exit code before `kill()`. In both ports `kill()` sends SIGTERM first while the number is unknown, so Xvfb removes its own files: Python waits up to 5 s then SIGKILLs, TypeScript's `kill()` is synchronous, so it arms an unref'd 5 s SIGKILL timer that an exit clears. This is goapi's ordering (#718).
+
+**Evidence.** `python/tests/test_virtdisplay_fake_xvfb.py` and the "an Xvfb that does not report a display" tests in `typescript/tests/virtdisplay.test.ts` run a fake `Xvfb` and a pass-through `setpriv` from a temp dir, so they need no Xvfb and never touch `/tmp/.X11-unix`. The fake creates its socket, never reports a display, and removes the socket on SIGTERM. Red before the fix: Python `AttributeError` and `SIGKILL stranded the socket`; TypeScript timed-out test red. Green after. Breaking either fix's key line turns its test red again. The TypeScript early-exit test is green before the fix too (that port was not affected); it guards the behaviour.
+
+**What misled.** The early-exit bug hides behind a green launcher test suite: every virtdisplay test either used a real Xvfb or a mock `VirtualDisplay`, so `get()`'s failure branches never ran. In TypeScript the early-exit message reads `exit=null`, because the pipe's end can arrive before the child's exit event; that is unchanged here.
+
 ## #721: the TypeScript launch tests left a temp directory behind on every run
 
 **Resolved by:** #721. Refs #269 (the cache-escape check this sits beside).
@@ -628,7 +670,7 @@ With several OSes on 22 or 23 cores, some seeds that launched before draw anothe
 
 **Fix.** `_seed_str` (Python) and `seedStr` (TypeScript) spell an integral float as its integer. An integer spelling hashes as before, so existing identities keep their draws. goapi's `IdentitySeed` only ever sees an integer and is unchanged.
 
-**Not covered.** `identity_salt` hashes the orjson bytes of whatever pins the identity (the `fingerprint`, the preset, or a `config` naming `navigator.userAgent`), so a float spelling inside that value still changes the salt, and with it the draws. Refs #683. Changing that would move existing identities.
+**Not covered.** `identity_salt` hashes the orjson bytes of whatever pins the identity (the `fingerprint`, the preset, or a `config` naming `navigator.userAgent`), so a float spelling inside that value still changes the salt, and with it the draws. #683 decided to keep the salt and document it, see `identity-salt-follows-number-spelling` in `ci/tribal-rules.yml`.
 
 **Evidence.** `test_an_integral_float_seeds_as_its_integer` (pythonlib, all three keys) and `an integral float seeds as its integer` (TypeScript) fail without the helper and pass with it; both pin the seed `main` gives the integer spelling. The 15 `#666` entries leave `ci/conformance-diffs.yml`.
 

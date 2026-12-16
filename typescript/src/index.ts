@@ -33,6 +33,7 @@ export {
 } from "./multiversion.js";
 export { INSTALL_DIR, OS_NAME } from "./paths.js";
 export { CamoufoxFetcher, installedVerStr, RepoConfig } from "./pkgman.js";
+export { parsePyJson } from "./pycompat.js";
 export { type LaunchServerOptions, launchServer } from "./server.js";
 export {
 	Camoufox,
