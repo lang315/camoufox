@@ -247,6 +247,10 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	callerVoices, err := DomainSet(cfg, "voices", "voices:speechd")
+	if err != nil {
+		return err
+	}
 	callerArch, err := DomainSet(cfg, "navigator.platform", "navigator.oscpu")
 	if err != nil {
 		return err
@@ -366,7 +370,8 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 		cfg.Fonts = fonts
 	}
-	if osKey(targetOS) == "lin" && cfg.VoicesSpeechd == nil && len(cfg.Voices) == 0 {
+	// utils.py draws voices only when the caller set neither key, an empty list included.
+	if !callerVoices && osKey(targetOS) == "lin" && cfg.VoicesSpeechd == nil && len(cfg.Voices) == 0 {
 		// A Linux identity's ~14000 voices go to the browser as their grid, from
 		// the release its fonts came from.
 		grid, err := SpeechdGrid(seed)
@@ -375,7 +380,7 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 		cfg.VoicesSpeechd = &grid
 	}
-	if osKey(targetOS) != "lin" && len(cfg.Voices) == 0 {
+	if !callerVoices && osKey(targetOS) != "lin" && len(cfg.Voices) == 0 {
 		// Drawn after the locale is known: the Windows list is the display
 		// language's pack, so an fr-FR identity has French voices.
 		voices, err := RandomVoices(targetOS, VoiceLocale(cfg), seed)
@@ -394,24 +399,25 @@ func Generate(cfg *config.Config, opts Options) error {
 	// decodingInfo coherent with the spoofed OS instead of leaking the host's
 	// real decoder support. On the host's own OS the real decoder answers, so a
 	// claim could only be wrong there (#612).
-	if targetOS != opts.HostOS && len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 {
+	if targetOS != opts.HostOS && len(cfg.MediaCanPlayType) == 0 && len(cfg.MediaDecodingInfo) == 0 &&
+		!cfg.Has("mediaCapabilities:canPlayType") && !cfg.Has("mediaCapabilities:decodingInfo") {
 		cfg.MediaCanPlayType, cfg.MediaDecodingInfo = mediaCodecProfile(targetOS)
 	}
 
 	// CSS media features (#8): default to the standard monitor, so a
 	// wide-gamut or HDR display does not leak. The colour scheme is the host's,
 	// as camoufox.cfg leaves it (#612).
-	if cfg.CSSColorGamut == "" {
+	if cfg.CSSColorGamut == "" && !cfg.Has("cssMedia:colorGamut") {
 		cfg.CSSColorGamut = "srgb"
 	}
-	if cfg.CSSDynamicRange == "" {
+	if cfg.CSSDynamicRange == "" && !cfg.Has("cssMedia:dynamicRange") {
 		cfg.CSSDynamicRange = "standard"
 	}
 
 	// screen.orientation (#20): derive from the spoofed dimensions so the real
 	// host orientation doesn't leak. Desktop presets are landscape (width >=
 	// height) → landscape-primary; angle 0 for the primary orientation.
-	if cfg.ScreenOrientation == "" {
+	if cfg.ScreenOrientation == "" && !cfg.Has("screen:orientation") {
 		cfg.ScreenOrientation = "landscape-primary"
 		if cfg.ScreenWidth != nil && cfg.ScreenHeight != nil && *cfg.ScreenHeight > *cfg.ScreenWidth {
 			cfg.ScreenOrientation = "portrait-primary"
@@ -663,7 +669,7 @@ func resampleScreenForDPR1(cfg *config.Config, presets []Preset, sourceRatio flo
 
 func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 	nav := p.Navigator
-	if nav.UserAgent != "" && cfg.NavigatorUserAgent == "" {
+	if nav.UserAgent != "" && cfg.NavigatorUserAgent == "" && !cfg.Has("navigator.userAgent") {
 		ua := nav.UserAgent
 		if ffVersion != "" {
 			ua = ffVersionRE.ReplaceAllString(ua, "Firefox/"+ffVersion+".0")
@@ -671,15 +677,15 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 		}
 		cfg.NavigatorUserAgent = ua
 	}
-	if nav.Platform != "" && cfg.NavigatorPlatform == "" {
+	if nav.Platform != "" && cfg.NavigatorPlatform == "" && !cfg.Has("navigator.platform") {
 		cfg.NavigatorPlatform = nav.Platform
 	}
 	if nav.HardwareConcurrency > 0 && cfg.NavigatorHardwareConcurrency == nil {
 		cfg.NavigatorHardwareConcurrency = config.Uint32(uint32(nav.HardwareConcurrency))
 	}
-	if nav.Oscpu != "" && cfg.NavigatorOscpu == "" {
+	if oscpuUnset := cfg.NavigatorOscpu == "" && !cfg.Has("navigator.oscpu"); oscpuUnset && nav.Oscpu != "" {
 		cfg.NavigatorOscpu = nav.Oscpu
-	} else if nav.Platform != "" && cfg.NavigatorOscpu == "" {
+	} else if oscpuUnset && nav.Platform != "" {
 		switch {
 		case nav.Platform == "MacIntel":
 			cfg.NavigatorOscpu = "Intel Mac OS X 10.15"
@@ -715,13 +721,13 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 		cfg.ScreenAvailHeight = config.Uint32(uint32(scr.AvailHeight))
 	}
 
-	if p.WebGL.UnmaskedVendor != "" && cfg.WebGLVendor == "" {
+	if p.WebGL.UnmaskedVendor != "" && cfg.WebGLVendor == "" && !cfg.Has("webGl:vendor") {
 		cfg.WebGLVendor = p.WebGL.UnmaskedVendor
 	}
-	if p.WebGL.UnmaskedRenderer != "" && cfg.WebGLRenderer == "" {
+	if p.WebGL.UnmaskedRenderer != "" && cfg.WebGLRenderer == "" && !cfg.Has("webGl:renderer") {
 		cfg.WebGLRenderer = p.WebGL.UnmaskedRenderer
 	}
-	if p.Timezone != "" && cfg.Timezone == "" {
+	if p.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = p.Timezone
 	}
 }

@@ -14,14 +14,18 @@ import (
 	"github.com/lang315/camoufox/goapi/pkg/config"
 )
 
-// planExtra plans a Windows launch of cfg on a macOS host.
-func planExtra(t *testing.T, cfg *config.Config) (*launchPlan, error) {
+// planExtra plans a Windows launch of cfg on a macOS host, with any options after
+// the fixed ones.
+func planExtra(t *testing.T, cfg *config.Config, more ...Option) (*launchPlan, error) {
 	t.Helper()
 	lc := &launchConfig{}
 	for _, o := range []Option{
 		WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"), WithEnv("PATH=/usr/bin"),
 		WithRand(rand.New(rand.NewPCG(1, 2))), WithIKnowWhatImDoing(), WithConfig(cfg),
 	} {
+		o(lc)
+	}
+	for _, o := range more {
 		o(lc)
 	}
 	return planLaunch(context.Background(), lc, "macos", io.Discard)

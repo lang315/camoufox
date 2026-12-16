@@ -100,14 +100,14 @@ func addCanvasPlaceholder(prefs map[string]any) {
 	prefs[baselineOverridesPref] = strings.Join(append(overrides, canvasPlaceholderTargets...), ",")
 }
 
-// setWebGL forces the WebGL context on for an identity that names a GPU, as
-// pythonlib and the TypeScript launcher do for every launch that merges a WebGL
-// identity: without it a host whose native GL is refused has no context at all
+// setWebGL forces the WebGL context on when the launch claims a WebGL identity,
+// whatever the vendor reads (a caller's empty one included), as pythonlib and the
+// TypeScript launcher do for every launch that merges one: without it a host whose native GL is refused has no context at all
 // (a bot tell), once camoufox.cfg no longer falls back to software. WebGL2 is
 // on when the identity's device has it (webgl2: nil when none was drawn). A
 // pref the caller set is kept.
-func setWebGL(prefs map[string]any, webglVendor string, webgl2 *bool) {
-	if _, set := prefs["webgl.force-enabled"]; !set && webglVendor != "" {
+func setWebGL(prefs map[string]any, claimed bool, webgl2 *bool) {
+	if _, set := prefs["webgl.force-enabled"]; !set && claimed {
 		prefs["webgl.force-enabled"] = true
 	}
 	if webgl2 != nil {
