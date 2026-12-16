@@ -12,17 +12,25 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
-## #744: an empty cpu:arch or cpu:manufacturer reached the browser in some launches and failed in others
+## #744: an empty cpu:arch or cpu:manufacturer was not refused
 
 **Resolved by:** #744. Refs #728 and #596.
 
-**Symptom.** `launch_options(config={'cpu:arch': ''})` raised `ValueError: No GPU fpgen has recorded from Firefox on win sits beside a  CPU` for a drawn Windows or macOS identity. A drawn Linux one launched claiming llvmpipe, and with a preset, a `webgl_config`, the host's GPU or `block_webgl` the empty value went to the browser. goapi launched in every case, added a `cpu:manufacturer` from the GPU beside the empty architecture, and set `general.cpu_identity`.
+**Symptom.** `launch_options(config={'cpu:arch': ''})` raised `ValueError: No GPU fpgen has recorded from Firefox on win sits beside a  CPU` (`on mac`) for a drawn Windows or macOS identity. A drawn Linux one launched claiming llvmpipe, and with a preset, a `webgl_config`, the host's GPU or `block_webgl` the empty value went to the browser. goapi launched in every case. Where the GPU implied a maker, it added that `cpu:manufacturer` beside the empty architecture and, on an x86 one, set `general.cpu_identity`.
 
-**Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi read `""` as an unset architecture (`gpuFitsCPU`, `SetCPUDefault`, `CPUIdentityPref`).
+**Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi's `gpuFitsCPU` and `CPUIdentityPref` read `""` as an unset architecture, and `SetCPUDefault` filled in a maker beside it where pythonlib's `set_cpu_default` stops.
 
 **Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
 
-**Evidence.** `test_a_launch_refuses_an_empty_cpu_key`, `test_a_context_override_refuses_an_empty_cpu_key` (`python/tests/test_cpu.py`), `an empty cpu:arch` (`typescript/tests/launch.test.ts`) and `TestPlanLaunchRefusesAnEmptyCPUKey` (`goapi/empty_cpu_test.go`) fail without the check and pass with it. The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
+**Evidence.** `test_a_launch_refuses_an_empty_cpu_key`, `test_a_context_override_refuses_an_empty_cpu_key` (`python/tests/test_cpu.py`), `an empty cpu:arch` (`typescript/tests/launch.test.ts`) and `TestPlanLaunchRefusesAnEmptyCPUKey` (`goapi/empty_cpu_test.go`) fail without the check and pass with it:
+
+```text
+pythonlib:   4 failed   E Failed: DID NOT RAISE ValueError
+TypeScript:  4 failed   AssertionError: promise resolved "{ …(5) }" instead of rejecting   (the two launch cases)
+goapi:       cpu:arch (no fingerprint false): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+```
+
+The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
 
 ```text
 unlisted difference: config_cpu_arch_empty: error

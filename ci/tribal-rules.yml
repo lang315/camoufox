@@ -1928,8 +1928,8 @@ rules:
       - "python/src/camoufox/coherence.py resolve_cpu: no machine has a CPU of architecture '' or made by ''"
     rationale: >-
       No machine reports an empty architecture or maker, and what happened to
-      one depended on whether a GPU had to be drawn. The refusal sits where each
+      an empty architecture depended on whether a GPU had to be drawn. The refusal sits where each
       launcher first reads the caller's CPU keys (the launch's config, and a
       context's config_overrides), not in the GPU draw, and its message is the
-      same in all three. This is the one empty value the launchers do not keep
-      (rule goapi-extra-key-with-a-field-is-moved-into-it keeps the others).
+      same in all three. An exception to keeping an empty value the caller set
+      (rule goapi-extra-key-with-a-field-is-moved-into-it).
