@@ -26,7 +26,7 @@ from .exceptions import (
     NotWritableError,
     UnknownIPLocation,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
 from . import coherence
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
@@ -160,6 +160,17 @@ _HEVC_CODECS = ('hvc1', 'hev1')
 _MEDIA_CODEC_KEYS = ('mediaCapabilities:canPlayType', 'mediaCapabilities:decodingInfo')
 
 
+def _hevc_claim(os_key: str) -> Dict[str, Any]:
+    """The codec keys a launch claims for an identity of another OS than the host's."""
+    hevc = claims_hevc(os_key)
+    return {
+        'mediaCapabilities:canPlayType': {c: 'probably' if hevc else '' for c in _HEVC_CODECS},
+        'mediaCapabilities:decodingInfo': {
+            c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
+        },
+    }
+
+
 def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Optional[str]) -> None:
     """Keys that stop the browser answering from this machine where the identity should answer.
 
@@ -177,11 +188,7 @@ def set_host_hiding_keys(config: Dict[str, Any], target_os: str, host_os: Option
     # Linux one's. On the host's own OS the real decoder answers, so a claim could
     # only be wrong there.
     if target_os != host_os and not any(key in config for key in _MEDIA_CODEC_KEYS):
-        hevc = target_os in ('win', 'mac')
-        config['mediaCapabilities:canPlayType'] = {c: 'probably' if hevc else '' for c in _HEVC_CODECS}
-        config['mediaCapabilities:decodingInfo'] = {
-            c: {'supported': hevc, 'smooth': hevc, 'powerEfficient': hevc} for c in _HEVC_CODECS
-        }
+        config.update(_hevc_claim(target_os))
 
 
 def _generate_fontconfig(
@@ -678,6 +685,22 @@ def launch_cpu_arch(browser: Any) -> Optional[str]:
     pref = vars(browser).get('_camoufox_cpu_identity')
     return next((key.split('/')[0] for key, value in LAUNCHER_CONSTANTS['cpuIdentityPref'].items()
                  if pref and value == pref), None)
+
+
+def attach_hevc_host(browser: Any, from_options: Dict[str, Any]) -> None:
+    """Record the host OS for NewContext, whose contexts are each told their own
+    HEVC answer; None when the launch's codec keys are not the launcher's own, so
+    a caller's keys keep answering for every context (#739)."""
+    config = _launch_config(from_options)
+    host, target = _host_os_key(), get_target_os(config)
+    ours = _hevc_claim(target) if target != host else {}
+    keys = {key: config[key] for key in _MEDIA_CODEC_KEYS if key in config}
+    browser._camoufox_hevc_host = host if keys == ours else None
+
+
+def launch_hevc_host(browser: Any) -> Optional[str]:
+    """attach_hevc_host's record, or None: a browser the launcher did not start."""
+    return vars(browser).get('_camoufox_hevc_host')
 
 
 def vpx_realtime_only(config: Dict[str, Any], target_os: str) -> bool:

@@ -30,15 +30,15 @@ INIT_VALUES = [
         "screenWidth": 1920, "screenHeight": 1080, "screenColorDepth": 24, "timezone": "Europe/Berlin",
         "fontList": ["Arial", "Segoe UI"],
         "speechVoices": [{"name": "Microsoft David - English (United States)"}, {"name": "Microsoft Zira"}],
-        "webrtcIP": "203.0.113.7",
+        "webrtcIP": "203.0.113.7", "hevcSupport": "yes",
     },
     {
         "navigatorPlatform": "MacIntel", "navigatorUserAgent": 'a "quoted" <b>&amp; \\ path',
         "screenWidth": 1512, "screenHeight": 982, "fontList": ["Hiragino Kaku Gothic ProN W3", "游ゴシック", "Noto 😀"],
-        "speechVoices": ["Amélie", "Ting-Ting 婷婷"], "webrtcIP": "2001:db8::1",
+        "speechVoices": ["Amélie", "Ting-Ting 婷婷"], "webrtcIP": "2001:db8::1", "hevcSupport": "real",
     },
     {
-        "navigatorPlatform": "Linux x86_64",
+        "navigatorPlatform": "Linux x86_64", "hevcSupport": "no",
         "speechVoices": {"speechd": {"languages": [["Afrikaans", "af"], ["Français", "fr"]], "variants": ["Adam", "Zoë"]}},
     },
     {

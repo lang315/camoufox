@@ -16,12 +16,14 @@ from .ip import ExitGeo, Proxy, proxy_exit_geo
 from .utils import (
     attach_canvas_cover,
     attach_cpu_identity,
+    attach_hevc_host,
     attach_context_defaults,
     attach_launch_fonts,
     attach_launch_window,
     context_canvas_seed,
     launch_core_count,
     launch_cpu_arch,
+    launch_hevc_host,
     attach_socks5_auth,
     context_identity,
     host_identity,
@@ -190,6 +192,7 @@ def _launch(
         browser._camoufox_host_identity = identity
         attach_canvas_cover(browser, from_options)
         attach_cpu_identity(browser, from_options)
+        attach_hevc_host(browser, from_options)
         return sync_attach_vd(browser, virtual_display), launch_os(from_options)
     finally:
         if pid:
@@ -250,6 +253,7 @@ def NewContext(
         launch_window=getattr(browser, '_camoufox_launch_window', None),
         cpu_arch=launch_cpu_arch(browser),
         launch_cores=launch_core_count(browser),
+        hevc_host=launch_hevc_host(browser),
     )
 
     warn_fonts_excluded_by_launch(browser, fp['config'].get('fonts'))

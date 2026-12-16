@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { inspect } from "node:util";
+import { inspect, isDeepStrictEqual } from "node:util";
 import { ensureModel } from "fpgen-js";
 import * as random from "python-random";
 import { UAParser } from "ua-parser-js";
@@ -23,6 +23,7 @@ import {
 } from "./exceptions.js";
 import {
 	BASELINE_TASKBAR_HEIGHT,
+	claimsHevc,
 	clampScreenToDisplay,
 	clampWindowDimensions,
 	clampWindowPosition,
@@ -205,6 +206,22 @@ const MEDIA_CODEC_KEYS = [
 	"mediaCapabilities:decodingInfo",
 ];
 
+/** The codec keys a launch claims for an identity of another OS than the host's. */
+function hevcClaim(osKey: TargetOS): Record<string, any> {
+	const hevc = claimsHevc(osKey);
+	return {
+		"mediaCapabilities:canPlayType": Object.fromEntries(
+			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
+		),
+		"mediaCapabilities:decodingInfo": Object.fromEntries(
+			HEVC_CODECS.map((c) => [
+				c,
+				{ supported: hevc, smooth: hevc, powerEfficient: hevc },
+			]),
+		),
+	};
+}
+
 /**
  * Keys that stop the browser answering from this machine where the identity
  * should answer. Without them the display's colour gamut and HDR, the screen's
@@ -231,16 +248,7 @@ export function setHostHidingKeys(
 	// Linux one's. On the host's own OS the real decoder answers, so a claim could
 	// only be wrong there.
 	if (targetOs !== hostOs && !MEDIA_CODEC_KEYS.some((key) => key in config)) {
-		const hevc = targetOs === "win" || targetOs === "mac";
-		config["mediaCapabilities:canPlayType"] = Object.fromEntries(
-			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
-		);
-		config["mediaCapabilities:decodingInfo"] = Object.fromEntries(
-			HEVC_CODECS.map((c) => [
-				c,
-				{ supported: hevc, smooth: hevc, powerEfficient: hevc },
-			]),
-		);
+		Object.assign(config, hevcClaim(targetOs as TargetOS));
 	}
 }
 
@@ -1513,6 +1521,31 @@ export function launchCpuArch(browser: any): string | null {
 	const table: Record<string, number> = LAUNCHER_CONSTANTS.cpuIdentityPref;
 	const key = Object.keys(table).find((k) => table[k] === pref);
 	return key ? key.split("/")[0] : null;
+}
+
+/** Record the host OS for NewContext, whose contexts are each told their own
+ * HEVC answer; null when the launch's codec keys are not the launcher's own, so
+ * a caller's keys keep answering for every context (#739). */
+export function attachHevcHost(
+	browser: any,
+	fromOptions: Record<string, any>,
+): void {
+	const config = JSON.parse(camouConfigBlob(fromOptions) || "{}");
+	const host = utilsDeps.hostOsKey();
+	const target = getTargetOs(config);
+	const ours = target !== host ? hevcClaim(target) : {};
+	const keys = Object.fromEntries(
+		MEDIA_CODEC_KEYS.filter((key) => key in config).map((key) => [
+			key,
+			config[key],
+		]),
+	);
+	browser._camoufoxHevcHost = isDeepStrictEqual(keys, ours) ? host : null;
+}
+
+/** attachHevcHost's record, or null: a browser the launcher did not start. */
+export function launchHevcHost(browser: any): TargetOS | null {
+	return browser._camoufoxHevcHost ?? null;
 }
 
 /** Record whether the launch prefs carry the canvas placeholder, the pref

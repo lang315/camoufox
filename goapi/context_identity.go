@@ -136,7 +136,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	}
 	// An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
 	intelMac := b.cpuArch == "x86" && targetOS == "macos"
-	// HostOS stays empty, so Generate draws the codec maps; the init script sends none of them (Refs #739).
+	// HostOS stays empty: it also narrows Generate's font draw to the host's own.
+	// The codec maps it then draws are not sent; hevcState tells the context its own.
 	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
@@ -189,6 +190,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		v.ScreenColorDepth = uint32(p.Screen.ColorDepth)
 		plan.deviceScaleFactor = p.Screen.DevicePixelRatio
 	}
+	// The OS the init script states, not the one asked for.
+	v.HEVCSupport = hevcState(b.hevcHost, v.NavigatorPlatform)
 	if v.Speechd == nil {
 		for _, voice := range cfg.Voices {
 			v.Voices = append(v.Voices, voice.Name)
@@ -410,6 +413,27 @@ func newLaunchWindow(cfg *config.Config) launchWindow {
 	}
 }
 
+// hevcState is what a context of an identity on platform answers for HEVC on a
+// browser running on host: the host's decoder for the host's own OS, else its
+// OS's. Nil, sending nothing, when host is "".
+func hevcState(host string, platform *string) *string {
+	if host == "" {
+		return nil
+	}
+	name := ""
+	if platform != nil {
+		name = *platform
+	}
+	state := "no"
+	switch contextOS := fingerprint.OSFromPlatform(name); {
+	case contextOS == host:
+		state = "real"
+	case fingerprint.ClaimsHEVC(contextOS):
+		state = "yes"
+	}
+	return &state
+}
+
 // contextIdentity is utils.context_identity: the OS and GPU a new context
 // claims, asked for as os ("" draws one) and preset. A browser whose canvas is
 // not covered renders as its host, so its contexts claim the host, and asking
@@ -470,6 +494,7 @@ type initValues struct {
 	HardwareConcurrency *uint32
 	WebGLVendor         *string
 	WebGLRenderer       *string
+	HEVCSupport         *string // "yes", "no" or "real"
 
 	ScreenWidth, ScreenHeight, ScreenColorDepth uint32
 
@@ -506,6 +531,7 @@ func buildInitScript(v initValues) string {
 	num("setNavigatorHardwareConcurrency", v.HardwareConcurrency)
 	str("setWebGLVendor", v.WebGLVendor)
 	str("setWebGLRenderer", v.WebGLRenderer)
+	str("setHevcSupport", v.HEVCSupport)
 	if v.ScreenWidth > 0 && v.ScreenHeight > 0 {
 		call("setScreenDimensions", fmt.Sprintf("%d, %d", v.ScreenWidth, v.ScreenHeight))
 		if v.ScreenColorDepth > 0 {

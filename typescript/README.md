@@ -123,6 +123,13 @@ await browser.close();
 | `geolocation` | `{ latitude, longitude }`; also grants the `geolocation` permission. |
 | anything else | Passed to Playwright's `browser.newContext()` (camelCase, e.g. `timezoneId`), overriding the generated value. |
 
+Each context answers HEVC (`hvc1`, `hev1`) by its own OS: the host's decoder
+for the host's OS, hardware-decoded for another Windows or macOS, unsupported
+for another Linux. A launch whose `config` sets a `mediaCapabilities:*` key
+keeps that answer in every context. So does a browser reached with `connect`,
+or launched with your own `launch(await launchOptions())`: its contexts answer
+as the launch does.
+
 Canvas noise belongs to the browser, not the context (see
 [The canvas on another OS](#the-canvas-on-another-os)). On a browser without it,
 every context claims the host's OS and GPU too, since its canvas renders there.

@@ -44,13 +44,13 @@ above.
 
 ## No spoofing setter reaches a page
 
-The 15 setters (`setCanvasSeed`, `setWebGLRenderer`, …) exist only so an init
+The 16 setters (`setCanvasSeed`, `setWebGLRenderer`, …) exist only so an init
 script can apply a per-context fingerprint. A page that can read
 `typeof window.setCanvasSeed` identifies the browser in one line.
 
 The trap: **a setter self-destructs as a side effect of being called**, not as
 a cleanup step. So the number left on `window` equals the number of fields the
-config never set — and in a context with no init script at all, that is all 15:
+config never set — and in a context with no init script at all, that is all of them:
 
 ```
 default context (no init script) : 15/15 survive

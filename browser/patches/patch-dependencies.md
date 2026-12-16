@@ -42,7 +42,7 @@ be listed there.
 | `force-default-pointer.patch` | `navigator.maxTouchPoints` |
 | `geolocation-spoofing.patch` | `geolocation:*` |
 | `locale-spoofing.patch` | `locale:*`, `navigator.language` |
-| `media-codec-spoofing.patch` | `media:spoof_codecs` (bypasses `PDMFactory::Supports()` in `MP4Decoder`/`MatroskaDecoder` so `canPlayType()`/`isTypeSupported()` don't leak system codec libraries), `mediaCapabilities:canPlayType`, `mediaCapabilities:decodingInfo` |
+| `media-codec-spoofing.patch` | `media:spoof_codecs` (bypasses `PDMFactory::Supports()` in `MP4Decoder`/`MatroskaDecoder` so `canPlayType()`/`isTypeSupported()` don't leak system codec libraries), `mediaCapabilities:canPlayType`, `mediaCapabilities:decodingInfo`. The per-context HEVC state is `hevc_<ctx>` in `RoverfoxStorageManager`, set by `setHevcSupport`, and answers before the two keys |
 | `media-device-spoofing.patch` | `mediaDevices:*` |
 | `native-line-break.patch` | the launch OS via `GetSpoofedOS()` (no config key) |
 | `navigator-spoofing.patch` | `navigator.*` |

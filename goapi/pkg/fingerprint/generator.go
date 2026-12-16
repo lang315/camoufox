@@ -429,13 +429,16 @@ func Generate(cfg *config.Config, opts Options) error {
 	return nil
 }
 
+// ClaimsHEVC reports whether a Firefox on targetOS decodes HEVC.
+func ClaimsHEVC(targetOS string) bool { return targetOS == "windows" || targetOS == "macos" }
+
 // mediaCodecProfile returns the per-OS answers for OS-distinguishing media
 // codecs, keyed by the codec substring matched in a queried media type. HEVC
 // (hvc1/hev1) is decodable in Firefox on Windows/macOS via the system decoder
 // but not on Linux, so a cross-OS profile must spoof it consistently across
 // canPlayType, isTypeSupported, and decodingInfo.
 func mediaCodecProfile(targetOS string) (map[string]string, map[string]config.MediaDecodeInfo) {
-	hevc := targetOS == "windows" || targetOS == "macos"
+	hevc := ClaimsHEVC(targetOS)
 	canPlay := make(map[string]string, 2)
 	dec := make(map[string]config.MediaDecodeInfo, 2)
 	for _, c := range []string{"hvc1", "hev1"} {

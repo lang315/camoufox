@@ -31,6 +31,11 @@ def platform_to_os(platform: str) -> str:
     return 'macos'
 
 
+def claims_hevc(os_key: str) -> bool:
+    """Whether a Firefox on this OS ('mac', 'win', 'lin') decodes HEVC."""
+    return os_key in ('win', 'mac')
+
+
 def oscpu_for_platform(platform: str) -> Optional[str]:
     """The navigator.oscpu Firefox reports beside a navigator.platform value."""
     if platform == 'MacIntel':
@@ -1716,6 +1721,7 @@ def _build_init_script(values: Dict[str, Any]) -> str:
         ('hardwareConcurrency', 'setNavigatorHardwareConcurrency', '{val}'),
         ('webglVendor', 'setWebGLVendor', '{val}'),
         ('webglRenderer', 'setWebGLRenderer', '{val}'),
+        ('hevcSupport', 'setHevcSupport', '{val}'),
     ]
 
     for key, fn_name, _template in setters:
@@ -1801,6 +1807,7 @@ def generate_context_fingerprint(
     launch_window: Optional[Dict[str, Any]] = None,
     cpu_arch: Optional[str] = None,
     launch_cores: Optional[int] = None,
+    hevc_host: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Generate fingerprint values for a single per-context identity.
@@ -1831,6 +1838,10 @@ def generate_context_fingerprint(
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
             identity claims it, or the next lower count its machine has; None keeps its own.
+        hevc_host: The host OS ('mac', 'win', 'lin') of a browser whose HEVC claim the launcher
+            owns (utils.launch_hevc_host). The init script then tells the context to answer
+            HEVC as the host's decoder for that OS, and as its own OS does otherwise; None
+            sends nothing, so the launch's claim answers.
     """
     # Only a well-formed record counts; anything else (a mock, a half-built dict) is no record.
     if not (
@@ -2003,6 +2014,12 @@ def generate_context_fingerprint(
         ),
         'webrtcIP': webrtc_ip or '',
     }
+    if hevc_host:
+        # The OS the init script states, not the `os` asked for (#739).
+        context_os = OS_KEYS[platform_to_os(nav.get('platform') or '')]
+        init_values['hevcSupport'] = (
+            'real' if context_os == hevc_host else 'yes' if claims_hevc(context_os) else 'no'
+        )
 
     init_script = _build_init_script(init_values)
 
