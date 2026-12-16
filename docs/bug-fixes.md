@@ -12,6 +12,50 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #745: three launch-argv rule tests captured no `Popen` call on a macOS host
+
+**Resolved by:** #745.
+
+**Symptom.** Three tests in `browser/tests/native/test_tribal_rules.py` failed on macOS and passed on Linux, because no `Popen` call was captured: the two Xvfb tests printed `argv was: []` and the GPU display test printed a `None` argv. CI runs the suite on Linux only, so it never saw them.
+
+**Root cause.** Test-only. The tests faked `Popen` but not the host. `VirtualDisplay.get()` calls `_assert_linux()` (`python/src/camoufox/virtdisplay.py`) before it reaches `Popen`, and that gate refuses any other host:
+
+```python
+if OS_NAME != "lin":
+    raise VirtualDisplayNotSupported("Virtual display is only supported on Linux.")
+```
+
+**Fix.** Both fakes also set `virtdisplay.OS_NAME` to `"lin"`, so the rules are checked on every host.
+
+**Evidence.** `pytest browser/tests/native/test_tribal_rules.py` on macOS, before and after:
+
+```text
+# before
+FAILED browser/tests/native/test_tribal_rules.py::test_displays_are_claimed_with_displayfd_not_a_lockfile_scan
+FAILED browser/tests/native/test_tribal_rules.py::test_xvfb_carries_a_parent_death_signal
+FAILED browser/tests/native/test_tribal_rules.py::test_the_gpu_display_claims_its_display_with_displayfd
+3 failed, 56 passed in 2.29s
+# after
+59 passed in 2.08s
+```
+
+With the fix, each mutation of `virtdisplay.py`, also on macOS, turns its test red:
+
+```text
+# -displayfd dropped
+FAILED browser/tests/native/test_tribal_rules.py::test_displays_are_claimed_with_displayfd_not_a_lockfile_scan
+FAILED browser/tests/native/test_tribal_rules.py::test_the_gpu_display_claims_its_display_with_displayfd
+2 failed, 57 passed in 1.70s
+# pass_fds=()
+FAILED browser/tests/native/test_tribal_rules.py::test_displays_are_claimed_with_displayfd_not_a_lockfile_scan
+1 failed, 58 passed in 1.56s
+# setpriv wrapper dropped
+FAILED browser/tests/native/test_tribal_rules.py::test_xvfb_carries_a_parent_death_signal
+1 failed, 58 passed in 1.73s
+```
+
+**What misled.** The helper's `except Exception: pass` around `get()`, and `pytest.raises(Exception)` in the GPU test, swallowed the host refusal. The failure then blamed the rule when the launch never reached `Popen`.
+
 ## #725: a devPixelsPerPx no display mode offers could fail a headful launch
 
 **Resolved by:** #725. Refs #719.
