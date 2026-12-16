@@ -353,7 +353,8 @@ def repair_device_pixel_ratio(config: Dict[str, Any], target_os: str,
                               target: Optional[float] = None) -> None:
     """Move the ratio to `target` (the scale a caller renders at) or else the
     nearest display mode, rescaling the CSS geometry so the screen stays the
-    display behind it."""
+    display behind it. A target no display mode offers is left out of the
+    config, for the browser to report."""
     dpr = config.get('window.devicePixelRatio')
     allowed = PLAUSIBLE_DPR.get(target_os)
     if dpr is None or not allowed:
@@ -370,6 +371,9 @@ def repair_device_pixel_ratio(config: Dict[str, Any], target_os: str,
         value = config.get(key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             config[key] = int(round(value * scale))
+    # Kept, the device-pixel-ratio rule would move it again and grow the fitted window (#725)
+    if is_zoomed_ratio(step, target_os):
+        del config['window.devicePixelRatio']
 
 
 def _check_window_chrome(config: Dict[str, Any], target_os: str) -> Optional[str]:

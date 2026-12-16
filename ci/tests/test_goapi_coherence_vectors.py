@@ -113,6 +113,11 @@ RATIOS = [
     ("lin", 1.125, None),
     ("lin", 1.25, None),
     ("win", 2, None),
+    # A pref no display mode offers leaves the ratio out of the config (#725)
+    ("win", 1.0909090909090908, 1.09091),
+    ("mac", 2.2, 1.25),
+    ("mac", 2.2, 2.66667),
+    ("mac", 2.2, 2),
 ]
 
 # A window size set on a drawn identity: (fingerprint screen, window, the size)

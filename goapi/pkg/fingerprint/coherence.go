@@ -141,7 +141,8 @@ func CallerKeys(cfg *config.Config) (map[string]bool, error) {
 // before the identity is bounded: a fingerprint's devicePixelRatio that no
 // display mode of the OS offers is a browser zoom folded into the ratio, which
 // shrank every CSS size, so it moves to opts.DevPixelsPerPx or else the nearest
-// display mode with the geometry rescaled; a screen no desktop reports
+// display mode with the geometry rescaled (a pref that is no display mode is not
+// claimed: the browser reports it); a screen no desktop reports
 // (portrait, or a phone's) turns landscape and is lifted to the modern floor,
 // as a drawn fingerprint's netbook-era screen is. A preset's screen is
 // otherwise a real device's. The caller's own screen is never passed here.
@@ -529,7 +530,9 @@ func isZoomedRatio(dpr any, targetOS string) bool {
 }
 
 // repairDevicePixelRatio moves the ratio to target, or else the nearest display
-// mode, rescaling the CSS geometry so the screen stays the display behind it.
+// mode, rescaling the CSS geometry so the screen stays the display behind it. A
+// target no display mode offers is left out of the config, for the browser to
+// report.
 func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 	dpr, ok := number(c["window.devicePixelRatio"])
 	allowed := launcher.PlausibleDpr[targetOS]
@@ -555,6 +558,10 @@ func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 		if v, ok := number(c[k]); ok {
 			c[k] = math.RoundToEven(v * zoom)
 		}
+	}
+	// Kept, the device-pixel-ratio rule would move it again and grow the fitted window (#725)
+	if isZoomedRatio(step, targetOS) {
+		delete(c, "window.devicePixelRatio")
 	}
 }
 

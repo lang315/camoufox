@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import * as coherence from "../src/coherence.js";
-import { fromPreset } from "../src/fingerprints.js";
+import { fromPreset, raiseScreenToModernFloor } from "../src/fingerprints.js";
 import { LOCAL_DATA } from "../src/paths.js";
 import { firefoxGpus } from "../src/webgl.js";
 import { MODEL } from "./fpgen-setup.js";
@@ -514,5 +514,31 @@ describe("shipped data (test_shipped_data.py)", () => {
 				});
 			}
 		});
+	}
+});
+
+// goapi/testdata's zoomed-ratio rows, generated from pythonlib by
+// ci/tests/test_goapi_coherence_vectors.py
+it("repairs a zoomed devicePixelRatio as pythonlib does", () => {
+	const { ratios } = JSON.parse(
+		fs.readFileSync(
+			path.join(
+				__dirname,
+				"../../goapi/pkg/fingerprint/testdata/coherence-vectors.json",
+			),
+			"utf-8",
+		),
+	);
+	for (const c of ratios) {
+		const repaired = { ...c.config };
+		if (coherence.isZoomedRatio(c.drawn, c.os)) {
+			repaired["window.devicePixelRatio"] = c.drawn;
+			coherence.repairDevicePixelRatio(repaired, c.os, c.scale ?? undefined);
+		}
+		if (coherence.screenIsImplausible(repaired)) {
+			coherence.repairScreenOrientation(repaired);
+		}
+		raiseScreenToModernFloor(repaired);
+		expect(repaired, `${c.os} ${c.drawn} at ${c.scale}`).toEqual(c.repaired);
 	}
 });

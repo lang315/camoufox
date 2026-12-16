@@ -18,6 +18,12 @@ import (
 // scale.
 func monitorPlan(t *testing.T, macos bool, screen [2]int, window map[string]any, opts ...Option) *config.Config {
 	t.Helper()
+	return hostPlan(t, "linux", macos, screen, window, opts...).cfg
+}
+
+// hostPlan is monitorPlan on any host.
+func hostPlan(t *testing.T, host string, macos bool, screen [2]int, window map[string]any, opts ...Option) *launchPlan {
+	t.Helper()
 	exe := plannedLinuxBuild(t)
 	osName, ua, platform := "windows", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0", "Win32"
 	if macos {
@@ -31,11 +37,11 @@ func monitorPlan(t *testing.T, macos bool, screen [2]int, window map[string]any,
 	lc := newLaunchConfig(append([]Option{WithExecutablePath(exe), WithFirefoxVersion("159"), WithOS(osName),
 		WithEnv("DISPLAY=:0"), WithFingerprint(fp), WithHeadless(false), WithIKnowWhatImDoing()}, opts...)...)
 	t.Cleanup(SetHostGPU("", ""))
-	plan, err := planLaunch(context.Background(), lc, "linux", io.Discard)
+	plan, err := planLaunch(context.Background(), lc, host, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return plan.cfg
+	return plan
 }
 
 func outerWindow(width, height, ratio, x int) map[string]any {
@@ -191,4 +197,68 @@ func plannedLinuxBuild(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return exe
+}
+
+// #725: coherence moved the ratio to a display mode after the window was fitted,
+// and the fit check refused the window it had grown.
+func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
+	for _, tc := range []struct {
+		host          string
+		macos         bool
+		drawn         float64
+		screen        [2]int
+		pref          string
+		width, height uint32
+	}{
+		{"linux", false, 1.09091, [2]int{1760, 990}, "1.09091", 1920, 1080},
+		{"linux", false, 1.09091, [2]int{1760, 990}, "2.66667", 1920, 1080},
+		{"linux", true, 2.2, [2]int{1745, 982}, "2.66667", 1920, 1080},
+		{"linux", true, 2.2, [2]int{1745, 982}, "1.25", 1920, 1080},
+		// Windows and macOS report the monitor already scaled
+		{"windows", false, 1.09091, [2]int{1760, 990}, "1.09091", 1366, 768},
+		{"macos", true, 2.2, [2]int{1745, 982}, "2.66667", 1366, 768},
+	} {
+		t.Run(fmt.Sprintf("%s host macos=%t at %s", tc.host, tc.macos, tc.pref), func(t *testing.T) {
+			window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
+			window["devicePixelRatio"] = tc.drawn
+			plan := hostPlan(t, tc.host, tc.macos, tc.screen, window,
+				WithDisplay(Display{Width: tc.width, Height: tc.height}),
+				WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
+			cfg := plan.cfg
+			if r := cfg.WindowDevicePixelRatio; r != nil {
+				t.Errorf("window.devicePixelRatio %v, want none", *r)
+			}
+			if got := plan.prefs["layout.css.devPixelsPerPx"]; got != tc.pref {
+				t.Errorf("layout.css.devPixelsPerPx %v, want %v", got, tc.pref)
+			}
+			scale := physicalScale(tc.host, plan.prefs, nil)
+			x, y := *cfg.WindowScreenX, *cfg.WindowScreenY
+			if x < 0 || y < 0 || float64(uint32(x)+*cfg.WindowOuterWidth)*scale > float64(tc.width) ||
+				float64(uint32(y)+*cfg.WindowOuterHeight)*scale > float64(tc.height) {
+				t.Errorf("window %dx%d at %d,%d leaves the %dx%d monitor at %g",
+					*cfg.WindowOuterWidth, *cfg.WindowOuterHeight, x, y, tc.width, tc.height, scale)
+			}
+		})
+	}
+}
+
+func TestAPrefThatIsADisplayModeIsClaimed(t *testing.T) {
+	for _, tc := range []struct {
+		macos  bool
+		drawn  float64
+		screen [2]int
+		pref   string
+		want   float64
+	}{
+		{false, 1.09091, [2]int{1760, 990}, "1.25", 1.25},
+		{true, 2.2, [2]int{1745, 982}, "2", 2},
+	} {
+		window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
+		window["devicePixelRatio"] = tc.drawn
+		cfg := monitorPlan(t, tc.macos, tc.screen, window, WithDisplay(Display{Width: 1920, Height: 1080}),
+			WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref))
+		if r := cfg.WindowDevicePixelRatio; r == nil || *r != tc.want {
+			t.Errorf("pref %s: window.devicePixelRatio %v, want %v", tc.pref, r, tc.want)
+		}
+	}
 }

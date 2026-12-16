@@ -411,8 +411,10 @@ export function isZoomedRatio(dpr: unknown, targetOs: string): boolean {
 }
 
 /**
- * Move the ratio to the nearest display mode, rescaling the CSS geometry so
- * the screen stays the display behind it.
+ * Move the ratio to `target` (the scale a caller renders at) or else the
+ * nearest display mode, rescaling the CSS geometry so the screen stays the
+ * display behind it. A target no display mode offers is left out of the
+ * config, for the browser to report.
  */
 export function repairDevicePixelRatio(
 	config: Config,
@@ -441,6 +443,10 @@ export function repairDevicePixelRatio(
 		if (typeof value === "number") {
 			config[key] = roundHalfEven(value * scale);
 		}
+	}
+	// Kept, the device-pixel-ratio rule would move it again and grow the fitted window (#725)
+	if (isZoomedRatio(best, targetOs)) {
+		delete config["window.devicePixelRatio"];
 	}
 }
 
