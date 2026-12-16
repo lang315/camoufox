@@ -543,6 +543,18 @@ def resolve_cpu(cpu: Any, target_os: str) -> Dict[str, str]:
     return out
 
 
+def refuse_empty_identity(config: Dict[str, Any]) -> None:
+    """Refuse a caller's empty CPU key or user agent before any draw: no browser
+    reports one, the GPU draw reads an empty arch as one only llvmpipe sits
+    beside, and get_target_os reads an empty user agent as unset."""
+    if config.get('cpu:arch') == '':
+        raise ValueError(f"cpu:arch must be one of {CPU_ARCHES}, not ''")
+    if config.get('cpu:manufacturer') == '':
+        raise ValueError("cpu:manufacturer must name a CPU maker, not ''")
+    if config.get('navigator.userAgent') == '':
+        raise ValueError("navigator.userAgent must be a user agent string, not ''")
+
+
 def gpu_cpu(renderer: Optional[str], target_os: str) -> Tuple[Optional[str], Tuple[str, ...]]:
     """The CPU architecture this GPU implies and the manufacturers it allows.
 

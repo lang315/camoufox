@@ -2193,3 +2193,124 @@ describe("test_caller_config_kept", () => {
 		expect(drawn.warned).toBe(false);
 	});
 });
+
+// python/tests/test_cpu.py, an empty key the caller set (#744).
+describe.each([
+	["cpu:arch", "cpu:arch must be one of ('x86', 'arm'), not ''"],
+	["cpu:manufacturer", "cpu:manufacturer must name a CPU maker, not ''"],
+])("an empty %s", (key, message) => {
+	it("is refused by a launch", async () => {
+		await expect(
+			launch({
+				config: { [key]: "" },
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(message);
+	});
+
+	it("is refused in a context's overrides", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({
+				os: "linux",
+				config_overrides: { [key]: "" },
+			}),
+		).toThrow(message);
+	});
+});
+
+describe("an empty cpu:arch beside other launch options", () => {
+	const refusal = "cpu:arch must be one of ('x86', 'arm'), not ''";
+
+	it("is refused by a preset launch", async () => {
+		await expect(
+			launch({
+				config: { "cpu:arch": "" },
+				fingerprint_preset: fingerprints.getRandomPreset("windows", "150"),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused before any leak warning", async () => {
+		const { error, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				config: { "cpu:arch": "", timezone: "Asia/Tokyo" },
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		);
+		expect((error as Error).message).toBe(refusal);
+		expect(caught.filter((w) => w.category === "LeakWarning")).toEqual([]);
+	});
+});
+
+describe("an empty navigator.userAgent", () => {
+	const refusal = "navigator.userAgent must be a user agent string, not ''";
+	const config = () => ({ "navigator.userAgent": "" });
+
+	it.each([
+		["a drawn", () => undefined],
+		["a preset", () => fingerprints.getRandomPreset("windows", "150")],
+	])("is refused by %s launch", async (_, preset) => {
+		await expect(
+			launch({
+				config: config(),
+				fingerprint_preset: preset(),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused in a context's overrides", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({
+				os: "linux",
+				config_overrides: config(),
+			}),
+		).toThrow(refusal);
+	});
+
+	const emptyUaPreset = () => {
+		const preset = fingerprints.getRandomPreset("windows", "150") as any;
+		return { ...preset, navigator: { ...preset.navigator, userAgent: "" } };
+	};
+
+	it("is refused in a launch's preset", async () => {
+		await expect(
+			launch({
+				fingerprint_preset: emptyUaPreset(),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused in a context's preset", () => {
+		expect(() =>
+			fingerprints.generateContextFingerprint({ preset: emptyUaPreset() }),
+		).toThrow(refusal);
+	});
+
+	it("is refused before any leak warning", async () => {
+		const { error, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				config: config(),
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		);
+		expect((error as Error | undefined)?.message).toBe(refusal);
+		expect(caught.filter((w) => w.category === "LeakWarning")).toEqual([]);
+	});
+});

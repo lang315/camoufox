@@ -1685,6 +1685,7 @@ def launch_options(
         env.pop('WAYLAND_DISPLAY', None)
         env["MOZ_ENABLE_WAYLAND"] = "0"
 
+    coherence.refuse_empty_identity(config)
     # Warn the user for manual config settings
     if not i_know_what_im_doing:
         warn_manual_config(config)
