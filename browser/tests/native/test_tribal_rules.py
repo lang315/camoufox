@@ -173,6 +173,8 @@ def _xvfb_launch() -> Dict[str, Any]:
     display = virtdisplay.VirtualDisplay()
     monkey = pytest.MonkeyPatch()
     try:
+        # get() refuses any other host before it reaches Popen.
+        monkey.setattr(virtdisplay, "OS_NAME", "lin")
         monkey.setattr(type(display), "xvfb_path", property(lambda self: "/usr/bin/Xvfb"))
         monkey.setattr(type(display), "setpriv_path", property(lambda self: "/usr/bin/setpriv"))
         monkey.setattr(virtdisplay.subprocess, "Popen", FakePopen)
@@ -309,6 +311,8 @@ def test_the_gpu_display_claims_its_display_with_displayfd(monkeypatch, tmp_path
             return None
 
     display = _gpu_display(monkeypatch, tmp_path)
+    # get() refuses any other host before it reaches Popen.
+    monkeypatch.setattr(virtdisplay, "OS_NAME", "lin")
     monkeypatch.setattr(virtdisplay.subprocess, "Popen", FakePopen)
     # The fake never reports a display; the bounded read makes that safe.
     monkeypatch.setattr(virtdisplay, "DISPLAYFD_READ_TIMEOUT_S", 0.2)
