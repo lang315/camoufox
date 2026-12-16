@@ -1948,5 +1948,6 @@ rules:
       an empty architecture depended on whether a GPU had to be drawn. The refusal sits where each
       launcher first reads the caller's CPU keys (the launch's config, and a
       context's config_overrides), not in the GPU draw, and its message is the
-      same in all three. An exception to keeping an empty value the caller set
-      (rule goapi-extra-key-with-a-field-is-moved-into-it).
+      same in all three. goapi's NewContext takes no config, so goapi has no
+      context path to refuse. An exception to keeping an empty value the caller
+      set (rule goapi-extra-key-with-a-field-is-moved-into-it).

@@ -1945,11 +1945,11 @@ export async function launchOptions({
 		env.MOZ_ENABLE_WAYLAND = "0";
 	}
 
+	coherence.refuseEmptyCpu(config);
 	// Warn the user for manual config settings
 	if (!i_know_what_im_doing) {
 		warnManualConfig(config);
 	}
-	coherence.refuseEmptyCpu(config);
 	const userSetNavigator = isDomainSet(config, "navigator.");
 	if (cpu !== undefined && cpu !== null) {
 		const pin = Boolean(pin_cpu_cores);

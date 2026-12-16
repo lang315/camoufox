@@ -1646,10 +1646,10 @@ def launch_options(
         env.pop('WAYLAND_DISPLAY', None)
         env["MOZ_ENABLE_WAYLAND"] = "0"
 
+    coherence.refuse_empty_cpu(config)
     # Warn the user for manual config settings
     if not i_know_what_im_doing:
         warn_manual_config(config)
-    coherence.refuse_empty_cpu(config)
     _user_set_navigator = is_domain_set(config, 'navigator.')
     if cpu is not None:
         # A caller's fingerprint or preset dict brings its own OS, whatever `os` draws.

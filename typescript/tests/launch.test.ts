@@ -2219,3 +2219,33 @@ describe.each([
 		).toThrow(message);
 	});
 });
+
+describe("an empty cpu:arch beside other launch options", () => {
+	const refusal = "cpu:arch must be one of ('x86', 'arm'), not ''";
+
+	it("is refused by a preset launch", async () => {
+		await expect(
+			launch({
+				config: { "cpu:arch": "" },
+				fingerprint_preset: fingerprints.getRandomPreset("windows", "150"),
+				os: "windows",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		).rejects.toThrow(refusal);
+	});
+
+	it("is refused before any leak warning", async () => {
+		const { error, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				config: { "cpu:arch": "", timezone: "Asia/Tokyo" },
+				os: "linux",
+				headless: true,
+				executable_path: BUNDLE_EXE,
+			}),
+		);
+		expect((error as Error).message).toBe(refusal);
+		expect(caught.filter((w) => w.category === "LeakWarning")).toEqual([]);
+	});
+});

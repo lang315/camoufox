@@ -137,14 +137,17 @@ the GPU decides where it can, then a core count only Intel ships (which never ma
 other x86 identity draws its vendor at Firefox's own x86 split, seeded by the identity. `WithCPU(fingerprint.CPU{Arch: "x86", Manufacturer: "amd"})`
 names it, as Python's `cpu=`; either side may be left empty, and a manufacturer alone implies its architecture.
 The launch fails for a CPU no machine of the identity's OS has (an AMD Mac), and for one its GPU or core count
-contradicts. It also fails, as Python's does, for an empty `cpu:arch` or `cpu:manufacturer` set in
-`Config.Extra` or decoded from JSON: no machine reports one. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
+contradicts. With no `WithOS`, the OS is drawn among those that can have the CPU; `WithOS("macos", "linux")`, as Python's
 `os=[...]`, draws one of the OSes it lists, among those that can have the CPU when there is one. A Mac on an x86 CPU,
 named or drawn, gets a screen and core count an Intel Mac has. On a host with 22 or 23 logical CPUs, a count no
 Intel Mac has, an x86 `WithCPU` draws no Mac, and `WithOS("macos")` alone fails with that reason. A
 `navigator.hardwareConcurrency` the caller sets is judged instead, and no count is judged with another `navigator.` key
 set or with `WithPinCPUCores(true)` on Linux or Windows. `WithCPU` cannot combine with `WithNoFingerprint`.
 `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
+
+The launch also fails, as Python's does, for an empty `cpu:arch` or `cpu:manufacturer`: no machine reports one.
+An empty value reaches it in `Config.Extra`, which is where `config.Config`'s `UnmarshalJSON` puts one it decodes
+from JSON, because the named field would read it as unset.
 
 **Core count.** A page times parallel workers and measures the cores the browser may use, so
 `navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with

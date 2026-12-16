@@ -20,14 +20,29 @@ later change should read first.
 
 **Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi's `gpuFitsCPU` and `CPUIdentityPref` read `""` as an unset architecture, and `SetCPUDefault` filled in a maker beside it where pythonlib's `set_cpu_default` stops.
 
-**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
+**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw and before the manual-config warnings: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
 
-**Evidence.** `test_a_launch_refuses_an_empty_cpu_key`, `test_a_context_override_refuses_an_empty_cpu_key` (`python/tests/test_cpu.py`), `an empty cpu:arch` (`typescript/tests/launch.test.ts`) and `TestPlanLaunchRefusesAnEmptyCPUKey` (`goapi/empty_cpu_test.go`) fail without the check and pass with it:
+**Evidence.** The entry-point tests in `python/tests/test_cpu.py`, `typescript/tests/launch.test.ts` (the `an empty` blocks) and `goapi/empty_cpu_test.go`: a launch, a preset launch and, in pythonlib and TypeScript, a context override. Two more pin that no leak warning about another key comes before the refusal. First with every call to the check removed, then with the fix:
 
 ```text
-pythonlib:   4 failed   E Failed: DID NOT RAISE ValueError
-TypeScript:  4 failed   AssertionError: promise resolved "{ …(5) }" instead of rejecting   (the two launch cases)
-goapi:       cpu:arch (no fingerprint false): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+$ pytest python/tests/test_cpu.py -k empty_cpu
+E       Failed: DID NOT RAISE ValueError                                        # launch, preset, context
+E       assert ['Please use ...doing=True`.'] == []                             # the warning about timezone
+6 failed, 61 deselected, 3 warnings in 1.08s                                    # without
+6 passed, 61 deselected in 0.04s                                                # with
+
+$ cd typescript && vitest run tests/launch.test.ts -t 'an empty'
+AssertionError: promise resolved "{ …(5) }" instead of rejecting                # two launches and the preset
+AssertionError: expected [Function] to throw an error                           # two context overrides
+TypeError: Cannot read properties of undefined (reading 'message')              # the warning order: nothing was thrown
+Tests  6 failed | 195 skipped (201)                                             # without
+Tests  6 passed | 195 skipped (201)                                             # with
+
+$ cd goapi && go test -count=1 -run RefusesAnEmptyCPUKey .
+empty_cpu_test.go:44: cpu:arch (drawn): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+empty_cpu_test.go:44: cpu:arch (preset): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+FAIL    github.com/lang315/camoufox/goapi    0.740s                             # without, 6 cases
+ok      github.com/lang315/camoufox/goapi    0.233s                             # with
 ```
 
 The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
