@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"math/rand/v2"
+	"reflect"
 	"testing"
 	"time"
 
@@ -49,16 +50,15 @@ func planPinned(t *testing.T, exe string, skipFingerprint bool, more ...Option) 
 // writes allowMainWorld, so a pinned identity draws the same with or without the
 // options. goapi wrote the options first and hashed them into the salt.
 func TestPlanLaunchOptionsDoNotMoveAPinnedIdentity(t *testing.T) {
-	options := map[string][]Option{
-		"WithMainWorldEval": {WithMainWorldEval(true)},
-		"WithCanvasNoise":   {WithCanvasNoise(0.001, 2)},
-		"WithWebRTCLocalIP": {WithWebRTCLocalIP("192.168.1.5", "")},
-	}
 	// What each option writes; every other key must be what the launch without it draws.
-	written := map[string][]string{
-		"WithMainWorldEval": {"allowMainWorld"},
-		"WithCanvasNoise":   {"canvas:noiseDensity", "canvas:noiseStrength"},
-		"WithWebRTCLocalIP": {"webrtc:localipv4"},
+	options := []struct {
+		name    string
+		opt     Option
+		written []string
+	}{
+		{"WithMainWorldEval", WithMainWorldEval(true), []string{"allowMainWorld"}},
+		{"WithCanvasNoise", WithCanvasNoise(0.001, 2), []string{"canvas:noiseDensity", "canvas:noiseStrength"}},
+		{"WithWebRTCLocalIP", WithWebRTCLocalIP("192.168.1.5", ""), []string{"webrtc:localipv4"}},
 	}
 	// A country with several languages, so the locale draw has a salt to follow:
 	// on a launch with no identity drawn it is the only draw the pinned salt moves.
@@ -69,33 +69,26 @@ func TestPlanLaunchOptionsDoNotMoveAPinnedIdentity(t *testing.T) {
 	exe := plannedBuild(t)
 	for _, noFingerprint := range []bool{false, true} {
 		base := planPinned(t, exe, noFingerprint)
-		for name, o := range options {
-			got := planPinned(t, exe, noFingerprint, o...)
-			for _, k := range written[name] {
+		for _, o := range options {
+			got := planPinned(t, exe, noFingerprint, o.opt)
+			for _, k := range o.written {
 				if _, ok := got[k]; !ok {
-					t.Errorf("%s (no fingerprint %v): %s not written", name, noFingerprint, k)
+					t.Errorf("%s (no fingerprint %v): %s not written", o.name, noFingerprint, k)
 				}
 				delete(got, k)
 			}
-			for k, want := range base {
-				if g, _ := json.Marshal(got[k]); string(g) != mustJSON(t, want) {
-					t.Errorf("%s (no fingerprint %v): %s is %s, want %s as without the option", name, noFingerprint, k, g, mustJSON(t, want))
+			if !reflect.DeepEqual(got, base) {
+				for k, want := range base {
+					if !reflect.DeepEqual(got[k], want) {
+						t.Errorf("%s (no fingerprint %v): %s is %v, want %v as without the option", o.name, noFingerprint, k, got[k], want)
+					}
 				}
-			}
-			for k := range got {
-				if _, ok := base[k]; !ok {
-					t.Errorf("%s (no fingerprint %v): %s added", name, noFingerprint, k)
+				for k := range got {
+					if _, ok := base[k]; !ok {
+						t.Errorf("%s (no fingerprint %v): %s added", o.name, noFingerprint, k)
+					}
 				}
 			}
 		}
 	}
-}
-
-func mustJSON(t *testing.T, v any) string {
-	t.Helper()
-	b, err := json.Marshal(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return string(b)
 }

@@ -606,10 +606,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if lc.debug {
 		cfg.Debug = config.Bool(true)
 	}
-	// Written here, after the salt and the caller's keys are taken, as utils.py
-	// writes main_world_eval (#733): they must not move a pinned identity's draws.
-	// Python's is set_into(config, 'allowMainWorld', True), so the caller's key
-	// wins; the two below have no Python option and theirs win.
+	// After the salt and the caller's keys, where utils.py writes main_world_eval
+	// (#733). Its set_into leaves the caller's key; the two below have no Python option and win.
 	if lc.mainWorldEval && cfg.AllowMainWorld == nil {
 		cfg.AllowMainWorld = config.Bool(true)
 	}
