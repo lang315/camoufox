@@ -37,6 +37,8 @@ type contextConfig struct {
 func WithContextOS(os string) ContextOption { return func(c *contextConfig) { c.os = os } }
 
 // WithContextPreset takes the context's device from p instead of drawing one.
+// Its fonts and voices are drawn fresh for each context, as Python's NewContext
+// draws them: the preset does not pin them.
 func WithContextPreset(p fingerprint.Preset) ContextOption {
 	return func(c *contextConfig) { c.preset = &p }
 }
@@ -137,7 +139,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	// An Intel Mac's GPU fits only a screen and cores an Intel Mac has (#463).
 	intelMac := b.cpuArch == "x86" && targetOS == "macos"
 	// HostOS stays empty, so Generate draws the codec maps; the init script sends none of them (Refs #739).
-	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, Rand: rng}); err != nil {
+	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, UnpinnedPreset: true, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
 	if hostGPU != nil {
