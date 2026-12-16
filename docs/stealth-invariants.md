@@ -44,21 +44,21 @@ above.
 
 ## No spoofing setter reaches a page
 
-The 15 setters (`setCanvasSeed`, `setWebGLRenderer`, …) exist only so an init
+The 16 setters (`setCanvasSeed`, `setWebGLRenderer`, …) exist only so an init
 script can apply a per-context fingerprint. A page that can read
 `typeof window.setCanvasSeed` identifies the browser in one line.
 
 The trap: **a setter self-destructs as a side effect of being called**, not as
 a cleanup step. So the number left on `window` equals the number of fields the
-config never set — and in a context with no init script at all, that is all 15:
+config never set — and in a context with no init script at all, that is all of them:
 
 ```
-default context (no init script) : 15/15 survive
-context calling exactly one      : 14/15 survive
+default context (no init script) : all survive
+context calling exactly one      : all but that one survive
 ```
 
 `Camoufox(...)` then `browser.new_page()` is the first thing anyone writes, and
-it is the 15/15 case.
+it is the first of those cases.
 
 So a window is created sealed (`window-setter-seal.patch`). Juggler unseals it
 with `ChromeUtils.camouUnsealFingerprintSetters` just before the init-script
@@ -71,8 +71,8 @@ same time origin.
 The seal is a per-window flag that every setter's WebIDL `Func` guard consults
 (`RoverfoxStorageManager::IsSetterOffered`), next to the per-context "used" flag
 a called setter writes. The entry points are chrome-only `ChromeUtils`
-functions: a teardown exposed as a page-visible function would just be a
-sixteenth artifact.
+functions: a teardown exposed as a page-visible function would itself be an
+artifact a page can find.
 
 ## Per-context values outrank the launch config
 

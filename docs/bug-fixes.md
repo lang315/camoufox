@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #739: every context of a browser answered HEVC as the launch did
+
+**Resolved by:** #754.
+
+**Symptom.** A context of another OS than the launch's claimed the launch's HEVC decoders: on a Linux host launched as Windows, a Linux context answered `canPlayType('video/mp4; codecs="hvc1…"')` with `probably`. A context of another OS in a launch of the host's own claimed the host's. Found by reading the code.
+
+**Root cause.** `media-codec-spoofing.patch` answered only from `mediaCapabilities:canPlayType` and `:decodingInfo`, which `MaskConfig` reads once per process from `CAMOU_CONFIG`. The launchers set them for the launch's OS alone, and none of the per-context setters covered codecs. goapi drew the codec maps for each context and never sent them.
+
+**Fix.** A per-context setter, `window.setHevcSupport("yes" | "no" | "real")`, stored in `RoverfoxStorageManager` (`HevcSupportManager`). `canPlayType`, `decodingInfo` and `MediaSource::IsTypeSupported`, whose five callers (EME and `changeType` among them) now pass the context id, read it for `hvc1`/`hev1`; unset keeps the launch keys. All three launchers send it in every context's init script, the host's own OS as `real`, unless the caller set the launch's codec keys (recorded where the launch decides them, not by comparing values: a caller may pass exactly the launcher's claim) or the launch is goapi's `WithNoFingerprint`, which claims none. A context whose preset names no platform keeps the launch's and is sent nothing. Sending only for a foreign OS was rejected: on a Linux host, a Linux context of a Windows launch would keep the Windows claim. Passing `HostOS` to goapi's `Generate` for a context was rejected too: it narrows the font draw.
+
+**Evidence.** The entry-point tests on the tree before the fix: Python `test_context_hevc.py` 10 failed and 3 passed, TypeScript `context-hevc.test.ts` 9 failed and 3 passed, goapi `TestContextIsSentItsOwnHEVCState` `sent ""` in all nine cases; green after. The guard `context-hevc.py` ran red on main's browser and green on the patched one (the CI runs are in #754). Linux has no HEVC decoder, so `real` and `no` read alike in CI.
+
+**What misled.** The guard's first control codec was H.264, which the CI runner cannot decode, so the red run on main's browser also failed on the control, for a reason of its own.
+
 ## #746: an empty navigator.userAgent built an identity of two operating systems
 
 **Resolved by:** #746. Refs #728, #744 and #753.

@@ -41,6 +41,7 @@ for the calling window's context, and is gone before any page script runs
 | `setWebGLRenderer(renderer)` | `webgl-spoofing.patch` | `UNMASKED_RENDERER_WEBGL` |
 | `setFontList(fonts)` | `font-list-spoofing.patch` | Which fonts exist (comma-separated, case-insensitive) |
 | `setSpeechVoices(voices)` | `speech-voices-spoofing.patch` | `speechSynthesis.getVoices()` (comma-separated names, or a JSON `{"speechd": grid}` for a Linux identity) |
+| `setHevcSupport(state)` | `media-codec-spoofing.patch` | `canPlayType()`, `isTypeSupported()` and `decodingInfo()` for HEVC (`"yes"`, `"no"`, or `"real"` for the host's decoder) |
 
 Supporting patches, with no setter of their own:
 

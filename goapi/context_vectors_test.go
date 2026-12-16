@@ -71,6 +71,7 @@ func initValuesOf(t *testing.T, m map[string]json.RawMessage) initValues {
 	read("hardwareConcurrency", &v.HardwareConcurrency)
 	read("webglVendor", &v.WebGLVendor)
 	read("webglRenderer", &v.WebGLRenderer)
+	read("hevcSupport", &v.HEVCSupport)
 	read("screenWidth", &width)
 	read("screenHeight", &height)
 	read("screenColorDepth", &depth)

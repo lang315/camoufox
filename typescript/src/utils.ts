@@ -23,6 +23,7 @@ import {
 } from "./exceptions.js";
 import {
 	BASELINE_TASKBAR_HEIGHT,
+	claimsHevc,
 	clampScreenToDisplay,
 	clampWindowDimensions,
 	clampWindowPosition,
@@ -205,17 +206,23 @@ const MEDIA_CODEC_KEYS = [
 	"mediaCapabilities:decodingInfo",
 ];
 
+/** The host OS NewContext tells its contexts' HEVC answer against, keyed on
+ * launchOptions()'s env: only a launch whose caller set no codec keys is in it,
+ * and a shallow copy of the options keeps the object (#739). */
+const hevcHosts = new WeakMap<object, TargetOS>();
+
 /**
  * Keys that stop the browser answering from this machine where the identity
  * should answer. Without them the display's colour gamut and HDR, the screen's
  * orientation and, for an identity of another OS, the decoders settle what a
- * page reads (#612). A key the caller set is kept.
+ * page reads (#612). A key the caller set is kept. Returns whether the codec
+ * keys are the launcher's to decide, which they are not once the caller set one.
  */
 export function setHostHidingKeys(
 	config: Record<string, any>,
 	targetOs: string,
 	hostOs: string | null,
-): void {
+): boolean {
 	setInto(config, "cssMedia:colorGamut", "srgb");
 	setInto(config, "cssMedia:dynamicRange", "standard");
 	const width = config["screen.width"];
@@ -230,8 +237,9 @@ export function setHostHidingKeys(
 	// HEVC is what separates the decoders a Windows or macOS Firefox has from a
 	// Linux one's. On the host's own OS the real decoder answers, so a claim could
 	// only be wrong there.
-	if (targetOs !== hostOs && !MEDIA_CODEC_KEYS.some((key) => key in config)) {
-		const hevc = targetOs === "win" || targetOs === "mac";
+	const ownsCodecs = !MEDIA_CODEC_KEYS.some((key) => key in config);
+	if (targetOs !== hostOs && ownsCodecs) {
+		const hevc = claimsHevc(targetOs as TargetOS);
 		config["mediaCapabilities:canPlayType"] = Object.fromEntries(
 			HEVC_CODECS.map((c) => [c, hevc ? "probably" : ""]),
 		);
@@ -242,6 +250,7 @@ export function setHostHidingKeys(
 			]),
 		);
 	}
+	return ownsCodecs;
 }
 
 // navigator.storage.estimate().quota is not a constant: Gecko derives it from
@@ -1515,6 +1524,20 @@ export function launchCpuArch(browser: any): string | null {
 	return key ? key.split("/")[0] : null;
 }
 
+/** Record the host OS for NewContext, whose contexts are each told their own
+ * HEVC answer; null where the launch's codec keys are not the launcher's (#739). */
+export function attachHevcHost(
+	browser: any,
+	fromOptions: Record<string, any>,
+): void {
+	browser._camoufoxHevcHost = hevcHosts.get(fromOptions.env ?? {}) ?? null;
+}
+
+/** attachHevcHost's record, or null: a browser the launcher did not start. */
+export function launchHevcHost(browser: any): TargetOS | null {
+	return browser._camoufoxHevcHost ?? null;
+}
+
 /** Record whether the launch prefs carry the canvas placeholder, the pref
  * launchOptions() writes when planRendering covers the canvas. */
 export function attachCanvasCover(
@@ -2246,7 +2269,7 @@ export async function launchOptions({
 	// Firefox's stock max_entries, so the real value starts at 1 and grows with
 	// each navigation; pinning it would contradict history.back().
 
-	setHostHidingKeys(config, targetOs, utilsDeps.hostOsKey());
+	const ownsCodecs = setHostHidingKeys(config, targetOs, utilsDeps.hostOsKey());
 
 	if (custom_fonts_only) {
 		firefox_user_prefs["gfx.bundled-fonts.activate"] = 0;
@@ -2810,6 +2833,8 @@ export async function launchOptions({
 		...(proxyAuth ? proxyAuthEnv(proxyAuth) : {}),
 		...env,
 	};
+	const hevcHost = utilsDeps.hostOsKey();
+	if (ownsCodecs && hevcHost) hevcHosts.set(envVars, hevcHost);
 
 	const result: Record<string, any> = {
 		executablePath: resolvedExecutable,
