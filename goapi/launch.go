@@ -782,36 +782,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 // launchPrefs returns the prefs this launch sets. Browser.enable sends them after
 // startup; launchEnv hands them to camoufox.cfg for startup as well (#559).
 func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string]any {
-	// Default hardening prefs. Caller-supplied prefs override these via
-	// the lc.firefoxUserPrefs map (last-write-wins below).
+	// Caller-supplied prefs override these via the lc.firefoxUserPrefs map
+	// (last-write-wins below).
 	prefs := map[string]any{}
-	// The bundled browser/settings/camoufox.cfg ships these at 0, which disables
-	// session history and leaves Page.GoBack/GoForward inert. Restore the
-	// Firefox defaults so navigation works (matches donutbrowser). A
-	// userPref overrides the cfg defaultPref.
-	prefs["browser.sessionhistory.max_entries"] = 50
-	prefs["browser.sessionhistory.max_total_viewers"] = -1
-	if lc.proxy != nil {
-		// HTTP/3 runs over UDP and is not tunneled by an HTTP CONNECT or
-		// SOCKS proxy, so QUIC requests would bypass the proxy and leak
-		// the real egress IP. Disable it whenever a proxy is in use.
-		prefs["network.http.http3.enable"] = false
-		prefs["network.http.http3.enabled"] = false
-	}
-	// Spoof the CSS2 system fonts (caption/menu/message-box/...) to match the
-	// spoofed OS. These resolve via LookAndFeel to the host's real UI font
-	// (e.g. "Segoe UI" on Windows) which CreepJS reads — via getComputedStyle
-	// on `font: menu` etc. — to detect the host OS. The ui.font.* prefs
-	// override that native lookup (nsXPLookAndFeel::GetFontValue). Without
-	// this a Windows host spoofing macOS still leaks "Segoe UI:Windows".
-	if sf := systemUIFont(cfg.NavigatorPlatform); sf != "" {
-		for _, k := range []string{
-			"ui.font.caption", "ui.font.icon", "ui.font.menu",
-			"ui.font.message-box", "ui.font.small-caption", "ui.font.status-bar",
-		} {
-			prefs[k] = sf
-		}
-	}
 	// #162: see genericFamilies. CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook, so
 	// the browser-side fix can be measured without these prefs hiding it.
 	if os.Getenv("CAMOUFOX_NO_GENERIC_PREFS") != "1" {
@@ -821,6 +794,10 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	}
 	if syncFontFallback(uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS) {
 		prefs["gfx.font_rendering.fallback.async"] = false
+	}
+	// utils.py: the storage quota Gecko reports follows the disk, so name the one a stock profile lives on.
+	if kb := stockProfileDiskKB(); kb > 0 {
+		prefs["dom.quotaManager.temporaryStorage.fixedLimit"] = kb
 	}
 	for k, v := range lc.firefoxUserPrefs {
 		prefs[k] = v
@@ -1492,21 +1469,6 @@ func (b *Browser) Info() juggler.BrowserGetInfoResult { return b.info }
 // canvas and WebGL readback return random data: off for an identity that
 // claims this host's OS and GPU, or with WithCanvasPlaceholder(false).
 func (b *Browser) CanvasCovered() bool { return b.canvasCovered }
-
-// systemUIFont maps navigator.platform to the CSS2 system-font family that a
-// real machine of that OS reports (what Firefox resolves `font: menu` to).
-// Empty means "leave the native lookup" (e.g. unknown platform).
-func systemUIFont(platform string) string {
-	switch {
-	case strings.Contains(platform, "Win"):
-		return "Segoe UI"
-	case strings.Contains(platform, "Mac"):
-		return "-apple-system"
-	case strings.Contains(platform, "Linux"):
-		return "Cantarell"
-	}
-	return ""
-}
 
 // checkValidOS is Python's check_valid_os: lowercase first, then supported.
 func checkValidOS(name string) error {

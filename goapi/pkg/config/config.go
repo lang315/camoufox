@@ -182,7 +182,6 @@ type Config struct {
 	// runtime tweaks
 	AllowMainWorld   *bool    `json:"allowMainWorld,omitempty"`
 	ForceScopeAccess *bool    `json:"forceScopeAccess,omitempty"`
-	DisableTheming   *bool    `json:"disableTheming,omitempty"`
 	Addons           []string `json:"addons,omitempty"`
 	CertificatePaths []string `json:"certificatePaths,omitempty"`
 	Certificates     []string `json:"certificates,omitempty"`
