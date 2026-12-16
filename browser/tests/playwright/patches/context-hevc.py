@@ -19,6 +19,7 @@ The non-HEVC control (VP9) must answer alike in every context.
 
 On Linux the host has no HEVC decoder, so "real" and "no" both read unsupported
 there; what tells them apart is measured only on a host that decodes HEVC.
+EME, addSourceBuffer and changeType read the same answer and are not probed.
 
     CAMOUFOX_EXECUTABLE_PATH=/path/to/camoufox-bin python browser/tests/playwright/patches/context-hevc.py
 """

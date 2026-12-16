@@ -50,7 +50,8 @@ script can apply a per-context fingerprint. A page that can read
 
 The trap: **a setter self-destructs as a side effect of being called**, not as
 a cleanup step. So the number left on `window` equals the number of fields the
-config never set — and in a context with no init script at all, that is all of them:
+config never set — and in a context with no init script at all, that is all of them
+(measured when there were 15):
 
 ```
 default context (no init script) : 15/15 survive
@@ -72,7 +73,7 @@ The seal is a per-window flag that every setter's WebIDL `Func` guard consults
 (`RoverfoxStorageManager::IsSetterOffered`), next to the per-context "used" flag
 a called setter writes. The entry points are chrome-only `ChromeUtils`
 functions: a teardown exposed as a page-visible function would just be a
-sixteenth artifact.
+setter for a page to find.
 
 ## Per-context values outrank the launch config
 

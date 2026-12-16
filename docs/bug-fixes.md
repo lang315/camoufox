@@ -24,6 +24,8 @@ later change should read first.
 
 **Evidence.** The entry-point tests on the tree before the fix: Python `test_context_hevc.py` 10 failed and 3 passed, TypeScript `context-hevc.test.ts` 9 failed and 3 passed, goapi `TestContextIsSentItsOwnHEVCState` `sent ""` in all nine cases; green after. The guard `context-hevc.py` ran red on main's browser and green on the patched one (the CI runs are in #754). Linux has no HEVC decoder, so `real` and `no` read alike in CI.
 
+**What misled.** The guard's first control codec was H.264, which the CI runner cannot decode, so the red run on main's browser also failed on the control, for a reason of its own.
+
 ## #745: three launch-argv rule tests captured no `Popen` call on a macOS host
 
 **Resolved by:** #745.

@@ -138,7 +138,8 @@ with Camoufox(headless=True, canvas_noise=True, os="windows") as browser:
 Each context answers HEVC (`hvc1`, `hev1`) by its own OS: the host's decoder
 for the host's OS, hardware-decoded for another Windows or macOS, unsupported
 for another Linux. A launch whose `config` sets a `mediaCapabilities:*` key
-keeps that answer in every context. So does a browser reached with `connect`,
+keeps that answer in every context, unless its values are exactly what the
+launcher itself would claim for that launch. So does a browser reached with `connect`,
 or launched with your own `launch(**launch_options())`: its contexts answer as
 the launch does. The keys in a context's `config_overrides` are not applied.
 
