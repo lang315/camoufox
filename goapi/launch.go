@@ -377,6 +377,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err := cfg.Promote(schema); err != nil {
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
+	if err := fingerprint.RefuseEmptyCPU(cfg); err != nil {
+		return nil, fmt.Errorf("camoufox: %w", err)
+	}
 
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
 	if lc.iKnow {

@@ -145,6 +145,10 @@ Intel Mac has, an x86 `WithCPU` draws no Mac, and `WithOS("macos")` alone fails 
 set or with `WithPinCPUCores(true)` on Linux or Windows. `WithCPU` cannot combine with `WithNoFingerprint`.
 `ci/tests/test_goapi_cpu_vectors.py` holds this to pythonlib's.
 
+The launch also fails, as Python's does, for an empty `cpu:arch` or `cpu:manufacturer`: no machine reports one.
+An empty value reaches it in `Config.Extra`, which is where `config.Config`'s `UnmarshalJSON` puts one it decodes
+from JSON, because the named field would read it as unset.
+
 **Core count.** A page times parallel workers and measures the cores the browser may use, so
 `navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with
 (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32). `WithPinCPUCores(true)`, Python's `pin_cpu_cores=True`, keeps the

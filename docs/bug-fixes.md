@@ -12,6 +12,54 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #744: an empty cpu:arch or cpu:manufacturer was not refused
+
+**Resolved by:** #744. Refs #728 and #596.
+
+**Symptom.** `launch_options(config={'cpu:arch': ''})` raised `ValueError: No GPU fpgen has recorded from Firefox on win sits beside a  CPU` (`on mac`) for a drawn Windows or macOS identity. A drawn Linux one launched claiming llvmpipe, and with a preset, a `webgl_config`, the host's GPU or `block_webgl` the empty value went to the browser. goapi launched in every case. Where the GPU implied a maker, it added that `cpu:manufacturer` beside the empty architecture and, on an x86 one, set `general.cpu_identity`.
+
+**Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi's `gpuFitsCPU` and `CPUIdentityPref` read `""` as an unset architecture, and `SetCPUDefault` filled in a maker beside it where pythonlib's `set_cpu_default` stops.
+
+**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw and before the manual-config warnings: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
+
+**Evidence.** The entry-point tests in `python/tests/test_cpu.py`, `typescript/tests/launch.test.ts` (the `an empty` blocks) and `goapi/empty_cpu_test.go`: a launch, a preset launch and, in pythonlib and TypeScript, a context override. Two more pin that no leak warning about another key comes before the refusal. First with every call to the check removed, then with the fix:
+
+```text
+$ pytest python/tests/test_cpu.py -k empty_cpu
+E       Failed: DID NOT RAISE ValueError                                        # launch, preset, context
+E       assert ['Please use ...doing=True`.'] == []                             # the warning about timezone
+6 failed, 61 deselected, 3 warnings in 1.08s                                    # without
+6 passed, 61 deselected in 0.04s                                                # with
+
+$ cd typescript && vitest run tests/launch.test.ts -t 'an empty'
+AssertionError: promise resolved "{ …(5) }" instead of rejecting                # two launches and the preset
+AssertionError: expected [Function] to throw an error                           # two context overrides
+TypeError: Cannot read properties of undefined (reading 'message')              # the warning order: nothing was thrown
+Tests  6 failed | 195 skipped (201)                                             # without
+Tests  6 passed | 195 skipped (201)                                             # with
+
+$ cd goapi && go test -count=1 -run RefusesAnEmptyCPUKey .
+empty_cpu_test.go:44: cpu:arch (drawn): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+empty_cpu_test.go:44: cpu:arch (preset): error <nil>, want "camoufox: cpu:arch must be one of ('x86', 'arm'), not ''"
+FAIL    github.com/lang315/camoufox/goapi    0.740s                             # without, 6 cases
+ok      github.com/lang315/camoufox/goapi    0.233s                             # with
+```
+
+The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
+
+```text
+unlisted difference: config_cpu_arch_empty: error
+unlisted difference: config_cpu_arch_empty_preset: error
+unlisted difference: config_cpu_manufacturer_empty: error
+102 of 128 scenarios compared, 6946 keys matched; 3 unlisted differences    # exit 1
+102 of 128 scenarios compared, 6946 keys matched; 0 unlisted differences    # exit 0, with it
+```
+
+**What misled the investigation.**
+
+- The issue said pythonlib refuses the value through `cpu_conflict`. It does not: the one `ValueError` seen came from the GPU draw, on an identity that happened to draw one. Probing one launch says nothing about the other paths.
+- Running the launch goldens on macOS makes every scenario differ, the controls too, so a comparison there is no evidence. The matrix was taken in a Linux container with control rows that matched.
+
 ## #732: goapi contexts of one preset shared their fonts and voices
 
 **Resolved by:** #732.
