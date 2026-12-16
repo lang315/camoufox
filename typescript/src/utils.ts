@@ -168,7 +168,8 @@ export const WINDOWS_BEHAVIOUR_PREFS: Record<string, any> =
 	LAUNCHER_CONSTANTS.windowsBehaviourPrefs;
 
 /** The layout.css.devPixelsPerPx that launchOptions writes for a ratio: Python's
- * `%g`, six significant digits, so 5/3 is "1.66667" and not 1.6666666666666667. */
+ * `%g`, six significant digits, so 5/3 is "1.66667" and not 1.6666666666666667. Matches `%g` for 1e-4 to 1e5,
+ * which every display scale is in. */
 function dprPref(ratio: number): string {
 	return String(Number(ratio.toPrecision(6)));
 }

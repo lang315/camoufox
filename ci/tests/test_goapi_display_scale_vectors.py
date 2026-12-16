@@ -15,7 +15,7 @@ COPY = "goapi/testdata/display-scale-vectors.json"
 
 # Ratios no display mode offers (a repaired zoom, a caller's screen bound) and
 # the steps that do, against the monitors a headful launch meets.
-RATIOS = [5 / 3, 12 / 11, 1.1, 1.3333333333333333, 1.25, 1.75, 2, 1 / 3 + 1]
+RATIOS = [5 / 3, 12 / 11, 1.1, 1.3333333333333333, 1.25, 1.75, 2]
 BOUNDS = [(1920, 1080), (2560, 1440), (3840, 2160), (1366, 768), (1430, 900)]
 
 
