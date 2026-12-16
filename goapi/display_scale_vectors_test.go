@@ -38,7 +38,8 @@ func TestDisplayScaleVectorsAsPythonlib(t *testing.T) {
 		if scale != v.Scale {
 			t.Errorf("vector %d, ratio %v: scale %v, pythonlib %v", i, v.Ratio, scale, v.Scale)
 		}
-		if got := [2]int{int(float64(v.Bound[0]) / scale), int(float64(v.Bound[1]) / scale)}; got != v.Screen {
+		d := displayBound(Display{Width: uint32(v.Bound[0]), Height: uint32(v.Bound[1])}, scale, true)
+		if got := [2]int{int(d.MaxWidth), int(d.MaxHeight)}; got != v.Screen {
 			t.Errorf("vector %d, ratio %v on %v: screen %v, pythonlib %v", i, v.Ratio, v.Bound, got, v.Screen)
 		}
 	}

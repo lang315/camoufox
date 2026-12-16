@@ -963,7 +963,7 @@ rules:
 
   - id: claimed-screen-keeps-a-desktop-size
     title: A portrait or square monitor shrinks no screen, and no monitor shrinks one below a desktop's size (#699, #700, #706)
-    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
+    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go, ci/tests/test_goapi_display_scale_vectors.py, goapi/display_scale_vectors_test.go
     evidence:
       - "issue #699: a 1080x1920 monitor claimed 1080x1080 or 1080x1440"
       - "issue #700: a ratio of 2 on a 1920x1080 monitor claimed 960x540"
