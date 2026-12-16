@@ -12,6 +12,26 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #724: the screen clamp divided by a scale the browser does not render at
+
+**Resolved by:** #724. Refs #706.
+
+**Symptom.** On a Linux headful launch the claimed screen differed by one pixel between the launchers for a fractional page scale: at 5/3 on a 1920-wide bound Python and TypeScript claimed 1152 and goapi 1151; at 12/11 on 1920x1080, 1760x990 against 1759x989. TypeScript also wrote `layout.css.devPixelsPerPx` as `1.6666666666666667` where Python writes `1.66667`.
+
+**Root cause.** The pref is written with `%g`, six significant digits, so the browser renders at 1.66667, and 1920 / 1.66667 is 1151.99. Python's clamp ran before the pref was set and fell back to the raw ratio:
+
+```python
+return pref if pref > 0 else float(config.get('window.devicePixelRatio') or 1)
+```
+
+so it divided by 5/3 and claimed 1152, which is 1920.004 device pixels. Only the window is checked against the monitor, so nothing refused it. TypeScript had the same fallback, and wrote the pref with `String(dpr)`. goapi already divided by the written value.
+
+**Fix.** The clamp divides by the pref as written, in all three launchers: `_physical_scale` (Python) and `physicalScale` (TypeScript) read the ratio back through `_dpr_pref` / `dprPref` when the caller set no pref, and TypeScript writes the pref with Python's `%g` spelling. A caller's own pref was already the written value and is unchanged. goapi needed no change; vectors from pythonlib hold it and TypeScript to Python.
+
+**Evidence.** Red on `origin/main`: the Python and TypeScript entry-point tests got `(1152, 648)` and `(1760, 990)` where `(1151, 647)` and `(1759, 989)` are expected. Green with the fix. Reverting the fallback in `_physical_scale` or `physicalScale` turns the entry-point tests red again; reverting TypeScript's pref write turns the vector replay red (`expected '1.6666666666666667' to be '1.66667'`).
+
+**What misled the investigation.** A launch cannot reach this by itself: the ratios a drawn identity carries are display modes (1.25, 1.75, 2), whose `%g` spelling is exact, and a ratio no display offers is repaired to one. The tests reach 5/3 by putting it in the plausible set for the run. Only a repaired zoom or a caller's `screen` bound lands on a fractional scale, so the one-pixel difference is rare in practice.
+
 ## #612: the host answered what an identity should have, and goapi set prefs Firefox already answers
 
 **Resolved by:** #612.

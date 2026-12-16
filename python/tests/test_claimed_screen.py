@@ -10,7 +10,7 @@ import random
 import pytest
 from camoufox.fingerprints import BASELINE_TASKBAR_HEIGHT, Screen, generate_fingerprint
 
-from camoufox import utils
+from camoufox import coherence, utils
 from test_launch_geometry import host, launch
 
 
@@ -166,3 +166,19 @@ def test_a_monitor_shorter_than_the_taskbar_leaves_no_negative_window():
     config = headful(fingerprint(window=(1300, 700)), monitor=(1000, 40))
 
     assert config["window.outerHeight"] == 40
+
+
+@pytest.mark.parametrize("ratio,want", [
+    # 1920 / 1.66667 is 1151.99, where the ratio itself would give 1152 (#724)
+    (5 / 3, (1151, 647)),
+    (12 / 11, (1759, 989)),
+])
+def test_the_screen_is_cut_at_the_scale_the_browser_renders_at(monkeypatch, ratio, want):
+    # No display mode offers these, so the ratio is reached by repairing a zoomed one
+    monkeypatch.setitem(coherence.PLAUSIBLE_DPR, "win", (ratio,))
+    with host(None):
+        config = launch(os=None, fingerprint=fingerprint(screen=(3840, 2160), window=(600, 400), ratio=ratio * 1.1),
+                        headless=False, screen=Screen(max_width=1920, max_height=1080))
+
+    assert config["window.devicePixelRatio"] == ratio
+    assert screen(config) == want

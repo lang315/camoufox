@@ -117,12 +117,11 @@ describe("a preset's window (#671)", () => {
 		]);
 	});
 
-	// String(ratio) keeps every digit here, so these are a pixel above Python's
-	// where its six-digit pref rounds up.
+	// The monitor is cut at the six-digit pref the browser renders at (#724).
 	it.each([
-		[1.0909090909090908, [1760, 990]],
-		[5 / 3, [1152, 648]],
-		[8 / 3, [720, 405]],
+		[1.0909090909090908, [1759, 989]],
+		[5 / 3, [1151, 647]],
+		[8 / 3, [719, 404]],
 	])("fits a caller's ratio %s", async (ratio, want) => {
 		const got = await outer(
 			{ headless: false, config: { "window.devicePixelRatio": ratio } },
