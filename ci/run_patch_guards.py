@@ -44,6 +44,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "baseline-protections",
         "canvas-spoofing",
         "context-app-version",
+        "context-hevc",
         "context-list-every-process",
         "context-http-user-agent",
         "context-lists-across-processes",

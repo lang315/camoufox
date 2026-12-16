@@ -135,6 +135,14 @@ with Camoufox(headless=True, canvas_noise=True, os="windows") as browser:
 
 `AsyncNewContext()` is the async twin.
 
+Each context answers HEVC (`hvc1`, `hev1`) by its own OS: the host's decoder
+for the host's OS, hardware-decoded for another Windows or macOS, unsupported
+for another Linux. A launch whose `config` sets a `mediaCapabilities:*` key
+keeps that answer in every context. So does a browser reached with `connect`,
+or launched with your own `launch(**launch_options())`: its contexts answer as
+the launch does. `NewContext()` takes no codec keys: the ones in
+`generate_context_fingerprint`'s `config_overrides` are not applied.
+
 Canvas noise belongs to the browser, not the context (see
 [The canvas on another OS](#the-canvas-on-another-os)). On a browser without it,
 every context claims the host's OS and GPU too, since its canvas renders there.

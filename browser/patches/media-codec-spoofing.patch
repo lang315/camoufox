@@ -1,20 +1,256 @@
+diff --git a/dom/base/HevcSupportManager.cpp b/dom/base/HevcSupportManager.cpp
+new file mode 100644
+index 0000000000..bf56c04bda
+--- /dev/null
++++ b/dom/base/HevcSupportManager.cpp
+@@ -0,0 +1,75 @@
++#include "HevcSupportManager.h"
++
++#include "RoverfoxStorageManager.h"
++#include "MaskConfig.hpp"
++#include "mozilla/ErrorResult.h"
++
++#include <algorithm>
++#include <cctype>
++
++namespace mozilla {
++namespace dom {
++
++// The context's own state for aType; empty when it set none or aType is not
++// HEVC. Case-insensitive, as MaskConfig matches the launch's keys.
++static nsString StateFor(uint32_t aUserContextId, const std::string& aType) {
++  nsString state;
++  std::string lower = aType;
++  std::transform(lower.begin(), lower.end(), lower.begin(),
++                 [](unsigned char c) { return std::tolower(c); });
++  if (lower.find("hvc1") != std::string::npos ||
++      lower.find("hev1") != std::string::npos) {
++    RoverfoxStorageManager::GetString("hevc_", aUserContextId, state);
++  }
++  return state;
++}
++
++/* static */ void HevcSupportManager::Set(uint32_t aUserContextId,
++                                          const nsAString& aSupport,
++                                          ErrorResult& aRv) {
++  if (!aSupport.EqualsLiteral("yes") && !aSupport.EqualsLiteral("no") &&
++      !aSupport.EqualsLiteral("real")) {
++    aRv.ThrowTypeError("HEVC support is \"yes\", \"no\" or \"real\"");
++    return;
++  }
++  nsAutoString key;
++  key.AppendPrintf("hevc_%u", aUserContextId);
++  RoverfoxStorageManager::PutString(key, aSupport);
++  RoverfoxStorageManager::MarkSetterUsed("hevc", aUserContextId);
++  RoverfoxStorageManager::RemoveSetter("setHevcSupport");
++}
++
++/* static */ std::optional<std::string> HevcSupportManager::CanPlayType(
++    uint32_t aUserContextId, const std::string& aType) {
++  const nsString state = StateFor(aUserContextId, aType);
++  if (state.IsEmpty()) {
++    return MaskConfig::GetMediaCanPlayType(aType);
++  }
++  if (state.EqualsLiteral("real")) {
++    return std::nullopt;
++  }
++  return std::string(state.EqualsLiteral("yes") ? "probably" : "");
++}
++
++/* static */ bool HevcSupportManager::DecodingInfo(
++    uint32_t aUserContextId, const std::string& aType, bool& aSupported,
++    bool& aSmooth, bool& aPowerEfficient) {
++  const nsString state = StateFor(aUserContextId, aType);
++  if (state.IsEmpty()) {
++    return MaskConfig::GetMediaDecodingInfo(aType, aSupported, aSmooth,
++                                            aPowerEfficient);
++  }
++  if (state.EqualsLiteral("real")) {
++    return false;
++  }
++  aSupported = aSmooth = aPowerEfficient = state.EqualsLiteral("yes");
++  return true;
++}
++
++/* static */ bool HevcSupportManager::IsFunctionEnabledForWebIDL(
++    JSContext* aCx, JSObject* aObj) {
++  return RoverfoxStorageManager::IsSetterOffered(aObj, "hevc");
++}
++
++}  // namespace dom
++}  // namespace mozilla
+diff --git a/dom/base/HevcSupportManager.h b/dom/base/HevcSupportManager.h
+new file mode 100644
+index 0000000000..d0698f96f5
+--- /dev/null
++++ b/dom/base/HevcSupportManager.h
+@@ -0,0 +1,38 @@
++#ifndef mozilla_dom_HevcSupportManager_h
++#define mozilla_dom_HevcSupportManager_h
++
++#include <optional>
++#include <string>
++
++#include "nsString.h"
++
++struct JSContext;
++class JSObject;
++
++namespace mozilla {
++class ErrorResult;
++namespace dom {
++
++// Camoufox: what a context answers for HEVC, set by window.setHevcSupport():
++// "yes", "no", or "real" for the host's decoder. Unset, and every codec but
++// HEVC, is left to the launch's mediaCapabilities keys (#739).
++class HevcSupportManager {
++ public:
++  static void Set(uint32_t aUserContextId, const nsAString& aSupport,
++                  ErrorResult& aRv);
++
++  // What canPlayType() answers for aType, or nullopt for the real decoder.
++  static std::optional<std::string> CanPlayType(uint32_t aUserContextId,
++                                                const std::string& aType);
++  // Whether decodingInfo() answers aType from the out values, not the host.
++  static bool DecodingInfo(uint32_t aUserContextId, const std::string& aType,
++                           bool& aSupported, bool& aSmooth,
++                           bool& aPowerEfficient);
++
++  static bool IsFunctionEnabledForWebIDL(JSContext* aCx, JSObject* aObj);
++};
++
++}  // namespace dom
++}  // namespace mozilla
++
++#endif  // mozilla_dom_HevcSupportManager_h
+diff --git a/dom/base/moz.build b/dom/base/moz.build
+index d3c404a9e5..6782ca7002 100644
+--- a/dom/base/moz.build
++++ b/dom/base/moz.build
+@@ -678,4 +678,12 @@ GeneratedFile(
+ )
+ 
+ # DOM Mask
+-LOCAL_INCLUDES += ["/camoucfg"]
+\ No newline at end of file
++LOCAL_INCLUDES += ["/camoucfg"]
++
++# HevcSupportManager compiled separately, as the other per-context managers that
++# include RoverfoxStorageManager.h
++SOURCES += ["HevcSupportManager.cpp"]
++
++EXPORTS.mozilla.dom += [
++    "HevcSupportManager.h",
++]
+diff --git a/dom/base/nsGlobalWindowInner.cpp b/dom/base/nsGlobalWindowInner.cpp
+index 8b2016a26a..4d571456b5 100644
+--- a/dom/base/nsGlobalWindowInner.cpp
++++ b/dom/base/nsGlobalWindowInner.cpp
+@@ -128,6 +128,8 @@
+ #include "mozilla/dom/Gamepad.h"
+ #include "mozilla/dom/GamepadHandle.h"
+ #include "mozilla/dom/GamepadManager.h"
++#include "mozilla/dom/HevcSupportManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
+ #include "mozilla/dom/HashChangeEvent.h"
+ #include "mozilla/dom/HashChangeEventBinding.h"
+ #include "mozilla/dom/IDBFactory.h"
+@@ -3026,6 +3028,12 @@ bool nsGlobalWindowInner::OriginAgentCluster() const {
+   return false;
+ }
+ 
++void nsGlobalWindowInner::SetHevcSupport(const nsAString& aSupport,
++                                         mozilla::ErrorResult& aRv) {
++  mozilla::dom::HevcSupportManager::Set(
++      mozilla::dom::RoverfoxStorageManager::UserContextId(this), aSupport, aRv);
++}
++
+ WindowContext* TopWindowContext(nsPIDOMWindowInner& aWindow) {
+   WindowContext* wc = aWindow.GetWindowContext();
+   if (!wc) {
+diff --git a/dom/base/nsGlobalWindowInner.h b/dom/base/nsGlobalWindowInner.h
+index e5b6bd3fb4..20dc136431 100644
+--- a/dom/base/nsGlobalWindowInner.h
++++ b/dom/base/nsGlobalWindowInner.h
+@@ -989,6 +989,7 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
+   // https://whatpr.org/html/4734/structured-data.html#cross-origin-isolated
+   bool CrossOriginIsolated() const override;
+   bool OriginAgentCluster() const;
++  void SetHevcSupport(const nsAString& aSupport, mozilla::ErrorResult& aRv);
+ 
+   mozilla::dom::WebTaskScheduler* Scheduler();
+ 
+diff --git a/dom/media/eme/MediaKeySystemAccess.cpp b/dom/media/eme/MediaKeySystemAccess.cpp
+index e77fb05131..d6ced31cd1 100644
+--- a/dom/media/eme/MediaKeySystemAccess.cpp
++++ b/dom/media/eme/MediaKeySystemAccess.cpp
+@@ -21,6 +21,7 @@
+ #include "mozilla/dom/MediaKeySystemAccessManager.h"
+ #include "mozilla/dom/MediaSource.h"
+ #include "mozilla/dom/PContent.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
+ #include "nsDOMString.h"
+ #include "nsIObserverService.h"
+ #include "nsMimeTypes.h"
+@@ -435,7 +436,7 @@ static bool CanDecryptAndDecode(
+     const KeySystemConfig::ContainerSupport& aContainerSupport,
+     const nsTArray<KeySystemConfig::EMECodecString>& aCodecs,
+     const Maybe<CryptoScheme>& aScheme, DecoderDoctorDiagnostics* aDiagnostics,
+-    Maybe<bool> aShouldResistFingerprinting) {
++    Maybe<bool> aShouldResistFingerprinting, uint32_t aUserContextId) {
+   MOZ_ASSERT(aCodecType != Invalid);
+   for (const KeySystemConfig::EMECodecString& codec : aCodecs) {
+     MOZ_ASSERT(!codec.IsEmpty());
+@@ -448,7 +449,7 @@ static bool CanDecryptAndDecode(
+     if (aContainerSupport.Decrypts(codec, aScheme)) {
+       IgnoredErrorResult rv;
+       MediaSource::IsTypeSupported(aContentType, aDiagnostics, rv,
+-                                   aShouldResistFingerprinting);
++                                   aShouldResistFingerprinting, aUserContextId);
+       if (!rv.Failed()) {
+         // GMP can decrypt and is allowed to return compressed samples to
+         // Gecko to decode, and Gecko has a decoder.
+@@ -828,7 +829,8 @@ static Sequence<MediaKeySystemMediaCapability> GetSupportedCapabilities(
+                   : Nothing();
+     if (!CanDecryptAndDecode(aKeySystem.mKeySystem, contentTypeString,
+                              majorType, containerSupport, codecs, scheme,
+-                             aDiagnostics, shouldResistFingerprinting)) {
++                             aDiagnostics, shouldResistFingerprinting,
++                             RoverfoxStorageManager::UserContextId(aDocument))) {
+       EME_LOG(
+           "MediaKeySystemConfiguration (label='{}') "
+           "MediaKeySystemMediaCapability('{}','{}','{}') unsupported; "
 diff --git a/dom/media/mediacapabilities/MediaCapabilities.cpp b/dom/media/mediacapabilities/MediaCapabilities.cpp
-index d1545d92c6..4d082f3d13 100644
+index b25c2e748f..59fddf24b2 100644
 --- a/dom/media/mediacapabilities/MediaCapabilities.cpp
 +++ b/dom/media/mediacapabilities/MediaCapabilities.cpp
-@@ -36,6 +36,7 @@
+@@ -37,6 +37,8 @@
  #include "mozilla/media/webrtc/CodecInfo.h"
  #include "mozilla/media/webrtc/H264FmtpParser.h"
  #include "nsContentUtils.h"
-+#include "MaskConfig.hpp"
++#include "mozilla/dom/HevcSupportManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
  #include "nsIPrincipal.h"
  
  namespace mozilla::dom {
-@@ -819,6 +820,31 @@ void MediaCapabilities::CreateMediaCapabilitiesDecodingInfo(
+@@ -870,11 +872,45 @@ already_AddRefed<Promise> MediaCapabilities::DecodingInfo(
+   return promise.forget();
+ }
+ 
++// camoufox: the context a query comes from; a worker has no window to name it.
++static uint32_t CamouUserContextId(nsIGlobalObject* aGlobal) {
++  if (WorkerPrivate* worker = GetCurrentThreadWorkerPrivate()) {
++    return worker->GetOriginAttributes().mUserContextId;
++  }
++  return RoverfoxStorageManager::UserContextId(aGlobal->GetAsInnerWindow());
++}
++
+ // https://w3c.github.io/media-capabilities/#create-media-capabilities-decoding-info
+ void MediaCapabilities::CreateMediaCapabilitiesDecodingInfo(
      const MediaDecodingConfiguration& aConfiguration, ErrorResult& aRv,
      Promise* aPromise, const mediacaps::BehaviorConfig& aBehavior) {
    LOG("Processing {}", aConfiguration);
-+  // camoufox: if the queried content type matches the per-OS codec config,
++  // camoufox: if the context claims an answer for the queried content type,
 +  // resolve with spoofed support/smooth/powerEfficient so a cross-OS profile
 +  // presents a coherent codec + HW-decode matrix (coherent with canPlayType)
 +  // instead of leaking the host capabilities (#6). EME queries
@@ -29,7 +265,8 @@ index d1545d92c6..4d082f3d13 100644
 +    }
 +    bool sup = true, smooth = true, power = false;
 +    if (!ctype.IsEmpty() &&
-+        MaskConfig::GetMediaDecodingInfo(ctype.get(), sup, smooth, power)) {
++        HevcSupportManager::DecodingInfo(CamouUserContextId(mParent),
++                                         ctype.get(), sup, smooth, power)) {
 +      MediaCapabilitiesDecodingInfo info;
 +      info.mSupported = sup;
 +      info.mSmooth = sup && smooth;
@@ -42,36 +279,37 @@ index d1545d92c6..4d082f3d13 100644
  
    const bool isWebRTC =
        mediacaps::IsMediaTypeWebRTC(AsVariant(aConfiguration.mType));
-diff --git a/dom/media/mediacapabilities/moz.build b/dom/media/mediacapabilities/moz.build
-index 786b87a910..e0cc052b66 100644
---- a/dom/media/mediacapabilities/moz.build
-+++ b/dom/media/mediacapabilities/moz.build
-@@ -13,4 +13,6 @@ UNIFIED_SOURCES += [
+@@ -1648,7 +1684,8 @@ bool MediaCapabilities::CheckTypeForMediaSource(
+   MediaSource::IsTypeSupported(
+       NS_ConvertUTF8toUTF16(aType.OriginalString()),
+       nullptr /* DecoderDoctorDiagnostics */, rv,
+-      Some(mParent->ShouldResistFingerprinting(RFPTarget::MediaCapabilities)));
++      Some(mParent->ShouldResistFingerprinting(RFPTarget::MediaCapabilities)),
++      CamouUserContextId(mParent));
  
- include("/ipc/chromium/chromium-config.mozbuild")
- 
-+LOCAL_INCLUDES += ["/camoucfg"]
-+
- FINAL_LIBRARY = "xul"
+   return !rv.Failed();
+ }
 diff --git a/dom/media/mediaelement/HTMLMediaElement.cpp b/dom/media/mediaelement/HTMLMediaElement.cpp
-index 7244927def..66686629d2 100644
+index d137ce24a2..f4911b56f3 100644
 --- a/dom/media/mediaelement/HTMLMediaElement.cpp
 +++ b/dom/media/mediaelement/HTMLMediaElement.cpp
-@@ -138,6 +138,7 @@
+@@ -138,6 +138,8 @@
  #  include "objbase.h"
  #endif
  #include "xpcpublic.h"
-+#include "MaskConfig.hpp"
++#include "mozilla/dom/HevcSupportManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
  
  mozilla::LazyLogModule gMediaElementLog("HTMLMediaElement");
  mozilla::LazyLogModule gMediaElementEventsLog("HTMLMediaElementEvents");
-@@ -5794,6 +5795,13 @@ CanPlayStatus HTMLMediaElement::GetCanPlay(
+@@ -5808,6 +5810,14 @@ CanPlayStatus HTMLMediaElement::GetCanPlay(
  }
  
  void HTMLMediaElement::CanPlayType(const nsAString& aType, nsAString& aResult) {
-+  // camoufox: answer from the per-OS codec config when present, so a
-+  // cross-OS profile does not leak the host's real decoder support (#6).
-+  if (auto spoof = MaskConfig::GetMediaCanPlayType(
++  // camoufox: answer from the context's claim when it has one, so a cross-OS
++  // profile does not leak the host's real decoder support (#6, #739).
++  if (auto spoof = HevcSupportManager::CanPlayType(
++          RoverfoxStorageManager::UserContextId(OwnerDoc()),
 +          NS_ConvertUTF16toUTF8(aType).get())) {
 +    aResult.Assign(NS_ConvertUTF8toUTF16(spoof->c_str()));
 +    return;
@@ -79,37 +317,34 @@ index 7244927def..66686629d2 100644
    DecoderDoctorDiagnostics diagnostics;
    CanPlayStatus canPlay = GetCanPlay(aType, &diagnostics);
    diagnostics.StoreFormatDiagnostics(OwnerDoc(), aType, canPlay != CANPLAY_NO,
-diff --git a/dom/media/mediaelement/moz.build b/dom/media/mediaelement/moz.build
-index 34f3798b2c..152e14f28c 100644
---- a/dom/media/mediaelement/moz.build
-+++ b/dom/media/mediaelement/moz.build
-@@ -35,4 +35,6 @@ LOCAL_INCLUDES += [
-     "/third_party/libwebrtc",
- ]
- 
-+LOCAL_INCLUDES += ["/camoucfg"]
-+
- FINAL_LIBRARY = "xul"
 diff --git a/dom/media/mediasource/MediaSource.cpp b/dom/media/mediasource/MediaSource.cpp
-index 172ee9e0e7..1ae52f41c3 100644
+index e7038c2d73..136cb8d610 100644
 --- a/dom/media/mediasource/MediaSource.cpp
 +++ b/dom/media/mediasource/MediaSource.cpp
-@@ -32,6 +32,7 @@
+@@ -32,6 +32,8 @@
  #include "nsPIDOMWindow.h"
  #include "nsString.h"
  #include "nsThreadUtils.h"
-+#include "MaskConfig.hpp"
++#include "mozilla/dom/HevcSupportManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
  
  struct JSContext;
  class JSObject;
-@@ -136,6 +137,16 @@ void MediaSource::IsTypeSupported(const nsAString& aType,
+@@ -131,11 +133,22 @@ static void RecordTypeForTelemetry(const nsAString& aType,
+ void MediaSource::IsTypeSupported(const nsAString& aType,
+                                   DecoderDoctorDiagnostics* aDiagnostics,
+                                   ErrorResult& aRv,
+-                                  Maybe<bool> aShouldResistFingerprinting) {
++                                  Maybe<bool> aShouldResistFingerprinting,
++                                  uint32_t aUserContextId) {
+   if (aType.IsEmpty()) {
      return aRv.ThrowTypeError("Empty type");
    }
  
-+  // camoufox: answer from the per-OS codec config so isTypeSupported stays
++  // camoufox: answer from the context's claim so isTypeSupported stays
 +  // coherent with canPlayType; "" => unsupported (#6).
-+  if (auto spoof = MaskConfig::GetMediaCanPlayType(
-+          NS_ConvertUTF16toUTF8(aType).get())) {
++  if (auto spoof = HevcSupportManager::CanPlayType(
++          aUserContextId, NS_ConvertUTF16toUTF8(aType).get())) {
 +    if (spoof->empty()) {
 +      return aRv.ThrowNotSupportedError("Can't play type");
 +    }
@@ -119,17 +354,62 @@ index 172ee9e0e7..1ae52f41c3 100644
    Maybe<MediaContainerType> containerType = MakeMediaContainerType(aType);
    if (!containerType) {
      return aRv.ThrowNotSupportedError("Unknown type");
-diff --git a/dom/media/mediasource/moz.build b/dom/media/mediasource/moz.build
-index 60574eb5eb..616777c26f 100644
---- a/dom/media/mediasource/moz.build
-+++ b/dom/media/mediasource/moz.build
-@@ -41,4 +41,6 @@ TEST_DIRS += [
+@@ -277,7 +290,8 @@ already_AddRefed<SourceBuffer> MediaSource::AddSourceBuffer(
+   IsTypeSupported(
+       aType, &diagnostics, aRv,
+       doc ? Some(doc->ShouldResistFingerprinting(RFPTarget::MediaCapabilities))
+-          : Nothing());
++          : Nothing(),
++      RoverfoxStorageManager::UserContextId(doc));
+   RecordTypeForTelemetry(aType, window);
+   bool supported = !aRv.Failed();
+   diagnostics.StoreFormatDiagnostics(doc, aType, supported, __func__);
+@@ -432,7 +446,8 @@ bool MediaSource::IsTypeSupported(const GlobalObject& aOwner,
+   IsTypeSupported(
+       aType, &diagnostics, rv,
+       doc ? Some(doc->ShouldResistFingerprinting(RFPTarget::MediaCapabilities))
+-          : Nothing());
++          : Nothing(),
++      RoverfoxStorageManager::UserContextId(doc));
+   bool supported = !rv.Failed();
+   RecordTypeForTelemetry(aType, window);
+   diagnostics.StoreFormatDiagnostics(doc, aType, supported, __func__);
+diff --git a/dom/media/mediasource/MediaSource.h b/dom/media/mediasource/MediaSource.h
+index c8d3e727bf..23881cf0f6 100644
+--- a/dom/media/mediasource/MediaSource.h
++++ b/dom/media/mediasource/MediaSource.h
+@@ -76,7 +76,8 @@ class MediaSource final : public DOMEventTargetHelper,
+   static void IsTypeSupported(const nsAString& aType,
+                               DecoderDoctorDiagnostics* aDiagnostics,
+                               ErrorResult& aRv,
+-                              Maybe<bool> aShouldResistFingerprinting);
++                              Maybe<bool> aShouldResistFingerprinting,
++                              uint32_t aUserContextId);
  
- include("/ipc/chromium/chromium-config.mozbuild")
- 
-+LOCAL_INCLUDES += ["/camoucfg"]
-+
- FINAL_LIBRARY = "xul"
+   IMPL_EVENT_HANDLER(sourceopen);
+   IMPL_EVENT_HANDLER(sourceended);
+diff --git a/dom/media/mediasource/SourceBuffer.cpp b/dom/media/mediasource/SourceBuffer.cpp
+index a77dd302eb..cbba89a792 100644
+--- a/dom/media/mediasource/SourceBuffer.cpp
++++ b/dom/media/mediasource/SourceBuffer.cpp
+@@ -12,6 +12,7 @@
+ #include "MediaSourceUtils.h"
+ #include "TimeUnits.h"
+ #include "mozilla/ErrorResult.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
+ #include "mozilla/FloatingPoint.h"
+ #include "mozilla/Logging.h"
+ #include "mozilla/dom/Document.h"
+@@ -394,7 +395,8 @@ void SourceBuffer::ChangeType(const nsAString& aType, ErrorResult& aRv) {
+   MediaSource::IsTypeSupported(
+       aType, &diagnostics, aRv,
+       doc ? Some(doc->ShouldResistFingerprinting(RFPTarget::MediaCapabilities))
+-          : Nothing());
++          : Nothing(),
++      RoverfoxStorageManager::UserContextId(doc));
+   bool supported = !aRv.Failed();
+   diagnostics.StoreFormatDiagnostics(doc, aType, supported, __func__);
+   MSE_API("ChangeType(aType={}){}", NS_ConvertUTF16toUTF8(aType).get(),
 diff --git a/dom/media/mp4/MP4Decoder.cpp b/dom/media/mp4/MP4Decoder.cpp
 index fb37d83754..f92936cb84 100644
 --- a/dom/media/mp4/MP4Decoder.cpp
@@ -204,3 +484,17 @@ index 46749416af..0f58406576 100644
 +
 +# DOM Mask
 +LOCAL_INCLUDES += ["/camoucfg"]
+diff --git a/dom/webidl/Window.webidl b/dom/webidl/Window.webidl
+index 770fa83f6d..7dd013a82f 100644
+--- a/dom/webidl/Window.webidl
++++ b/dom/webidl/Window.webidl
+@@ -984,3 +984,9 @@ partial interface Window {
+ };
+ 
+ Window includes PushManagerAttribute;
++
++// Camoufox: what this context answers for HEVC
++partial interface Window {
++  [Throws, Func="mozilla::dom::HevcSupportManager::IsFunctionEnabledForWebIDL"]
++  undefined setHevcSupport(DOMString support);
++};
