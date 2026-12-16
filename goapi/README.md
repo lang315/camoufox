@@ -219,7 +219,7 @@ than the property declares, a `voices` entry that lacks a field, or a malformed 
 not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
 `Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is. Setting both fails
-the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field, so it does not. A key the
+the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field for that check, so it does not. A key the
 caller sets empty is kept as Python keeps it, and no draw fills it: `"voices": []` leaves the identity no voices, a
 `mediaDevices:` key stops the device draw, a `timezone` or `locale:` key stops geoip's, and `navigator.appVersion`,
 `cssMedia:*`, `screen:orientation`, the `webGl:` and `webGl2:` keys and `webrtc:ipv4` stay as set. A JSON `Config` holds

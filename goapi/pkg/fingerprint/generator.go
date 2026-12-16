@@ -680,7 +680,7 @@ func resampleScreenForDPR1(cfg *config.Config, presets []Preset, sourceRatio flo
 
 func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 	nav := p.Navigator
-	if nav.UserAgent != "" && cfg.NavigatorUserAgent == "" {
+	if nav.UserAgent != "" && cfg.NavigatorUserAgent == "" && !cfg.Has("navigator.userAgent") {
 		ua := nav.UserAgent
 		if ffVersion != "" {
 			ua = ffVersionRE.ReplaceAllString(ua, "Firefox/"+ffVersion+".0")
@@ -688,15 +688,15 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 		}
 		cfg.NavigatorUserAgent = ua
 	}
-	if nav.Platform != "" && cfg.NavigatorPlatform == "" {
+	if nav.Platform != "" && cfg.NavigatorPlatform == "" && !cfg.Has("navigator.platform") {
 		cfg.NavigatorPlatform = nav.Platform
 	}
 	if nav.HardwareConcurrency > 0 && cfg.NavigatorHardwareConcurrency == nil {
 		cfg.NavigatorHardwareConcurrency = config.Uint32(uint32(nav.HardwareConcurrency))
 	}
-	if nav.Oscpu != "" && cfg.NavigatorOscpu == "" {
+	if oscpu := cfg.NavigatorOscpu == "" && !cfg.Has("navigator.oscpu"); oscpu && nav.Oscpu != "" {
 		cfg.NavigatorOscpu = nav.Oscpu
-	} else if nav.Platform != "" && cfg.NavigatorOscpu == "" {
+	} else if oscpu && nav.Platform != "" {
 		switch {
 		case nav.Platform == "MacIntel":
 			cfg.NavigatorOscpu = "Intel Mac OS X 10.15"
@@ -732,13 +732,13 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 		cfg.ScreenAvailHeight = config.Uint32(uint32(scr.AvailHeight))
 	}
 
-	if p.WebGL.UnmaskedVendor != "" && cfg.WebGLVendor == "" {
+	if p.WebGL.UnmaskedVendor != "" && cfg.WebGLVendor == "" && !cfg.Has("webGl:vendor") {
 		cfg.WebGLVendor = p.WebGL.UnmaskedVendor
 	}
-	if p.WebGL.UnmaskedRenderer != "" && cfg.WebGLRenderer == "" {
+	if p.WebGL.UnmaskedRenderer != "" && cfg.WebGLRenderer == "" && !cfg.Has("webGl:renderer") {
 		cfg.WebGLRenderer = p.WebGL.UnmaskedRenderer
 	}
-	if p.Timezone != "" && cfg.Timezone == "" {
+	if p.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = p.Timezone
 	}
 }

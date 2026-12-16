@@ -1329,10 +1329,6 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC 
 	if err != nil {
 		return err
 	}
-	ownTimezone, err := fingerprint.DomainSet(cfg, "timezone")
-	if err != nil {
-		return err
-	}
 	if !ownLocale {
 		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
@@ -1340,7 +1336,7 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC 
 		}
 		cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
 	}
-	if info.Timezone != "" && !ownTimezone {
+	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone
 	}
 	if cfg.GeolocationLatitude == nil {

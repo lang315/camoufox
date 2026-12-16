@@ -1810,12 +1810,12 @@ rules:
       another salt in goapi than in Python (#738).
 
   - id: goapi-extra-key-with-a-field-is-moved-into-it
-    title: A goapi Config.Extra key that has a named field is moved into it at launch; set both ways it fails, an empty value is unset, a value the field does not hold fails (#705, #728)
+    title: A goapi Config.Extra key that has a named field is moved into it at launch; set both ways it fails, an empty value is no second setting but a key the caller set empty is kept, a value the field does not hold fails (#705, #728)
     check: manual   # goapi/extra_keys_test.go, goapi/pkg/config/decode_test.go
     evidence:
       - "issue #705, maintainer comment: a key in Config.Extra that has a named field is moved into that field when the launch starts, as Python keeps every key the caller sets; set both ways it is refused with an error naming both; a value the field does not hold fails loudly, naming the key and the field's type; a key properties.json marks removed is not promoted"
       - "issue #728: an empty value (voices [], timezone \"\") counts as unset, so it is no second setting of a field"
-      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale:, mediaDevices:, cssMedia:, webGl: key and others) is still a key the caller set, which Python's is_domain_set, setdefault and key-presence checks keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale:, mediaDevices: or webGl: key, a preset's keys and others) is still a key the caller set, which Python's is_domain_set, setdefault and merge_into keep, so the launch draws nothing over it, nor over the keys goapi draws that Python has no draw for (cssMedia:, screen:orientation, codecs, #612); fonts [] is drawn, as in Python"
     rationale: >-
       Every reader of the launch config reads the named fields, and a drawn
       field replaces the key of the same name in Extra, so a key left there was
