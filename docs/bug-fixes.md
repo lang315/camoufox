@@ -12,6 +12,59 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #746: an empty navigator.userAgent built an identity of two operating systems
+
+**Resolved by:** #746. Refs #728, #744 and #753.
+
+**Symptom.** With a preset and `config={'navigator.userAgent': ''}`, goapi and pythonlib differed in 7 keys (fonts, `voices:speechd`, both `mediaCapabilities`, `navigator.appVersion`, `screen.availHeight`, `window.outerHeight`). On a Linux host a macOS preset got Linux fonts and speechd voices from pythonlib beside `MacIntel`, and pythonlib and goapi sent the empty user agent to the browser. A preset whose own `navigator.userAgent` was `""` was read as having none.
+
+**Root cause.** No launcher refused the value. pythonlib's `get_target_os` (`utils.py`) reads an empty user agent as unset and takes the host's OS, while the preset still supplies the rest. goapi's `applySource` keeps the preset's OS, its later `uaOSDir` calls take the host's, and `setAppVersion` derives nothing from `""`. A preset's `""` was skipped as absent by `from_preset`, `fromPreset` and `applyPreset`.
+
+**Fix.** All three refuse the config key where they refuse an empty CPU key (`coherence.refuse_empty_identity`, `refuseEmptyIdentity`, `fingerprint.RefuseEmptyIdentity`), and a preset's own value where the preset is read (`from_preset`, `fromPreset`, `applySource`). A Go `Preset` field cannot tell `""` from absent, so `PresetNavigator.UnmarshalJSON` notes an explicit empty one; a preset without the key is still accepted. The decision is `empty-user-agent-is-refused` in `ci/tribal-rules.yml`. Copying pythonlib's OS choice into goapi was not taken: every launcher would then build the mixed identity.
+
+**Known edge.** Playwright's own `user_agent=""` (TypeScript `userAgent: ""`) to `NewContext` is not refused: it is Playwright's option, not a config key, and `AGENTS.md` says not to pass it.
+
+**Evidence.** `python/tests/test_empty_user_agent.py`, the `an empty navigator.userAgent` block of `typescript/tests/launch.test.ts` and `goapi/empty_identity_test.go`. With the check removed:
+
+```text
+$ pytest python/tests/test_empty_user_agent.py
+E       Failed: DID NOT RAISE ValueError
+6 failed in 0.75s
+
+$ cd typescript && vitest run tests/launch.test.ts -t 'an empty navigator.userAgent'
+AssertionError: expected [Function] to throw error including 'navigator.userAgent must be a user ag…' but got 'browserType.launch: Failed to launch …'
+AssertionError: expected [Function] to throw an error
+      Tests  6 failed | 201 skipped (207)
+
+$ cd goapi && go test -count=1 -run 'RefusesAnEmptyIdentityKey|APresetsEmptyUserAgentIsRefused' .
+empty_identity_test.go:48: navigator.userAgent (preset): error <nil>, want "camoufox: navigator.userAgent must be a user agent string, not ''"
+empty_identity_test.go:77: empty userAgent, context: error <nil>, want refused true
+FAIL	github.com/lang315/camoufox/goapi	0.630s
+```
+
+With the fix:
+
+```text
+6 passed in 0.19s
+      Tests  6 passed | 201 skipped (207)
+ok  	github.com/lang315/camoufox/goapi	0.210s
+```
+
+The conformance scenarios, with goapi's checks left out and then in:
+
+```text
+unlisted difference: config_empty_user_agent: error
+unlisted difference: preset_empty_user_agent: error
+unlisted difference: preset_own_empty_user_agent: error
+104 of 133 scenarios compared, 7094 keys matched; 3 unlisted differences    # exit 1
+104 of 133 scenarios compared, 7094 keys matched; 0 unlisted differences    # exit 0
+```
+
+**What misled the investigation.**
+
+- The issue reported differences for an empty `navigator.platform` and `navigator.oscpu` too. Neither reproduced after #742; `preset_empty_platform` and `preset_empty_oscpu` keep them that way.
+- On a macOS host the red TypeScript launches and goapi's drawn and launch cases fail in the host-GPU probe of a stub browser, because `""` makes the host's OS the identity's. The context cases and goapi's preset case show the value going through.
+
 ## #744: an empty cpu:arch or cpu:manufacturer was not refused
 
 **Resolved by:** #744. Refs #728 and #596.
@@ -20,7 +73,7 @@ later change should read first.
 
 **Root cause.** No launcher checked the caller's CPU keys. In pythonlib `cpu_conflict` turns `resolve_cpu`'s `ValueError` into a warning, so the only refusal was the GPU draw's (`gpu_fits_cpu` compares `arch is None`, and `''` is not). goapi's `gpuFitsCPU` and `CPUIdentityPref` read `""` as an unset architecture, and `SetCPUDefault` filled in a maker beside it where pythonlib's `set_cpu_default` stops.
 
-**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw and before the manual-config warnings: `coherence.refuse_empty_cpu` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyCpu` in the TypeScript port, `fingerprint.RefuseEmptyCPU` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
+**Fix.** All three refuse an empty `cpu:arch` or `cpu:manufacturer` where they first read the caller's keys, before any draw and before the manual-config warnings: `coherence.refuse_empty_identity` in `launch_options` and `generate_context_fingerprint`, `refuseEmptyIdentity` in the TypeScript port, `fingerprint.RefuseEmptyIdentity` in `planLaunch` (goapi's `NewContext` takes no config). The decision is `empty-cpu-key-is-refused` in `ci/tribal-rules.yml`. Making goapi copy pythonlib's old behaviour was not taken: it would have kept the llvmpipe claim on Linux.
 
 **Evidence.** The entry-point tests in `python/tests/test_cpu.py`, `typescript/tests/launch.test.ts` (the `an empty` blocks) and `goapi/empty_cpu_test.go`: a launch, a preset launch and, in pythonlib and TypeScript, a context override. Two more pin that no leak warning about another key comes before the refusal. First with every call to the check removed, then with the fix:
 
@@ -44,6 +97,8 @@ empty_cpu_test.go:44: cpu:arch (preset): error <nil>, want "camoufox: cpu:arch m
 FAIL    github.com/lang315/camoufox/goapi    0.740s                             # without, 6 cases
 ok      github.com/lang315/camoufox/goapi    0.233s                             # with
 ```
+
+#746 later renamed `goapi/empty_cpu_test.go` to `empty_identity_test.go` and its test to `TestPlanLaunchRefusesAnEmptyIdentityKey`; the output above is as those runs printed it.
 
 The conformance scenarios `config_cpu_arch_empty`, `config_cpu_arch_empty_preset` and `config_cpu_manufacturer_empty`, with goapi's check left out:
 

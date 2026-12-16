@@ -22,7 +22,7 @@ import {
 	fitCoreCount,
 	hardwareCpu,
 	intelMacConditions,
-	refuseEmptyCpu,
+	refuseEmptyIdentity,
 } from "./coherence.js";
 import {
 	supported as cpuAffinitySupported,
@@ -1710,6 +1710,7 @@ export function fromPreset(
 	const config: Config = {};
 
 	const nav: Record<string, any> = preset.navigator ?? {};
+	refuseEmptyIdentity({ "navigator.userAgent": nav.userAgent });
 	if (pyTruthy(nav.userAgent)) {
 		let ua: string = nav.userAgent;
 		if (ffVersion) {
@@ -2028,7 +2029,7 @@ export function generateContextFingerprint({
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
 } = {}): ContextFingerprint {
-	refuseEmptyCpu(config_overrides ?? {});
+	refuseEmptyIdentity(config_overrides ?? {});
 	// Only a well-formed record counts; anything else is no record.
 	const lw = isLaunchWindow(launch_window) ? launch_window : null;
 	let config: Config;

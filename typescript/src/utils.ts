@@ -1945,7 +1945,7 @@ export async function launchOptions({
 		env.MOZ_ENABLE_WAYLAND = "0";
 	}
 
-	coherence.refuseEmptyCpu(config);
+	coherence.refuseEmptyIdentity(config);
 	// Warn the user for manual config settings
 	if (!i_know_what_im_doing) {
 		warnManualConfig(config);

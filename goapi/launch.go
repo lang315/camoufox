@@ -377,7 +377,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err := cfg.Promote(schema); err != nil {
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
-	if err := fingerprint.RefuseEmptyCPU(cfg); err != nil {
+	if err := fingerprint.RefuseEmptyIdentity(cfg); err != nil {
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
 

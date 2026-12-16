@@ -1938,7 +1938,7 @@ rules:
 
   - id: empty-cpu-key-is-refused
     title: An empty cpu:arch or cpu:manufacturer the caller set is refused in pythonlib, the TypeScript launcher and goapi, before any draw (#744)
-    check: manual   # python/tests/test_cpu.py, typescript/tests/launch.test.ts, goapi/empty_cpu_test.go, ci/golden/launch_golden.py (config_cpu_*_empty*)
+    check: manual   # python/tests/test_cpu.py, typescript/tests/launch.test.ts, goapi/empty_identity_test.go, ci/golden/launch_golden.py (config_cpu_*_empty*)
     evidence:
       - "maintainer decision 2026-12-16 (#744): an empty cpu:arch is refused in every launcher; pythonlib used to send it and claim llvmpipe on Linux"
       - "measured before the fix, launch_options(config={'cpu:arch': ''}): a synthetic Windows or macOS identity raised from the GPU draw, a synthetic Linux one claimed llvmpipe, and a preset, a named or host GPU and block_webgl sent the empty value to the browser"
@@ -1951,3 +1951,22 @@ rules:
       same in all three. goapi's NewContext takes no config, so goapi has no
       context path to refuse. An exception to keeping an empty value the caller
       set (rule goapi-extra-key-with-a-field-is-moved-into-it).
+
+  - id: empty-user-agent-is-refused
+    title: An empty navigator.userAgent the caller set, in the config or in a preset, is refused in pythonlib, the TypeScript launcher and goapi (#746)
+    check: manual   # python/tests/test_empty_user_agent.py, typescript/tests/launch.test.ts, goapi/empty_identity_test.go, ci/golden/launch_golden.py (*_empty_user_agent)
+    evidence:
+      - "maintainer decision 2026-12-16 (#746): every launcher refuses a caller's empty navigator.userAgent, as it does an empty cpu:arch (#744)"
+      - "maintainer decision 2026-12-16 (#746, review): a caller's preset whose own navigator.userAgent is '' is refused too, where the preset is read"
+      - "measured before the fix on the macOS and Windows presets, Linux: pythonlib's get_target_os read '' as unset and built a macOS preset with Linux fonts and speechd voices beside MacIntel; goapi kept the preset's OS and sent no navigator.appVersion, and 7 keys differed"
+    rationale: >-
+      No browser reports an empty user agent, and the launchers choose the
+      identity's OS from it, so an empty one built an identity of two operating
+      systems. The refusal is in refuse_empty_identity and its two ports, beside
+      the CPU keys (rule empty-cpu-key-is-refused), and in from_preset,
+      fromPreset and applySource for a preset's own, not in the OS choice.
+      Playwright's own user_agent option of NewContext is not a config key and
+      is not checked. An
+      empty navigator.platform or navigator.oscpu is still kept, as any other
+      empty value the caller sets (rule
+      goapi-extra-key-with-a-field-is-moved-into-it).
