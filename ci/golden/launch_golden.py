@@ -438,8 +438,9 @@ scenario('generate_os_windows_ua_macos', {'generate': 'windows'}, os='windows', 
 # fpgen records "5.0 (Windows)" beside some Linux user agents; appVersion follows the user agent (#758).
 scenario('fpgen_app_version_mismatch', fingerprint={**FP['linux'], 'navigator': {**FP['linux']['navigator'], 'appVersion': '5.0 (Windows)'}}, os='linux')
 # A fingerprint that records no appVersion still takes it from its own user agent, not the caller's (#758).
-scenario('fpgen_no_app_version_caller_ua', fingerprint={**FP['linux'], 'navigator': {k: v for k, v in FP['linux']['navigator'].items() if k != 'appVersion'}},
-         os='linux', config={'navigator.userAgent': UA['macos']})
+_NAV_NO_APP_VERSION = {k: v for k, v in FP['linux']['navigator'].items() if k != 'appVersion'}
+scenario('fpgen_no_app_version_caller_ua', fingerprint={**FP['linux'], 'navigator': _NAV_NO_APP_VERSION}, os='linux',
+         config={'navigator.userAgent': UA['macos']})
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',
