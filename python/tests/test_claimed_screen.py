@@ -231,7 +231,7 @@ def test_a_monitor_shorter_than_the_taskbar_leaves_no_negative_window():
 ])
 def test_the_screen_is_cut_at_the_scale_the_browser_renders_at(monkeypatch, ratio, want):
     # No display mode offers these, so the ratio is reached by repairing a zoomed one
-    monkeypatch.setitem(coherence.PLAUSIBLE_DPR, "win", (ratio,))
+    monkeypatch.setitem(coherence.DISPLAY_MODES, "win", (ratio,))
     with host(None):
         config = launch(os=None, fingerprint=fingerprint(screen=(3840, 2160), window=(600, 400), ratio=ratio * 1.1),
                         headless=False, screen=Screen(max_width=1920, max_height=1080))
@@ -262,6 +262,51 @@ def test_a_drawn_zoom_moves_to_the_scale_gecko_rounds_the_pref_to():
 
     # 3520 x 1.09091 device pixels, at 60/22
     assert screen(config) == (1408, 792)
+
+
+@pytest.mark.parametrize("drawn,css,want", [
+    # Windows at 175% renders at 60/34 (#762): a 3840x2160 monitor is 2176x1224
+    (60 / 34, (2176, 1224), (2176, 1224)),
+    # a preset stores the ratio truncated to 15 digits
+    (1.76470588235294, (2176, 1224), (2176, 1224)),
+    # fpgen also records the nominal 1.75, which renders at 60/34 as well
+    (1.75, (2194, 1234), (2176, 1224)),
+    # 60/35 is no display mode: a zoom, repaired to the nearest one
+    (60 / 35, (2240, 1260), (2176, 1224)),
+])
+def test_a_windows_ratio_is_claimed_at_the_scale_the_browser_renders_at(drawn, css, want):
+    fp = fingerprint(screen=(3840, 2160), window=(3840, 2112))
+    fp["screen"].update(width=css[0], height=css[1], availWidth=css[0], availHeight=css[1] - 48)
+    fp["window"].update(devicePixelRatio=drawn, outerWidth=css[0], outerHeight=css[1] - 48)
+
+    with host(None):
+        config = launch(os=None, fingerprint=fp, headless=True)
+
+    # an exact 60/34 is no repair: the config leaves the ratio to the browser
+    assert config.get("window.devicePixelRatio", 60 / 34) == 60 / 34
+    assert screen(config) == want
+
+
+def test_a_preset_ratio_never_reaches_the_config():
+    # A preset stores 60/34 truncated to 15 digits; its ratio is not claimed, the browser reports its own (#762)
+    from camoufox.fingerprints import load_presets
+
+    preset = next(p for p in load_presets("150")["presets"]["windows"]
+                  if p["screen"]["devicePixelRatio"] == 1.76470588235294)
+    with host(None):
+        config = launch(os=None, fingerprint_preset=preset, headless=False)
+
+    assert "window.devicePixelRatio" not in config
+
+
+def test_a_mac_zoom_is_still_repaired():
+    fp = fingerprint(os_="macos", screen=(1200, 750), window=(1200, 702), ratio=2.4)
+
+    with host(None):
+        config = launch(os=None, fingerprint=fp, headless=True)
+
+    assert config["window.devicePixelRatio"] == 2
+    assert screen(config) == (1440, 900)
 
 
 SCALE_PREF = "layout.css.devPixelsPerPx"

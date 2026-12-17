@@ -188,6 +188,21 @@ func TestPlanLaunchKeepsTheIdentityCoherent(t *testing.T) {
 		t.Errorf("caller's incoherent screen.colorDepth: warnings %q, want one naming it", warn)
 	}
 
+	// Windows at 175% reports 60/34, never 1.75 (#762): a caller's 1.75 is kept and the warning names 60/34
+	nominal := 1.75
+	p, warn = plan(WithOS("windows"), WithConfig(&config.Config{WindowDevicePixelRatio: &nominal}), WithIKnowWhatImDoing())
+	if r := p.cfg.WindowDevicePixelRatio; r == nil || *r != nominal {
+		t.Errorf("caller's window.devicePixelRatio became %v, want the 1.75 passed", r)
+	}
+	if !strings.Contains(warn, "config sets window.devicePixelRatio") || !strings.Contains(warn, "1.7647058823529411") {
+		t.Errorf("caller's 1.75: warnings %q, want one naming window.devicePixelRatio and 1.7647058823529411", warn)
+	}
+	rendered := 60.0 / 34
+	_, warn = plan(WithOS("windows"), WithConfig(&config.Config{WindowDevicePixelRatio: &rendered}), WithIKnowWhatImDoing())
+	if strings.Contains(warn, "window.devicePixelRatio") {
+		t.Errorf("caller's 60/34: warnings %q, want none about the ratio", warn)
+	}
+
 	// A config written by hand, with no fingerprint drawn, is checked too.
 	_, warn = plan(WithNoFingerprint(), WithConfig(&config.Config{ScreenColorDepth: config.Uint32(32)}))
 	if !strings.Contains(warn, "config sets screen.colorDepth") {

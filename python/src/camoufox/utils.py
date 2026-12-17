@@ -4,7 +4,6 @@ import os
 import platform
 import re
 import shutil
-import struct
 from functools import wraps
 from os import environ, fspath
 from os.path import realpath
@@ -92,25 +91,13 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     if scale is not None:
         return scale
     # Without a caller's pref, launch_options writes the claimed ratio as one
-    return _rendered_scale(float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
+    return coherence.rendered_scale(float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
 
 
 def _caller_scale(prefs: Dict[str, Any]) -> Optional[float]:
     """The scale a caller's layout.css.devPixelsPerPx renders at; None for the system's."""
     pref = float(prefs.get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
-    return _rendered_scale(pref) if pref > 0 else None
-
-
-def _rendered_scale(pref: float) -> float:
-    """The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
-    units per CSS pixel divided by it, as float32, rounds to a whole number per
-    device pixel (#749), so 2.66667 renders at 60/22.
-    """
-    return 60 / max(1, math.floor(_f32(60 / _f32(pref)) + 0.5))
-
-
-def _f32(value: float) -> float:
-    return struct.unpack('f', struct.pack('f', value))[0]
+    return coherence.rendered_scale(pref) if pref > 0 else None
 
 
 def _check_scale_pref(prefs: Dict[str, Any]) -> None:
@@ -130,10 +117,10 @@ def _check_scale_pref(prefs: Dict[str, Any]) -> None:
     # Read off the digits: 1e-400 is positive and parses to 0
     positive = re.match(r'\+?[0.]*[1-9]', value)
     try:
-        scale = _f32(float(value or 0))
+        scale = coherence.f32(float(value or 0))
         # A positive pref too small to render: Gecko's app units per device
         # pixel, 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
-        renders = not positive or (scale > 0 and math.isfinite(_f32(60 / scale)))
+        renders = not positive or (scale > 0 and math.isfinite(coherence.f32(60 / scale)))
     except OverflowError:  # struct raises or returns inf, by format and version
         raise refused from None
     if not renders or not math.isfinite(scale):

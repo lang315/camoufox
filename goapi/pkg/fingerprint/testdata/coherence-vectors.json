@@ -636,7 +636,7 @@
    ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1
+    "window.devicePixelRatio": 1.0
    },
    "drop": [],
    "dropped": {
@@ -1453,7 +1453,7 @@
    ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1.75
+    "window.devicePixelRatio": 1.7647058823529411
    },
    "drop": [],
    "dropped": {
@@ -1485,6 +1485,88 @@
   {
    "os": "win",
    "config": {
+    "window.devicePixelRatio": 1.75
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.75 is not the ratio Firefox reports for a display mode win offers, 1.7647058823529411",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.7647058823529411
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.75
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.7647058823529411
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.7647058823529411
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.7647058823529411
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.76470588235294
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.76470588235294 is not the ratio Firefox reports for a display mode win offers, 1.7647058823529411",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.7647058823529411
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.76470588235294
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "window.devicePixelRatio": 1.7142857142857142
+   },
+   "keep": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.7142857142857142 is not a display mode win offers",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "window.devicePixelRatio": 1.7647058823529411
+   },
+   "drop": [],
+   "dropped": {
+    "window.devicePixelRatio": 1.7142857142857142
+   }
+  },
+  {
+   "os": "win",
+   "config": {
     "window.devicePixelRatio": 1.0909090909090908,
     "screen.width": 1760,
     "screen.height": 990,
@@ -1509,7 +1591,7 @@
    ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1,
+    "window.devicePixelRatio": 1.0,
     "screen.width": 1920,
     "screen.height": 1080,
     "screen.availWidth": 1920,
@@ -1560,7 +1642,7 @@
    ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1,
+    "window.devicePixelRatio": 1.0,
     "screen.width": 1760,
     "screen.height": 990,
     "window.outerWidth": 1760
@@ -2316,7 +2398,7 @@
     "window.innerHeight": 880,
     "window.screenX": -8,
     "window.screenY": -8,
-    "window.devicePixelRatio": 1
+    "window.devicePixelRatio": 1.0
    }
   },
   {
@@ -2384,7 +2466,7 @@
     "window.innerHeight": 1210,
     "window.screenX": -10,
     "window.screenY": -10,
-    "window.devicePixelRatio": 1
+    "window.devicePixelRatio": 1.0
    }
   },
   {
@@ -2418,7 +2500,7 @@
     "window.innerHeight": 908,
     "window.screenX": -8,
     "window.screenY": -8,
-    "window.devicePixelRatio": 1
+    "window.devicePixelRatio": 1.0
    }
   },
   {
@@ -2485,6 +2567,209 @@
     "window.innerHeight": 807,
     "window.screenX": -7,
     "window.screenY": -7
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 1.7647058823529411,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 1.75,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1745,
+    "screen.height": 982,
+    "screen.availWidth": 1745,
+    "screen.availHeight": 938,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1745,
+    "window.outerHeight": 945,
+    "window.innerWidth": 1745,
+    "window.innerHeight": 800,
+    "window.screenX": -7,
+    "window.screenY": -7,
+    "window.devicePixelRatio": 1.7647058823529411
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 1.76470588235294,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7,
+    "window.devicePixelRatio": 1.7647058823529411
+   }
+  },
+  {
+   "os": "win",
+   "drawn": 1.7142857142857142,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1710,
+    "screen.height": 962,
+    "screen.availWidth": 1710,
+    "screen.availHeight": 919,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1710,
+    "window.outerHeight": 926,
+    "window.innerWidth": 1710,
+    "window.innerHeight": 784,
+    "window.screenX": -7,
+    "window.screenY": -7,
+    "window.devicePixelRatio": 1.7647058823529411
+   }
+  },
+  {
+   "os": "lin",
+   "drawn": 1.75,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 1745,
+    "screen.height": 982,
+    "screen.availWidth": 1745,
+    "screen.availHeight": 938,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1745,
+    "window.outerHeight": 945,
+    "window.innerWidth": 1745,
+    "window.innerHeight": 800,
+    "window.screenX": -7,
+    "window.screenY": -7,
+    "window.devicePixelRatio": 1.7647058823529411
+   }
+  },
+  {
+   "os": "mac",
+   "drawn": 2.4,
+   "scale": null,
+   "config": {
+    "screen.width": 1760,
+    "screen.height": 990,
+    "screen.availWidth": 1760,
+    "screen.availHeight": 946,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 1760,
+    "window.outerHeight": 953,
+    "window.innerWidth": 1760,
+    "window.innerHeight": 807,
+    "window.screenX": -7,
+    "window.screenY": -7
+   },
+   "repaired": {
+    "screen.width": 2112,
+    "screen.height": 1188,
+    "screen.availWidth": 2112,
+    "screen.availHeight": 1135,
+    "screen.availLeft": 0,
+    "screen.availTop": 0,
+    "window.outerWidth": 2112,
+    "window.outerHeight": 1144,
+    "window.innerWidth": 2112,
+    "window.innerHeight": 968,
+    "window.screenX": -8,
+    "window.screenY": -8,
+    "window.devicePixelRatio": 2.0
    }
   },
   {

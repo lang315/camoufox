@@ -371,15 +371,41 @@ function repairTouchPoints(config: Config, targetOs: string): void {
 	}
 }
 
+/** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+ * units per CSS pixel divided by it, as float32, rounds to a whole number per
+ * device pixel (#749), so 2.66667 renders at 60/22. */
+export function renderedScale(pref: number): number {
+	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
+}
+
+/** The ratios Firefox reports at each OS's display modes: 175% reports 60/34 (#762). */
+export const DISPLAY_MODES: Record<string, number[]> = Object.fromEntries(
+	Object.entries(PLAUSIBLE_DPR).map(([os, steps]) => [
+		os,
+		steps.map(renderedScale),
+	]),
+);
+
+/** A ratio that renders at the scale of one of the OS's display modes. */
+export function isDisplayMode(dpr: unknown, targetOs: string): boolean {
+	const modes = DISPLAY_MODES[targetOs];
+	if (!modes?.length || typeof dpr !== "number" || !(dpr > 0)) return false;
+	return modes.includes(renderedScale(dpr));
+}
+
 function checkDevicePixelRatio(
 	config: Config,
 	targetOs: string,
 ): string | null {
 	const dpr = config["window.devicePixelRatio"];
 	if (isNone(dpr)) return null;
-	const allowed = PLAUSIBLE_DPR[targetOs];
-	if (allowed?.length && !allowed.includes(Number(num(dpr)))) {
+	const ratio = Number(num(dpr));
+	if (!DISPLAY_MODES[targetOs]?.length) return null;
+	if (!isDisplayMode(ratio, targetOs)) {
 		return `window.devicePixelRatio ${pyStr(dpr)} is not a display mode ${targetOs} offers`;
+	}
+	if (renderedScale(ratio) !== ratio) {
+		return `window.devicePixelRatio ${pyStr(dpr)} is not the ratio Firefox reports for a display mode ${targetOs} offers, ${pyStr(renderedScale(ratio))}`;
 	}
 	return null;
 }
@@ -407,13 +433,14 @@ function roundHalfEven(v: number): number {
 }
 
 /**
- * A devicePixelRatio no display mode of the OS offers: a browser zoom folded
- * into the ratio, which scaled every CSS size with it.
+ * A devicePixelRatio Firefox would not report: a browser zoom folded into the
+ * ratio, which scaled every CSS size with it, or a mode's nominal step (1.75)
+ * or truncated value, which renders at another ratio (60/34, #762).
  */
 export function isZoomedRatio(dpr: unknown, targetOs: string): boolean {
-	const allowed = PLAUSIBLE_DPR[targetOs];
-	if (!allowed?.length || typeof dpr !== "number" || !(dpr > 0)) return false;
-	return !allowed.some((v) => v === dpr);
+	if (!DISPLAY_MODES[targetOs]?.length || typeof dpr !== "number" || !(dpr > 0))
+		return false;
+	return !(isDisplayMode(dpr, targetOs) && renderedScale(dpr) === dpr);
 }
 
 /**
@@ -428,7 +455,7 @@ export function repairDevicePixelRatio(
 	target?: number,
 ): void {
 	const dpr = config["window.devicePixelRatio"];
-	const allowed = PLAUSIBLE_DPR[targetOs];
+	const allowed = DISPLAY_MODES[targetOs];
 	if (isNone(dpr) || !allowed?.length) return;
 	// `target` is the scale a caller renders at; else the nearest real scaling
 	// step (min() keeps the first of equal distances).
