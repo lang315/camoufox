@@ -84,6 +84,8 @@ CASES = [
     ("win", {"navigator.maxTouchPoints": 10}, []),
     ("win", {"window.devicePixelRatio": 1.8181818181818181}, []),
     ("win", {"window.devicePixelRatio": 1.375}, []),
+    # 175% renders at 60/34 (#762): the nominal 1.75 and 60/34 are the mode, 60/35 is a zoom
+    *[("win", {"window.devicePixelRatio": r}, []) for r in (1.75, 60 / 34, 1.76470588235294, 60 / 35)],
     ("win", ZOOMED, []),
     ("win", {"window.devicePixelRatio": 1.0909090909090908, "screen.width": 1760, "screen.height": 990,
              "window.outerWidth": 1760}, ["screen.width"]),
@@ -113,6 +115,14 @@ RATIOS = [
     ("lin", 1.125, None),
     ("lin", 1.25, None),
     ("win", 2, None),
+    # Windows at 175% renders at 60/34 (#762): the nominal step, a preset's truncated value
+    # and fpgen's 1.75 claim it; 60/35 is a zoom
+    ("win", 60 / 34, None),
+    ("win", 1.75, None),
+    ("win", 1.76470588235294, None),
+    ("win", 60 / 35, None),
+    ("lin", 1.75, None),
+    ("mac", 2.4, None),
     # A pref no display mode offers leaves the ratio out of the config (#725)
     ("win", 1.0909090909090908, 1.09091),
     ("mac", 2.2, 1.25),

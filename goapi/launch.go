@@ -1134,16 +1134,9 @@ func physicalScale(hostOS string, caller float64, ratio *float64) float64 {
 	if ratio != nil && *ratio > 0 {
 		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
 		f, _ := strconv.ParseFloat(strconv.FormatFloat(*ratio, 'g', 6, 64), 64)
-		return renderedScale(f)
+		return fingerprint.RenderedScale(f)
 	}
 	return 1
-}
-
-// renderedScale is utils.py _rendered_scale, the scale Gecko renders a positive
-// layout.css.devPixelsPerPx at: 60 app units per CSS pixel divided by it, as
-// float32, rounds to a whole number per device pixel (#749).
-func renderedScale(pref float64) float64 {
-	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
 }
 
 var positiveNumber = regexp.MustCompile(`^\+?[0.]*[1-9]`)
@@ -1186,7 +1179,7 @@ func checkScalePref(prefs map[string]any) (float64, error) {
 		return 0, nil
 	}
 	prefs[name] = str
-	return renderedScale(scale), nil
+	return fingerprint.RenderedScale(scale), nil
 }
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds

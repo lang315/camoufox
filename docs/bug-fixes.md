@@ -12,6 +12,56 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #762: a Windows display mode at 175% was claimed as 1.75, which no Firefox reports
+
+**Resolved by:** #762. Refs #749, #725.
+
+**Symptom.** A Windows identity drawn at the ratio Firefox reports at 175% (60/34, 1.7647058823529411) claimed `window.devicePixelRatio` 1.75 and a screen 18 px too wide. On a 3840x2160 monitor the claim was 2194x1234; the browser renders 2176x1224. A drawn 60/35 (1.7143) claimed the same 2194x1234 against 2240x1260 rendered.
+
+**Root cause.** The display-mode table, `plausibleDpr` in `launcher-constants.json`, lists the OS's nominal steps, and the launchers compared a drawn ratio with it as floats:
+
+```python
+return float(dpr) not in {float(v) for v in allowed}
+```
+
+Gecko rounds app units per device pixel to a whole number (`gfx/src/nsDeviceContext.cpp:52-55`), so only 1.75 of those entries is not a ratio it reports: 175% is 60/34. A drawn 60/34 was "zoomed" and repaired to 1.75 with the geometry rescaled by 1.0084, while the pref the launcher writes for 1.75 renders at 60/34.
+
+**Fix.** A ratio is a display mode when its rendered scale is the rendered scale of a table entry (`rendered_scale`, moved from `utils.py` to `coherence.py` so the rule can use it; `renderedScale` in TypeScript, `RenderedScale` in goapi). The repair target and the claimed ratio are that rendered scale, and a mode's nominal 1.75 or a preset's 15-digit 1.76470588235294 is repaired to it. A zoom (60/55, 60/35, macOS 2.4) is still repaired to the nearest mode. The table is unchanged. The rule is `a-display-mode-is-the-scale-it-renders-at` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+
+Rejected: listing every 60/n as a mode, because a zoom is a 60/n too (1.0909 is 60/55) and none would be repaired; a tolerance, a constant to tune that leaves 1.75 in the config.
+
+**Evidence.** The entry-point tests on main's code (4 Windows rows and a macOS control, each port):
+
+```text
+FAILED python/tests/test_claimed_screen.py::test_a_windows_ratio_is_claimed_at_the_scale_the_browser_renders_at[1.7647058823529411-css0-want0]
+E       AssertionError: assert 1.75 == (60 / 34)
+E       assert (2194, 1234) == (2176, 1224)
+4 failed, 3 passed, 61 deselected
+```
+
+```text
+     × claims a Windows ratio at the scale the browser renders at: 60/34
+AssertionError: expected 1.75 to be 1.7647058823529411 // Object.is equality
+AssertionError: expected [ 2194, 1234 ] to deeply equal [ 2176, 1224 ]
+      Tests  4 failed | 64 passed (68)
+```
+
+```text
+    --- FAIL: TestAWindowsRatioIsClaimedAtTheScaleTheBrowserRendersAt/60/34
+        claimed_screen_test.go:293: window.devicePixelRatio 1.75, want 1.7647058823529411
+        claimed_screen_test.go:296: screen [2194 1234], want [2176 1224]
+```
+
+All three pass with the fix.
+
+Changed numbers in the vectors, each from the rule:
+
+- `goapi/pkg/fingerprint/testdata/coherence-vectors.json`: a repaired ratio of 1.75 is 1.7647058823529411; a repaired ratio of 1 is written `1.0`, the float rendered scale (read as the same number); six new `ratios` rows (60/34, 1.75, 1.76470588235294, 60/35 on Windows, 1.75 on Linux, 2.4 on macOS).
+- `goapi/testdata/display-scale-vectors.json`: 1.1 and 1.75 are no longer claimed ratios (they render at 12/11 and 60/34), so the rows use 12/11 and 60/34. The screens are unchanged.
+- `python/tests/test_coherence.py`: the midpoint of two steps repairs to the lower step's rendered ratio, so the one below 2 on Windows is 60/34.
+
+**What misled the investigation.** The issue read the table as a list of OS percentages, and the fpgen data as "1.75 is never drawn". It is drawn (0.88% of 2500 Windows draws), next to 60/34 (0.44%), and the v150 presets hold 60/34 only truncated to 15 digits (8 Windows presets), which is no float64 equal to 60/34. At 1920x1080 the geometry floor hid the effect; a 4K identity shows it.
+
 ## #750: a devPixelsPerPx of -1, a word or a number was misread
 
 **Resolved by:** #750. Refs #725, #749.
@@ -113,7 +163,7 @@ Measured on main's browser under Xvfb (e2e run 49828888611, a 1000x700 window wi
 
 Rejected: dividing by the pref as written, #724's approach, which is what this bug is. Rejected: rounding in float64, which gives another scale than Gecko at 4.8. Rejected: deciding whether a ratio stays claimed from the written pref while rescaling by the rendered one, which names two scales for one window.
 
-This corrects #724's premise that `1.66667` renders at 1.66667. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at. The rules are `claimed-screen-keeps-a-desktop-size` and `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+This corrects #724's premise that `1.66667` renders at 1.66667. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at. (Corrected by #762: 60/34 is the display mode 1.75 renders at, so a caller's `1.75` is claimed as 60/34.) The rules are `claimed-screen-keeps-a-desktop-size` and `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
 
 **Old expectations that moved.** `goapi/testdata/display-scale-vectors.json` was regenerated from pythonlib: its `scale` is now the rendered one (`1.66667` becomes `1.6666666666666667`, which is 60/36), so each screen divided by it moved.
 

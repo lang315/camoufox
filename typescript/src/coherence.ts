@@ -365,14 +365,34 @@ function repairTouchPoints(config: Config, targetOs: string): void {
 	}
 }
 
+/** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+ * units per CSS pixel divided by it, as float32, rounds to a whole number per
+ * device pixel (#749), so 2.66667 renders at 60/22. */
+export function renderedScale(pref: number): number {
+	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
+}
+
+/** The ratios Firefox reports at the OS's display modes: 175% reports 60/34 (#762). */
+function displayModes(targetOs: string): number[] {
+	return (PLAUSIBLE_DPR[targetOs] ?? []).map(renderedScale);
+}
+
+/** A ratio that renders at the scale of one of the OS's display modes. */
+export function isDisplayMode(dpr: unknown, targetOs: string): boolean {
+	if (typeof dpr !== "number" || !(dpr > 0)) return false;
+	return displayModes(targetOs).includes(renderedScale(dpr));
+}
+
 function checkDevicePixelRatio(
 	config: Config,
 	targetOs: string,
 ): string | null {
 	const dpr = config["window.devicePixelRatio"];
 	if (isNone(dpr)) return null;
-	const allowed = PLAUSIBLE_DPR[targetOs];
-	if (allowed?.length && !allowed.includes(Number(num(dpr)))) {
+	if (
+		PLAUSIBLE_DPR[targetOs]?.length &&
+		!isDisplayMode(Number(num(dpr)), targetOs)
+	) {
 		return `window.devicePixelRatio ${pyStr(dpr)} is not a display mode ${targetOs} offers`;
 	}
 	return null;
@@ -401,13 +421,14 @@ function roundHalfEven(v: number): number {
 }
 
 /**
- * A devicePixelRatio no display mode of the OS offers: a browser zoom folded
- * into the ratio, which scaled every CSS size with it.
+ * A devicePixelRatio Firefox would not report: a browser zoom folded into the
+ * ratio, which scaled every CSS size with it, or a mode's nominal step (1.75)
+ * or truncated value, which renders at another ratio (60/34, #762).
  */
 export function isZoomedRatio(dpr: unknown, targetOs: string): boolean {
-	const allowed = PLAUSIBLE_DPR[targetOs];
-	if (!allowed?.length || typeof dpr !== "number" || !(dpr > 0)) return false;
-	return !allowed.some((v) => v === dpr);
+	if (!PLAUSIBLE_DPR[targetOs]?.length || typeof dpr !== "number" || !(dpr > 0))
+		return false;
+	return !(isDisplayMode(dpr, targetOs) && renderedScale(dpr) === dpr);
 }
 
 /**
@@ -422,8 +443,8 @@ export function repairDevicePixelRatio(
 	target?: number,
 ): void {
 	const dpr = config["window.devicePixelRatio"];
-	const allowed = PLAUSIBLE_DPR[targetOs];
-	if (isNone(dpr) || !allowed?.length) return;
+	const allowed = displayModes(targetOs);
+	if (isNone(dpr) || !allowed.length) return;
 	// `target` is the scale a caller renders at; else the nearest real scaling
 	// step (min() keeps the first of equal distances).
 	const x = Number(num(dpr));

@@ -244,6 +244,50 @@ describe("the claimed screen on a monitor smaller than it", () => {
 	});
 
 	it.each([
+		// Windows at 175% renders at 60/34 (#762): a 3840x2160 monitor is 2176x1224
+		["60/34", 60 / 34, [2176, 1224]],
+		["a preset's 15 digits", 1.76470588235294, [2176, 1224]],
+		["the nominal 1.75", 1.75, [2194, 1234]],
+		["60/35, a zoom", 60 / 35, [2240, 1260]],
+	] as const)("claims a Windows ratio at the scale the browser renders at: %s", async (_name, drawn, css) => {
+		const fp = fingerprint({ screen: [3840, 2160], window: [3840, 2112] });
+		Object.assign(fp.screen, {
+			width: css[0],
+			height: css[1],
+			availWidth: css[0],
+			availHeight: css[1] - 48,
+		});
+		Object.assign(fp.window, {
+			devicePixelRatio: drawn,
+			outerWidth: css[0],
+			outerHeight: css[1] - 48,
+		});
+		const got = await headful({ fingerprint: fp, headless: true }, null);
+
+		// an exact 60/34 is no repair: the config leaves the ratio to the browser
+		expect(got["window.devicePixelRatio"] ?? 60 / 34).toBe(60 / 34);
+		expect(screen(got)).toEqual([2176, 1224]);
+	});
+
+	it("still repairs a macOS zoom", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					os: "macos",
+					screen: [1200, 750],
+					window: [1200, 702],
+					ratio: 2.4,
+				}),
+				headless: true,
+			},
+			null,
+		);
+
+		expect(got["window.devicePixelRatio"]).toBe(2);
+		expect(screen(got)).toEqual([1440, 900]);
+	});
+
+	it.each([
 		["windows", 1.09091, [1760, 990], "1.25"],
 		["macos", 2.2, [1745, 982], "2"],
 	] as const)("claims a pref that is a display mode: %s drawn at %s on %s, pref %s", async (os, drawn, size, value) => {

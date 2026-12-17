@@ -202,7 +202,7 @@ class TestRules:
         config = {"window.devicePixelRatio": 1.8181818181818181}
         assert [v.rule for v in coherence.validate(config, "win")] == ["device-pixel-ratio"]
         assert coherence.apply(config, "win") == []
-        assert config["window.devicePixelRatio"] == 1.75
+        assert config["window.devicePixelRatio"] == 60 / 34
         # The three measured machines: 1 on linux, 2.5 on win-i9, 2 on the Mac.
         assert coherence.validate({"window.devicePixelRatio": 1}, "lin") == []
         assert coherence.validate({"window.devicePixelRatio": 2.5}, "win") == []
@@ -211,6 +211,22 @@ class TestRules:
         assert [v.rule for v in coherence.validate({"window.devicePixelRatio": 1.5}, "mac")] == [
             "device-pixel-ratio"
         ]
+
+    @pytest.mark.parametrize("dpr,os_key,mode,zoomed", [
+        # Windows at 175% renders at 60/34 (#762): 1.75 and a preset's 15 digits are
+        # that mode, but only 60/34 is the ratio Firefox reports
+        (60 / 34, "win", True, False),
+        (1.75, "win", True, True),
+        (1.76470588235294, "win", True, True),
+        (1.75, "lin", True, True),
+        (60 / 35, "win", False, True),
+        (2.4, "mac", False, True),
+        (1.25, "win", True, False),
+        (1e-300, "win", False, True),
+    ])
+    def test_a_display_mode_is_the_scale_it_renders_at(self, dpr, os_key, mode, zoomed):
+        assert coherence.is_display_mode(dpr, os_key) is mode
+        assert coherence.is_zoomed_ratio(dpr, os_key) is zoomed
 
     def test_repairing_the_ratio_keeps_the_physical_display(self):
         # fpgen's 1920x1080 monitor recorded at a 110% browser zoom: the zoom is
@@ -377,6 +393,7 @@ def test_a_midpoint_repairs_to_the_lower_step_whether_or_not_bytecode_is_cached(
         for _ in range(2)  # the first compiles and writes the .pyc, the second loads it
     ]
     assert runs[0] == runs[1]
-    lower = [low for _, steps in sorted(coherence.PLAUSIBLE_DPR.items())
+    # a mode's ratio is the one Firefox reports for it: 175% is 60/34 (#762)
+    lower = [coherence.rendered_scale(low) for _, steps in sorted(coherence.PLAUSIBLE_DPR.items())
              for low in sorted(steps)[:-1]]
     assert runs[0].strip() == str(lower)

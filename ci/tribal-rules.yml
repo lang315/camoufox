@@ -1944,6 +1944,26 @@ rules:
       in three ports), and fitting the window after apply(), which leaves the
       config and the rendering naming different ratios.
 
+  - id: a-display-mode-is-the-scale-it-renders-at
+    title: A devicePixelRatio is a display mode when it renders at the scale of one, and the ratio claimed is that rendered scale (#762)
+    check: manual   # python/tests/test_claimed_screen.py, python/tests/test_coherence.py, typescript/tests/claimed-screen.test.ts, typescript/tests/coherence.test.ts, goapi/claimed_screen_test.go, the ratios rows of ci/tests/test_goapi_coherence_vectors.py
+    evidence:
+      - "maintainer decision, 2026-12-17 (#762): compare rendered scales, with no tolerance constant"
+      - "Gecko rounds app units per device pixel to a whole number (gfx/src/nsDeviceContext.cpp:52-55, FIREFOX_159_0_RELEASE), so Windows at 175% reports 60/34 = 1.7647058823529411, never 1.75"
+      - "measured on a 3840x2160 Windows identity before the fix: a drawn 60/34 or 60/35 claimed 1.75 and a 2194x1234 screen; the browser renders 2176x1224 and 2240x1260"
+    rationale: >-
+      A ratio r is a display mode of an OS when 60 / round(60 / r), computed
+      as float32 (#749), equals that value for an entry of launcher-constants.json's
+      plausibleDpr. Firefox reports only that value, so a drawn r that differs from
+      it (1.75, a preset's 1.76470588235294) is repaired to it, with the CSS
+      geometry rescaled, and the ratio claimed is the rendered scale. A zoom
+      (60/55, 60/35, 2.4 on macOS) is no mode and is repaired to the nearest.
+      The table keeps the nominal steps, because the data records both 1.75
+      and 60/34. Rejected: a tolerance on the comparison (a constant to tune,
+      and 1.75 stays in the config), listing every 60/n (a zoom is a 60/n too,
+      so no zoom would be repaired), and replacing 1.75 by 60/34 in the table
+      (an exact comparison keeps the preset's truncated value out).
+
   - id: empty-cpu-key-is-refused
     title: An empty cpu:arch or cpu:manufacturer the caller set is refused in pythonlib, the TypeScript launcher and goapi, before any draw (#744)
     check: manual   # python/tests/test_cpu.py, typescript/tests/launch.test.ts, goapi/empty_identity_test.go, ci/golden/launch_golden.py (config_cpu_*_empty*)
