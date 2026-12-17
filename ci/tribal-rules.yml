@@ -1978,3 +1978,17 @@ rules:
       empty navigator.platform or navigator.oscpu is still kept, as any other
       empty value the caller sets (rule
       goapi-extra-key-with-a-field-is-moved-into-it).
+
+  - id: a-scale-pref-is-a-positive-string-or-none
+    title: A caller's layout.css.devPixelsPerPx is a positive finite number as a string, or no pref (#750)
+    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
+    evidence:
+      - "issue #750: -1 and 0 passed through while the launchers claimed a ratio the browser did not render"
+      - "e2e run 49828888611: the browser quits on 2 and 2.0 (camoufox.cfg setIntPref, NS_ERROR_UNEXPECTED) and on 1.5"
+      - "maintainer decision, 2026-12-16 (#750)"
+    rationale: >-
+      A value <= 0 or '' is Firefox's "the system's", so all three launchers
+      drop it and write the ratio they claim. An unparseable or non-finite
+      value, and any non-string, raises before the launch. A float pref is a
+      string, so accepting more numeric types would only move the failure into
+      the browser.

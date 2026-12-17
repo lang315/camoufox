@@ -11,7 +11,7 @@ import pytest
 from camoufox.fingerprints import BASELINE_TASKBAR_HEIGHT, Screen, generate_fingerprint
 
 from camoufox import coherence, utils
-from test_launch_geometry import host, launch
+from test_launch_geometry import config_of, host, launch
 
 
 @pytest.fixture(autouse=True)
@@ -262,3 +262,29 @@ def test_a_drawn_zoom_moves_to_the_scale_gecko_rounds_the_pref_to():
 
     # 3520 x 1.09091 device pixels, at 60/22
     assert screen(config) == (1408, 792)
+
+
+SCALE_PREF = "layout.css.devPixelsPerPx"
+
+
+def options_for_pref(value):
+    """A headful launch of an identity drawn at a browser zoom, with a caller's scale pref."""
+    fp = fingerprint(screen=(1760, 990), window=(1760, 942), ratio=1.09091)
+    with host(Screen(max_width=1920, max_height=1080)):
+        return utils.launch_options(fingerprint=fp, headless=False, i_know_what_im_doing=True,
+                                    firefox_user_prefs={SCALE_PREF: value})
+
+
+# Firefox reads <= 0 and an empty value as the system's scale (#750)
+@pytest.mark.parametrize("value", ["-1", "0", "", "-0.5"])
+def test_a_pref_that_names_the_systems_scale_is_no_pref(value):
+    options = options_for_pref(value)
+
+    assert config_of(options)["window.devicePixelRatio"] == 1
+    assert options["firefox_user_prefs"][SCALE_PREF] == "1"
+
+
+@pytest.mark.parametrize("value", ["abc", "nan", "inf", "-inf", "1e39", "1e-40", "1e-50", "1e-400", " 2", "1_0", "0x2", 2, 2.0, 1.5, True, None])
+def test_a_pref_firefox_cannot_take_as_a_scale_is_refused(value):
+    with pytest.raises(ValueError, match="layout.css.devPixelsPerPx"):
+        options_for_pref(value)

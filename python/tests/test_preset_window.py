@@ -87,16 +87,12 @@ class TestPresetWindow:
 
         assert (screen(plain), screen(scaled)) == ((1920, 1080), (1100, 700))
 
-    def test_a_bad_page_scale_fails_a_headed_launch(self):
-        with pytest.raises(ValueError, match="could not convert"):
-            preset_launch(display=Screen(max_width=1920, max_height=1080), headless=False,
+    # Every launch refuses it, read or not (#750)
+    @pytest.mark.parametrize("headless", [True, False])
+    def test_a_bad_page_scale_fails_the_launch(self, headless):
+        with pytest.raises(ValueError, match="layout.css.devPixelsPerPx"):
+            preset_launch(display=Screen(max_width=1920, max_height=1080), headless=headless,
                           firefox_user_prefs={"layout.css.devPixelsPerPx": "abc"})
-
-    def test_a_bad_page_scale_does_not_fail_a_headless_launch(self):
-        # No monitor bounds a headless window, so nothing reads the pref
-        config = preset_launch(firefox_user_prefs={"layout.css.devPixelsPerPx": "abc"})
-
-        assert outer(config) == (1366, 720)
 
     def test_a_fingerprint_with_no_outer_size(self):
         with host(None):

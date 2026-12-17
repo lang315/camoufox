@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -239,7 +240,10 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
 			if got := plan.prefs["layout.css.devPixelsPerPx"]; got != tc.pref {
 				t.Errorf("layout.css.devPixelsPerPx %v, want %v", got, tc.pref)
 			}
-			scale := physicalScale(tc.host, plan.prefs, nil)
+			scale := 1.0
+			if tc.host == "linux" {
+				scale = map[string]float64{"1.09091": 60.0 / 55, "2.66667": 60.0 / 22, "1.25": 1.25}[tc.pref]
+			}
 			x, y := *cfg.WindowScreenX, *cfg.WindowScreenY
 			if x < 0 || y < 0 || float64(uint32(x)+*cfg.WindowOuterWidth)*scale > float64(tc.width) ||
 				float64(uint32(y)+*cfg.WindowOuterHeight)*scale > float64(tc.height) {
@@ -310,5 +314,54 @@ func TestTheScreenIsCutAtTheScaleGeckoRoundsThePrefTo(t *testing.T) {
 		if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.want {
 			t.Errorf("pref %s headless=%t: screen %v, want %v", tc.pref, tc.headless, got, tc.want)
 		}
+	}
+}
+
+// #750: Firefox reads <= 0 and an empty value as the system's scale, so it is no
+// pref. A value it cannot take as a scale, or that is not a string (camoufox.cfg
+// quits on a number for a float pref), is refused by name.
+func TestAScalePrefIsAPositiveStringOrNone(t *testing.T) {
+	const pref = "layout.css.devPixelsPerPx"
+	type named string
+	exe := plannedLinuxBuild(t)
+	defer SetHostGPU("", "")()
+	plan := func(value any) (*launchPlan, error) {
+		window := outerWindow(1760, 942, 1, 0)
+		window["devicePixelRatio"] = 1.09091
+		fp := fingerprint.Fingerprint{
+			"navigator": map[string]any{
+				"userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+				"platform":  "Win32", "hardwareConcurrency": float64(8),
+			},
+			"screen": map[string]any{"width": float64(1760), "height": float64(990)},
+			"window": window,
+		}
+		return planLaunch(context.Background(), newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"),
+			WithOS("windows"), WithEnv("DISPLAY=:0"), WithFingerprint(fp), WithHeadless(false),
+			WithDisplay(Display{Width: 1920, Height: 1080}), WithIKnowWhatImDoing(),
+			WithFirefoxUserPref(pref, value)), "linux", io.Discard)
+	}
+	for _, value := range []any{"-1", "0", "", "-0.5"} {
+		p, err := plan(value)
+		if err != nil {
+			t.Errorf("%q: %v", value, err)
+			continue
+		}
+		if r := p.cfg.WindowDevicePixelRatio; r == nil || *r != 1 || p.prefs[pref] != "1" {
+			t.Errorf("%q: window.devicePixelRatio %v, pref %v, want 1 and \"1\"", value, r, p.prefs[pref])
+		}
+	}
+	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", "1e-40", "1e-50", "1e-400", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
+		if _, err := plan(value); err == nil || !strings.Contains(err.Error(), pref) {
+			t.Errorf("%#v: error %v, want one naming the pref", value, err)
+		}
+	}
+	// A named string type reaches the browser as a string
+	p, err := plan(named("1.25"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := p.cfg.WindowDevicePixelRatio; r == nil || *r != 1.25 {
+		t.Errorf("named string: window.devicePixelRatio %v, want 1.25", r)
 	}
 }

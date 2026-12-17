@@ -14,18 +14,21 @@ import (
 // options. Fields are populated by With* functions and consumed by
 // Launch.
 type launchConfig struct {
-	executablePath  string
-	headless        bool
-	debug           bool
-	args            []string
-	env             []string
+	executablePath   string
+	headless         bool
+	debug            bool
+	args             []string
+	env              []string
 	firefoxUserPrefs map[string]any
-	virtualDisplay  string
-	managedDisplay  bool
-	display         *Display
-	screen          *Screen
-	window          *[2]uint32
-	userDataDir     string
+	// callerRenderedScale is the scale the caller's layout.css.devPixelsPerPx
+	// renders at (0: the system's), set by planLaunch.
+	callerRenderedScale float64
+	virtualDisplay      string
+	managedDisplay      bool
+	display             *Display
+	screen              *Screen
+	window              *[2]uint32
+	userDataDir         string
 
 	os             []string
 	cpu            *fingerprint.CPU
@@ -69,7 +72,7 @@ type launchConfig struct {
 	webgl2Enabled *bool
 
 	proxy        *proxy.Proxy
-	geoIP        *bool // nil: on for a proxy, as planLaunch decides
+	geoIP        *bool  // nil: on for a proxy, as planLaunch decides
 	geoIPAddr    string // the IP geoip places, in place of the public one
 	geoIPDB      string // the database that places it; empty: the active one
 	geoIPTimeout time.Duration
@@ -327,7 +330,9 @@ func WithEnv(env ...string) Option {
 // WithFirefoxUserPref sets a Firefox about:config preference. Multiple
 // calls accumulate. The value must be a string, an integer or a boolean:
 // browser/settings/camoufox.cfg applies the prefs at startup and can set no
-// other kind, so Launch refuses any other value.
+// other kind, so Launch refuses any other value. It must also be the pref's own
+// kind, or the browser quits: a float pref such as layout.css.devPixelsPerPx is
+// a string ("1.25").
 func WithFirefoxUserPref(name string, value any) Option {
 	return func(c *launchConfig) {
 		if c.firefoxUserPrefs == nil {
