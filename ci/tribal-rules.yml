@@ -1958,7 +1958,9 @@ rules:
       it (1.75, a preset's 1.76470588235294) is repaired to it, with the CSS
       geometry rescaled, and the ratio claimed is the rendered scale. A zoom
       (60/55, 60/35, 2.4 on macOS) is no mode and is repaired to the nearest.
-      The table keeps the nominal steps, because the data records both 1.75
+      validate() flags the nominal and truncated values too, so a caller's 1.75 is
+      kept with the second LeakWarning naming 60/34; a preset's ratio never
+      reaches the config. The table keeps the nominal steps, because the data records both 1.75
       and 60/34. Rejected: a tolerance on the comparison (a constant to tune,
       and 1.75 stays in the config), listing every 60/n (a zoom is a 60/n too,
       so no zoom would be repaired), and replacing 1.75 by 60/34 in the table

@@ -57,8 +57,8 @@ APPLE_SILICON_CORES = frozenset(LAUNCHER_CONSTANTS['appleSiliconCores'])
 PLAUSIBLE_DPR = {os_key: tuple(steps) for os_key, steps in LAUNCHER_CONSTANTS['plausibleDpr'].items()}
 
 
-
 def f32(value: float) -> float:
+    """value rounded to a float32, as Gecko's nsDeviceContext holds the scale."""
     return struct.unpack('f', struct.pack('f', value))[0]
 
 
@@ -70,17 +70,17 @@ def rendered_scale(pref: float) -> float:
     return 60 / max(1, math.floor(f32(60 / f32(pref)) + 0.5))
 
 
-def _display_modes(target_os: str) -> Tuple[float, ...]:
-    """The ratios Firefox reports at the OS's display modes: 175% reports 60/34 (#762)."""
-    return tuple(rendered_scale(v) for v in PLAUSIBLE_DPR.get(target_os, ()))
+# The ratios Firefox reports at each OS's display modes: 175% reports 60/34 (#762).
+DISPLAY_MODES = {os_key: tuple(rendered_scale(v) for v in steps) for os_key, steps in PLAUSIBLE_DPR.items()}
 
 
 def is_display_mode(dpr: Any, target_os: str) -> bool:
     """A ratio that renders at the scale of one of the OS's display modes."""
-    if not _display_modes(target_os) or isinstance(dpr, bool) or not isinstance(dpr, (int, float)) or dpr <= 0:
+    modes = DISPLAY_MODES.get(target_os)
+    if not modes or isinstance(dpr, bool) or not isinstance(dpr, (int, float)) or dpr <= 0:
         return False
     try:
-        return rendered_scale(dpr) in _display_modes(target_os)
+        return rendered_scale(dpr) in modes
     except (OverflowError, ZeroDivisionError):  # too small for a float32 quotient
         return False
 
@@ -361,8 +361,14 @@ def _check_device_pixel_ratio(config: Dict[str, Any], target_os: str) -> Optiona
     dpr = config.get('window.devicePixelRatio')
     if dpr is None:
         return None
-    if PLAUSIBLE_DPR.get(target_os) and not is_display_mode(float(dpr), target_os):
+    ratio = float(dpr)
+    if not DISPLAY_MODES.get(target_os):
+        return None
+    if not is_display_mode(ratio, target_os):
         return f'window.devicePixelRatio {dpr} is not a display mode {target_os} offers'
+    if rendered_scale(ratio) != ratio:
+        return (f'window.devicePixelRatio {dpr} is not the ratio Firefox reports for a display mode '
+                f'{target_os} offers, {rendered_scale(ratio)}')
     return None
 
 
@@ -379,7 +385,7 @@ def is_zoomed_ratio(dpr: Any, target_os: str) -> bool:
     """A devicePixelRatio Firefox would not report: a browser zoom folded into
     the ratio, which scaled every CSS size with it, or a mode's nominal step
     (1.75) or truncated value, which renders at another ratio (60/34, #762)."""
-    if not PLAUSIBLE_DPR.get(target_os) or isinstance(dpr, bool) or not isinstance(dpr, (int, float)) or dpr <= 0:
+    if not DISPLAY_MODES.get(target_os) or isinstance(dpr, bool) or not isinstance(dpr, (int, float)) or dpr <= 0:
         return False
     return not (is_display_mode(dpr, target_os) and rendered_scale(dpr) == float(dpr))
 
@@ -391,7 +397,7 @@ def repair_device_pixel_ratio(config: Dict[str, Any], target_os: str,
     display behind it. A target no display mode offers is left out of the
     config: the browser reports the ratio it renders at."""
     dpr = config.get('window.devicePixelRatio')
-    allowed = _display_modes(target_os)
+    allowed = DISPLAY_MODES.get(target_os)
     if dpr is None or not allowed:
         return
     # Nearest real scaling step: 1.818 becomes 60/34 on Windows, 2 on macOS.

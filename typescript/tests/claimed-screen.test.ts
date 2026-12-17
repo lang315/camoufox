@@ -422,8 +422,8 @@ describe("the claimed screen on a monitor smaller than it", () => {
 	// reached by repairing a zoomed one
 	async function launchAtRatio(ratio: number, bound: number[]) {
 		// The instance launch-host reset, not one imported before it
-		const { PLAUSIBLE_DPR } = await import("../src/coherence.js");
-		const plausible = PLAUSIBLE_DPR as Record<string, number[]>;
+		const { DISPLAY_MODES } = await import("../src/coherence.js");
+		const plausible = DISPLAY_MODES;
 		const saved = structuredClone(plausible);
 		for (const os of Object.keys(plausible)) plausible[os] = [ratio];
 		try {

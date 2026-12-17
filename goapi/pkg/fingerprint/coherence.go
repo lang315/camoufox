@@ -529,20 +529,22 @@ func RenderedScale(pref float64) float64 {
 	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
 }
 
-// displayModes are the ratios Firefox reports at the OS's display modes: 175%
+// displayModes are the ratios Firefox reports at each OS's display modes: 175%
 // reports 60/34 (#762).
-func displayModes(targetOS string) []float64 {
-	modes := make([]float64, 0, len(launcher.PlausibleDpr[targetOS]))
-	for _, v := range launcher.PlausibleDpr[targetOS] {
-		modes = append(modes, RenderedScale(v))
+var displayModes = func() map[string][]float64 {
+	modes := map[string][]float64{}
+	for os, steps := range launcher.PlausibleDpr {
+		for _, v := range steps {
+			modes[os] = append(modes[os], RenderedScale(v))
+		}
 	}
 	return modes
-}
+}()
 
 // isDisplayMode reports whether a ratio renders at the scale of one of the OS's
 // display modes.
 func isDisplayMode(dpr float64, targetOS string) bool {
-	return dpr > 0 && slices.Contains(displayModes(targetOS), RenderedScale(dpr))
+	return dpr > 0 && slices.Contains(displayModes[targetOS], RenderedScale(dpr))
 }
 
 func checkDevicePixelRatio(c identity, targetOS string) string {
@@ -550,8 +552,16 @@ func checkDevicePixelRatio(c identity, targetOS string) string {
 	if dpr == nil {
 		return ""
 	}
-	if n, _ := number(dpr); len(launcher.PlausibleDpr[targetOS]) > 0 && !isDisplayMode(n, targetOS) {
+	if len(displayModes[targetOS]) == 0 {
+		return ""
+	}
+	n, _ := number(dpr)
+	if !isDisplayMode(n, targetOS) {
 		return fmt.Sprintf("window.devicePixelRatio %s is not a display mode %s offers", pyStr(dpr), targetOS)
+	}
+	if RenderedScale(n) != n {
+		return fmt.Sprintf("window.devicePixelRatio %s is not the ratio Firefox reports for a display mode %s offers, %s",
+			pyStr(dpr), targetOS, pyStr(RenderedScale(n)))
 	}
 	return ""
 }
@@ -561,7 +571,7 @@ func checkDevicePixelRatio(c identity, targetOS string) string {
 // ratio (60/34, #762).
 func isZoomedRatio(dpr any, targetOS string) bool {
 	n, ok := number(dpr)
-	return len(launcher.PlausibleDpr[targetOS]) > 0 && ok && n > 0 &&
+	return len(displayModes[targetOS]) > 0 && ok && n > 0 &&
 		!(isDisplayMode(n, targetOS) && RenderedScale(n) == n)
 }
 
@@ -571,7 +581,7 @@ func isZoomedRatio(dpr any, targetOS string) bool {
 // the ratio it renders at.
 func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 	dpr, ok := number(c["window.devicePixelRatio"])
-	allowed := displayModes(targetOS)
+	allowed := displayModes[targetOS]
 	if !ok || len(allowed) == 0 {
 		return
 	}

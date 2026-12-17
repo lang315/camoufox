@@ -26,7 +26,7 @@ return float(dpr) not in {float(v) for v in allowed}
 
 Gecko rounds app units per device pixel to a whole number (`gfx/src/nsDeviceContext.cpp:52-55`), so only 1.75 of those entries is not a ratio it reports: 175% is 60/34. A drawn 60/34 was "zoomed" and repaired to 1.75 with the geometry rescaled by 1.0084, while the pref the launcher writes for 1.75 renders at 60/34.
 
-**Fix.** A ratio is a display mode when its rendered scale is the rendered scale of a table entry (`rendered_scale`, moved from `utils.py` to `coherence.py` so the rule can use it; `renderedScale` in TypeScript, `RenderedScale` in goapi). The repair target and the claimed ratio are that rendered scale, and a mode's nominal 1.75 or a preset's 15-digit 1.76470588235294 is repaired to it. A zoom (60/55, 60/35, macOS 2.4) is still repaired to the nearest mode. The table is unchanged. The rule is `a-display-mode-is-the-scale-it-renders-at` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+**Fix.** A ratio is a display mode when its rendered scale is the rendered scale of a table entry (`rendered_scale`, moved from `utils.py` to `coherence.py` so the rule can use it; `renderedScale` in TypeScript, `RenderedScale` in goapi). The repair target and the claimed ratio are that rendered scale, and a mode's nominal 1.75 or a preset's 15-digit 1.76470588235294 is repaired to it. A zoom (60/55, 60/35, macOS 2.4) is still repaired to the nearest mode. `coherence.validate` flags a ratio that is a mode's nominal 1.75 or truncated value too ("... is not the ratio Firefox reports for a display mode win offers, 1.7647058823529411"), so a caller's `window.devicePixelRatio` of 1.75 is kept and gets the second `LeakWarning` naming 60/34. A preset launch never carries a ratio in the config (`from_preset` drops it, measured: a v150 preset at 1.76470588235294 launches with none), so it needs no normalisation. The rendered display modes are built once per OS (`DISPLAY_MODES`). The table is unchanged. The rule is `a-display-mode-is-the-scale-it-renders-at` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
 
 Rejected: listing every 60/n as a mode, because a zoom is a 60/n too (1.0909 is 60/55) and none would be repaired; a tolerance, a constant to tune that leaves 1.75 in the config.
 
@@ -52,11 +52,21 @@ AssertionError: expected [ 2194, 1234 ] to deeply equal [ 2176, 1224 ]
         claimed_screen_test.go:296: screen [2194 1234], want [2176 1224]
 ```
 
-All three pass with the fix.
+Green with the fix (local, exit status 0 each):
+
+```text
+python/tests:  1323 passed, 74 skipped        exit 0
+ci/tests:      525 passed, 1 skipped          exit 0
+goapi:         go vet ./... ok; go test ./... ok   exit 0
+typescript:    claimed-screen, coherence and launch caller-config tests pass
+               (4 identity-golden webgl cases and 3 #753 bundle-launch cases fail here: no fpgen model, no runnable bundle)
+```
+
+Tests and goapi runs of the head that claims green are in the PR body.
 
 Changed numbers in the vectors, each from the rule:
 
-- `goapi/pkg/fingerprint/testdata/coherence-vectors.json`: a repaired ratio of 1.75 is 1.7647058823529411; a repaired ratio of 1 is written `1.0`, the float rendered scale (read as the same number); six new `ratios` rows (60/34, 1.75, 1.76470588235294, 60/35 on Windows, 1.75 on Linux, 2.4 on macOS).
+- `goapi/pkg/fingerprint/testdata/coherence-vectors.json`: a repaired ratio of 1.75 is 1.7647058823529411; a repaired ratio of 1 is written `1.0`, the float rendered scale (read as the same number); six new `ratios` rows (60/34, 1.75, 1.76470588235294, 60/35 on Windows, 1.75 on Linux, 2.4 on macOS); four new `rules` rows, `win` with a ratio of 1.75, 60/34, 1.76470588235294 and 60/35 (1.75 and 1.76470588235294 now violate with the "ratio Firefox reports" text and repair to 60/34, 60/34 is coherent, 60/35 is no display mode).
 - `goapi/testdata/display-scale-vectors.json`: 1.1 and 1.75 are no longer claimed ratios (they render at 12/11 and 60/34), so the rows use 12/11 and 60/34. The screens are unchanged.
 - `python/tests/test_coherence.py`: the midpoint of two steps repairs to the lower step's rendered ratio, so the one below 2 on Windows is 60/34.
 

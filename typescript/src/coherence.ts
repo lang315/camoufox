@@ -378,15 +378,19 @@ export function renderedScale(pref: number): number {
 	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
 }
 
-/** The ratios Firefox reports at the OS's display modes: 175% reports 60/34 (#762). */
-function displayModes(targetOs: string): number[] {
-	return (PLAUSIBLE_DPR[targetOs] ?? []).map(renderedScale);
-}
+/** The ratios Firefox reports at each OS's display modes: 175% reports 60/34 (#762). */
+export const DISPLAY_MODES: Record<string, number[]> = Object.fromEntries(
+	Object.entries(PLAUSIBLE_DPR).map(([os, steps]) => [
+		os,
+		steps.map(renderedScale),
+	]),
+);
 
 /** A ratio that renders at the scale of one of the OS's display modes. */
 export function isDisplayMode(dpr: unknown, targetOs: string): boolean {
-	if (typeof dpr !== "number" || !(dpr > 0)) return false;
-	return displayModes(targetOs).includes(renderedScale(dpr));
+	const modes = DISPLAY_MODES[targetOs];
+	if (!modes?.length || typeof dpr !== "number" || !(dpr > 0)) return false;
+	return modes.includes(renderedScale(dpr));
 }
 
 function checkDevicePixelRatio(
@@ -395,11 +399,13 @@ function checkDevicePixelRatio(
 ): string | null {
 	const dpr = config["window.devicePixelRatio"];
 	if (isNone(dpr)) return null;
-	if (
-		PLAUSIBLE_DPR[targetOs]?.length &&
-		!isDisplayMode(Number(num(dpr)), targetOs)
-	) {
+	const ratio = Number(num(dpr));
+	if (!DISPLAY_MODES[targetOs]?.length) return null;
+	if (!isDisplayMode(ratio, targetOs)) {
 		return `window.devicePixelRatio ${pyStr(dpr)} is not a display mode ${targetOs} offers`;
+	}
+	if (renderedScale(ratio) !== ratio) {
+		return `window.devicePixelRatio ${pyStr(dpr)} is not the ratio Firefox reports for a display mode ${targetOs} offers, ${pyStr(renderedScale(ratio))}`;
 	}
 	return null;
 }
@@ -432,7 +438,7 @@ function roundHalfEven(v: number): number {
  * or truncated value, which renders at another ratio (60/34, #762).
  */
 export function isZoomedRatio(dpr: unknown, targetOs: string): boolean {
-	if (!PLAUSIBLE_DPR[targetOs]?.length || typeof dpr !== "number" || !(dpr > 0))
+	if (!DISPLAY_MODES[targetOs]?.length || typeof dpr !== "number" || !(dpr > 0))
 		return false;
 	return !(isDisplayMode(dpr, targetOs) && renderedScale(dpr) === dpr);
 }
@@ -449,8 +455,8 @@ export function repairDevicePixelRatio(
 	target?: number,
 ): void {
 	const dpr = config["window.devicePixelRatio"];
-	const allowed = displayModes(targetOs);
-	if (isNone(dpr) || !allowed.length) return;
+	const allowed = DISPLAY_MODES[targetOs];
+	if (isNone(dpr) || !allowed?.length) return;
 	// `target` is the scale a caller renders at; else the nearest real scaling
 	// step (min() keeps the first of equal distances).
 	const x = Number(num(dpr));

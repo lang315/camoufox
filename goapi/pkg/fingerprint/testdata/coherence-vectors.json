@@ -1488,10 +1488,16 @@
     "window.devicePixelRatio": 1.75
    },
    "keep": [],
-   "validate": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.75 is not the ratio Firefox reports for a display mode win offers, 1.7647058823529411",
+     []
+    ]
+   ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1.75
+    "window.devicePixelRatio": 1.7647058823529411
    },
    "drop": [],
    "dropped": {
@@ -1520,10 +1526,16 @@
     "window.devicePixelRatio": 1.76470588235294
    },
    "keep": [],
-   "validate": [],
+   "validate": [
+    [
+     "device-pixel-ratio",
+     "window.devicePixelRatio 1.76470588235294 is not the ratio Firefox reports for a display mode win offers, 1.7647058823529411",
+     []
+    ]
+   ],
    "apply": [],
    "applied": {
-    "window.devicePixelRatio": 1.76470588235294
+    "window.devicePixelRatio": 1.7647058823529411
    },
    "drop": [],
    "dropped": {
