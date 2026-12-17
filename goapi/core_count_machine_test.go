@@ -49,7 +49,7 @@ func TestADrawnIdentityClaimsACountItsMachineHas(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			p := plan(t, c.host, c.seed, c.opts...)
 			n := p.cfg.NavigatorHardwareConcurrency
-			if got := uaOSDir(p.cfg.NavigatorUserAgent, "windows"); got != "macos" || orZeroU(n) != c.count || p.pinCores != int(c.count) {
+			if got := fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "windows"); got != "macos" || orZeroU(n) != c.count || p.pinCores != int(c.count) {
 				t.Errorf("%s with %v cores, pinned to %d; want macos, %d", got, orZeroU(n), p.pinCores, c.count)
 			}
 		})

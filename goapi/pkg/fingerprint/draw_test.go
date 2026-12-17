@@ -78,7 +78,7 @@ func TestGenerateMatchesPythonlib(t *testing.T) {
 		if err := applyFingerprint(cfg, fp, "150", nil); err != nil {
 			t.Fatalf("seed %d: %v", c.Seed, err)
 		}
-		setAppVersion(cfg)
+		setAppVersion(cfg, cfg.NavigatorUserAgent)
 		got, err := identityOf(cfg)
 		if err != nil {
 			t.Fatal(err)

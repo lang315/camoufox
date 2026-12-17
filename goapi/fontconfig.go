@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,7 +30,7 @@ func fontconfigEnv(hostOS, exe, ua string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("camoufox: resolve executable path: %w", err)
 	}
-	osDir := uaOSDir(ua, hostOS)
+	osDir := fingerprint.TargetOS(ua, hostOS)
 	bin := filepath.Dir(exe)
 
 	// v150+ uses "fontconfig/"; older bundles shipped "fontconfigs/".
@@ -60,22 +61,6 @@ func fontconfigEnv(hostOS, exe, ua string) (string, error) {
 		return "", err
 	}
 	return "FONTCONFIG_FILE=" + path, nil
-}
-
-// uaOSDir maps a user agent to the bundle's per-OS directory name, like
-// pythonlib's determine_ua_os: anything that is neither Windows nor Macintosh
-// is Linux. An empty UA means the host.
-func uaOSDir(ua, hostOS string) string {
-	switch {
-	case ua == "":
-		return hostOS
-	case strings.Contains(ua, "Windows"):
-		return "windows"
-	case strings.Contains(ua, "Macintosh"):
-		return "macos"
-	default:
-		return "linux"
-	}
 }
 
 // fontScanDirs lists the directories fontconfig may scan for osDir.
