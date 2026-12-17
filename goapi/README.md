@@ -260,7 +260,8 @@ colorDepth of 30, and a touch-point count above 10 becomes 0. A GPU a preset bro
 the identity cannot have, such as an Intel Mac GPU beside a core count no Intel Mac reports, is dropped
 and drawn again from those that fit. A value set in `WithConfig` is kept as passed, with a leak
 warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
-display mode of its OS offers moves to the nearest one that does, or to `layout.css.devPixelsPerPx`
+display mode of its OS offers, or that Firefox would report at another ratio (a mode's nominal 1.75, which
+renders at 60/34), moves to the nearest display mode's rendered ratio, or to `layout.css.devPixelsPerPx`
 when that is set, with the screen rescaled. A pref that renders at no display mode leaves
 `window.devicePixelRatio` out of the config, so the page reports the ratio it renders at. A portrait
 or phone-sized screen turns landscape and is lifted to 1366x768.
