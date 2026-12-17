@@ -425,6 +425,9 @@ scenario('preset_own_empty_user_agent',
 scenario('config_empty_user_agent', fingerprint=FP['windows'], os='windows', config={'navigator.userAgent': ''})
 # fpgen records "5.0 (Windows)" beside some Linux user agents; appVersion follows the user agent (#758).
 scenario('fpgen_app_version_mismatch', fingerprint={**FP['linux'], 'navigator': {**FP['linux']['navigator'], 'appVersion': '5.0 (Windows)'}}, os='linux')
+# A fingerprint that records no appVersion still takes it from its own user agent, not the caller's (#758).
+scenario('fpgen_no_app_version_caller_ua', fingerprint={**FP['linux'], 'navigator': {k: v for k, v in FP['linux']['navigator'].items() if k != 'appVersion'}},
+         os='linux', config={'navigator.userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0'})
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',

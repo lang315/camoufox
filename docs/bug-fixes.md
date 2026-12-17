@@ -203,6 +203,8 @@ with the fix:  105 of 134 scenarios compared, 7154 keys matched; 0 unlisted diff
 
 The red run is the mutation check: the fix removed is main.
 
+A second scenario, `fpgen_no_app_version_caller_ua` (a fingerprint with no recorded `appVersion` and a caller's macOS user agent), was also red on main (goapi `5.0 (Macintosh)`, pythonlib `5.0 (X11)`) and is green with the fix: 106 of 135 scenarios compared, 7222 keys matched, 0 unlisted differences.
+
 **What misled the investigation.** The earlier measurement compared a drawn identity whose recorded `appVersion` agreed with its user agent, so no scenario differed; only a fingerprint with a mismatched value shows it.
 
 ## #746: an empty navigator.userAgent built an identity of two operating systems
