@@ -12,6 +12,27 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #759: a camelCase `firefoxUserPrefs` replaced the TypeScript launcher's prefs
+
+**Resolved by:** #759. Refs #750.
+
+**Symptom.** `launchOptions({ firefoxUserPrefs: { "layout.css.devPixelsPerPx": "-1" } })` returned `firefoxUserPrefs` holding only that pref: the launcher's 17 prefs were gone and #750's pref check never ran. `executablePath` did the same to the resolved binary, which `validateConfig` and the env had not been built for.
+
+**Root cause.** The result is built in Playwright's camelCase and the caller's unrecognised options are spread last, so a camelCase twin of a snake_case option the launcher reads wins:
+
+```ts
+const result = { executablePath: resolvedExecutable, args, env: envVars,
+  firefoxUserPrefs: firefox_user_prefs, headless, ...passthrough };
+```
+
+Only `executablePath` and `firefoxUserPrefs` can collide: `args`, `env`, `headless` and `proxy` are destructured, so they never reach `passthrough`. pythonlib cannot collide at all, because its named parameters are all snake_case.
+
+**Fix.** `launchOptions` throws when a passthrough key is already a key of the result, naming the snake_case option to use. Refusing every unknown key was rejected (Playwright options pass through by design), and so was merging (it skips the launcher's checks or duplicates the option).
+
+**Evidence.** `tests/passthrough-collision.test.ts` on `origin/main`: `× firefoxUserPrefs is refused` and `× executablePath is refused`, both `promise resolved "{ …(5) }" instead of rejecting`. With the fix: `Tests 3 passed (3)`. With the guard disabled (`false &&`): `2 failed | 1 passed`.
+
+**What misled the investigation.** The typed `LaunchOptions` has no camelCase key, so the bug looked unreachable; its `[key: string]: any` index signature lets it through.
+
 ## #750: a devPixelsPerPx of -1, a word or a number was misread
 
 **Resolved by:** #750. Refs #725, #749.

@@ -2879,8 +2879,18 @@ export async function launchOptions({
 		env: envVars,
 		firefoxUserPrefs: firefox_user_prefs,
 		headless,
-		...passthrough,
 	};
+	// The spread below would replace the launcher's value, and skip its checks,
+	// with a camelCase twin of an option it already reads.
+	for (const key of Object.keys(passthrough)) {
+		if (key in result) {
+			const option = key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+			throw new Error(
+				`launchOptions() sets \`${key}\` itself: pass \`${option}\` instead of \`${key}\`.`,
+			);
+		}
+	}
+	Object.assign(result, passthrough);
 	// Only include proxy if it's set (Playwright validates this)
 	// https://github.com/coryking/camoufox/commit/1336e8e509e8c12a896a09d9ee51f131f739f106
 	// Thanks @coryking
