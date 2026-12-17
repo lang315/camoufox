@@ -423,6 +423,8 @@ scenario('preset_empty_user_agent', fingerprint_preset=PR['macos'], config={'nav
 scenario('preset_own_empty_user_agent',
          fingerprint_preset={**PR['macos'], 'navigator': {**PR['macos']['navigator'], 'userAgent': ''}})
 scenario('config_empty_user_agent', fingerprint=FP['windows'], os='windows', config={'navigator.userAgent': ''})
+# fpgen records "5.0 (Windows)" beside some Linux user agents; appVersion follows the user agent (#758).
+scenario('fpgen_app_version_mismatch', fingerprint={**FP['linux'], 'navigator': {**FP['linux']['navigator'], 'appVersion': '5.0 (Windows)'}}, os='linux')
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',

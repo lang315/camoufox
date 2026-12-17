@@ -232,3 +232,20 @@ func TestALinuxFingerprintTakesItsArchFromTheUserAgent(t *testing.T) {
 		t.Errorf("platform %q, want the caller's Win32", cfg.NavigatorPlatform)
 	}
 }
+
+// #758: fpgen pairs some Linux user agents with "5.0 (Windows)", which only an
+// extension produces; from_fpgen derives appVersion from the fingerprint's own
+// user agent instead, and so does a drawn identity here.
+func TestGenerateDerivesTheAppVersionOfADrawnFingerprint(t *testing.T) {
+	fp := fpgenFixture(t, linuxFirefoxUA)
+	fp["navigator"].(map[string]any)["appVersion"] = "5.0 (Windows)"
+	cfg := &config.Config{}
+	err := Generate(cfg, Options{OS: "linux", FirefoxVersion: "152", Rand: rand.New(rand.NewPCG(3, 4)),
+		HostOS: "linux", Fingerprint: fp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.NavigatorAppVersion != "5.0 (X11)" {
+		t.Errorf("appVersion %q, want 5.0 (X11) from the fingerprint's user agent", cfg.NavigatorAppVersion)
+	}
+}

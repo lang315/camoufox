@@ -26,6 +26,29 @@ later change should read first.
 
 **What misled.** The guard's first control codec was H.264, which the CI runner cannot decode, so the red run on main's browser also failed on the control, for a reason of its own.
 
+## #758: goapi kept fpgen's recorded appVersion on a drawn identity
+
+**Resolved by:** #758. Refs #753.
+
+**Symptom.** A drawn identity whose fpgen fingerprint carried `navigator.appVersion` `5.0 (Windows)` beside a Linux user agent kept it in goapi. pythonlib sent `5.0 (X11)`.
+
+**Root cause.** `applyFingerprint` copies every key fpgen.yml maps, `appVersion` included, and `setAppVersion` runs only for an unset value. `from_fpgen` calls `_set_app_version` on the cast fingerprint, which replaces the recorded value with the one the fingerprint's own user agent gives.
+
+**Fix.** `applyFingerprint` derives `navigator.appVersion` from the cast user agent, as `from_fpgen` does. The issue text says "the final user agent", which is not what pythonlib does: it derives from the fingerprint's own user agent, before the caller's config merges (`fingerprints.py` `from_fpgen`: `_set_app_version(camoufox_data)`), so a caller's own user agent does not change it (#753). A caller's own `navigator.appVersion` is still kept.
+
+**Evidence.** `TestGenerateDerivesTheAppVersionOfADrawnFingerprint` and the conformance scenario `fpgen_app_version_mismatch`, in a Linux container:
+
+```text
+main cf5aa00d + the scenario:  unlisted difference: fpgen_app_version_mismatch: config:navigator.appVersion   # 1 unlisted, exit 1
+$ go test -run DerivesTheAppVersionOfADrawn ./pkg/fingerprint/     # main
+fpgen_test.go:249: appVersion "5.0 (Windows)", want 5.0 (X11) from the fingerprint's user agent
+with the fix:  105 of 134 scenarios compared, 7154 keys matched; 0 unlisted differences   # exit 0; TypeScript golden 135 passed
+```
+
+The red run is the mutation check: the fix removed is main.
+
+**What misled the investigation.** The earlier measurement compared a drawn identity whose recorded `appVersion` agreed with its user agent, so no scenario differed; only a fingerprint with a mismatched value shows it.
+
 ## #746: an empty navigator.userAgent built an identity of two operating systems
 
 **Resolved by:** #746. Refs #728, #744 and #753.

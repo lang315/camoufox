@@ -54,6 +54,11 @@ func applyFingerprint(cfg *config.Config, fp Fingerprint, ffVersion string, rng 
 	keys := map[string]any{}
 	castToProperties(keys, mapping, fp, ffVersion)
 	setScreenY(keys, fp, rng)
+	// from_fpgen: appVersion comes from the fingerprint's own user agent, not
+	// from the value fpgen recorded beside it.
+	if ua, _ := keys["navigator.userAgent"].(string); appVersionFromUserAgent(ua) != "" {
+		keys["navigator.appVersion"] = appVersionFromUserAgent(ua)
+	}
 
 	raw, err := cfg.Marshal()
 	if err != nil {
