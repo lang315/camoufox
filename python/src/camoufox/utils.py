@@ -2190,6 +2190,10 @@ def launch_options(
     # list is the display language's pack, so an fr-FR identity has French
     # voices, not the en-US ones.
     if not _user_set_voices or ('voices' not in config and 'voices:speechd' not in config):
+        # A preset's voices are its platform's, maybe not this OS's, and the
+        # browser reads voices:speechd before voices.
+        config.pop('voices', None)
+        config.pop('voices:speechd', None)
         os_name_v = OS_NAMES.get(target_os, 'macos')
         voice_locale = config.get('navigator.language')
         if config.get('locale:language'):

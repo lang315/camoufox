@@ -430,7 +430,7 @@ UA = {
     'macos': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0',
     'linux': 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0',
 }
-for _source, _ua in (('windows', 'macos'), ('macos', 'windows'), ('windows', 'linux'), ('macos', 'linux')):
+for _source, _ua in (('windows', 'macos'), ('macos', 'windows'), ('windows', 'linux'), ('macos', 'linux'), ('linux', 'windows')):
     scenario(f'preset_{_source}_ua_{_ua}', fingerprint_preset=PR[_source], config={'navigator.userAgent': UA[_ua]})
 scenario('fpgen_windows_ua_macos', fingerprint=FP['windows'], config={'navigator.userAgent': UA['macos']})
 scenario('generate_os_windows_ua_macos', {'generate': 'windows'}, os='windows', i_know_what_im_doing=True,

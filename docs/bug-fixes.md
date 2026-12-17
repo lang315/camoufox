@@ -20,9 +20,30 @@ later change should read first.
 
 **Root cause.** goapi's `applySource` returned the preset platform's OS while its later steps took the user agent's (`uaOSDir`), and it derived `appVersion` from the final user agent where `from_preset` keeps the preset's. No coherence rule compared the user agent with the platform, and a rule with no repair could not report the caller's keys.
 
-**Fix.** goapi takes the OS from the final user agent (`targetOSOf`) and sets a preset's `appVersion` from the preset's own. All three launchers gained the report-only coherence rule `ua-matches-platform`. The decision is `a-user-agent-of-another-os-is-kept-and-warned` in `ci/tribal-rules.yml`.
+**Fix.** goapi takes the OS from the final user agent (`targetOSOf`) and sets a preset's `appVersion` from the preset's own. All three launchers gained the report-only coherence rule `ua-matches-platform`. pythonlib and TypeScript also redrew voices beside the preset's other voice key: the browser reads `voices:speechd` first (`AddSpoofedVoices` in `voice-spoofing.patch`), so a Linux preset under a Windows user agent gave a Windows identity Linux voices; both preset keys are now dropped before the redraw. The decision is `a-user-agent-of-another-os-is-kept-and-warned` in `ci/tribal-rules.yml`.
 
-**Evidence.** RED_GREEN
+**Evidence.** `goapi/ua_other_os_test.go`, `python/tests/test_ua_other_os.py` and the `preset_*_ua_*`, `fpgen_windows_ua_macos` and `generate_os_windows_ua_macos` conformance scenarios, in a Linux container. On main the new scenarios give:
+
+```text
+$ python -m ci.run_conformance        # main 1ec82875 + the scenarios
+111 of 140 scenarios compared, 7522 keys matched; 60 unlisted differences      # exit 1
+$ go test -run AUserAgentOfAnotherOS .   # main
+ua_other_os_test.go:54: ... on Win32 preset: fonts lack "Helvetica Neue"
+ua_other_os_test.go:60: ...: warned false, want true
+$ pytest python/tests/test_ua_other_os.py   # coherence rule removed
+2 failed, 1 passed
+```
+
+With the fix:
+
+```text
+111 of 140 scenarios compared, 7575 keys matched; 0 unlisted differences      # exit 0
+ok  	github.com/lang315/camoufox/goapi
+3 passed                     # pytest
+Tests  141 passed (141)      # TypeScript launch-golden
+```
+
+Mutation: goapi's `applySource` back on the preset's platform OS fails 3 checks; the TypeScript rule disabled fails 4 golden scenarios.
 
 **What misled the investigation.** The issue listed five differing keys, all from a macOS user agent on the Windows preset. A Linux user agent differs in 15 or more, because pythonlib also rewrites `navigator.platform` and `navigator.oscpu` for it.
 

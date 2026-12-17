@@ -2543,6 +2543,10 @@ export async function launchOptions({
 		!userSetVoices ||
 		(!("voices" in config) && !("voices:speechd" in config))
 	) {
+		// A preset's voices are its platform's, maybe not this OS's, and the
+		// browser reads voices:speechd before voices.
+		delete config.voices;
+		delete config["voices:speechd"];
 		const osNameV = OS_NAMES[targetOs] ?? "macos";
 		let voiceLocale = config["navigator.language"];
 		if (pyTruthy(config["locale:language"])) {
