@@ -285,7 +285,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	}
 	// Before the core count, which never is one only another maker's CPU reports.
 	if opts.CPU != nil {
-		if err := WriteCPU(cfg, *opts.CPU, targetOSOf(cfg.NavigatorUserAgent, opts.HostOS)); err != nil {
+		if err := WriteCPU(cfg, *opts.CPU, TargetOS(cfg.NavigatorUserAgent, opts.HostOS)); err != nil {
 			return err
 		}
 	}

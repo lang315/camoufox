@@ -40,7 +40,7 @@ func TestAnX86LaunchOnA22CoreHostDrawsNoMac(t *testing.T) {
 				if err != nil {
 					t.Fatalf("os %v, seed %d, %d cores: %v", c.oses, seed, cores, err)
 				}
-				if got := uaOSDir(p.cfg.NavigatorUserAgent, "macos"); got == "macos" {
+				if got := fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "macos"); got == "macos" {
 					t.Errorf("os %v, seed %d, %d cores: drew a Mac", c.oses, seed, cores)
 				}
 			}
@@ -53,7 +53,7 @@ func TestAnX86LaunchOnA22CoreHostDrawsNoMac(t *testing.T) {
 		UserAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:135.0) Gecko/20100101 Firefox/135.0",
 		Platform:  "Win32", HardwareConcurrency: 8,
 	}}
-	if p, err := plan(1, []string{"macos"}, WithPreset(preset)); err != nil || uaOSDir(p.cfg.NavigatorUserAgent, "macos") != "windows" {
+	if p, err := plan(1, []string{"macos"}, WithPreset(preset)); err != nil || fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "macos") != "windows" {
 		t.Errorf("a Windows preset WithOS(macos): %v", err)
 	}
 

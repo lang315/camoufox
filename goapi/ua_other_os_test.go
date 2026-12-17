@@ -61,3 +61,33 @@ func TestAUserAgentOfAnotherOSThanThePresets(t *testing.T) {
 		}
 	}
 }
+
+// #753: the same holds for a fingerprint= and for a drawn identity under an
+// explicit os=.
+func TestAUserAgentOfAnotherOSThanTheFingerprintsAndTheOS(t *testing.T) {
+	const macUA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0"
+	fp := fingerprint.Fingerprint{
+		"navigator": map[string]any{"userAgent": strings.Replace(macUA, "Macintosh; Intel Mac OS X 10.15", "Windows NT 10.0; Win64; x64", 1),
+			"platform": "Win32", "hardwareConcurrency": float64(8)},
+		"screen": map[string]any{"width": float64(1920), "height": float64(1080)},
+		"window": map[string]any{"outerWidth": float64(1600), "outerHeight": float64(900), "devicePixelRatio": float64(1), "screenX": float64(0), "screenY": float64(0)},
+	}
+	for name, source := range map[string]Option{"fingerprint": WithFingerprint(fp), "os": WithOS("windows")} {
+		lc := newLaunchConfig(
+			WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithEnv("PATH=/usr/bin"), WithIKnowWhatImDoing(),
+			WithOS("windows"), source, WithConfig(&config.Config{NavigatorUserAgent: macUA}),
+		)
+		defer SetHostGPU("", "")()
+		var warn strings.Builder
+		p, err := planLaunch(context.Background(), lc, "macos", &warn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(p.cfg.Fonts, "Helvetica Neue") || p.cfg.NavigatorPlatform != "Win32" {
+			t.Errorf("%s: platform %q, fonts lack Helvetica Neue", name, p.cfg.NavigatorPlatform)
+		}
+		if !strings.Contains(warn.String(), "LEAK: config sets navigator.userAgent, which no real machine presents") {
+			t.Errorf("%s: no warning:\n%s", name, warn.String())
+		}
+	}
+}

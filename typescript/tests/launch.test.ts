@@ -2274,6 +2274,28 @@ describe("a navigator.userAgent of another OS than the preset's", () => {
 		expect(config.voices[0].voiceUri).toMatch(/^urn:moz-tts:osx:/);
 	});
 
+	it.each([
+		[
+			"a fingerprint",
+			() => ({
+				fingerprint: fingerprints.generateFingerprint({ os: "windows" }),
+			}),
+		],
+		["a drawn identity", () => ({})],
+	])("is kept and warned about beside %s", async (_, source) => {
+		const { fingerprint_preset: _preset, ...rest } = opts({
+			"navigator.userAgent": MAC_UA,
+		});
+		const { config, warned } = await launchWarning(
+			{ ...rest, ...source() },
+			"LeakWarning",
+			"which no real machine presents",
+		);
+		expect(warned).toBe(true);
+		expect(config.fonts).toContain("Helvetica Neue");
+		expect(config["navigator.platform"]).toBe("Win32");
+	});
+
 	it("keeps a voice list the caller set", async () => {
 		const mine = [
 			{

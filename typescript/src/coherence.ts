@@ -9,6 +9,7 @@
  *
  * `validate()` reports what is still broken; `apply()` repairs what it can.
  */
+import { UAParser } from "ua-parser-js";
 import { LAUNCHER_CONSTANTS } from "./paths.js";
 import {
 	comparePyStr,
@@ -864,24 +865,38 @@ function repairCpu(config: Config, targetOs: string): void {
 	}
 }
 
+/**
+ * Determines the OS from the user agent string.
+ */
+export function determineUaOs(userAgent: string): "mac" | "win" | "lin" {
+	// Python's ua_parser answers "Other" rather than nothing for an
+	// unrecognised UA, so its `raise` never fires and "lin" is what runs.
+	const parsed = new UAParser(userAgent).getOS().name || "Other";
+	// ua-parser-js reports "macOS"; the Python ua_parser reports "Mac OS X".
+	if (parsed.startsWith("Mac") || parsed.startsWith("macOS")) return "mac";
+	if (parsed.startsWith("Windows")) return "win";
+	return "lin";
+}
+
+/** The OS a navigator.platform value presents, as a Camoufox OS name. */
+export function targetOsFromPlatform(
+	plat: string,
+): "windows" | "linux" | "macos" {
+	if (plat === "Win32") return "windows";
+	if (plat.includes("Linux") || plat.includes("linux")) return "linux";
+	return "macos";
+}
+
 function checkUaPlatform(config: Config, _targetOs: string): string | null {
 	const str = (key: string) =>
 		pyTruthy(config[key]) ? pyStr(config[key]) : "";
 	const ua = str("navigator.userAgent");
 	const platform = str("navigator.platform");
 	if (!ua || !platform) return null;
-	const uaOs = ua.includes("Macintosh")
-		? "macos"
-		: ua.includes("Windows")
-			? "windows"
-			: "linux";
-	const platformOs =
-		platform === "Win32"
-			? "windows"
-			: platform.toLowerCase().includes("linux")
-				? "linux"
-				: "macos";
-	if (uaOs === platformOs) return null;
+	const uaOs = { mac: "macos", win: "windows", lin: "linux" }[
+		determineUaOs(ua)
+	];
+	if (uaOs === targetOsFromPlatform(platform)) return null;
 	return `user agent ${pyRepr(ua)} beside navigator.platform ${pyRepr(platform)}`;
 }
 

@@ -10,7 +10,7 @@ from random import Random, choice, randint, randrange
 from typing import AbstractSet, Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
-from camoufox.coherence import BROWSER_CHROME_HEIGHT, platform_to_os, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions, refuse_empty_identity
+from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions, platform_to_os, refuse_empty_identity
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 

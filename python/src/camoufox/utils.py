@@ -30,6 +30,7 @@ from .exceptions import (
 )
 from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
 from . import coherence
+from .coherence import determine_ua_os
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
 from .ip import ExitGeo, Proxy, proxy_auth_env, proxy_auth_init_script, public_ip, public_ipv6, socks5_auth, valid_ipv4, valid_ipv6
@@ -649,20 +650,6 @@ def get_target_os(config: Dict[str, Any]) -> Literal['mac', 'win', 'lin']:
     if config.get("navigator.userAgent"):
         return determine_ua_os(config["navigator.userAgent"])
     return OS_NAME
-
-
-def determine_ua_os(user_agent: str) -> Literal['mac', 'win', 'lin']:
-    """
-    Determines the OS from the user agent string.
-    """
-    parsed_ua = user_agent_parser.ParseOS(user_agent).get('family')
-    if not parsed_ua:
-        raise ValueError("Could not determine OS from user agent")
-    if parsed_ua.startswith("Mac"):
-        return "mac"
-    if parsed_ua.startswith("Windows"):
-        return "win"
-    return "lin"
 
 
 def get_screen_cons(headless: Optional[bool] = None) -> Optional[Screen]:

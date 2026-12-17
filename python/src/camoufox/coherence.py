@@ -28,7 +28,9 @@ dpr 2, "Apple M1, or similar" -- the machine is an M4, and Firefox generalises
 the renderer string itself).
 """
 
-from typing import AbstractSet, Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import AbstractSet, Any, Callable, Dict, List, Literal, NamedTuple, Optional, Tuple
+
+from ua_parser import user_agent_parser
 
 from .pkgman import LAUNCHER_CONSTANTS
 
@@ -691,13 +693,26 @@ def platform_to_os(platform: str) -> str:
     return 'macos'
 
 
+def determine_ua_os(user_agent: str) -> Literal['mac', 'win', 'lin']:
+    """
+    Determines the OS from the user agent string.
+    """
+    parsed_ua = user_agent_parser.ParseOS(user_agent).get('family')
+    if not parsed_ua:
+        raise ValueError("Could not determine OS from user agent")
+    if parsed_ua.startswith("Mac"):
+        return "mac"
+    if parsed_ua.startswith("Windows"):
+        return "win"
+    return "lin"
+
+
 def _check_ua_platform(config: Dict[str, Any], target_os: str) -> Optional[str]:
     ua = str(config.get('navigator.userAgent') or '')
     platform = str(config.get('navigator.platform') or '')
     if not ua or not platform:
         return None
-    ua_os = 'macos' if 'Macintosh' in ua else 'windows' if 'Windows' in ua else 'linux'
-    if ua_os == platform_to_os(platform):
+    if {'mac': 'macos', 'win': 'windows', 'lin': 'linux'}[determine_ua_os(ua)] == platform_to_os(platform):
         return None
     return f'user agent {ua!r} beside navigator.platform {platform!r}'
 

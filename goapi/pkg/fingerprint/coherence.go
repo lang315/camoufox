@@ -659,7 +659,7 @@ func checkArchAgreement(c identity, _ string) string {
 func checkUAPlatform(c identity, _ string) string {
 	ua, _ := c["navigator.userAgent"].(string)
 	platform, _ := c["navigator.platform"].(string)
-	if ua == "" || platform == "" || targetOSOf(ua, "") == OSFromPlatform(platform) {
+	if ua == "" || platform == "" || TargetOS(ua, "") == OSFromPlatform(platform) {
 		return ""
 	}
 	return fmt.Sprintf("user agent %s beside navigator.platform %s", PyRepr(ua), PyRepr(platform))
