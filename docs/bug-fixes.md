@@ -12,6 +12,25 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #766: three launch tests started the placeholder browser on a macOS host
+
+**Resolved by:** #766. Refs #753.
+
+**Symptom.** On a macOS host, three tests in `a navigator.userAgent of another OS than the preset's` failed with `browserType.launch: Failed to launch the browser process`, launching `ci/golden/launch/bundle/camoufox-bin`, which exits 1. Linux CI was green.
+
+**Root cause.** A Mac user agent makes the identity's OS the host's OS on a macOS host, so `planRendering` probes `deps.hostGpu`, which launches the browser. The describe never called `stubHost()`, which replaces `hostGpu`; the other macOS describes in `tests/launch.test.ts` do. On Linux the identity is never the host's OS, so the probe never runs.
+
+**Fix.** `beforeEach(() => stubHost());` in that describe.
+
+**Evidence.** Only a macOS host can show the red; Linux CI cannot. `vitest run tests/launch.test.ts -t "a navigator.userAgent of another OS than the preset's"`:
+
+```text
+Tests  3 failed | 1 passed | 207 skipped (211)   (exit 1, before)
+Tests  4 passed | 207 skipped (211)                (exit 0, after)
+```
+
+**What misled the investigation.** Linux CI never probes the GPU for this identity, so it was green; the failure looked like a broken fixture binary.
+
 ## #759: a camelCase `firefoxUserPrefs` replaced the TypeScript launcher's prefs
 
 **Resolved by:** #759. Refs #750.
