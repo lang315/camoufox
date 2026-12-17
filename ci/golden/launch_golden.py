@@ -423,11 +423,23 @@ scenario('preset_empty_user_agent', fingerprint_preset=PR['macos'], config={'nav
 scenario('preset_own_empty_user_agent',
          fingerprint_preset={**PR['macos'], 'navigator': {**PR['macos']['navigator'], 'userAgent': ''}})
 scenario('config_empty_user_agent', fingerprint=FP['windows'], os='windows', config={'navigator.userAgent': ''})
+# A user agent of another OS than the source's is kept and warned about (#753);
+# a Linux x86_64 one rewrites platform and oscpu, so it agrees with them.
+UA = {
+    'windows': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0',
+    'macos': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0',
+    'linux': 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0',
+}
+for _source, _ua in (('windows', 'macos'), ('macos', 'windows'), ('windows', 'linux'), ('macos', 'linux'), ('linux', 'windows')):
+    scenario(f'preset_{_source}_ua_{_ua}', fingerprint_preset=PR[_source], config={'navigator.userAgent': UA[_ua]})
+scenario('fpgen_windows_ua_macos', fingerprint=FP['windows'], config={'navigator.userAgent': UA['macos']})
+scenario('generate_os_windows_ua_macos', {'generate': 'windows'}, os='windows', i_know_what_im_doing=True,
+         config={'navigator.userAgent': UA['macos']})
 # fpgen records "5.0 (Windows)" beside some Linux user agents; appVersion follows the user agent (#758).
 scenario('fpgen_app_version_mismatch', fingerprint={**FP['linux'], 'navigator': {**FP['linux']['navigator'], 'appVersion': '5.0 (Windows)'}}, os='linux')
 # A fingerprint that records no appVersion still takes it from its own user agent, not the caller's (#758).
 scenario('fpgen_no_app_version_caller_ua', fingerprint={**FP['linux'], 'navigator': {k: v for k, v in FP['linux']['navigator'].items() if k != 'appVersion'}},
-         os='linux', config={'navigator.userAgent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0'})
+         os='linux', config={'navigator.userAgent': UA['macos']})
 scenario('config_webgl_pair_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': '', 'webGl:renderer': ''})
 scenario('config_webgl_vendor_empty', fingerprint=FP['linux'], os='linux', config={'webGl:vendor': ''})
 scenario('config_webgl_pair', fingerprint=FP['linux'], os='linux',

@@ -861,6 +861,109 @@
    "os": "lin",
    "config": {
     "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   },
+   "keep": [
+    "navigator.userAgent"
+   ],
+   "validate": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'Win32'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'Win32'",
+     [
+      "navigator.userAgent"
+     ]
+    ]
+   ],
+   "applied": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "MacIntel"
+   },
+   "keep": [
+    "navigator.platform",
+    "navigator.userAgent"
+   ],
+   "validate": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'MacIntel'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'MacIntel'",
+     [
+      "navigator.platform",
+      "navigator.userAgent"
+     ]
+    ]
+   ],
+   "applied": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "MacIntel"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "MacIntel"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   },
+   "keep": [],
+   "validate": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'Win32'",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "ua-matches-platform",
+     "user agent 'Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0' beside navigator.platform 'Win32'",
+     []
+    ]
+   ],
+   "applied": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   },
+   "drop": [],
+   "dropped": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
+    "navigator.platform": "Win32"
+   }
+  },
+  {
+   "os": "lin",
+   "config": {
+    "navigator.userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0",
     "navigator.platform": "Linux x86_64",
     "navigator.hardwareConcurrency": 16,
     "navigator.maxTouchPoints": 0,

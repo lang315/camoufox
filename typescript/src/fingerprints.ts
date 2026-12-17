@@ -23,7 +23,11 @@ import {
 	hardwareCpu,
 	intelMacConditions,
 	refuseEmptyIdentity,
+	targetOsFromPlatform,
 } from "./coherence.js";
+
+export { targetOsFromPlatform };
+
 import {
 	supported as cpuAffinitySupported,
 	hostCoreCount,
@@ -1958,13 +1962,6 @@ export interface ContextFingerprint {
 /** Whether a Firefox on this OS decodes HEVC. */
 export function claimsHevc(osKey: TargetOS): boolean {
 	return osKey === "win" || osKey === "mac";
-}
-
-/** The OS a navigator.platform value presents, as a Camoufox OS name. */
-export function targetOsFromPlatform(plat: string): SupportedOS {
-	if (plat === "Win32") return "windows";
-	if (plat.includes("Linux") || plat.includes("linux")) return "linux";
-	return "macos";
 }
 
 /**

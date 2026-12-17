@@ -10,7 +10,7 @@ from random import Random, choice, randint, randrange
 from typing import AbstractSet, Any, Dict, FrozenSet, List, Optional, Set, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
-from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions, refuse_empty_identity
+from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions, platform_to_os, refuse_empty_identity
 from camoufox.ip import valid_ipv4, validate_ip
 from camoufox.pkgman import LAUNCHER_CONSTANTS, load_yaml
 
@@ -20,15 +20,6 @@ FPGEN_DATA = load_yaml('fpgen.yml')
 # Camoufox's OS names, and the short keys the bundled data files use.
 OS_KEYS = {'macos': 'mac', 'windows': 'win', 'linux': 'lin'}
 OS_NAMES = {key: name for name, key in OS_KEYS.items()}
-
-
-def platform_to_os(platform: str) -> str:
-    """The OS a navigator.platform value presents, as a Camoufox OS name."""
-    if platform == 'Win32':
-        return 'windows'
-    if 'Linux' in platform or 'linux' in platform:
-        return 'linux'
-    return 'macos'
 
 
 def claims_hevc(os_key: str) -> bool:
