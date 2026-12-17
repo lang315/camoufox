@@ -105,10 +105,40 @@ def _rendered_scale(pref: float) -> float:
     units per CSS pixel divided by it, as float32, rounds to a whole number per
     device pixel (#749), so 2.66667 renders at 60/22.
     """
-    def f32(x: float) -> float:
-        return struct.unpack('f', struct.pack('f', x))[0]
+    return 60 / max(1, math.floor(_f32(60 / _f32(pref)) + 0.5))
 
-    return 60 / max(1, math.floor(f32(60 / f32(pref)) + 0.5))
+
+def _f32(value: float) -> float:
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def _check_scale_pref(prefs: Dict[str, Any]) -> None:
+    """Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a string (#750).
+
+    Firefox reads <= 0 and '' as the system's scale, which is no pref: it is
+    dropped, so the launcher writes the ratio it claims. A float pref is a
+    string, and camoufox.cfg quits the browser on a number.
+    """
+    name = 'layout.css.devPixelsPerPx'
+    if name not in prefs:
+        return
+    value = prefs[name]
+    refused = ValueError(f'{name} must be a finite number written as a string, such as "1.25", not {value!r}')
+    if not isinstance(value, str) or not re.fullmatch(r'([+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)?', value):
+        raise refused
+    # Read off the digits: 1e-400 is positive and parses to 0
+    positive = re.match(r'\+?[0.]*[1-9]', value)
+    try:
+        scale = _f32(float(value or 0))
+        # A positive pref too small to render: Gecko's app units per device
+        # pixel, 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
+        renders = not positive or (scale > 0 and math.isfinite(_f32(60 / scale)))
+    except OverflowError:  # struct raises or returns inf, by format and version
+        raise refused from None
+    if not renders or not math.isfinite(scale):
+        raise refused
+    if scale <= 0:
+        del prefs[name]
 
 
 def _dpr_pref(ratio: Any) -> str:
@@ -1647,6 +1677,7 @@ def launch_options(
     addons = list(addons or [])
     args = list(args or [])
     firefox_user_prefs = dict(firefox_user_prefs or {})
+    _check_scale_pref(firefox_user_prefs)
 
     # Set default values for optional arguments
     if headless is None:
@@ -1828,10 +1859,7 @@ def launch_options(
     if not _used_preset and isinstance(fingerprint, dict) and not _user_set_screen_window:
         drawn_dpr = (fingerprint.get('window') or {}).get('devicePixelRatio')
         if 'window.devicePixelRatio' not in config and coherence.is_zoomed_ratio(drawn_dpr, target_os):
-            try:
-                caller_scale = _caller_scale(firefox_user_prefs)
-            except (TypeError, ValueError):
-                caller_scale = None
+            caller_scale = _caller_scale(firefox_user_prefs)
             config['window.devicePixelRatio'] = drawn_dpr
             coherence.repair_device_pixel_ratio(config, target_os, caller_scale)
 

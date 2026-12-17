@@ -34,7 +34,7 @@ func TestDisplayScaleVectorsAsPythonlib(t *testing.T) {
 		if got := prefs["layout.css.devPixelsPerPx"]; got != v.Pref {
 			t.Errorf("vector %d, ratio %v: pref %v, pythonlib %q", i, v.Ratio, got, v.Pref)
 		}
-		scale := physicalScale("linux", nil, &v.Ratio)
+		scale := physicalScale("linux", 0, &v.Ratio)
 		if scale != v.Scale {
 			t.Errorf("vector %d, ratio %v: scale %v, pythonlib %v", i, v.Ratio, scale, v.Scale)
 		}
