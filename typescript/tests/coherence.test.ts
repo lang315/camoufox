@@ -245,11 +245,27 @@ describe("rules", () => {
 		]);
 	});
 
+	it.each([
+		// Windows at 175% renders at 60/34 (#762): 1.75 and a preset's 15 digits are
+		// that mode, but only 60/34 is the ratio Firefox reports
+		[60 / 34, "win", true, false],
+		[1.75, "win", true, true],
+		[1.76470588235294, "win", true, true],
+		[1.75, "lin", true, true],
+		[60 / 35, "win", false, true],
+		[2.4, "mac", false, true],
+		[1.25, "win", true, false],
+		[1e-300, "win", false, true],
+	] as const)("a display mode is the scale it renders at: %s on %s", (dpr, os, mode, zoomed) => {
+		expect(coherence.isDisplayMode(dpr, os)).toBe(mode);
+		expect(coherence.isZoomedRatio(dpr, os)).toBe(zoomed);
+	});
+
 	it("devicePixelRatio is a real display mode", () => {
 		const config = { "window.devicePixelRatio": 1.8181818181818181 };
 		expect(rules(config, "win")).toEqual(["device-pixel-ratio"]);
 		expect(coherence.apply(config, "win")).toEqual([]);
-		expect(config["window.devicePixelRatio"]).toBe(1.75);
+		expect(config["window.devicePixelRatio"]).toBe(60 / 34);
 		expect(coherence.validate({ "window.devicePixelRatio": 1 }, "lin")).toEqual(
 			[],
 		);

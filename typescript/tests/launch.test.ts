@@ -58,7 +58,7 @@ async function launchWarning(
 	opts: Record<string, any>,
 	category: string,
 	text: string,
-): Promise<{ config: Record<string, any>; warned: boolean }> {
+): Promise<{ config: Record<string, any>; warned: boolean; message: string }> {
 	const {
 		result,
 		error,
@@ -67,11 +67,13 @@ async function launchWarning(
 		utils.launchOptions({ env: { HOME }, ...opts }),
 	);
 	if (error) throw error;
+	const match = caught.find(
+		(w) => w.category === category && w.message.includes(text),
+	);
 	return {
 		config: configOf(result as Record<string, any>),
-		warned: caught.some(
-			(w) => w.category === category && w.message.includes(text),
-		),
+		warned: match !== undefined,
+		message: match?.message ?? "",
 	};
 }
 const REPORT = "github.com/daijro/camoufox/issues/new";
@@ -2163,6 +2165,32 @@ describe("test_caller_config_kept", () => {
 		);
 		expect(gpu.config["webGl:renderer"]).toBe(intel);
 		expect(gpu.warned).toBe(true);
+	});
+
+	it("keeps a nominal 175% ratio and warns with the rendered one (#762)", async () => {
+		const launchWin = (ratio: number) =>
+			launchWarning(
+				{
+					headless: true,
+					i_know_what_im_doing: true,
+					executable_path: BUNDLE_EXE,
+					os: "windows",
+					config: {
+						"navigator.userAgent": WIN_UA,
+						"navigator.platform": "Win32",
+						"window.devicePixelRatio": ratio,
+					},
+				},
+				"LeakWarning",
+				"LEAK: config sets window.devicePixelRatio",
+			);
+		const nominal = await launchWin(1.75);
+		expect(nominal.config["window.devicePixelRatio"]).toBe(1.75);
+		expect(nominal.warned).toBe(true);
+		expect(nominal.message).toContain(String(60 / 34));
+		const rendered = await launchWin(60 / 34);
+		expect(rendered.config["window.devicePixelRatio"]).toBe(60 / 34);
+		expect(rendered.warned).toBe(false);
 	});
 
 	it("is silent when the caller's values are coherent", async () => {

@@ -522,22 +522,57 @@ func repairTouchPoints(c identity, targetOS string) {
 	}
 }
 
+// RenderedScale is coherence.rendered_scale, the scale Gecko renders a positive
+// layout.css.devPixelsPerPx at: 60 app units per CSS pixel divided by it, as
+// float32, rounds to a whole number per device pixel (#749).
+func RenderedScale(pref float64) float64 {
+	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
+}
+
+// displayModes are the ratios Firefox reports at each OS's display modes: 175%
+// reports 60/34 (#762).
+var displayModes = func() map[string][]float64 {
+	modes := map[string][]float64{}
+	for os, steps := range launcher.PlausibleDpr {
+		for _, v := range steps {
+			modes[os] = append(modes[os], RenderedScale(v))
+		}
+	}
+	return modes
+}()
+
+// isDisplayMode reports whether a ratio renders at the scale of one of the OS's
+// display modes.
+func isDisplayMode(dpr float64, targetOS string) bool {
+	return dpr > 0 && slices.Contains(displayModes[targetOS], RenderedScale(dpr))
+}
+
 func checkDevicePixelRatio(c identity, targetOS string) string {
 	dpr := c["window.devicePixelRatio"]
 	if dpr == nil {
 		return ""
 	}
-	allowed := launcher.PlausibleDpr[targetOS]
-	if n, _ := number(dpr); len(allowed) > 0 && !slices.Contains(allowed, n) {
+	if len(displayModes[targetOS]) == 0 {
+		return ""
+	}
+	n, _ := number(dpr)
+	if !isDisplayMode(n, targetOS) {
 		return fmt.Sprintf("window.devicePixelRatio %s is not a display mode %s offers", pyStr(dpr), targetOS)
+	}
+	if RenderedScale(n) != n {
+		return fmt.Sprintf("window.devicePixelRatio %s is not the ratio Firefox reports for a display mode %s offers, %s",
+			pyStr(dpr), targetOS, pyStr(RenderedScale(n)))
 	}
 	return ""
 }
 
+// isZoomedRatio is a devicePixelRatio Firefox would not report: a browser zoom,
+// or a mode's nominal step (1.75) or truncated value, which renders at another
+// ratio (60/34, #762).
 func isZoomedRatio(dpr any, targetOS string) bool {
-	allowed := launcher.PlausibleDpr[targetOS]
 	n, ok := number(dpr)
-	return len(allowed) > 0 && ok && n > 0 && !slices.Contains(allowed, n)
+	return len(displayModes[targetOS]) > 0 && ok && n > 0 &&
+		!(isDisplayMode(n, targetOS) && RenderedScale(n) == n)
 }
 
 // repairDevicePixelRatio moves the ratio to target, or else the nearest display
@@ -546,12 +581,12 @@ func isZoomedRatio(dpr any, targetOS string) bool {
 // the ratio it renders at.
 func repairDevicePixelRatio(c identity, targetOS string, target float64) {
 	dpr, ok := number(c["window.devicePixelRatio"])
-	allowed := launcher.PlausibleDpr[targetOS]
+	allowed := displayModes[targetOS]
 	if !ok || len(allowed) == 0 {
 		return
 	}
 	// Nearest real scaling step, the first of two equally near: 1.818 becomes
-	// 1.75 on Windows, 2 on macOS.
+	// 60/34 on Windows, 2 on macOS.
 	step := target
 	if step == 0 {
 		step = allowed[0]

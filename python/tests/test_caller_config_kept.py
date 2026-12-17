@@ -18,12 +18,16 @@ MAC = {"navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:
        "screen.width": 1512, "screen.height": 982}
 
 
-def launch(monkeypatch, config):
+WINDOWS = {"navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+           "navigator.platform": "Win32"}
+
+
+def launch(monkeypatch, config, os_name="macos"):
     launched = {}
     monkeypatch.setattr(utils, "get_env_vars", lambda config_map, *args, **kwargs: launched.update(config_map) or {})
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        utils.launch_options(os="macos", config=dict(config), i_know_what_im_doing=True, headless=True)
+        utils.launch_options(os=os_name, config=dict(config), i_know_what_im_doing=True, headless=True)
     return launched, [str(w.message) for w in caught if issubclass(w.category, LeakWarning)]
 
 
@@ -42,6 +46,20 @@ def test_caller_device_pixel_ratio_is_kept_and_warned(monkeypatch, isolated_laun
     launched, messages = launch(monkeypatch, {**MAC, "window.devicePixelRatio": 1.5})
     assert launched["window.devicePixelRatio"] == 1.5
     assert any("window.devicePixelRatio" in m for m in incoherent(messages)), messages
+
+
+def test_caller_nominal_175_percent_ratio_is_kept_and_warned_with_the_rendered_one(
+        monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    # Windows at 175% reports 60/34, never 1.75 (#762)
+    launched, messages = launch(monkeypatch, {**WINDOWS, "window.devicePixelRatio": 1.75}, os_name="windows")
+    assert launched["window.devicePixelRatio"] == 1.75
+    assert any("window.devicePixelRatio" in m and str(60 / 34) in m for m in incoherent(messages)), messages
+
+
+def test_caller_rendered_175_percent_ratio_does_not_warn(monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    launched, messages = launch(monkeypatch, {**WINDOWS, "window.devicePixelRatio": 60 / 34}, os_name="windows")
+    assert launched["window.devicePixelRatio"] == 60 / 34
+    assert not [m for m in incoherent(messages) if "devicePixelRatio" in m], messages
 
 
 def test_caller_gpu_is_kept_and_warned(monkeypatch, isolated_launch_dependencies):  # noqa: F811

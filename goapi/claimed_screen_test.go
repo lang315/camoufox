@@ -267,6 +267,38 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowserHeadless(t *testing.T
 	}
 }
 
+// #762: Windows at 175% renders at 60/34, not 1.75, so a drawn ratio that renders there is
+// claimed at 60/34 and the screen is what the browser renders.
+func TestAWindowsRatioIsClaimedAtTheScaleTheBrowserRendersAt(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		macos  bool
+		drawn  float64
+		screen [2]int
+		want   [2]uint32
+		ratio  float64
+	}{
+		{"60/34", false, 60.0 / 34, [2]int{2176, 1224}, [2]uint32{2176, 1224}, 60.0 / 34},
+		{"a preset's 15 digits", false, 1.76470588235294, [2]int{2176, 1224}, [2]uint32{2176, 1224}, 60.0 / 34},
+		{"the nominal 1.75", false, 1.75, [2]int{2194, 1234}, [2]uint32{2176, 1224}, 60.0 / 34},
+		{"60/35, a zoom", false, 60.0 / 35, [2]int{2240, 1260}, [2]uint32{2176, 1224}, 60.0 / 34},
+		{"a macOS zoom", true, 2.4, [2]int{1200, 750}, [2]uint32{1440, 900}, 2},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
+			window["devicePixelRatio"] = tc.drawn
+			cfg := hostPlan(t, "linux", tc.macos, tc.screen, window, WithHeadless(true)).cfg
+			// an exact 60/34 is no repair: the config leaves the ratio to the browser
+			if r := cfg.WindowDevicePixelRatio; r != nil && *r != tc.ratio {
+				t.Errorf("window.devicePixelRatio %v, want %v", *r, tc.ratio)
+			}
+			if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.want {
+				t.Errorf("screen %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestAPrefThatIsADisplayModeIsClaimed(t *testing.T) {
 	for _, tc := range []struct {
 		macos  bool
