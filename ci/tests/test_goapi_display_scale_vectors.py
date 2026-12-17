@@ -1,8 +1,8 @@
 """goapi's and TypeScript's display scale against pythonlib's (#724).
 
-The screen clamp divides the monitor by the scale the browser renders at, which
-is the layout.css.devPixelsPerPx that launch_options writes for the claimed
-ratio. These ratios and bounds run through pythonlib's `_dpr_pref`,
+The screen clamp divides the monitor by the scale the browser renders at: what
+Gecko makes of the layout.css.devPixelsPerPx that launch_options writes for the
+claimed ratio (#749). These ratios and bounds run through pythonlib's `_dpr_pref`,
 `_physical_scale` and the clamp's own division, and what comes out is committed
 as vectors that goapi's and TypeScript's tests replay.
 """

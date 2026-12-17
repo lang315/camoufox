@@ -32,6 +32,75 @@ ua_other_os_test.go:54: ... on Win32 preset: fonts lack "Helvetica Neue"
 ua_other_os_test.go:60: ...: warned false, want true
 $ pytest python/tests/test_ua_other_os.py   # coherence rule removed
 2 failed, 1 passed
+
+## #749: a devPixelsPerPx pref was taken as written, not as Gecko renders it
+
+**Resolved by:** #749. Refs #724, #725.
+
+**Symptom.** At a caller's `layout.css.devPixelsPerPx` of `2.66667`, the launchers claimed a 1439x809 screen on a 3840x2160 monitor. That is 3925 device pixels wide. Found by reading the code, then measured.
+
+**Root cause.** Gecko counts 60 app units per CSS pixel and rounds the app units per device pixel to a whole number (`nsDeviceContext::ComputeAppUnitsPerDevPixelForWidgetScale`, `std::max(1, NS_lround(AppUnitsPerCSSPixel() / aScale.scale))`, a float division), so `2.66667` renders at 60/22. All three launchers fitted the window, and moved a drawn zoomed ratio, at the number as written:
+
+```python
+return pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1))
+```
+
+Measured on main's browser under Xvfb (e2e run 49828888611, a 1000x700 window with no ratio in the config):
+
+| pref | `devicePixelRatio` | X window |
+|---|---|---|
+| 2.66667 | 2.72727 | 2727x1909 (as written: 2667x1867) |
+| 2.72727 | 2.72727 | 2727x1909 |
+| 1.25 | 1.25 | 1250x875 |
+| 1.09091 | 1.09091 | 1091x764 |
+
+**Fix.** `_rendered_scale` (Python), `renderedScale` (TypeScript and goapi) return `60 / max(1, floor(float32(60 / float32(pref)) + 0.5))`, used where the pref is read as a scale: the window fit and the target of a drawn zoomed ratio. That is Gecko's arithmetic in the version CI builds: [`ComputeAppUnitsPerDevPixelForWidgetScale`](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_159_0_RELEASE/gfx/src/nsDeviceContext.cpp#L52-L55) divides the `int32_t` 60 by a `float` scale and rounds with [`NS_lround`](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_159_0_RELEASE/xpcom/ds/nsMathUtils.h#L27-L29), half away from zero. `float32` matters: 60 / 4.8 rounds to 12 there and to 13 in float64.
+
+Rejected: dividing by the pref as written, #724's approach, which is what this bug is. Rejected: rounding in float64, which gives another scale than Gecko at 4.8. Rejected: deciding whether a ratio stays claimed from the written pref while rescaling by the rendered one, which names two scales for one window.
+
+This corrects #724's premise that `1.66667` renders at 1.66667. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at. The rules are `claimed-screen-keeps-a-desktop-size` and `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+
+**Old expectations that moved.** `goapi/testdata/display-scale-vectors.json` was regenerated from pythonlib: its `scale` is now the rendered one (`1.66667` becomes `1.6666666666666667`, which is 60/36), so each screen divided by it moved.
+
+| pref | rendered at | 1920x1080 monitor, before and after |
+|---|---|---|
+| `1.66667` | 60/36 | 1151x647, 1152x648 |
+| `1.09091` | 60/55 | 1759x989, 1760x990 |
+| `1.1` | 60/55 | 1745x981, 1760x990 |
+| `1.75` | 60/34 | 1097x617, 1088x612 |
+
+The launcher tests changed for the same reason. 1151 became 1152 and 1759 became 1760 (rows above). 719 became 704 because a ratio of 8/3 writes `2.66667`, which renders at 60/22. The float-product guard used the pref `1.1`, which now renders at 60/55 and no longer overshoots its 1430 px monitor. It uses `2.06897` (60/29) on 1740 px, where `int(1740 / (60/29)) * (60/29)` passes 1740, and its expected width moved from 1299 to 840, which is that monitor's 841 less the one pixel the guard takes back.
+
+**Evidence.** The new and moved tests on `origin/main`'s launcher sources:
+
+Python:
+
+```text
+E       assert (1439, 809) == (1408, 792)
+E       assert (1600, 900) == (1536, 864)
+E       assert (1440, 810) == (1408, 792)
+3 failed, 40 deselected in 0.46s
+```
+
+TypeScript:
+
+```text
+AssertionError: expected [ 1440, 810 ] to deeply equal [ 1408, 792 ]
+AssertionError: expected [ 1439, 809 ] to deeply equal [ 1408, 792 ]
+AssertionError: expected [ 1600, 900 ] to deeply equal [ 1536, 864 ]
+AssertionError: expected [ 1151, 647 ] to deeply equal [ 1152, 648 ]
+AssertionError: expected [ 1759, 989 ] to deeply equal [ 1760, 990 ]
+      Tests  5 failed | 39 skipped (44)
+```
+
+goapi:
+
+```text
+--- FAIL: TestTheScreenIsCutAtTheScaleGeckoRoundsThePrefTo (0.24s)
+    claimed_screen_test.go:311: pref 2.66667 headless=false: screen [1439 809], want [1408 792]
+    claimed_screen_test.go:311: pref 4.8 headless=false: screen [1600 900], want [1536 864]
+    claimed_screen_test.go:311: pref 2.66667 headless=true: screen [1440 810], want [1408 792]
+FAIL	github.com/lang315/camoufox/goapi	0.734s
 ```
 
 With the fix:
@@ -46,6 +115,13 @@ Tests  141 passed (141)      # TypeScript launch-golden
 Mutation: goapi's `applySource` back on the preset's platform OS fails 3 checks; the TypeScript rule disabled fails 4 golden scenarios.
 
 **What misled the investigation.** The issue listed five differing keys, all from a macOS user agent on the Windows preset. A Linux user agent differs in 15 or more, because pythonlib also rewrites `navigator.platform` and `navigator.oscpu` for it.
+
+Python: 3 passed, 40 deselected in 0.56s
+TypeScript: Tests  5 passed | 39 skipped (44)
+goapi: ok  	github.com/lang315/camoufox/goapi	0.625s
+```
+
+**What misled the investigation.** `1.09091`, `1.25` and `1.66667`, the values the earlier tests used, render within a fraction of a pixel of the number written, so dividing by either passed everywhere but at a boundary.
 
 ## #739: every context of a browser answered HEVC as the launch did
 
