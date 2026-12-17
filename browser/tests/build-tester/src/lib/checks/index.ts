@@ -21,6 +21,7 @@ const SELF_DESTRUCT_FUNCTIONS = [
   "setSpeechVoices",
   "setWebRTCIPv4",
   "setWebRTCIPv6",
+  "setHevcSupport",
 ];
 
 function runSelfDestructChecks(): Record<string, CheckResult> {

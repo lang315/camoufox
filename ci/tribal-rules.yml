@@ -1866,11 +1866,12 @@ rules:
       same change: properties.json has marked it removed since 156.0.1-beta.37.
 
   - id: hevc-is-claimed-only-for-another-os
-    title: An identity claims its OS's HEVC decoding only when its OS is not the host's, in all three launchers (#612)
-    check: manual   # python/tests/test_host_hiding_config_keys.py, typescript/tests/host-hiding-keys.test.ts, goapi/host_hiding_plan_test.go (TestHEVCIsClaimedOnlyForAnotherOS)
+    title: An identity claims its OS's HEVC decoding only when its OS is not the host's, in all three launchers and in every context (#612, #739)
+    check: manual   # python/tests/test_host_hiding_config_keys.py, typescript/tests/host-hiding-keys.test.ts, goapi/host_hiding_plan_test.go (TestHEVCIsClaimedOnlyForAnotherOS); per context: python/tests/test_context_hevc.py, typescript/tests/context-hevc.test.ts, goapi/context_hevc_test.go, browser/tests/playwright/patches/context-hevc.py
     evidence:
       - "issue #612, maintainer decision: goapi's HEVC values in all three launchers, only when the identity's OS is not the host's; a real Windows or Mac host keeps its true decoder answer"
-      - "browser/patches/media-codec-spoofing.patch: canPlayType, isTypeSupported and decodingInfo answer from mediaCapabilities:canPlayType and :decodingInfo when set, from the real decoder when not"
+      - "browser/patches/media-codec-spoofing.patch: canPlayType, isTypeSupported and decodingInfo answer HEVC from the context's window.setHevcSupport state, else from mediaCapabilities:canPlayType and :decodingInfo when set, else from the real decoder"
+      - "issue #739, maintainer decision 2026-12-16: a per-context state of three values, sent to every context, the host's OS included, because a launch of another OS would otherwise hand a host-OS context its claim"
     rationale: >-
       A Linux host claiming Windows answers "" for HEVC where Windows says
       "probably", and a Windows host claiming Linux the reverse: the decoders
@@ -1884,9 +1885,13 @@ rules:
       maintainer accepted it on 2026-12-15, because HEVC support is what
       separates a Windows or macOS Firefox from a Linux one. Recorded per-OS
       codec data would replace them. "Host OS" is the one the canvas and
-      rendering plans use: utils._host_os_key, hostOsKey, config.HostOS. A
-      context sets no codec keys in any launcher: goapi's NewContext draws the
-      codec maps, but its init script carries none of them (Refs #739).
+      rendering plans use: utils._host_os_key, hostOsKey, config.HostOS. The
+      launch keys are process-wide, so a launcher also tells every context its
+      own state: "real" for the host's OS, "yes" for another Windows or macOS,
+      "no" for another Linux. It tells nothing when the caller set the launch's
+      codec keys (known by their presence, not their value), for a browser it
+      did not launch, for goapi's WithNoFingerprint, or for a context whose
+      preset names no platform.
 
   - id: goapi-sets-no-pref-firefox-already-answers
     title: goapi sets no pref that restates a Firefox default or that a patch already answers (#612)

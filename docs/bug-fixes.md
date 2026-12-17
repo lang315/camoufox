@@ -53,13 +53,78 @@ Measured on main's browser under Xvfb (e2e run 49828888611, a 1000x700 window wi
 | 1.25 | 1.25 | 1250x875 |
 | 1.09091 | 1.09091 | 1091x764 |
 
-**Fix.** `_rendered_scale` (Python), `renderedScale` (TypeScript and goapi) return `60 / max(1, round(float32(60 / float32(pref))))`, used where the pref is read as a scale: the window fit and the target of a drawn zoomed ratio. `float32` matters: 60 / 4.8 rounds to 12 in Gecko and to 13 in float64.
+**Fix.** `_rendered_scale` (Python), `renderedScale` (TypeScript and goapi) return `60 / max(1, floor(float32(60 / float32(pref)) + 0.5))`, used where the pref is read as a scale: the window fit and the target of a drawn zoomed ratio. That is Gecko's arithmetic in the version CI builds: [`ComputeAppUnitsPerDevPixelForWidgetScale`](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_159_0_RELEASE/gfx/src/nsDeviceContext.cpp#L52-L55) divides the `int32_t` 60 by a `float` scale and rounds with [`NS_lround`](https://github.com/mozilla-firefox/firefox/blob/FIREFOX_159_0_RELEASE/xpcom/ds/nsMathUtils.h#L27-L29), half away from zero. `float32` matters: 60 / 4.8 rounds to 12 there and to 13 in float64.
 
-This corrects #724's premise that `1.66667` renders at 1.66667: it renders at 60/36, so 5/3 on a 1920-wide monitor claims 1152, not 1151. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at. The rules are `claimed-screen-keeps-a-desktop-size` and `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+Rejected: dividing by the pref as written, #724's approach, which is what this bug is. Rejected: rounding in float64, which gives another scale than Gecko at 4.8. Rejected: deciding whether a ratio stays claimed from the written pref while rescaling by the rendered one, which names two scales for one window.
 
-**Evidence.** The new entry-point tests on `0d34ed49`'s sources got `(1439, 809)`, `(1600, 900)` and `(1440, 810)` where `(1408, 792)`, `(1536, 864)` and `(1408, 792)` are expected, in all three ports. With the helper returning the pref unchanged they fail again.
+This corrects #724's premise that `1.66667` renders at 1.66667. A caller's `1.75` renders at 60/34, which is no display mode, so `window.devicePixelRatio` now stays out of the config and the browser reports the ratio it renders at. The rules are `claimed-screen-keeps-a-desktop-size` and `a-pref-no-display-mode-offers-leaves-the-ratio` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+
+**Old expectations that moved.** `goapi/testdata/display-scale-vectors.json` was regenerated from pythonlib: its `scale` is now the rendered one (`1.66667` becomes `1.6666666666666667`, which is 60/36), so each screen divided by it moved.
+
+| pref | rendered at | 1920x1080 monitor, before and after |
+|---|---|---|
+| `1.66667` | 60/36 | 1151x647, 1152x648 |
+| `1.09091` | 60/55 | 1759x989, 1760x990 |
+| `1.1` | 60/55 | 1745x981, 1760x990 |
+| `1.75` | 60/34 | 1097x617, 1088x612 |
+
+The launcher tests changed for the same reason. 1151 became 1152 and 1759 became 1760 (rows above). 719 became 704 because a ratio of 8/3 writes `2.66667`, which renders at 60/22. The float-product guard used the pref `1.1`, which now renders at 60/55 and no longer overshoots its 1430 px monitor. It uses `2.06897` (60/29) on 1740 px, where `int(1740 / (60/29)) * (60/29)` passes 1740, and its expected width moved from 1299 to 840, which is that monitor's 841 less the one pixel the guard takes back.
+
+**Evidence.** The new and moved tests on `origin/main`'s launcher sources:
+
+Python:
+
+```text
+E       assert (1439, 809) == (1408, 792)
+E       assert (1600, 900) == (1536, 864)
+E       assert (1440, 810) == (1408, 792)
+3 failed, 40 deselected in 0.46s
+```
+
+TypeScript:
+
+```text
+AssertionError: expected [ 1440, 810 ] to deeply equal [ 1408, 792 ]
+AssertionError: expected [ 1439, 809 ] to deeply equal [ 1408, 792 ]
+AssertionError: expected [ 1600, 900 ] to deeply equal [ 1536, 864 ]
+AssertionError: expected [ 1151, 647 ] to deeply equal [ 1152, 648 ]
+AssertionError: expected [ 1759, 989 ] to deeply equal [ 1760, 990 ]
+      Tests  5 failed | 39 skipped (44)
+```
+
+goapi:
+
+```text
+--- FAIL: TestTheScreenIsCutAtTheScaleGeckoRoundsThePrefTo (0.24s)
+    claimed_screen_test.go:311: pref 2.66667 headless=false: screen [1439 809], want [1408 792]
+    claimed_screen_test.go:311: pref 4.8 headless=false: screen [1600 900], want [1536 864]
+    claimed_screen_test.go:311: pref 2.66667 headless=true: screen [1440 810], want [1408 792]
+FAIL	github.com/lang315/camoufox/goapi	0.734s
+```
+
+With the fix:
+
+```text
+Python: 3 passed, 40 deselected in 0.56s
+TypeScript: Tests  5 passed | 39 skipped (44)
+goapi: ok  	github.com/lang315/camoufox/goapi	0.625s
+```
 
 **What misled the investigation.** `1.09091`, `1.25` and `1.66667`, the values the earlier tests used, render within a fraction of a pixel of the number written, so dividing by either passed everywhere but at a boundary.
+
+## #739: every context of a browser answered HEVC as the launch did
+
+**Resolved by:** #754.
+
+**Symptom.** A context of another OS than the launch's claimed the launch's HEVC decoders: on a Linux host launched as Windows, a Linux context answered `canPlayType('video/mp4; codecs="hvc1…"')` with `probably`. A context of another OS in a launch of the host's own claimed the host's. Found by reading the code.
+
+**Root cause.** `media-codec-spoofing.patch` answered only from `mediaCapabilities:canPlayType` and `:decodingInfo`, which `MaskConfig` reads once per process from `CAMOU_CONFIG`. The launchers set them for the launch's OS alone, and none of the per-context setters covered codecs. goapi drew the codec maps for each context and never sent them.
+
+**Fix.** A per-context setter, `window.setHevcSupport("yes" | "no" | "real")`, stored in `RoverfoxStorageManager` (`HevcSupportManager`). `canPlayType`, `decodingInfo` and `MediaSource::IsTypeSupported`, whose five callers (EME and `changeType` among them) now pass the context id, read it for `hvc1`/`hev1`; unset keeps the launch keys. All three launchers send it in every context's init script, the host's own OS as `real`, unless the caller set the launch's codec keys (recorded where the launch decides them, not by comparing values: a caller may pass exactly the launcher's claim) or the launch is goapi's `WithNoFingerprint`, which claims none. A context whose preset names no platform keeps the launch's and is sent nothing. Sending only for a foreign OS was rejected: on a Linux host, a Linux context of a Windows launch would keep the Windows claim. Passing `HostOS` to goapi's `Generate` for a context was rejected too: it narrows the font draw.
+
+**Evidence.** The entry-point tests on the tree before the fix: Python `test_context_hevc.py` 10 failed and 3 passed, TypeScript `context-hevc.test.ts` 9 failed and 3 passed, goapi `TestContextIsSentItsOwnHEVCState` `sent ""` in all nine cases; green after. The guard `context-hevc.py` ran red on main's browser and green on the patched one (the CI runs are in #754). Linux has no HEVC decoder, so `real` and `no` read alike in CI.
+
+**What misled.** The guard's first control codec was H.264, which the CI runner cannot decode, so the red run on main's browser also failed on the control, for a reason of its own.
 
 ## #746: an empty navigator.userAgent built an identity of two operating systems
 
@@ -3477,7 +3542,6 @@ How N was chosen. Simulation over every pair of N-subsets of 8 launches per brow
 **Evidence.** See the PR.
 
 **What misled the investigation.** The `build.yml` comment at the macOS install step already named image 20261021 and its rustup, and pinned the toolchains through `PATH`, so the image was thought handled. The log line `info: self-update is disabled for this build of rustup` appears on the passing image too, so it does not tell the images apart. That the older image had `~/.cargo/bin/rustup` is inferred from the two outcomes, not read: no job printed `command -v rustup`.
-
 ## #325: a Linux claim on a Windows or macOS host drew the Apple and Microsoft faces for Linux names
 
 **Fixed by:** the PR that adds `browser/patches/zzz-linux-font-aliases.patch`, `browser/additions/camoucfg/FontAliasesLinux.hpp` and `browser/scripts/gen-font-aliases.py`. **Found by:** the face log (`CAMOU-FL face`, #327) read on a Windows host.
@@ -3741,7 +3805,6 @@ Cost of the fix, `other_names_stall.py --os linux --runs 6` on the same two bina
 - Nothing in CI runs the observer harness, so the PR's Tests run does not exercise this.
 
 **What misled the investigation.** Nothing; the Firefox source names the call.
-
 ## #288: goapi could not evaluate in the main world, and `mw:` was silently ignored
 
 **Fixed by:** the PR that adds `WithMainWorldEval` to goapi. **Found by:** running a React-fiber selector through goapi on a live React page.
@@ -3775,7 +3838,6 @@ Cost of the fix, `other_names_stall.py --os linux --runs 6` on the same two bina
 - Live runs are in the PR.
 
 **What misled the investigation.** The runs were green. A run's conclusion says nothing about which legs ran a test; read the legs' logs.
-
 ## #282: the cross-process font and voice guard could not run on macOS
 
 **Fixed by:** the PR that gives `context-lists-across-processes.py` `*.localhost` sites. **Found by:** running the guard on a Mac while checking the upstream sync (#278).

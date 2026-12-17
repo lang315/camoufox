@@ -1,5 +1,5 @@
 diff --git a/dom/base/ChromeUtils.cpp b/dom/base/ChromeUtils.cpp
-index 009c1bc3c5..591bec7101 100644
+index 3cf0b97110..b96fccab89 100644
 --- a/dom/base/ChromeUtils.cpp
 +++ b/dom/base/ChromeUtils.cpp
 @@ -5,6 +5,10 @@
@@ -13,7 +13,7 @@ index 009c1bc3c5..591bec7101 100644
  #include "JSOracleParent.h"
  #include "NonSharedGlobalSyncModuleLoaderScope.h"
  #include "ThirdPartyUtil.h"
-@@ -2835,6 +2839,75 @@ void ChromeUtils::CamouGetStringList(GlobalObject& aGlobal,
+@@ -2838,6 +2842,76 @@ void ChromeUtils::CamouGetStringList(GlobalObject& aGlobal,
    }
  }
  
@@ -30,6 +30,7 @@ index 009c1bc3c5..591bec7101 100644
 +    "setFontList",
 +    "setSpeechVoices",
 +    "setTimezone", "setCanvasSeed",
++    "setHevcSupport",
 +};
 +
 +/* static */
@@ -90,10 +91,10 @@ index 009c1bc3c5..591bec7101 100644
  bool ChromeUtils::ShouldResistFingerprinting(
      GlobalObject& aGlobal, JSRFPTarget aTarget,
 diff --git a/dom/base/ChromeUtils.h b/dom/base/ChromeUtils.h
-index 698ca2d90a..22902d986f 100644
+index 6f373321cb..e195e1d302 100644
 --- a/dom/base/ChromeUtils.h
 +++ b/dom/base/ChromeUtils.h
-@@ -373,6 +373,12 @@ class ChromeUtils {
+@@ -374,6 +374,12 @@ class ChromeUtils {
    static void CamouGetStringList(GlobalObject& aGlobal, const nsAString& aVarName,
                                   nsTArray<nsString>& aRetVal);
  
@@ -121,10 +122,10 @@ index 16fb3f90aa..1c8b6cd7c0 100644
    GetBool(SetterUsedKey(aName, UserContextId(win)), used);
    return !used;
 diff --git a/dom/base/nsGlobalWindowInner.h b/dom/base/nsGlobalWindowInner.h
-index 6af59522fc..7799196e4c 100644
+index b9ec213f83..8545c6d05f 100644
 --- a/dom/base/nsGlobalWindowInner.h
 +++ b/dom/base/nsGlobalWindowInner.h
-@@ -689,6 +689,17 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
+@@ -697,6 +697,17 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
  
    void SetTimezone(const nsAString& timezone, mozilla::ErrorResult& aRv);
  
@@ -143,10 +144,10 @@ index 6af59522fc..7799196e4c 100644
    void SetWebRTCIPv4(const nsAString& ipv4, mozilla::ErrorResult& aRv);
    void SetWebRTCIPv6(const nsAString& ipv6, mozilla::ErrorResult& aRv);
 diff --git a/dom/chrome-webidl/ChromeUtils.webidl b/dom/chrome-webidl/ChromeUtils.webidl
-index 516d0809f9..a5e5d1b4f0 100644
+index 750a3b1706..466efcb1be 100644
 --- a/dom/chrome-webidl/ChromeUtils.webidl
 +++ b/dom/chrome-webidl/ChromeUtils.webidl
-@@ -982,6 +982,13 @@ partial namespace ChromeUtils {
+@@ -984,6 +984,13 @@ partial namespace ChromeUtils {
     */
    sequence<DOMString> camouGetStringList(DOMString varName);
  

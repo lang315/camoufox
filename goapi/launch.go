@@ -72,6 +72,9 @@ type Browser struct {
 	window        launchWindow
 	launchFonts   []string
 	launchCores   uint32 // navigator.hardwareConcurrency of the launch; 0 is not recorded
+	// The host OS against which each context is told its HEVC answer; "" when the
+	// caller set the launch's codec keys, which then answer for every context.
+	hevcHost string
 }
 
 // defaultOS stands in for WithOS when the caller gives none. Only export_test.go sets it, so a
@@ -237,13 +240,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		pages:          make(map[string]*Page),
 		pageAwaiters:   make(map[string]chan *Page),
 		humanize:       hum,
-		contextHost:    plan.contextHost,
-		cpuArch:        launchCPUArch(plan.prefs),
 		canvasCovered:  lc.canvasCovered,
-		window:         newLaunchWindow(plan.cfg),
-		launchFonts:    plan.cfg.Fonts,
-		launchCores:    orZeroU(plan.cfg.NavigatorHardwareConcurrency),
 	}
+	b.recordLaunch(plan)
 	b.subscribeAttach()
 
 	if err := b.enable(ctx, plan.prefs); err != nil {
@@ -260,6 +259,16 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	return b, nil
 }
 
+// recordLaunch records what NewContext's identities need of the launch.
+func (b *Browser) recordLaunch(plan *launchPlan) {
+	b.contextHost = plan.contextHost
+	b.cpuArch = launchCPUArch(plan.prefs)
+	b.window = newLaunchWindow(plan.cfg)
+	b.launchFonts = plan.cfg.Fonts
+	b.launchCores = orZeroU(plan.cfg.NavigatorHardwareConcurrency)
+	b.hevcHost = plan.hevcHost
+}
+
 // launchPlan is what a launch hands the browser: the identity, the command-line
 // arguments after the profile, the environment and the prefs.
 type launchPlan struct {
@@ -272,6 +281,7 @@ type launchPlan struct {
 	// the rendering plan, as a caller who chose it keeps their contexts as
 	// they ask.
 	contextHost *contextHost
+	hevcHost    string // Browser.hevcHost
 	// The cores the browser is pinned to (0: all of them).
 	pinCores int
 }
@@ -327,9 +337,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 	}
-	if err := checkScalePref(lc.firefoxUserPrefs); err != nil {
+	callerScale, err := checkScalePref(lc.firefoxUserPrefs)
+	if err != nil {
 		return nil, err
 	}
+	lc.callerRenderedScale = callerScale
 	// WithCPU names the OSes itself, as _os_for_cpu does before this check.
 	if lc.webglConfig != nil && len(lc.os) == 0 && lc.cpu == nil {
 		return nil, errors.New("camoufox: OS must be set when using WithWebGLConfig")
@@ -431,7 +443,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
-			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio), lc.screen == nil)
+			return displayBound(*monitor, physicalScale(hostOS, lc.callerRenderedScale, ratio), lc.screen == nil)
 		}
 	}
 
@@ -459,6 +471,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	var voiceSeed uint64
 	voicesOS := ""
 	userSetAcceptEncoding := cfg.HeadersAcceptEncoding != ""
+	// Read before Generate writes the launcher's own claim.
+	callerCodecs := len(cfg.MediaCanPlayType) > 0 || len(cfg.MediaDecodingInfo) > 0 ||
+		cfg.Has("mediaCapabilities:canPlayType") || cfg.Has("mediaCapabilities:decodingInfo")
 
 	// Fingerprint injection (skipped if caller passed a complete
 	// config or asked to skip).
@@ -517,7 +532,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Headless:       lc.headless,
 			Bound:          bound,
 			Display:        display,
-			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
+			DevPixelsPerPx: lc.callerRenderedScale,
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
 			PinCPUCores:    lc.pinCPUCores && canPinCores(hostOS),
@@ -709,7 +724,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// The window as the identity finally claims it, after coherence's repairs,
 	// as utils.py measures the fit after coherence.apply.
 	if display != nil {
-		if err := checkWindowFits(cfg, *monitor, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
+		if err := checkWindowFits(cfg, *monitor, physicalScale(hostOS, lc.callerRenderedScale, cfg.WindowDevicePixelRatio)); err != nil {
 			return nil, err
 		}
 	}
@@ -772,6 +787,10 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
+	// A launch WithNoFingerprint claims no decoders, so its contexts claim none either.
+	if !callerCodecs && !lc.skipFingerprint {
+		plan.hevcHost = hostOS
+	}
 	if !lc.skipFingerprint && lc.canvasPlaceholder == nil && !lc.canvasCovered {
 		plan.contextHost = &contextHost{os: hostOS, gpu: lc.claimedHostGPU}
 	}
@@ -1105,12 +1124,12 @@ func baseEnv(lc *launchConfig) []string {
 // the window. Linux reports the monitor at scale 1, so the window's own scale
 // counts there (the caller's layout.css.devPixelsPerPx, else the claimed
 // devicePixelRatio); Windows and macOS report it already scaled.
-func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 {
+func physicalScale(hostOS string, caller float64, ratio *float64) float64 {
 	if hostOS != "linux" {
 		return 1
 	}
-	if s := devPixelsPerPx(prefs); s > 0 {
-		return s
+	if caller > 0 {
+		return caller
 	}
 	if ratio != nil && *ratio > 0 {
 		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
@@ -1127,48 +1146,43 @@ func renderedScale(pref float64) float64 {
 	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
 }
 
-// devPixelsPerPx is the scale the caller's layout.css.devPixelsPerPx renders at,
-// or 0 for the system's scale (Firefox's -1).
-func devPixelsPerPx(prefs map[string]any) float64 {
-	s, _ := prefs["layout.css.devPixelsPerPx"].(string)
-	if f, err := strconv.ParseFloat(s, 64); err == nil && f > 0 {
-		return renderedScale(f)
-	}
-	return 0
-}
-
 var scalePrefNumber = regexp.MustCompile(`^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$`)
 
 // checkScalePref leaves a caller's layout.css.devPixelsPerPx absent or a positive
-// number as a plain string, as utils.py _check_scale_pref does (#750).
-func checkScalePref(prefs map[string]any) error {
+// number as a plain string, as utils.py _check_scale_pref does (#750), and returns
+// the scale it renders at: 0 for the system's.
+func checkScalePref(prefs map[string]any) (float64, error) {
 	const name = "layout.css.devPixelsPerPx"
 	v, ok := prefs[name]
 	if !ok {
-		return nil
+		return 0, nil
 	}
 	refused := fmt.Errorf("camoufox: %s must be a finite number written as a string, such as \"1.25\", not %#v", name, v)
 	// Any string kind marshals to the string camoufox.cfg applies; it quits on a number.
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.String || !scalePrefNumber.MatchString(rv.String()) {
-		return refused
+		return 0, refused
 	}
 	str := rv.String()
-	var f float64
+	var number float64
 	if str != "" {
 		var err error
-		f, err = strconv.ParseFloat(str, 32) // out of float32's range is an error
-		// 60 / a tiny pref, Gecko's app units per device pixel, overflows float32
-		if err != nil || f > 0 && math.IsInf(float64(float32(60/f)), 0) {
-			return refused
+		if number, err = strconv.ParseFloat(str, 64); err != nil {
+			return 0, refused
 		}
 	}
-	if f <= 0 {
-		delete(prefs, name)
-	} else {
-		prefs[name] = str
+	scale := float64(float32(number))
+	// A positive pref too small to render: Gecko's app units per device pixel,
+	// 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50).
+	if math.IsInf(scale, 0) || number > 0 && math.IsInf(float64(float32(60/scale)), 0) {
+		return 0, refused
 	}
-	return nil
+	if scale <= 0 {
+		delete(prefs, name)
+		return 0, nil
+	}
+	prefs[name] = str
+	return renderedScale(scale), nil
 }
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds

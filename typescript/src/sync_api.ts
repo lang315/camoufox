@@ -28,6 +28,7 @@ import {
 	attachCanvasCover,
 	attachCpuIdentity,
 	attachDesktopOnlyWarning,
+	attachHevcHost,
 	attachLaunchWindow,
 	attachNoViewportDefault,
 	attachSocks5Auth,
@@ -42,6 +43,7 @@ import {
 	type LaunchOptions,
 	launchCoreCount,
 	launchCpuArch,
+	launchHevcHost,
 	launchOptions,
 	launchOs,
 	pinnedCoreCount,
@@ -233,6 +235,7 @@ async function launchWith(
 	(browser as any)._camoufoxHostIdentity = identity;
 	attachCanvasCover(browser, fromOptions);
 	attachCpuIdentity(browser, fromOptions);
+	attachHevcHost(browser, fromOptions);
 	attachLaunchWindow(browser, fromOptions);
 	return attachVirtualDisplay(browser, virtualDisplay);
 }
@@ -331,6 +334,7 @@ export async function NewContext(
 		launch_window: (browser as any)._camoufoxLaunchWindow,
 		cpu_arch: launchCpuArch(browser),
 		launch_cores: launchCoreCount(browser),
+		hevc_host: launchHevcHost(browser),
 	});
 
 	// Merge the generated context options with user overrides (user wins). They

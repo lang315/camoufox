@@ -12,21 +12,19 @@ import (
 // caller's pref first.
 func TestPhysicalScale(t *testing.T) {
 	for _, c := range []struct {
-		host  string
-		prefs map[string]any
-		ratio *float64
-		want  float64
+		host   string
+		caller float64 // checkScalePref's: 0 for the system's
+		ratio  *float64
+		want   float64
 	}{
-		{"macos", map[string]any{"layout.css.devPixelsPerPx": "2"}, config.Float64(2), 1},
-		{"windows", nil, config.Float64(1.5), 1},
-		{"linux", nil, nil, 1},
-		{"linux", nil, config.Float64(2), 2},
-		{"linux", map[string]any{"layout.css.devPixelsPerPx": "1.5"}, config.Float64(2), 1.5},
-		{"linux", map[string]any{"layout.css.devPixelsPerPx": "1.25"}, nil, 1.25},
-		{"linux", map[string]any{"layout.css.devPixelsPerPx": "-1.0"}, config.Float64(2), 2}, // Firefox's "the system's"
+		{"macos", 2, config.Float64(2), 1},
+		{"windows", 0, config.Float64(1.5), 1},
+		{"linux", 0, nil, 1},
+		{"linux", 0, config.Float64(2), 2},
+		{"linux", 1.5, config.Float64(2), 1.5},
 	} {
-		if got := physicalScale(c.host, c.prefs, c.ratio); got != c.want {
-			t.Errorf("physicalScale(%s, %v, %v) = %v, want %v", c.host, c.prefs, c.ratio, got, c.want)
+		if got := physicalScale(c.host, c.caller, c.ratio); got != c.want {
+			t.Errorf("physicalScale(%s, %v, %v) = %v, want %v", c.host, c.caller, c.ratio, got, c.want)
 		}
 	}
 }

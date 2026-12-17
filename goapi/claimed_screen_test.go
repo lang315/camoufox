@@ -240,7 +240,10 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
 			if got := plan.prefs["layout.css.devPixelsPerPx"]; got != tc.pref {
 				t.Errorf("layout.css.devPixelsPerPx %v, want %v", got, tc.pref)
 			}
-			scale := physicalScale(tc.host, plan.prefs, nil)
+			scale := 1.0
+			if tc.host == "linux" {
+				scale = map[string]float64{"1.09091": 60.0 / 55, "2.66667": 60.0 / 22, "1.25": 1.25}[tc.pref]
+			}
 			x, y := *cfg.WindowScreenX, *cfg.WindowScreenY
 			if x < 0 || y < 0 || float64(uint32(x)+*cfg.WindowOuterWidth)*scale > float64(tc.width) ||
 				float64(uint32(y)+*cfg.WindowOuterHeight)*scale > float64(tc.height) {
@@ -348,7 +351,7 @@ func TestAScalePrefIsAPositiveStringOrNone(t *testing.T) {
 			t.Errorf("%q: window.devicePixelRatio %v, pref %v, want 1 and \"1\"", value, r, p.prefs[pref])
 		}
 	}
-	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", "1e-40", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
+	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", "1e-40", "1e-50", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
 		if _, err := plan(value); err == nil || !strings.Contains(err.Error(), pref) {
 			t.Errorf("%#v: error %v, want one naming the pref", value, err)
 		}

@@ -42,7 +42,7 @@ be listed there.
 | `force-default-pointer.patch` | `navigator.maxTouchPoints` |
 | `geolocation-spoofing.patch` | `geolocation:*` |
 | `locale-spoofing.patch` | `locale:*`, `navigator.language` |
-| `media-codec-spoofing.patch` | `media:spoof_codecs` (bypasses `PDMFactory::Supports()` in `MP4Decoder`/`MatroskaDecoder` so `canPlayType()`/`isTypeSupported()` don't leak system codec libraries), `mediaCapabilities:canPlayType`, `mediaCapabilities:decodingInfo` |
+| `media-codec-spoofing.patch` | `media:spoof_codecs` (bypasses `PDMFactory::Supports()` in `MP4Decoder`/`MatroskaDecoder` so `canPlayType()`/`isTypeSupported()` don't leak system codec libraries), `mediaCapabilities:canPlayType`, `mediaCapabilities:decodingInfo`. The per-context HEVC state is `hevc_<ctx>` in `RoverfoxStorageManager`, set by `setHevcSupport`, and answers before the two keys |
 | `media-device-spoofing.patch` | `mediaDevices:*` |
 | `native-line-break.patch` | the launch OS via `GetSpoofedOS()` (no config key) |
 | `navigator-spoofing.patch` | `navigator.*` |
@@ -72,6 +72,7 @@ already set up, and do not add the include or `LOCAL_INCLUDES` themselves:
 | Patch | Relies on |
 |-------|-----------|
 | `force-default-pointer.patch` | `screen-spoofing.patch` for `MaskConfig.hpp` in `layout/style/nsMediaFeatures.cpp`; `font-hijacker.patch` for `/camoucfg` in `layout/style/moz.build` |
+| `media-codec-spoofing.patch` | `fingerprint-injection.patch` for `/camoucfg` in `dom/base/moz.build`; `cross-process-storage.patch` for `RoverfoxStorageManager` |
 | `media-device-spoofing.patch` | `audio-context-spoofing.patch` for `/camoucfg` in `dom/media/moz.build` |
 | `system-ui-font-spoofing.patch` | `font-hijacker.patch` for `MaskConfig.hpp` in `gfx/thebes/gfxPlatformFontList.cpp` and `/camoucfg` in `gfx/thebes/moz.build` |
 | `touchscreen-fingerprint-spoofing.patch` | `navigator-spoofing.patch` for `MaskConfig.hpp` in `dom/base/Navigator.cpp` |

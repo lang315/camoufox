@@ -14,18 +14,21 @@ import (
 // options. Fields are populated by With* functions and consumed by
 // Launch.
 type launchConfig struct {
-	executablePath  string
-	headless        bool
-	debug           bool
-	args            []string
-	env             []string
+	executablePath   string
+	headless         bool
+	debug            bool
+	args             []string
+	env              []string
 	firefoxUserPrefs map[string]any
-	virtualDisplay  string
-	managedDisplay  bool
-	display         *Display
-	screen          *Screen
-	window          *[2]uint32
-	userDataDir     string
+	// callerRenderedScale is the scale the caller's layout.css.devPixelsPerPx
+	// renders at (0: the system's), set by planLaunch.
+	callerRenderedScale float64
+	virtualDisplay      string
+	managedDisplay      bool
+	display             *Display
+	screen              *Screen
+	window              *[2]uint32
+	userDataDir         string
 
 	os             []string
 	cpu            *fingerprint.CPU
@@ -69,7 +72,7 @@ type launchConfig struct {
 	webgl2Enabled *bool
 
 	proxy        *proxy.Proxy
-	geoIP        *bool // nil: on for a proxy, as planLaunch decides
+	geoIP        *bool  // nil: on for a proxy, as planLaunch decides
 	geoIPAddr    string // the IP geoip places, in place of the public one
 	geoIPDB      string // the database that places it; empty: the active one
 	geoIPTimeout time.Duration
