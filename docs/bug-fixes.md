@@ -37,6 +37,26 @@ A second scenario, `fpgen_no_app_version_caller_ua` (a fingerprint with no recor
 
 **What misled the investigation.** The earlier measurement compared a drawn identity whose recorded `appVersion` agreed with its user agent, so no scenario differed; only a fingerprint with a mismatched value shows it.
 
+## #768: two launches could present the same device in test_two_browsers_get_different_fingerprints
+
+**Resolved by:** #768. Refs #153.
+
+**Symptom.** `test_two_browsers_get_different_fingerprints` failed with `two separate browser launches produced an identical fingerprint` on a pull request that changed one line of a TypeScript test (Tests run 50030843421). The same code had passed on the head before a merge of `main`.
+
+**Root cause.** The test compared fonts, voices, GPU and coarse values, and its docstring said fonts, voices and the GPU together cannot match. They can: a Windows font list is one weighted base plus optional units, and the candidates the page probes see few of those variants. Over 4000 seeds of `_generate_random_font_subset('windows')` and `_generate_random_voice_subset('windows', 'en-US')`, measured on `main`:
+
+```text
+P(fonts equal)=0.2102  P(voices equal)=0.7291  P(fonts and voices equal)=0.1560
+```
+
+The user agent, 4 cores, 1920x1080 and an Intel HD GPU are common values, so a full match was rare but real.
+
+**Fix.** The test also compares the canvas hash (`CANVAS_HASH`). Each launch draws its own `canvas:seed` or gets `privacy.resistFingerprinting`'s random readback, which is what `test_two_browsers_on_one_preset_still_differ` already relies on. No retry and no loosening: the check still fails when nothing differs, and the docstring now says the other probes can match.
+
+**Evidence.** The browser cannot be run on the development machine; the measurement above is from the issue, and the proof is the CI run on the pull request. `pytest --collect-only` on the file collects the test.
+
+**What misled the investigation.** #153 had fixed the same failure by adding probes, and the docstring's claim that fonts, voices and the GPU together cannot match made a recurrence look impossible.
+
 ## #759: a camelCase `firefoxUserPrefs` replaced the TypeScript launcher's prefs
 
 **Resolved by:** #759. Refs #750.
