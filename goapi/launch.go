@@ -1146,6 +1146,8 @@ func renderedScale(pref float64) float64 {
 	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
 }
 
+var positiveNumber = regexp.MustCompile(`^\+?[0.]*[1-9]`)
+
 var scalePrefNumber = regexp.MustCompile(`^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$`)
 
 // checkScalePref leaves a caller's layout.css.devPixelsPerPx absent or a positive
@@ -1172,9 +1174,11 @@ func checkScalePref(prefs map[string]any) (float64, error) {
 		}
 	}
 	scale := float64(float32(number))
+	// Read off the digits: 1e-400 is positive and parses to 0.
+	positive := positiveNumber.MatchString(str)
 	// A positive pref too small to render: Gecko's app units per device pixel,
 	// 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50).
-	if math.IsInf(scale, 0) || number > 0 && math.IsInf(float64(float32(60/scale)), 0) {
+	if math.IsInf(scale, 0) || positive && math.IsInf(float64(float32(60/scale)), 0) {
 		return 0, refused
 	}
 	if scale <= 0 {

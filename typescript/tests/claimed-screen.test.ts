@@ -360,6 +360,7 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		"1e39",
 		"1e-40",
 		"1e-50",
+		"1e-400",
 		" 2",
 		"1_0",
 		"0x2",

@@ -126,12 +126,13 @@ def _check_scale_pref(prefs: Dict[str, Any]) -> None:
     refused = ValueError(f'{name} must be a finite number written as a string, such as "1.25", not {value!r}')
     if not isinstance(value, str) or not re.fullmatch(r'([+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)?', value):
         raise refused
-    number = float(value or 0)
+    # Read off the digits: 1e-400 is positive and parses to 0
+    positive = re.match(r'\+?[0.]*[1-9]', value)
     try:
-        scale = _f32(number)
+        scale = _f32(float(value or 0))
         # A positive pref too small to render: Gecko's app units per device
         # pixel, 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
-        renders = number <= 0 or (scale > 0 and math.isfinite(_f32(60 / scale)))
+        renders = not positive or (scale > 0 and math.isfinite(_f32(60 / scale)))
     except OverflowError:  # struct raises or returns inf, by format and version
         raise refused from None
     if not renders or not math.isfinite(scale):

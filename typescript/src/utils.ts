@@ -182,13 +182,15 @@ function checkScalePref(prefs: Record<string, any>): void {
 	if (!(name in prefs)) return;
 	const value = prefs[name];
 	const scale = Math.fround(Number(value));
+	// Read off the digits: 1e-400 is positive and parses to 0
+	const positive = /^\+?[0.]*[1-9]/.test(String(value));
 	if (
 		typeof value !== "string" ||
 		!/^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$/.test(value) ||
 		!Number.isFinite(scale) ||
 		// A positive pref too small to render: Gecko's app units per device pixel,
 		// 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
-		(Number(value) > 0 && !Number.isFinite(Math.fround(60 / scale)))
+		(positive && !Number.isFinite(Math.fround(60 / scale)))
 	) {
 		throw new ValueError(
 			`${name} must be a finite number written as a string, such as "1.25", not ${JSON.stringify(value)}`,
