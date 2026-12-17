@@ -63,6 +63,10 @@ CASES = [
              "screen.height": 1080}, ["window.outerHeight"]),
     ("lin", {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 2000, "screen.availHeight": 1100}, []),
     ("lin", {"navigator.userAgent": UA_LINUX, "navigator.platform": "Linux armv81"}, []),
+    # ua-matches-platform: reported as kept only for a key the caller set
+    ("lin", {"navigator.userAgent": UA_LINUX, "navigator.platform": "Win32"}, ["navigator.userAgent"]),
+    ("lin", {"navigator.userAgent": UA_LINUX, "navigator.platform": "MacIntel"}, ["navigator.platform", "navigator.userAgent"]),
+    ("lin", {"navigator.userAgent": UA_LINUX, "navigator.platform": "Win32"}, []),
     ("lin", {"navigator.userAgent": UA_LINUX, "navigator.platform": "Linux x86_64", "navigator.hardwareConcurrency": 16,
              "navigator.maxTouchPoints": 0, "screen.width": 1920, "screen.height": 1080, "screen.colorDepth": 24,
              "webGl:renderer": AMD_APU}, []),

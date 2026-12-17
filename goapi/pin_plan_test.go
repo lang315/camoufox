@@ -169,7 +169,7 @@ func TestAPinnedLaunchDrawsAMacOnA22CoreHost(t *testing.T) {
 			continue
 		}
 		n := p.cfg.NavigatorHardwareConcurrency
-		if got := uaOSDir(p.cfg.NavigatorUserAgent, "windows"); got != "macos" || n == nil || int(*n) > 22 {
+		if got := fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "windows"); got != "macos" || n == nil || int(*n) > 22 {
 			t.Errorf("seed %d, pinned: drew %q with %v cores", seed, got, n)
 		} else if want := int(*n) % 22; p.pinCores != want {
 			t.Errorf("seed %d, pinned: %d cores, pinned to %d", seed, *n, p.pinCores)

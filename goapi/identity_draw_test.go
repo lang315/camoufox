@@ -113,7 +113,7 @@ func TestGeneratedContextIdentitiesClaimARecordedGPUOfTheirOS(t *testing.T) {
 
 func checkDrawnIdentity(t *testing.T, ua, platform, vendor, renderer string) {
 	t.Helper()
-	osName := uaOSDir(ua, "")
+	osName := fingerprint.TargetOS(ua, "")
 	if got := fingerprint.OSFromPlatform(platform); got != osName {
 		t.Errorf("user agent %q is %s, platform %q is %s", ua, osName, platform, got)
 	}
@@ -206,7 +206,7 @@ func TestAnOSListDrawsOneOfItsOSes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("WithOS(%v), draw %d: %v", oses, i, err)
 			}
-			seen[uaOSDir(p.cfg.NavigatorUserAgent, "")]++
+			seen[fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "")]++
 		}
 		return seen
 	}

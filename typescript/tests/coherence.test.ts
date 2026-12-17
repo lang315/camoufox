@@ -19,6 +19,22 @@ const rules = (config: Record<string, any>, os: string) =>
 	coherence.validate(config, os).map((v) => v.rule);
 
 describe("rules", () => {
+	it("a user agent of another OS than the platform is reported, for the keys the caller set", () => {
+		const config = {
+			"navigator.userAgent":
+				"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0",
+			"navigator.platform": "Win32",
+		};
+		expect(rules(config, "mac")).toEqual(["ua-matches-platform"]);
+		const kept = (keep: string[]) =>
+			coherence.apply({ ...config }, "mac", new Set(keep)).map((v) => v.kept);
+		expect(kept(["navigator.userAgent"])).toEqual([["navigator.userAgent"]]);
+		expect(kept([])).toEqual([undefined]);
+		expect(
+			rules({ ...config, "navigator.platform": "MacIntel" }, "mac"),
+		).toEqual([]);
+	});
+
 	it("Apple Silicon never has fewer than eight cores", () => {
 		const config = {
 			"webGl:renderer": "Apple M1, or similar",

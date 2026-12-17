@@ -285,15 +285,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	}
 	// Before the core count, which never is one only another maker's CPU reports.
 	if opts.CPU != nil {
-		// For the OS of the user agent the identity ends up with, the host's for
-		// none, as get_target_os: a source's platform may say another.
-		cpuTarget := opts.HostOS
-		if ua := cfg.NavigatorUserAgent; ua != "" {
-			if cpuTarget, err = fingerprintOS(ua); err != nil {
-				cpuTarget = "linux"
-			}
-		}
-		if err := WriteCPU(cfg, *opts.CPU, cpuTarget); err != nil {
+		if err := WriteCPU(cfg, *opts.CPU, TargetOS(cfg.NavigatorUserAgent, opts.HostOS)); err != nil {
 			return err
 		}
 	}
@@ -318,7 +310,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
-	setAppVersion(cfg)
+	setAppVersion(cfg, cfg.NavigatorUserAgent)
 	// launch_options resamples only when screen is None.
 	if opts.Headless && opts.Bound == nil && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
@@ -687,6 +679,9 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 		}
 		cfg.NavigatorUserAgent = ua
 	}
+	// from_preset sets appVersion from the preset's own user agent, so it stays
+	// the preset's beside a caller's user agent.
+	setAppVersion(cfg, nav.UserAgent)
 	if nav.Platform != "" && cfg.NavigatorPlatform == "" && !cfg.Has("navigator.platform") {
 		cfg.NavigatorPlatform = nav.Platform
 	}

@@ -84,6 +84,7 @@ type rule struct {
 	check   func(c identity, targetOS string) string // "" when the identity holds
 	repair  func(c identity, targetOS string)        // nil where no correct value is determined
 	adjusts []string                                 // keys the repair only keeps consistent
+	names   []string                                 // with no repair: the caller's keys among these are reported
 }
 
 var rules = []rule{
@@ -98,6 +99,7 @@ var rules = []rule{
 	{name: "screen-shape", check: checkScreenShape},
 	{name: "avail-bounds", check: checkAvailBounds, repair: repairAvailBounds},
 	{name: "arch-agreement", check: checkArchAgreement},
+	{name: "ua-matches-platform", check: checkUAPlatform, names: []string{"navigator.platform", "navigator.userAgent"}},
 	{name: "cpu-matches-hardware", check: checkCPU, repair: repairCPU},
 }
 
@@ -235,7 +237,15 @@ func validate(c identity, targetOS string) []Violation {
 func apply(c identity, targetOS string, keep map[string]bool) []Violation {
 	kept := map[string][]string{}
 	for _, r := range rules {
-		if r.repair == nil || r.check(c, targetOS) == "" {
+		if r.check(c, targetOS) == "" {
+			continue
+		}
+		if r.repair == nil {
+			for _, k := range r.names {
+				if keep[k] {
+					kept[r.name] = append(kept[r.name], k)
+				}
+			}
 			continue
 		}
 		repaired := maps.Clone(c)
@@ -669,6 +679,15 @@ func checkArchAgreement(c identity, _ string) string {
 		return fmt.Sprintf("user agent claims x86_64 while platform/oscpu say %s/%s", PyRepr(platform), PyRepr(oscpu))
 	}
 	return ""
+}
+
+func checkUAPlatform(c identity, _ string) string {
+	ua, _ := c["navigator.userAgent"].(string)
+	platform, _ := c["navigator.platform"].(string)
+	if ua == "" || platform == "" || TargetOS(ua, "") == OSFromPlatform(platform) {
+		return ""
+	}
+	return fmt.Sprintf("user agent %s beside navigator.platform %s", PyRepr(ua), PyRepr(platform))
 }
 
 // cpuOS is coherence.cpu_os: the cpuManufacturers key for an OS.

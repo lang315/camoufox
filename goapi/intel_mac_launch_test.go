@@ -32,7 +32,7 @@ func TestAnX86MacDrawnAmongSeveralOSesIsAnIntelMac(t *testing.T) {
 			if err != nil {
 				t.Fatalf("os %v, seed %d: %v", c.oses, seed, err)
 			}
-			if got := uaOSDir(plan.cfg.NavigatorUserAgent, "macos"); got != "macos" {
+			if got := fingerprint.TargetOS(plan.cfg.NavigatorUserAgent, "macos"); got != "macos" {
 				t.Fatalf("os %v, seed %d drew %s, not the Mac this case is about", c.oses, seed, got)
 			}
 			violations, err := fingerprint.ValidateCoherence(plan.cfg, "macos")

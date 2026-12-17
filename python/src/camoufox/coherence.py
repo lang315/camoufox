@@ -30,7 +30,9 @@ the renderer string itself).
 
 import math
 import struct
-from typing import AbstractSet, Any, Callable, Dict, List, NamedTuple, Optional, Tuple
+from typing import AbstractSet, Any, Callable, Dict, List, Literal, NamedTuple, Optional, Tuple
+
+from ua_parser import user_agent_parser
 
 from .pkgman import LAUNCHER_CONSTANTS
 
@@ -160,6 +162,9 @@ class Rule(NamedTuple):
     #: caller who set any of them keeps all of them as they were, the repair
     #: itself still runs, and they never block it.
     adjusts: Tuple[str, ...] = ()
+    #: For a rule with no repair: the keys that, set by the caller, are reported
+    #: in `kept`, so the launcher warns about them.
+    names: Tuple[str, ...] = ()
 
 
 def _renderer(config: Dict[str, Any]) -> str:
@@ -709,6 +714,39 @@ def _check_arch_agreement(config: Dict[str, Any], target_os: str) -> Optional[st
     return None
 
 
+def platform_to_os(platform: str) -> str:
+    """The OS a navigator.platform value presents, as a Camoufox OS name."""
+    if platform == 'Win32':
+        return 'windows'
+    if 'Linux' in platform or 'linux' in platform:
+        return 'linux'
+    return 'macos'
+
+
+def determine_ua_os(user_agent: str) -> Literal['mac', 'win', 'lin']:
+    """
+    Determines the OS from the user agent string.
+    """
+    parsed_ua = user_agent_parser.ParseOS(user_agent).get('family')
+    if not parsed_ua:
+        raise ValueError("Could not determine OS from user agent")
+    if parsed_ua.startswith("Mac"):
+        return "mac"
+    if parsed_ua.startswith("Windows"):
+        return "win"
+    return "lin"
+
+
+def _check_ua_platform(config: Dict[str, Any], target_os: str) -> Optional[str]:
+    ua = str(config.get('navigator.userAgent') or '')
+    platform = str(config.get('navigator.platform') or '')
+    if not ua or not platform:
+        return None
+    if {'mac': 'macos', 'win': 'windows', 'lin': 'linux'}[determine_ua_os(ua)] == platform_to_os(platform):
+        return None
+    return f'user agent {ua!r} beside navigator.platform {platform!r}'
+
+
 RULES: List[Rule] = [
     Rule('apple-silicon-cores', _check_apple_silicon_cores, _repair_apple_silicon_cores),
     Rule('gpu-matches-os', _check_gpu_matches_os, None),
@@ -721,6 +759,7 @@ RULES: List[Rule] = [
     Rule('screen-shape', _check_screen_shape, None),
     Rule('avail-bounds', _check_avail_bounds, _repair_avail_bounds),
     Rule('arch-agreement', _check_arch_agreement, None),
+    Rule('ua-matches-platform', _check_ua_platform, None, names=('navigator.platform', 'navigator.userAgent')),
     Rule('cpu-matches-hardware', _check_cpu, _repair_cpu),
 ]
 
@@ -814,7 +853,10 @@ def apply(config: Dict[str, Any], target_os: str, keep: AbstractSet[str] = froze
     """
     kept: Dict[str, Tuple[str, ...]] = {}
     for rule in RULES:
-        if not rule.repair or not rule.check(config, target_os):
+        if not rule.check(config, target_os):
+            continue
+        if not rule.repair:
+            kept[rule.name] = tuple(k for k in rule.names if k in keep)
             continue
         repaired = dict(config)
         rule.repair(repaired, target_os)

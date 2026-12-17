@@ -162,7 +162,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 
 	if hum != nil {
-		if err := hum.useOS(uaOSDir(plan.cfg.NavigatorUserAgent, hostOS)); err != nil {
+		if err := hum.useOS(fingerprint.TargetOS(plan.cfg.NavigatorUserAgent, hostOS)); err != nil {
 			return nil, err
 		}
 	}
@@ -559,7 +559,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, fmt.Errorf("camoufox: generate fingerprint: %w", err)
 		}
 		if !userVoices {
-			voicesOS = uaOSDir(cfg.NavigatorUserAgent, hostOS)
+			voicesOS = fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS)
 			voiceSeed = uint64(fingerprint.IdentitySeed(cfg, salt))
 		}
 		localeSeed = fingerprint.LocaleSeed(cfg, salt)
@@ -657,7 +657,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	gpuDrawn := false // no renderer named or claimed from the host
 	lc.canvasCovered = coversCanvas(lc.canvasPlaceholder)
 	if !lc.skipFingerprint {
-		targetOS := uaOSDir(cfg.NavigatorUserAgent, hostOS)
+		targetOS := fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS)
 		// A GPU the source brought that this identity cannot have is dropped
 		// before plan_rendering asks whether one is named, as
 		// drop_incoherent_source_values runs before it.
@@ -710,12 +710,12 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	// Every identity passes the whole-identity checks, whatever built it: a
 	// config written by hand WithNoFingerprint too.
-	incoherent, err := fingerprint.ApplyCoherence(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), keep)
+	incoherent, err := fingerprint.ApplyCoherence(cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), keep)
 	if err != nil {
 		return nil, err
 	}
 	warnKeptIncoherent(warn, incoherent)
-	warnAppleSiliconOverHost(quiet, cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), keep, gpuDrawn, hostCPUCount())
+	warnAppleSiliconOverHost(quiet, cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), keep, gpuDrawn, hostCPUCount())
 	if lc.debug {
 		for _, v := range incoherent {
 			fmt.Fprintf(warn, "camoufox: incoherent identity (%s): %s\n", v.Rule, v.Detail)
@@ -765,7 +765,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// canvas_noise follows the locale's warning, as in launch_options.
 	emitLeakWarnings(warn, launchWarnings(cfg, nil, lc.canvasCovered && !lc.iKnow)...)
 
-	setWindowsKeyboard(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
+	setWindowsKeyboard(cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
 	if err != nil {
 		return nil, err
@@ -815,11 +815,11 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	// #162: see genericFamilies. CAMOUFOX_NO_GENERIC_PREFS=1 is a test hook, so
 	// the browser-side fix can be measured without these prefs hiding it.
 	if os.Getenv("CAMOUFOX_NO_GENERIC_PREFS") != "1" {
-		for k, v := range genericFontPrefs(uaOSDir(cfg.NavigatorUserAgent, hostOS)) {
+		for k, v := range genericFontPrefs(fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS)) {
 			prefs[k] = v
 		}
 	}
-	if syncFontFallback(uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS) {
+	if syncFontFallback(fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS) {
 		prefs["gfx.font_rendering.fallback.async"] = false
 	}
 	// utils.py: the storage quota Gecko reports follows the disk, so name the one a stock profile lives on.
@@ -840,7 +840,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	if pref := fingerprint.CPUIdentityPref(cfg); pref != 0 {
 		setDefault(prefs, "general.cpu_identity", pref)
 	}
-	if fingerprint.VPXRealtimeOnly(cfg, uaOSDir(cfg.NavigatorUserAgent, hostOS)) {
+	if fingerprint.VPXRealtimeOnly(cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS)) {
 		setDefault(prefs, "media.libvpx.realtime_only", true)
 	}
 	if lc.canvasCovered {
@@ -850,8 +850,8 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setPrivacySignals(prefs, cfg)
 	setGeoPermission(prefs, cfg)
 	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
-	setLookAndFeel(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
-	setWindowsIdentity(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), hostOS)
+	setLookAndFeel(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
+	setWindowsIdentity(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
@@ -861,7 +861,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 		// A launch that draws no identity claims one only through the caller's vendor.
 		setWebGL(prefs, !lc.skipFingerprint || cfg.WebGLVendor != "", lc.webgl2Enabled)
 	}
-	setWebGPU(prefs, uaOSDir(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
+	setWebGPU(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), gpu{cfg.WebGLVendor, cfg.WebGLRenderer}, lc.claimedHostGPU)
 	if lc.enableCache {
 		for k, v := range fingerprint.CachePrefs() {
 			setDefault(prefs, k, v)
