@@ -12,6 +12,44 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #759: a camelCase `firefoxUserPrefs` replaced the TypeScript launcher's prefs
+
+**Resolved by:** #759. Refs #750.
+
+**Symptom.** `launchOptions({ firefoxUserPrefs: { "layout.css.devPixelsPerPx": "-1" } })` returned a `firefoxUserPrefs` holding only that pref: every pref the launcher had set was gone, and #750's pref check never ran. `executablePath` did the same to the resolved binary, which `validateConfig` and the env had not been built for.
+
+**Root cause.** The result is built in Playwright's camelCase and the caller's unrecognised options are spread last, so a camelCase twin of a snake_case option the launcher reads wins:
+
+```ts
+	const result: Record<string, any> = {
+		executablePath: resolvedExecutable,
+		args,
+		env: envVars,
+		firefoxUserPrefs: firefox_user_prefs,
+		headless,
+		...passthrough,
+	};
+```
+
+Only `executablePath` and `firefoxUserPrefs` can collide: `args`, `env`, `headless` and `proxy` are destructured, so they never reach `passthrough`. pythonlib cannot collide at all, because its named parameters are all snake_case.
+
+**Fix.** `launchOptions` throws, before any work starts, when `passthrough` has an own key that is a camelCase twin (`CAMEL_TWINS`), naming the snake_case option to use. Refusing every unknown key was rejected (Playwright options pass through by design), and so was merging (it skips the launcher's checks or duplicates the option). An own-key test, not `in`, so `constructor` or `toString` is not refused.
+
+**Evidence.** `tests/passthrough-collision.test.ts` on `origin/main`, then with the fix:
+
+```text
+× firefoxUserPrefs is refused
+× executablePath is refused
+AssertionError: promise resolved "{ …(5) }" instead of rejecting
+Tests  2 failed | 1 passed (3)
+
+Tests  4 passed (4)
+```
+
+With the guard disabled the two refusals fail again.
+
+**What misled the investigation.** The typed `LaunchOptions` has no camelCase key, so the bug looked unreachable; its `[key: string]: any` index signature lets it through.
+
 ## #762: a Windows display mode at 175% was claimed as 1.75, which no Firefox reports
 
 **Resolved by:** #762. Refs #749, #725.
