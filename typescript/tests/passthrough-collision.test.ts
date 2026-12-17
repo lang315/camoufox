@@ -26,6 +26,11 @@ describe("a passthrough key that collides with a returned key", () => {
 		);
 	});
 
+	it("does not refuse a key that only the prototype chain has", async () => {
+		const options = await launch({ constructor: "kept", toString: 1 });
+		expect(Object.hasOwn(options, "constructor")).toBe(true);
+	});
+
 	it("leaves the snake_case option and other passthrough keys alone", async () => {
 		const options = await launch({
 			firefox_user_prefs: { "a.b": 1 },

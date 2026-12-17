@@ -1796,6 +1796,12 @@ function toScreen(screen: ScreenConstraint): Screen {
 	});
 }
 
+/** The camelCase keys launchOptions() returns that a snake_case option feeds. */
+const CAMEL_TWINS = {
+	executablePath: "executable_path",
+	firefoxUserPrefs: "firefox_user_prefs",
+};
+
 export interface LaunchOptions {
 	/** Camoufox properties to use.
 	 * (read https://github.com/daijro/camoufox/blob/main/README.md) */
@@ -1952,6 +1958,15 @@ export async function launchOptions({
 	canvas_noise,
 	...passthrough
 }: LaunchOptions = {}): Promise<Record<string, any>> {
+	// The result spreads `passthrough` last, so a camelCase twin of an option
+	// read here would replace the launcher's value unchecked (#759).
+	for (const [key, option] of Object.entries(CAMEL_TWINS)) {
+		if (Object.hasOwn(passthrough, key)) {
+			throw new Error(
+				`launchOptions() sets \`${key}\` itself: pass \`${option}\` instead.`,
+			);
+		}
+	}
 	utilsDeps.ensureBrowserProfileDir(env);
 
 	// The launch fills these in, so it works on copies: a caller's object
@@ -2879,18 +2894,8 @@ export async function launchOptions({
 		env: envVars,
 		firefoxUserPrefs: firefox_user_prefs,
 		headless,
+		...passthrough,
 	};
-	// The spread below would replace the launcher's value, and skip its checks,
-	// with a camelCase twin of an option it already reads.
-	for (const key of Object.keys(passthrough)) {
-		if (key in result) {
-			const option = key.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
-			throw new Error(
-				`launchOptions() sets \`${key}\` itself: pass \`${option}\` instead of \`${key}\`.`,
-			);
-		}
-	}
-	Object.assign(result, passthrough);
 	// Only include proxy if it's set (Playwright validates this)
 	// https://github.com/coryking/camoufox/commit/1336e8e509e8c12a896a09d9ee51f131f739f106
 	// Thanks @coryking
