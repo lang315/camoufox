@@ -272,7 +272,10 @@ await plain.close();
 Prefer `NewBrowser()`: it also defaults new pages to no viewport when the
 window size is spoofed, and to the host's own color scheme and motion settings.
 `launchOptions()` returns Playwright's camelCase keys (`executablePath`,
-`firefoxUserPrefs`), and does not handle `headless: "virtual"` or `"virtual-gpu"`.
+`firefoxUserPrefs`). It, and so `Camoufox()`, `NewBrowser()` and `launchServer()`,
+throws on a camelCase key of the same name in its options: pass `executable_path`
+or `firefox_user_prefs`. It does not handle `headless: "virtual"` or
+`"virtual-gpu"`.
 
 ### Human input
 
