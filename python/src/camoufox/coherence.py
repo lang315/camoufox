@@ -682,14 +682,22 @@ def _check_arch_agreement(config: Dict[str, Any], target_os: str) -> Optional[st
     return None
 
 
+def platform_to_os(platform: str) -> str:
+    """The OS a navigator.platform value presents, as a Camoufox OS name."""
+    if platform == 'Win32':
+        return 'windows'
+    if 'Linux' in platform or 'linux' in platform:
+        return 'linux'
+    return 'macos'
+
+
 def _check_ua_platform(config: Dict[str, Any], target_os: str) -> Optional[str]:
     ua = str(config.get('navigator.userAgent') or '')
     platform = str(config.get('navigator.platform') or '')
     if not ua or not platform:
         return None
     ua_os = 'macos' if 'Macintosh' in ua else 'windows' if 'Windows' in ua else 'linux'
-    platform_os = 'windows' if platform == 'Win32' else 'linux' if 'linux' in platform.lower() else 'macos'
-    if ua_os == platform_os:
+    if ua_os == platform_to_os(platform):
         return None
     return f'user agent {ua!r} beside navigator.platform {platform!r}'
 

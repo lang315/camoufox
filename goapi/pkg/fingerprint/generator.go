@@ -310,7 +310,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	// Its own stream, drawn whether or not it is used, so a seeded identity
 	// draws the same fonts and voices headless and headful.
 	screenRng := rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
-	setAppVersion(cfg)
+	setAppVersion(cfg, cfg.NavigatorUserAgent)
 	// launch_options resamples only when screen is None.
 	if opts.Headless && opts.Bound == nil && !callerScreen {
 		resampleScreenForDPR1(cfg, pf.Presets[presetKey(targetOS)], sourceRatio, screenRng)
@@ -681,9 +681,7 @@ func applyPreset(cfg *config.Config, p *Preset, ffVersion string) {
 	}
 	// from_preset sets appVersion from the preset's own user agent, so it stays
 	// the preset's beside a caller's user agent.
-	if cfg.NavigatorAppVersion == "" && !cfg.Has("navigator.appVersion") {
-		cfg.NavigatorAppVersion = appVersionFromUserAgent(nav.UserAgent)
-	}
+	setAppVersion(cfg, nav.UserAgent)
 	if nav.Platform != "" && cfg.NavigatorPlatform == "" && !cfg.Has("navigator.platform") {
 		cfg.NavigatorPlatform = nav.Platform
 	}

@@ -2250,6 +2250,50 @@ describe("an empty cpu:arch beside other launch options", () => {
 	});
 });
 
+describe("a navigator.userAgent of another OS than the preset's", () => {
+	const MAC_UA =
+		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0";
+	const opts = (config: Record<string, any>) => ({
+		config,
+		fingerprint_preset: true,
+		os: "windows",
+		headless: true,
+		i_know_what_im_doing: true,
+		executable_path: BUNDLE_EXE,
+	});
+
+	it("is kept, with the OS's fonts and voices, and warned about", async () => {
+		const { config, warned } = await launchWarning(
+			opts({ "navigator.userAgent": MAC_UA }),
+			"LeakWarning",
+			"which no real machine presents",
+		);
+		expect(warned).toBe(true);
+		expect(config.fonts).toContain("Helvetica Neue");
+		expect(config["navigator.platform"]).toBe("Win32");
+		expect(config.voices[0].voiceUri).toMatch(/^urn:moz-tts:osx:/);
+	});
+
+	it("keeps a voice list the caller set", async () => {
+		const mine = [
+			{
+				lang: "en-US",
+				name: "Mine",
+				voiceUri: "urn:mine",
+				isDefault: true,
+				isLocalService: true,
+			},
+		];
+		const { config } = await launchWarning(
+			opts({ voices: mine }),
+			"LeakWarning",
+			"",
+		);
+		expect(config.voices).toEqual(mine);
+		expect(config["voices:speechd"]).toBeUndefined();
+	});
+});
+
 describe("an empty navigator.userAgent", () => {
 	const refusal = "navigator.userAgent must be a user agent string, not ''";
 	const config = () => ({ "navigator.userAgent": "" });
