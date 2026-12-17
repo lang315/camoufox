@@ -318,8 +318,11 @@ async def test_two_browsers_get_different_fingerprints(binary):
     can legitimately match -- two real Macs share a UA, a 2560x1440 screen and
     8 cores, and CI pins timezone and language -- so a check on those alone
     failed whenever two draws landed on a common machine. Fonts, voices and
-    the GPU together cannot. The audio hash is the same on both: it is the
-    host CPU's, as on stock (ci/tribal-rules.yml: audio-is-not-noised).
+    the GPU can match too: two Windows draws agree on the probed fonts and
+    voices about 16% of the time (#768). What separates two launches is the
+    canvas, which each draws its own seed or random readback for, so its hash
+    is compared as well. The audio hash is the same on both: it is the host
+    CPU's, as on stock (ci/tribal-rules.yml: audio-is-not-noised).
     """
     from camoufox.async_api import AsyncCamoufox
 
@@ -328,6 +331,7 @@ async def test_two_browsers_get_different_fingerprints(binary):
                                  i_know_what_im_doing=True) as browser:
             context, page = await open_page(browser)
             fingerprint = await full_fingerprint(page)
+            fingerprint["canvas"] = await page.evaluate(CANVAS_HASH)
             await context.close()
             return fingerprint
 
