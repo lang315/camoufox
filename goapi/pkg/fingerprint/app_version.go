@@ -38,10 +38,11 @@ func appVersionFromUserAgent(ua string) string {
 	return "5.0 (" + strings.Join(kept, "; ") + ")"
 }
 
-// setAppVersion derives navigator.appVersion from the final user agent: left
-// unset it falls through to the host's value and contradicts the identity's OS.
-func setAppVersion(cfg *config.Config) {
+// setAppVersion derives navigator.appVersion from the user agent of the source
+// that brought it: left unset it falls through to the host's value and
+// contradicts the identity's OS.
+func setAppVersion(cfg *config.Config, ua string) {
 	if cfg.NavigatorAppVersion == "" && !cfg.Has("navigator.appVersion") {
-		cfg.NavigatorAppVersion = appVersionFromUserAgent(cfg.NavigatorUserAgent)
+		cfg.NavigatorAppVersion = appVersionFromUserAgent(ua)
 	}
 }

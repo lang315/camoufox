@@ -13,6 +13,10 @@ import * as random from "python-random";
 import { UAParser } from "ua-parser-js";
 import { addDefaultAddons, confirmPaths, type DefaultAddon } from "./addons.js";
 import * as coherence from "./coherence.js";
+import { determineUaOs } from "./coherence.js";
+
+export { determineUaOs };
+
 import * as cpuAffinity from "./cpu_affinity.js";
 import { hasDisplay, largestDisplay, visibleHeight } from "./display.js";
 import {
@@ -882,19 +886,6 @@ export function getTargetOs(config: Record<string, any>): TargetOS {
 		return determineUaOs(config["navigator.userAgent"]);
 	}
 	return utilsDeps.osName();
-}
-
-/**
- * Determines the OS from the user agent string.
- */
-export function determineUaOs(userAgent: string): TargetOS {
-	// Python's ua_parser answers "Other" rather than nothing for an
-	// unrecognised UA, so its `raise` never fires and "lin" is what runs.
-	const parsed = new UAParser(userAgent).getOS().name || "Other";
-	// ua-parser-js reports "macOS"; the Python ua_parser reports "Mac OS X".
-	if (parsed.startsWith("Mac") || parsed.startsWith("macOS")) return "mac";
-	if (parsed.startsWith("Windows")) return "win";
-	return "lin";
 }
 
 /**
@@ -2595,6 +2586,10 @@ export async function launchOptions({
 		!userSetVoices ||
 		(!("voices" in config) && !("voices:speechd" in config))
 	) {
+		// A preset's voices are its platform's, maybe not this OS's, and the
+		// browser reads voices:speechd before voices.
+		delete config.voices;
+		delete config["voices:speechd"];
 		const osNameV = OS_NAMES[targetOs] ?? "macos";
 		let voiceLocale = config["navigator.language"];
 		if (pyTruthy(config["locale:language"])) {

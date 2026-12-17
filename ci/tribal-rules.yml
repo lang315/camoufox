@@ -1979,6 +1979,22 @@ rules:
       empty value the caller sets (rule
       goapi-extra-key-with-a-field-is-moved-into-it).
 
+  - id: a-user-agent-of-another-os-is-kept-and-warned
+    title: A caller's navigator.userAgent of another OS than the identity's platform is kept and warned about in all three launchers (#753)
+    check: manual   # goapi/ua_other_os_test.go, python/tests/test_ua_other_os.py, ci/golden/launch_golden.py (*_ua_*)
+    evidence:
+      - "maintainer decision, 2026-12-17 (#753): keep the caller's user agent and warn, as for any caller key that contradicts the identity"
+      - "measured before the fix, a macOS user agent on the Windows preset, Linux: pythonlib and TypeScript drew macOS fonts and voices, goapi the preset's Windows ones, and no launcher named the contradiction"
+    rationale: >-
+      The launchers take the identity's OS from the final user agent: fonts,
+      voices, window height and the later per-OS settings follow it. The
+      navigator keys stay the source's (platform, oscpu, appVersion), except
+      that a Linux x86_64 user agent rewrites platform and oscpu. A source of
+      one OS under another's user agent is a machine nobody has, so the
+      coherence rule ua-matches-platform reports it, which
+      i_know_what_im_doing does not silence. Rejected: refusing the launch, and
+      deriving the navigator keys from the user agent.
+
   - id: a-scale-pref-is-a-positive-string-or-none
     title: A caller's layout.css.devPixelsPerPx is a positive finite number as a string, or no pref (#750)
     check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
