@@ -88,7 +88,7 @@ nor shrunk. A headful launch on a landscape monitor shrinks the claimed screen o
 landscape and at least 1024 wide. Otherwise (a ratio of 2 on a 1920x1080 monitor, say) the screen
 keeps its size and only the window is fitted, so a page that goes fullscreen measures a monitor unlike
 the claimed one. A Linux host's monitor is measured at the window's scale: the
-`layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio` as written to that pref (six significant digits: 5/3 is `1.66667`).
+`layout.css.devPixelsPerPx` pref when set, else the identity's `devicePixelRatio` as written to that pref (six significant digits: 5/3 is `1.66667`). Either is taken at the scale Gecko renders it at, 60 app units per CSS pixel divided by the pref and rounded, so `2.66667` counts as 60/22.
 `WithScreen(camoufox.Screen{MinWidth: 1920, MaxHeight: 1200})` bounds the screen instead, headless and
 headful, as Python's `screen=Screen(...)`: it takes the place of the monitor's size, and a zero field
 is open. The draw honours both axes and never fails on the bound: when no recorded screen of the OS
@@ -261,7 +261,7 @@ the identity cannot have, such as an Intel Mac GPU beside a core count no Intel 
 and drawn again from those that fit. A value set in `WithConfig` is kept as passed, with a leak
 warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
 display mode of its OS offers moves to the nearest one that does, or to `layout.css.devPixelsPerPx`
-when that is set, with the screen rescaled. A pref that is itself no display mode leaves
+when that is set, with the screen rescaled. A pref that renders at no display mode leaves
 `window.devicePixelRatio` out of the config, so the page reports the ratio it renders at. A portrait
 or phone-sized screen turns landscape and is lifted to 1366x768.
 `ci/tests/test_goapi_coherence_vectors.py` holds the rules to pythonlib's results, and

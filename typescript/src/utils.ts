@@ -183,12 +183,27 @@ function physicalScale(
 	prefs: Record<string, any> = {},
 ): number {
 	if (utilsDeps.osName() !== "lin") return 1;
+	// Without a caller's pref, launchOptions writes the claimed ratio as one
+	return (
+		callerScale(prefs) ??
+		renderedScale(
+			Number(dprPref(Number(config["window.devicePixelRatio"] || 1))),
+		)
+	);
+}
+
+/** The scale a caller's layout.css.devPixelsPerPx renders at; undefined for the system's. */
+function callerScale(prefs: Record<string, any>): number | undefined {
 	// -1 is Firefox's "the system's".
 	const pref = Number(prefs["layout.css.devPixelsPerPx"] ?? -1);
-	// The ratio as launchOptions writes it as the pref, which is what renders
-	return pref > 0
-		? pref
-		: Number(dprPref(Number(config["window.devicePixelRatio"] || 1)));
+	return pref > 0 ? renderedScale(pref) : undefined;
+}
+
+/** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+ * units per CSS pixel divided by it, as float32, rounds to a whole number per
+ * device pixel (#749), so 2.66667 renders at 60/22. */
+function renderedScale(pref: number): number {
+	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
 }
 
 /** The host OS in fonts.json / target_os terms ('mac', 'win', 'lin'). */
@@ -2155,18 +2170,15 @@ export async function launchOptions({
 			!("window.devicePixelRatio" in config) &&
 			coherence.isZoomedRatio(drawnDpr, targetOs)
 		) {
-			// A caller's layout.css.devPixelsPerPx is the scale the page renders
-			// at, so the ratio moves to that: otherwise the page reports one
+			// The scale a caller's layout.css.devPixelsPerPx renders at is what
+			// the page sees, so the ratio moves to that: otherwise the page reports one
 			// devicePixelRatio and matches another in matchMedia('(resolution)').
 			// One no display mode offers is not claimed: the browser reports its own.
-			const callerScale = Number(
-				firefox_user_prefs["layout.css.devPixelsPerPx"] ?? -1,
-			);
 			config["window.devicePixelRatio"] = drawnDpr;
 			coherence.repairDevicePixelRatio(
 				config,
 				targetOs,
-				callerScale > 0 ? callerScale : undefined,
+				callerScale(firefox_user_prefs),
 			);
 		}
 	}

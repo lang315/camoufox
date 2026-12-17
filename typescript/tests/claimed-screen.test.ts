@@ -189,7 +189,12 @@ describe("the claimed screen on a monitor smaller than it", () => {
 
 		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);
 		expect(options.firefoxUserPrefs["layout.css.devPixelsPerPx"]).toBe(value);
-		const scale = host === "lin" ? Number(value) : 1;
+		const rendered = {
+			"1.09091": 60 / 55,
+			"2.66667": 60 / 22,
+			"1.25": 1.25,
+		}[value];
+		const scale = host === "lin" ? rendered : 1;
 		for (const [axis, position, cap] of [
 			["Width", "X", monitor[0]],
 			["Height", "Y", monitor[1]],
@@ -218,6 +223,24 @@ describe("the claimed screen on a monitor smaller than it", () => {
 
 		expect(got).not.toHaveProperty(["window.devicePixelRatio"]);
 		expect(screen(got)).toEqual([1760, 990]);
+	});
+
+	it("moves a drawn zoom to the scale the pref renders at (#749)", async () => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [3520, 1980],
+					window: [3520, 1932],
+					ratio: 1.09091,
+				}),
+				headless: true,
+				...pref("2.66667"),
+			},
+			null,
+		);
+
+		// 3520 x 1.09091 device pixels, at 60/22
+		expect(screen(got)).toEqual([1408, 792]);
 	});
 
 	it.each([
@@ -292,6 +315,25 @@ describe("the claimed screen on a monitor smaller than it", () => {
 		expect(screen(got)).toEqual(want);
 	});
 
+	// Gecko rounds 60 app units per CSS pixel / the pref to a whole number, in
+	// float32, so 2.66667 renders at 60/22 and 4.8 at 60/12 (#749)
+	it.each([
+		["2.66667", [3840, 2160], [1408, 792]],
+		["4.8", [7680, 4320], [1536, 864]],
+	])("is fitted at the scale %s renders at (#749)", async (pref, monitor, want) => {
+		const got = await headful(
+			{
+				fingerprint: fingerprint({
+					screen: [3840, 2160],
+					window: [3840, 2112],
+				}),
+				firefox_user_prefs: { "layout.css.devPixelsPerPx": pref },
+			},
+			monitor as [number, number],
+		);
+		expect(screen(got)).toEqual(want);
+	});
+
 	// The screen a caller's bound claims at a ratio no display mode offers,
 	// reached by repairing a zoomed one
 	async function launchAtRatio(ratio: number, bound: number[]) {
@@ -322,9 +364,9 @@ describe("the claimed screen on a monitor smaller than it", () => {
 	}
 
 	it.each([
-		[5 / 3, [1151, 647]],
-		[12 / 11, [1759, 989]],
-	])("is cut at the scale the browser renders at, %s (#724)", async (ratio, want) => {
+		[5 / 3, [1152, 648]],
+		[12 / 11, [1760, 990]],
+	])("is cut at the scale the browser renders at, %s (#749)", async (ratio, want) => {
 		expect(await screenAtRatio(ratio, [1920, 1080])).toEqual(want);
 	});
 
@@ -370,14 +412,21 @@ describe("the claimed screen on a monitor smaller than it", () => {
 	});
 
 	it.each(
-		["1.09091", "1.66667", "2.66667"].flatMap((value) =>
+		// Each pref with the scale Gecko renders it at
+		(
+			[
+				["1.09091", 60 / 55],
+				["1.66667", 60 / 36],
+				["2.66667", 60 / 22],
+			] as const
+		).flatMap(([value, scale]) =>
 			[
 				[1080, 1920],
 				[1366, 768],
 				[3840, 2160],
-			].map((monitor) => [value, monitor] as const),
+			].map((monitor) => [value, monitor, scale] as const),
 		),
-	)("never fails over a drawn window at %s on %s", async (value, monitor) => {
+	)("never fails over a drawn window at %s on %s", async (value, monitor, scale) => {
 		const got = await headful(
 			{
 				fingerprint: fingerprint({
@@ -388,12 +437,8 @@ describe("the claimed screen on a monitor smaller than it", () => {
 			},
 			monitor as [number, number],
 		);
-		expect(got["window.outerWidth"] * Number(value)).toBeLessThanOrEqual(
-			monitor[0],
-		);
-		expect(got["window.outerHeight"] * Number(value)).toBeLessThanOrEqual(
-			monitor[1],
-		);
+		expect(got["window.outerWidth"] * scale).toBeLessThanOrEqual(monitor[0]);
+		expect(got["window.outerHeight"] * scale).toBeLessThanOrEqual(monitor[1]);
 	});
 
 	it.each([
