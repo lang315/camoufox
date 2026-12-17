@@ -183,14 +183,20 @@ function physicalScale(
 	prefs: Record<string, any> = {},
 ): number {
 	if (utilsDeps.osName() !== "lin") return 1;
+	// Without a caller's pref, launchOptions writes the claimed ratio as one
+	return (
+		callerScale(prefs) ??
+		renderedScale(
+			Number(dprPref(Number(config["window.devicePixelRatio"] || 1))),
+		)
+	);
+}
+
+/** The scale a caller's layout.css.devPixelsPerPx renders at; undefined for the system's. */
+function callerScale(prefs: Record<string, any>): number | undefined {
 	// -1 is Firefox's "the system's".
 	const pref = Number(prefs["layout.css.devPixelsPerPx"] ?? -1);
-	// Without a caller's pref, launchOptions writes the claimed ratio as one
-	return renderedScale(
-		pref > 0
-			? pref
-			: Number(dprPref(Number(config["window.devicePixelRatio"] || 1))),
-	);
+	return pref > 0 ? renderedScale(pref) : undefined;
 }
 
 /** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
@@ -2168,14 +2174,11 @@ export async function launchOptions({
 			// the page sees, so the ratio moves to that: otherwise the page reports one
 			// devicePixelRatio and matches another in matchMedia('(resolution)').
 			// One no display mode offers is not claimed: the browser reports its own.
-			const callerScale = Number(
-				firefox_user_prefs["layout.css.devPixelsPerPx"] ?? -1,
-			);
 			config["window.devicePixelRatio"] = drawnDpr;
 			coherence.repairDevicePixelRatio(
 				config,
 				targetOs,
-				callerScale > 0 ? renderedScale(callerScale) : undefined,
+				callerScale(firefox_user_prefs),
 			);
 		}
 	}

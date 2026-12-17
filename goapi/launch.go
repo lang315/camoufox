@@ -526,7 +526,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Headless:       lc.headless,
 			Bound:          bound,
 			Display:        display,
-			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
+			DevPixelsPerPx: callerRenderedScale(lc.firefoxUserPrefs),
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
 			PinCPUCores:    lc.pinCPUCores && canPinCores(hostOS),
@@ -1122,7 +1122,7 @@ func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 
 	if hostOS != "linux" {
 		return 1
 	}
-	if s := devPixelsPerPx(prefs); s > 0 {
+	if s := callerRenderedScale(prefs); s > 0 {
 		return s
 	}
 	if ratio != nil && *ratio > 0 {
@@ -1140,9 +1140,9 @@ func renderedScale(pref float64) float64 {
 	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
 }
 
-// devPixelsPerPx is the scale the caller's layout.css.devPixelsPerPx renders at,
+// callerRenderedScale is the scale the caller's layout.css.devPixelsPerPx renders at,
 // or 0 for the system's scale (Firefox's -1).
-func devPixelsPerPx(prefs map[string]any) float64 {
+func callerRenderedScale(prefs map[string]any) float64 {
 	switch v := prefs["layout.css.devPixelsPerPx"].(type) {
 	case string:
 		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {

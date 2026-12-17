@@ -87,9 +87,17 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     """
     if OS_NAME != 'lin':
         return 1.0
-    pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
+    scale = _caller_scale(prefs or {})
+    if scale is not None:
+        return scale
     # Without a caller's pref, launch_options writes the claimed ratio as one
-    return _rendered_scale(pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
+    return _rendered_scale(float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
+
+
+def _caller_scale(prefs: Dict[str, Any]) -> Optional[float]:
+    """The scale a caller's layout.css.devPixelsPerPx renders at; None for the system's."""
+    pref = float(prefs.get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
+    return _rendered_scale(pref) if pref > 0 else None
 
 
 def _rendered_scale(pref: float) -> float:
@@ -1821,12 +1829,11 @@ def launch_options(
         drawn_dpr = (fingerprint.get('window') or {}).get('devicePixelRatio')
         if 'window.devicePixelRatio' not in config and coherence.is_zoomed_ratio(drawn_dpr, target_os):
             try:
-                caller_scale = float(firefox_user_prefs.get('layout.css.devPixelsPerPx') or -1)
+                caller_scale = _caller_scale(firefox_user_prefs)
             except (TypeError, ValueError):
-                caller_scale = -1.0
+                caller_scale = None
             config['window.devicePixelRatio'] = drawn_dpr
-            coherence.repair_device_pixel_ratio(
-                config, target_os, _rendered_scale(caller_scale) if caller_scale > 0 else None)
+            coherence.repair_device_pixel_ratio(config, target_os, caller_scale)
 
     # A preset whose screen is a phone viewport is not a real desktop device;
     # the floor is normally skipped for presets, on the assumption that a preset
