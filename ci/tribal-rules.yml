@@ -970,6 +970,7 @@ rules:
       - "issue #706: pythonlib and the TypeScript port ignored the caller's layout.css.devPixelsPerPx for the screen"
       - "PR #719 review: a 1080x1920 monitor cut drawn screens to sizes fpgen never recorded (1080x768, 1080x982)"
       - "issue #724: the clamp divides by the pref as written (%g, six digits), so 5/3 is 1.66667 and 1920 wide claims 1151 in all three launchers"
+      - "issue #749: e2e run 49828888611 measured 2.66667 rendering at 2.72727 (60/22), so the launchers divide by 60/round(60/pref) and 5/3 claims 1152 again"
     rationale: >-
       A measured portrait or square monitor bounds neither the draw nor the
       screen, only the window, for preset and fingerprint= launches too: a screen
@@ -980,7 +981,8 @@ rules:
       the size the identity drew and only the window is fitted: a real window can
       be small on a large screen, while no desktop has such a screen. A caller's
       screen bound is a request about the claim and shrinks it to any shape. On
-      Linux the monitor is measured at the caller's layout.css.devPixelsPerPx.
+      Linux the monitor is measured at the scale the caller's
+      layout.css.devPixelsPerPx renders at.
       Known limit: a fullscreen page measures the monitor.
 
   - id: virtual-display-skips-screen-clamp
@@ -1925,14 +1927,15 @@ rules:
       caller's keys (rule goapi-extra-key-with-a-field-is-moved-into-it).
 
   - id: a-pref-no-display-mode-offers-leaves-the-ratio
-    title: A zoom-drawn ratio moved to a pref no display mode offers leaves the config, and the pref decides what the page renders at (#725)
+    title: A zoom-drawn ratio moved to a scale no display mode offers leaves the config, and the pref decides what the page renders at (#725)
     check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go, the ratios rows of ci/tests/test_goapi_coherence_vectors.py
     evidence:
       - "issue #725: the device-pixel-ratio rule moved the ratio to a display mode after the window was fitted, and the launch was refused"
       - "maintainer decision, 2026-12-16 (#725): delete the ratio from the config rather than exempt it from coherence"
     rationale: >-
       A drawn devicePixelRatio that is a browser zoom moves to the caller's
-      layout.css.devPixelsPerPx. When that pref is no display mode of the claimed
+      layout.css.devPixelsPerPx, at the scale Gecko renders it at (#749). When that
+      scale is no display mode of the claimed
       OS, window.devicePixelRatio stays out of the config: the browser reports
       the ratio it renders at, and the coherence rule has nothing to rescale
       after the window was fitted. A window.devicePixelRatio the caller sets is
@@ -1975,3 +1978,17 @@ rules:
       empty navigator.platform or navigator.oscpu is still kept, as any other
       empty value the caller sets (rule
       goapi-extra-key-with-a-field-is-moved-into-it).
+
+  - id: a-scale-pref-is-a-positive-string-or-none
+    title: A caller's layout.css.devPixelsPerPx is a positive finite number as a string, or no pref (#750)
+    check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go
+    evidence:
+      - "issue #750: -1 and 0 passed through while the launchers claimed a ratio the browser did not render"
+      - "e2e run 49828888611: the browser quits on 2 and 2.0 (camoufox.cfg setIntPref, NS_ERROR_UNEXPECTED) and on 1.5"
+      - "maintainer decision, 2026-12-16 (#750)"
+    rationale: >-
+      A value <= 0 or '' is Firefox's "the system's", so all three launchers
+      drop it and write the ratio they claim. An unparseable or non-finite
+      value, and any non-string, raises before the launch. A float pref is a
+      string, so accepting more numeric types would only move the failure into
+      the browser.

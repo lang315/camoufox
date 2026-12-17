@@ -11,7 +11,7 @@ import pytest
 from camoufox.fingerprints import BASELINE_TASKBAR_HEIGHT, Screen, generate_fingerprint
 
 from camoufox import coherence, utils
-from test_launch_geometry import host, launch
+from test_launch_geometry import config_of, host, launch
 
 
 @pytest.fixture(autouse=True)
@@ -116,14 +116,15 @@ def test_a_callers_screen_bound_shrinks_the_claim_to_any_shape():
     assert screen(config) == (1080, 1080)
 
 
-@pytest.mark.parametrize("pref", ["1.09091", "1.66667", "2.66667"])
+# Each pref with the scale Gecko renders it at
+@pytest.mark.parametrize("pref,scale", [("1.09091", 60 / 55), ("1.66667", 60 / 36), ("2.66667", 60 / 22)])
 @pytest.mark.parametrize("monitor", [(1080, 1920), (1366, 768), (3840, 2160)])
-def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pref):
+def test_a_drawn_window_never_fails_the_launch_at_a_fractional_scale(monitor, pref, scale):
     fp = fingerprint(screen=(3840, 2160), window=(3840, 2112))
     config = headful(fp, monitor=monitor, firefox_user_prefs={"layout.css.devPixelsPerPx": pref})
 
-    assert config["window.outerWidth"] * float(pref) <= monitor[0]
-    assert config["window.outerHeight"] * float(pref) <= monitor[1]
+    assert config["window.outerWidth"] * scale <= monitor[0]
+    assert config["window.outerHeight"] * scale <= monitor[1]
 
 
 @pytest.mark.parametrize("host_os,os_name,drawn,size,pref,monitor,filled", [
@@ -151,7 +152,7 @@ def test_a_pref_no_display_mode_offers_leaves_the_ratio_to_the_browser(
 
     assert "window.devicePixelRatio" not in config
     assert prefs == {"layout.css.devPixelsPerPx": pref}
-    scale = float(pref) if host_os == "lin" else 1
+    scale = {"1.09091": 60 / 55, "2.66667": 60 / 22, "1.25": 1.25}[pref] if host_os == "lin" else 1
     for axis, position, cap in (("Width", "X", monitor[0]), ("Height", "Y", monitor[1])):
         start, size_ = config[f"window.screen{position}"], config[f"window.outer{axis}"]
         assert start >= 0
@@ -224,9 +225,9 @@ def test_a_monitor_shorter_than_the_taskbar_leaves_no_negative_window():
 
 
 @pytest.mark.parametrize("ratio,want", [
-    # 1920 / 1.66667 is 1151.99, where the ratio itself would give 1152 (#724)
-    (5 / 3, (1151, 647)),
-    (12 / 11, (1759, 989)),
+    # Their six-digit prefs round to 36 and 55 app units, the ratios themselves (#749)
+    (5 / 3, (1152, 648)),
+    (12 / 11, (1760, 990)),
 ])
 def test_the_screen_is_cut_at_the_scale_the_browser_renders_at(monkeypatch, ratio, want):
     # No display mode offers these, so the ratio is reached by repairing a zoomed one
@@ -237,3 +238,53 @@ def test_the_screen_is_cut_at_the_scale_the_browser_renders_at(monkeypatch, rati
 
     assert config["window.devicePixelRatio"] == ratio
     assert screen(config) == want
+
+
+@pytest.mark.parametrize("pref,monitor,want", [
+    # 60 app units per CSS pixel / 2.66667 rounds to 22, so it renders at 60/22
+    ("2.66667", (3840, 2160), (1408, 792)),
+    # Gecko divides as float32: 60 / 4.8 rounds to 12 there and to 13 in float64
+    ("4.8", (7680, 4320), (1536, 864)),
+])
+def test_the_window_is_fitted_at_the_scale_gecko_rounds_the_pref_to(pref, monitor, want):
+    fp = fingerprint(screen=(3840, 2160), window=(3840, 2112))
+    config = headful(fp, monitor=monitor, firefox_user_prefs={"layout.css.devPixelsPerPx": pref})
+
+    assert screen(config) == want
+
+
+def test_a_drawn_zoom_moves_to_the_scale_gecko_rounds_the_pref_to():
+    fp = fingerprint(screen=(3520, 1980), window=(3520, 1932), ratio=1.09091)
+
+    with host(None):
+        config = launch(os=None, fingerprint=fp, headless=True,
+                        firefox_user_prefs={"layout.css.devPixelsPerPx": "2.66667"})
+
+    # 3520 x 1.09091 device pixels, at 60/22
+    assert screen(config) == (1408, 792)
+
+
+SCALE_PREF = "layout.css.devPixelsPerPx"
+
+
+def options_for_pref(value):
+    """A headful launch of an identity drawn at a browser zoom, with a caller's scale pref."""
+    fp = fingerprint(screen=(1760, 990), window=(1760, 942), ratio=1.09091)
+    with host(Screen(max_width=1920, max_height=1080)):
+        return utils.launch_options(fingerprint=fp, headless=False, i_know_what_im_doing=True,
+                                    firefox_user_prefs={SCALE_PREF: value})
+
+
+# Firefox reads <= 0 and an empty value as the system's scale (#750)
+@pytest.mark.parametrize("value", ["-1", "0", "", "-0.5"])
+def test_a_pref_that_names_the_systems_scale_is_no_pref(value):
+    options = options_for_pref(value)
+
+    assert config_of(options)["window.devicePixelRatio"] == 1
+    assert options["firefox_user_prefs"][SCALE_PREF] == "1"
+
+
+@pytest.mark.parametrize("value", ["abc", "nan", "inf", "-inf", "1e39", "1e-40", "1e-50", "1e-400", " 2", "1_0", "0x2", 2, 2.0, 1.5, True, None])
+def test_a_pref_firefox_cannot_take_as_a_scale_is_refused(value):
+    with pytest.raises(ValueError, match="layout.css.devPixelsPerPx"):
+        options_for_pref(value)

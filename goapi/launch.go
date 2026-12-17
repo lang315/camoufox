@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"math"
 	"math/rand/v2"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
@@ -335,6 +337,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 	}
+	callerScale, err := checkScalePref(lc.firefoxUserPrefs)
+	if err != nil {
+		return nil, err
+	}
+	lc.callerRenderedScale = callerScale
 	// WithCPU names the OSes itself, as _os_for_cpu does before this check.
 	if lc.webglConfig != nil && len(lc.os) == 0 && lc.cpu == nil {
 		return nil, errors.New("camoufox: OS must be set when using WithWebGLConfig")
@@ -436,7 +443,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	if monitor != nil {
 		display = func(ratio *float64) *fingerprint.Display {
-			return displayBound(*monitor, physicalScale(hostOS, lc.firefoxUserPrefs, ratio), lc.screen == nil)
+			return displayBound(*monitor, physicalScale(hostOS, lc.callerRenderedScale, ratio), lc.screen == nil)
 		}
 	}
 
@@ -525,7 +532,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			Headless:       lc.headless,
 			Bound:          bound,
 			Display:        display,
-			DevPixelsPerPx: devPixelsPerPx(lc.firefoxUserPrefs),
+			DevPixelsPerPx: lc.callerRenderedScale,
 			HostOS:         hostOS,
 			HostCPUs:       hostCPUCount(),
 			PinCPUCores:    lc.pinCPUCores && canPinCores(hostOS),
@@ -717,7 +724,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// The window as the identity finally claims it, after coherence's repairs,
 	// as utils.py measures the fit after coherence.apply.
 	if display != nil {
-		if err := checkWindowFits(cfg, *monitor, physicalScale(hostOS, lc.firefoxUserPrefs, cfg.WindowDevicePixelRatio)); err != nil {
+		if err := checkWindowFits(cfg, *monitor, physicalScale(hostOS, lc.callerRenderedScale, cfg.WindowDevicePixelRatio)); err != nil {
 			return nil, err
 		}
 	}
@@ -1117,39 +1124,69 @@ func baseEnv(lc *launchConfig) []string {
 // the window. Linux reports the monitor at scale 1, so the window's own scale
 // counts there (the caller's layout.css.devPixelsPerPx, else the claimed
 // devicePixelRatio); Windows and macOS report it already scaled.
-func physicalScale(hostOS string, prefs map[string]any, ratio *float64) float64 {
+func physicalScale(hostOS string, caller float64, ratio *float64) float64 {
 	if hostOS != "linux" {
 		return 1
 	}
-	if s := devPixelsPerPx(prefs); s > 0 {
-		return s
+	if caller > 0 {
+		return caller
 	}
 	if ratio != nil && *ratio > 0 {
 		// Python reads it back from the f"{ratio:g}" pref, six significant digits.
 		f, _ := strconv.ParseFloat(strconv.FormatFloat(*ratio, 'g', 6, 64), 64)
-		return f
+		return renderedScale(f)
 	}
 	return 1
 }
 
-// devPixelsPerPx is the caller's layout.css.devPixelsPerPx, or 0 for the
-// system's scale (Firefox's -1).
-func devPixelsPerPx(prefs map[string]any) float64 {
-	switch v := prefs["layout.css.devPixelsPerPx"].(type) {
-	case string:
-		if f, err := strconv.ParseFloat(v, 64); err == nil && f > 0 {
-			return f
-		}
-	case float64:
-		if v > 0 {
-			return v
-		}
-	case int:
-		if v > 0 {
-			return float64(v)
+// renderedScale is utils.py _rendered_scale, the scale Gecko renders a positive
+// layout.css.devPixelsPerPx at: 60 app units per CSS pixel divided by it, as
+// float32, rounds to a whole number per device pixel (#749).
+func renderedScale(pref float64) float64 {
+	return 60 / max(1, math.Round(float64(float32(60)/float32(pref))))
+}
+
+var positiveNumber = regexp.MustCompile(`^\+?[0.]*[1-9]`)
+
+var scalePrefNumber = regexp.MustCompile(`^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$`)
+
+// checkScalePref leaves a caller's layout.css.devPixelsPerPx absent or a positive
+// number as a plain string, as utils.py _check_scale_pref does (#750), and returns
+// the scale it renders at: 0 for the system's.
+func checkScalePref(prefs map[string]any) (float64, error) {
+	const name = "layout.css.devPixelsPerPx"
+	v, ok := prefs[name]
+	if !ok {
+		return 0, nil
+	}
+	refused := fmt.Errorf("camoufox: %s must be a finite number written as a string, such as \"1.25\", not %#v", name, v)
+	// Any string kind marshals to the string camoufox.cfg applies; it quits on a number.
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.String || !scalePrefNumber.MatchString(rv.String()) {
+		return 0, refused
+	}
+	str := rv.String()
+	var number float64
+	if str != "" {
+		var err error
+		if number, err = strconv.ParseFloat(str, 64); err != nil {
+			return 0, refused
 		}
 	}
-	return 0
+	scale := float64(float32(number))
+	// Read off the digits: 1e-400 is positive and parses to 0.
+	positive := positiveNumber.MatchString(str)
+	// A positive pref too small to render: Gecko's app units per device pixel,
+	// 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50).
+	if math.IsInf(scale, 0) || positive && math.IsInf(float64(float32(60/scale)), 0) {
+		return 0, refused
+	}
+	if scale <= 0 {
+		delete(prefs, name)
+		return 0, nil
+	}
+	prefs[name] = str
+	return renderedScale(scale), nil
 }
 
 // displayBound is the monitor in CSS pixels at the window's scale, the bounds

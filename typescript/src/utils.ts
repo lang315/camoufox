@@ -175,6 +175,30 @@ function dprPref(ratio: number): string {
 	return String(Number(ratio.toPrecision(6)));
 }
 
+/** Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a
+ * string (#750): _check_scale_pref in the Python launcher. */
+function checkScalePref(prefs: Record<string, any>): void {
+	const name = "layout.css.devPixelsPerPx";
+	if (!(name in prefs)) return;
+	const value = prefs[name];
+	const scale = Math.fround(Number(value));
+	// Read off the digits: 1e-400 is positive and parses to 0
+	const positive = /^\+?[0.]*[1-9]/.test(String(value));
+	if (
+		typeof value !== "string" ||
+		!/^([+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?)?$/.test(value) ||
+		!Number.isFinite(scale) ||
+		// A positive pref too small to render: Gecko's app units per device pixel,
+		// 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
+		(positive && !Number.isFinite(Math.fround(60 / scale)))
+	) {
+		throw new ValueError(
+			`${name} must be a finite number written as a string, such as "1.25", not ${JSON.stringify(value)}`,
+		);
+	}
+	if (scale <= 0) delete prefs[name];
+}
+
 /** Monitor pixels per CSS pixel of the window at the scale it renders at.
  * Linux reports the monitor in pixels at scale 1. On Windows and macOS the
  * host's own scaling is already in the bounds and is not known here, so 1. */
@@ -183,12 +207,27 @@ function physicalScale(
 	prefs: Record<string, any> = {},
 ): number {
 	if (utilsDeps.osName() !== "lin") return 1;
+	// Without a caller's pref, launchOptions writes the claimed ratio as one
+	return (
+		callerScale(prefs) ??
+		renderedScale(
+			Number(dprPref(Number(config["window.devicePixelRatio"] || 1))),
+		)
+	);
+}
+
+/** The scale a caller's layout.css.devPixelsPerPx renders at; undefined for the system's. */
+function callerScale(prefs: Record<string, any>): number | undefined {
 	// -1 is Firefox's "the system's".
 	const pref = Number(prefs["layout.css.devPixelsPerPx"] ?? -1);
-	// The ratio as launchOptions writes it as the pref, which is what renders
-	return pref > 0
-		? pref
-		: Number(dprPref(Number(config["window.devicePixelRatio"] || 1)));
+	return pref > 0 ? renderedScale(pref) : undefined;
+}
+
+/** The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+ * units per CSS pixel divided by it, as float32, rounds to a whole number per
+ * device pixel (#749), so 2.66667 renders at 60/22. */
+function renderedScale(pref: number): number {
+	return 60 / Math.max(1, Math.round(Math.fround(60 / Math.fround(pref))));
 }
 
 /** The host OS in fonts.json / target_os terms ('mac', 'win', 'lin'). */
@@ -1922,6 +1961,7 @@ export async function launchOptions({
 	addons = [...(addons ?? [])];
 	args = [...(args ?? [])];
 	firefox_user_prefs = { ...firefox_user_prefs };
+	checkScalePref(firefox_user_prefs);
 
 	// Set default values for optional arguments
 	headless ??= false;
@@ -2155,18 +2195,15 @@ export async function launchOptions({
 			!("window.devicePixelRatio" in config) &&
 			coherence.isZoomedRatio(drawnDpr, targetOs)
 		) {
-			// A caller's layout.css.devPixelsPerPx is the scale the page renders
-			// at, so the ratio moves to that: otherwise the page reports one
+			// The scale a caller's layout.css.devPixelsPerPx renders at is what
+			// the page sees, so the ratio moves to that: otherwise the page reports one
 			// devicePixelRatio and matches another in matchMedia('(resolution)').
 			// One no display mode offers is not claimed: the browser reports its own.
-			const callerScale = Number(
-				firefox_user_prefs["layout.css.devPixelsPerPx"] ?? -1,
-			);
 			config["window.devicePixelRatio"] = drawnDpr;
 			coherence.repairDevicePixelRatio(
 				config,
 				targetOs,
-				callerScale > 0 ? callerScale : undefined,
+				callerScale(firefox_user_prefs),
 			);
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -110,8 +111,8 @@ func TestClaimedScreenWindowFitsAtAFractionalScale(t *testing.T) {
 		pref          string
 		width, height uint32
 	}{
-		// int(1430 / 1.1) * 1.1 is 1430.0000000000002
-		{"1.1", 1430, 1080},
+		// 2.06897 renders at 60/29, and int(1740 / (60/29)) * (60/29) passes 1740
+		{"2.06897", 1740, 1080},
 		{"1.09091", 1080, 1920}, {"1.09091", 1366, 768}, {"1.09091", 3840, 2160},
 		{"1.66667", 1080, 1920}, {"1.66667", 1366, 768}, {"1.66667", 3840, 2160},
 		{"2.66667", 1080, 1920}, {"2.66667", 1366, 768}, {"2.66667", 3840, 2160},
@@ -239,7 +240,10 @@ func TestAPrefNoDisplayModeOffersLeavesTheRatioToTheBrowser(t *testing.T) {
 			if got := plan.prefs["layout.css.devPixelsPerPx"]; got != tc.pref {
 				t.Errorf("layout.css.devPixelsPerPx %v, want %v", got, tc.pref)
 			}
-			scale := physicalScale(tc.host, plan.prefs, nil)
+			scale := 1.0
+			if tc.host == "linux" {
+				scale = map[string]float64{"1.09091": 60.0 / 55, "2.66667": 60.0 / 22, "1.25": 1.25}[tc.pref]
+			}
 			x, y := *cfg.WindowScreenX, *cfg.WindowScreenY
 			if x < 0 || y < 0 || float64(uint32(x)+*cfg.WindowOuterWidth)*scale > float64(tc.width) ||
 				float64(uint32(y)+*cfg.WindowOuterHeight)*scale > float64(tc.height) {
@@ -281,5 +285,83 @@ func TestAPrefThatIsADisplayModeIsClaimed(t *testing.T) {
 		if r := cfg.WindowDevicePixelRatio; r == nil || *r != tc.want {
 			t.Errorf("pref %s: window.devicePixelRatio %v, want %v", tc.pref, r, tc.want)
 		}
+	}
+}
+
+// #749: Gecko rounds 60 app units per CSS pixel / the pref to a whole number, in
+// float32, so 2.66667 renders at 60/22 and 4.8 at 60/12.
+func TestTheScreenIsCutAtTheScaleGeckoRoundsThePrefTo(t *testing.T) {
+	for _, tc := range []struct {
+		pref     string
+		headless bool
+		drawn    float64
+		screen   [2]int
+		monitor  Display
+		want     [2]uint32
+	}{
+		{"2.66667", false, 1, [2]int{3840, 2160}, Display{Width: 3840, Height: 2160}, [2]uint32{1408, 792}},
+		{"4.8", false, 1, [2]int{3840, 2160}, Display{Width: 7680, Height: 4320}, [2]uint32{1536, 864}},
+		// A drawn zoom moves to the rendered scale: 3520 x 1.09091 device pixels at 60/22
+		{"2.66667", true, 1.09091, [2]int{3520, 1980}, Display{}, [2]uint32{1408, 792}},
+	} {
+		window := outerWindow(tc.screen[0], tc.screen[1]-48, 1, 0)
+		window["devicePixelRatio"] = tc.drawn
+		opts := []Option{WithFirefoxUserPref("layout.css.devPixelsPerPx", tc.pref), WithHeadless(tc.headless)}
+		if !tc.headless {
+			opts = append(opts, WithDisplay(tc.monitor))
+		}
+		cfg := monitorPlan(t, false, tc.screen, window, opts...)
+		if got := [2]uint32{*cfg.ScreenWidth, *cfg.ScreenHeight}; got != tc.want {
+			t.Errorf("pref %s headless=%t: screen %v, want %v", tc.pref, tc.headless, got, tc.want)
+		}
+	}
+}
+
+// #750: Firefox reads <= 0 and an empty value as the system's scale, so it is no
+// pref. A value it cannot take as a scale, or that is not a string (camoufox.cfg
+// quits on a number for a float pref), is refused by name.
+func TestAScalePrefIsAPositiveStringOrNone(t *testing.T) {
+	const pref = "layout.css.devPixelsPerPx"
+	type named string
+	exe := plannedLinuxBuild(t)
+	defer SetHostGPU("", "")()
+	plan := func(value any) (*launchPlan, error) {
+		window := outerWindow(1760, 942, 1, 0)
+		window["devicePixelRatio"] = 1.09091
+		fp := fingerprint.Fingerprint{
+			"navigator": map[string]any{
+				"userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:150.0) Gecko/20100101 Firefox/150.0",
+				"platform":  "Win32", "hardwareConcurrency": float64(8),
+			},
+			"screen": map[string]any{"width": float64(1760), "height": float64(990)},
+			"window": window,
+		}
+		return planLaunch(context.Background(), newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"),
+			WithOS("windows"), WithEnv("DISPLAY=:0"), WithFingerprint(fp), WithHeadless(false),
+			WithDisplay(Display{Width: 1920, Height: 1080}), WithIKnowWhatImDoing(),
+			WithFirefoxUserPref(pref, value)), "linux", io.Discard)
+	}
+	for _, value := range []any{"-1", "0", "", "-0.5"} {
+		p, err := plan(value)
+		if err != nil {
+			t.Errorf("%q: %v", value, err)
+			continue
+		}
+		if r := p.cfg.WindowDevicePixelRatio; r == nil || *r != 1 || p.prefs[pref] != "1" {
+			t.Errorf("%q: window.devicePixelRatio %v, pref %v, want 1 and \"1\"", value, r, p.prefs[pref])
+		}
+	}
+	for _, value := range []any{"abc", "nan", "inf", "-inf", "1e39", "1e-40", "1e-50", "1e-400", " 2", "1_0", "0x2", 2, 2.0, float32(1.5), true, nil} {
+		if _, err := plan(value); err == nil || !strings.Contains(err.Error(), pref) {
+			t.Errorf("%#v: error %v, want one naming the pref", value, err)
+		}
+	}
+	// A named string type reaches the browser as a string
+	p, err := plan(named("1.25"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := p.cfg.WindowDevicePixelRatio; r == nil || *r != 1.25 {
+		t.Errorf("named string: window.devicePixelRatio %v, want 1.25", r)
 	}
 }

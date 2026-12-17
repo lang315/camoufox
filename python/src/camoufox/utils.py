@@ -1,8 +1,10 @@
 import json
+import math
 import os
 import platform
 import re
 import shutil
+import struct
 from functools import wraps
 from os import environ, fspath
 from os.path import realpath
@@ -85,9 +87,58 @@ def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = No
     """
     if OS_NAME != 'lin':
         return 1.0
-    pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
-    # The ratio as launch_options writes it as the pref: 1.66667 renders, not 5/3
-    return pref if pref > 0 else float(_dpr_pref(config.get('window.devicePixelRatio') or 1))
+    scale = _caller_scale(prefs or {})
+    if scale is not None:
+        return scale
+    # Without a caller's pref, launch_options writes the claimed ratio as one
+    return _rendered_scale(float(_dpr_pref(config.get('window.devicePixelRatio') or 1)))
+
+
+def _caller_scale(prefs: Dict[str, Any]) -> Optional[float]:
+    """The scale a caller's layout.css.devPixelsPerPx renders at; None for the system's."""
+    pref = float(prefs.get('layout.css.devPixelsPerPx') or -1)  # -1 is Firefox's "the system's"
+    return _rendered_scale(pref) if pref > 0 else None
+
+
+def _rendered_scale(pref: float) -> float:
+    """The scale Gecko renders a positive layout.css.devPixelsPerPx at: 60 app
+    units per CSS pixel divided by it, as float32, rounds to a whole number per
+    device pixel (#749), so 2.66667 renders at 60/22.
+    """
+    return 60 / max(1, math.floor(_f32(60 / _f32(pref)) + 0.5))
+
+
+def _f32(value: float) -> float:
+    return struct.unpack('f', struct.pack('f', value))[0]
+
+
+def _check_scale_pref(prefs: Dict[str, Any]) -> None:
+    """Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a string (#750).
+
+    Firefox reads <= 0 and '' as the system's scale, which is no pref: it is
+    dropped, so the launcher writes the ratio it claims. A float pref is a
+    string, and camoufox.cfg quits the browser on a number.
+    """
+    name = 'layout.css.devPixelsPerPx'
+    if name not in prefs:
+        return
+    value = prefs[name]
+    refused = ValueError(f'{name} must be a finite number written as a string, such as "1.25", not {value!r}')
+    if not isinstance(value, str) or not re.fullmatch(r'([+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?)?', value):
+        raise refused
+    # Read off the digits: 1e-400 is positive and parses to 0
+    positive = re.match(r'\+?[0.]*[1-9]', value)
+    try:
+        scale = _f32(float(value or 0))
+        # A positive pref too small to render: Gecko's app units per device
+        # pixel, 60 / the pref, is no float32 (1e-40), or the pref is 0 (1e-50)
+        renders = not positive or (scale > 0 and math.isfinite(_f32(60 / scale)))
+    except OverflowError:  # struct raises or returns inf, by format and version
+        raise refused from None
+    if not renders or not math.isfinite(scale):
+        raise refused
+    if scale <= 0:
+        del prefs[name]
 
 
 def _dpr_pref(ratio: Any) -> str:
@@ -1626,6 +1677,7 @@ def launch_options(
     addons = list(addons or [])
     args = list(args or [])
     firefox_user_prefs = dict(firefox_user_prefs or {})
+    _check_scale_pref(firefox_user_prefs)
 
     # Set default values for optional arguments
     if headless is None:
@@ -1800,19 +1852,16 @@ def launch_options(
     # 1.0909 is a 1920x1080 monitor at 110%): it moves to the display's scale
     # with the geometry rescaled, so the screen is the display it was recorded
     # on. Here, before the display clamp and the available area are derived
-    # from it. A caller's layout.css.devPixelsPerPx is the scale the page
-    # renders at, so the ratio moves to that instead: otherwise the page reports
+    # from it. The scale a caller's layout.css.devPixelsPerPx renders at is
+    # what the page sees, so the ratio moves to that instead: otherwise the page reports
     # one devicePixelRatio and matches another in matchMedia('(resolution)').
     # One no display mode offers is not claimed: the browser reports its own.
     if not _used_preset and isinstance(fingerprint, dict) and not _user_set_screen_window:
         drawn_dpr = (fingerprint.get('window') or {}).get('devicePixelRatio')
         if 'window.devicePixelRatio' not in config and coherence.is_zoomed_ratio(drawn_dpr, target_os):
-            try:
-                caller_scale = float(firefox_user_prefs.get('layout.css.devPixelsPerPx') or -1)
-            except (TypeError, ValueError):
-                caller_scale = -1.0
+            caller_scale = _caller_scale(firefox_user_prefs)
             config['window.devicePixelRatio'] = drawn_dpr
-            coherence.repair_device_pixel_ratio(config, target_os, caller_scale if caller_scale > 0 else None)
+            coherence.repair_device_pixel_ratio(config, target_os, caller_scale)
 
     # A preset whose screen is a phone viewport is not a real desktop device;
     # the floor is normally skipped for presets, on the assumption that a preset

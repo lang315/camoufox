@@ -117,11 +117,11 @@ describe("a preset's window (#671)", () => {
 		]);
 	});
 
-	// The monitor is cut at the six-digit pref the browser renders at (#724).
+	// The monitor is cut at the scale Gecko renders the pref at: 8/3 is 60/22 (#749).
 	it.each([
-		[1.0909090909090908, [1759, 989]],
-		[5 / 3, [1151, 647]],
-		[8 / 3, [719, 404]],
+		[1.0909090909090908, [1760, 990]],
+		[5 / 3, [1152, 648]],
+		[8 / 3, [704, 396]],
 	])("fits a caller's ratio %s", async (ratio, want) => {
 		const got = await outer(
 			{ headless: false, config: { "window.devicePixelRatio": ratio } },
@@ -150,12 +150,12 @@ describe("a preset's window (#671)", () => {
 		const got = await outer(
 			{
 				headless: false,
-				firefox_user_prefs: { "layout.css.devPixelsPerPx": "1.1" },
+				firefox_user_prefs: { "layout.css.devPixelsPerPx": "2.06897" },
 			},
-			{ maxWidth: 1430, maxHeight: 1080 },
+			{ maxWidth: 1740, maxHeight: 1080 },
 			windows[0],
 		);
-		expect(got[0]).toBe(1299);
+		expect(got[0]).toBe(840);
 	});
 
 	const launched = async (
@@ -215,13 +215,10 @@ describe("a preset's window (#671)", () => {
 	it.each([
 		true,
 		false,
-	])("launches with a non-numeric page scale (headless=%s)", async (h) => {
-		const got = await launched({
-			fingerprint_preset: SMALL,
-			headless: h,
-			...pref("abc"),
-		});
-		expect(got["window.outerHeight"]).toBe(720);
+	])("refuses a non-numeric page scale (headless=%s) (#750)", async (h) => {
+		await expect(
+			launched({ fingerprint_preset: SMALL, headless: h, ...pref("abc") }),
+		).rejects.toThrow(/layout\.css\.devPixelsPerPx/);
 	});
 
 	// 960x540 CSS pixels; a window holds its viewport plus 86px of chrome
