@@ -26,9 +26,64 @@ pref = float((prefs or {}).get('layout.css.devPixelsPerPx') or -1)
 
 The launcher's own pref is set with `setdefault`, so a caller's `-1` stayed. A float pref is a string: `camoufox.cfg`'s `setIntPref` fails on it with `NS_ERROR_UNEXPECTED` and quits (e2e run 49828888611).
 
-**Fix.** `_check_scale_pref` (Python), `checkScalePref` (TypeScript and goapi) run before anything reads the pref: `<= 0` and `''` are dropped, a positive finite decimal string is kept, everything else raises. #750 had proposed widening goapi's type switch; numbers never render, so the switch now reads only strings. A pref so small that 60 / pref overflows float32 (`1e-40`) is refused too. The rule is `a-scale-pref-is-a-positive-string-or-none` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
+**Fix.** `_check_scale_pref` (Python), `checkScalePref` (TypeScript and goapi) run before anything reads the pref: `<= 0` and `''` are dropped, a positive finite decimal string is kept, everything else raises. A positive pref too small to render is refused too: `60 / 1e-40` overflows float32, and `1e-50` is 0 as float32. goapi's `checkScalePref` returns the rendered scale, so it parses the pref once. The rule is `a-scale-pref-is-a-positive-string-or-none` in [`ci/tribal-rules.yml`](../ci/tribal-rules.yml).
 
-**Evidence.** On the #749 branch's sources the new entry-point tests fail: Python 17 of 17, TypeScript 16 of 16, goapi every dropped and refused value except `float32(1.5)` and `nil`, which `PrefsEnvVars` already refused. With the fix they pass in all three; keeping a `<= 0` pref instead of dropping it turns 4 red again in each port.
+Rejected: widening goapi's type switch to every numeric type, as the issue proposed, because a number never renders. Rejected: turning a number into a string for the caller, which hides a launch that never worked. Rejected: keeping a `<= 0` pref and leaving `window.devicePixelRatio` out, which leaves the window fit with no scale to use.
+
+**Evidence.** The new entry-point tests on #749's sources (excerpts of the failing lines):
+
+Python:
+
+```text
+FAILED python/tests/test_claimed_screen.py::test_a_pref_that_names_the_systems_scale_is_no_pref[-1]
+FAILED python/tests/test_claimed_screen.py::test_a_pref_firefox_cannot_take_as_a_scale_is_refused[abc]
+FAILED python/tests/test_claimed_screen.py::test_a_pref_firefox_cannot_take_as_a_scale_is_refused[1e-50]
+FAILED python/tests/test_claimed_screen.py::test_a_pref_firefox_cannot_take_as_a_scale_is_refused[2]
+21 failed, 76 deselected in 1.41s
+```
+
+TypeScript:
+
+```text
+     × takes "-1" as no pref
+     × refuses the scale pref "abc"
+     × refuses the scale pref "1e-50"
+     × refuses the scale pref 2
+      Tests  20 failed | 79 skipped (99)
+```
+
+goapi:
+
+```text
+--- FAIL: TestAScalePrefIsAPositiveStringOrNone (0.35s)
+    claimed_screen_test.go:351: "-1": window.devicePixelRatio 0x207dd2e775d0, pref -1, want 1 and "1"
+    claimed_screen_test.go:351: "0": window.devicePixelRatio 0x207dd2be2b30, pref 0, want 1 and "1"
+    claimed_screen_test.go:351: "": window.devicePixelRatio 0x207dd3033cd0, pref , want 1 and "1"
+    claimed_screen_test.go:351: "-0.5": window.devicePixelRatio 0x207dd428cef0, pref -0.5, want 1 and "1"
+    claimed_screen_test.go:356: "abc": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "nan": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "inf": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "-inf": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "1e39": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "1e-40": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "1e-50": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: " 2": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "1_0": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: "0x2": error <nil>, want one naming the pref
+    claimed_screen_test.go:356: 2: error <nil>, want one naming the pref
+    claimed_screen_test.go:356: 2: error <nil>, want one naming the pref
+    claimed_screen_test.go:356: true: error <nil>, want one naming the pref
+    claimed_screen_test.go:365: named string: window.devicePixelRatio 0x207dd5eb4960, want 1.25
+FAIL	github.com/lang315/camoufox/goapi	0.799s
+```
+
+With the fix:
+
+```text
+Python: 21 passed, 76 deselected in 0.90s
+TypeScript: Tests  20 passed | 79 skipped (99)
+goapi: ok  	github.com/lang315/camoufox/goapi	0.730s
+```
 
 **What misled the investigation.** goapi's `float64` and `int` cases read as support for numeric prefs; a launch with one never got as far as rendering.
 
