@@ -2279,6 +2279,7 @@ describe("an empty cpu:arch beside other launch options", () => {
 });
 
 describe("a navigator.userAgent of another OS than the preset's", () => {
+	beforeEach(() => stubHost());
 	const MAC_UA =
 		"Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0";
 	const opts = (config: Record<string, any>) => ({
