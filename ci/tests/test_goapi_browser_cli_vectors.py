@@ -21,6 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 from ci._util import REPO_ROOT
+from ci.tests.test_goapi_browser_active_vectors import name_ordered_listing
 
 COPY = "goapi/testdata/browser-cli-vectors.json"
 
@@ -201,6 +202,7 @@ def _run(state, argv, stdin):
             return mock.Mock(update=lambda i_know_what_im_doing=False: print(f"{line} ikwid={i_know_what_im_doing}"))
 
         patches = [
+            name_ordered_listing(),
             mock.patch.object(pkgman, "console", pkgman.Console(width=100000)),
             mock.patch.object(pkgman, "github_api", api),
             mock.patch.object(pkgman.requests, "get", get),

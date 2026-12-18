@@ -99,7 +99,9 @@ func ListInstalled(cache string, cfg Config) []Installed {
 		if c := compareBuilds(newVersion(a.Build), newVersion(b.Build)); c != 0 {
 			return c > 0
 		}
-		return a.Dir > b.Dir
+		// Python leaves a tie in the order the directory lists, which the
+		// filesystem decides; goapi takes the name order.
+		return a.Dir < b.Dir
 	})
 	return found
 }

@@ -11,6 +11,11 @@ version.json, or none), the pin the library was released with, and the text of
 config.json (or none). What Python returns is the active install, relative to
 the cache, and config.json when Python rewrote it. A config.json that is a JSON
 array raises in Python (AttributeError), so no case has one; goapi reads it as empty.
+
+Two installs of one build (two sha8 folders) tie in list_installed's sort, and
+Python breaks the tie by the order the directory lists in, which the host's
+filesystem decides (APFS: by name; ext4: by hash). The vectors list in name
+order, and goapi breaks that tie by name too.
 """
 
 import itertools
@@ -84,6 +89,16 @@ CONFIGS = [
 ]
 
 
+def name_ordered_listing():
+    """Patch for Path.iterdir that lists by name, whatever the filesystem does."""
+    original = Path.iterdir
+
+    def listing(self):
+        return iter(sorted(original(self), key=lambda p: p.name))
+
+    return mock.patch.object(Path, "iterdir", listing)
+
+
 def _python_result(tmp: Path, installs, pin, config):
     from camoufox import browser_pin, multiversion
 
@@ -102,7 +117,8 @@ def _python_result(tmp: Path, installs, pin, config):
             mock.patch.object(multiversion, "BROWSERS_DIR", cache / "browsers"), \
             mock.patch.object(multiversion, "CONFIG_FILE", cache / "config.json"), \
             mock.patch.object(multiversion, "COMPAT_FLAG", cache / ".0.5_FLAG"), \
-            mock.patch.object(browser_pin, "PIN_FILE", pin_file):
+            mock.patch.object(browser_pin, "PIN_FILE", pin_file), \
+            name_ordered_listing():
         active = multiversion.get_active_path()
     written = cache / "config.json"
     return {
