@@ -19,7 +19,7 @@ import { OS_NAME } from "./paths.js";
 export const DISPLAYFD_READ_TIMEOUT_MS = 30_000;
 
 /** How long to wait for a server whose -displayfd pipe closed to be reaped (#763). */
-const EXIT_REAP_TIMEOUT_MS = 5_000;
+export const EXIT_REAP_TIMEOUT_MS = 5_000;
 
 /**
  * Xvfb root geometry for headless="virtual". The off-root occlusion and

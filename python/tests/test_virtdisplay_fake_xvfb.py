@@ -39,6 +39,13 @@ sleep 0.5
 exit 1
 """
 
+# Closes the pipe and keeps running: the reap bound expires.
+RUNNING_XVFB = """#!/bin/sh
+echo $$ > "$FAKE_DIR/pid"
+eval "exec $2>&-"
+exec sleep 60
+"""
+
 
 @pytest.fixture
 def fake_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -75,6 +82,19 @@ def test_an_xvfb_that_closes_displayfd_before_it_exits_reports_its_exit_code(
     with pytest.raises(CannotExecuteXvfb, match=r"did not report a display .*exit=1"):
         vd.get()
     assert vd.proc is None
+
+
+def test_an_xvfb_that_closes_displayfd_and_keeps_running_is_named_then_killed(
+    fake_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _install_xvfb(fake_dir, RUNNING_XVFB)
+    monkeypatch.setattr(virtdisplay, "EXIT_REAP_TIMEOUT_S", 1.0)
+    vd = VirtualDisplay()
+    with pytest.raises(CannotExecuteXvfb, match=r"still running 1s after closing the pipe"):
+        vd.get()
+    assert vd.proc is None
+    with pytest.raises(ProcessLookupError):
+        os.kill(int((fake_dir / "pid").read_text()), 0)
 
 
 def test_a_start_that_times_out_lets_xvfb_remove_its_own_socket(

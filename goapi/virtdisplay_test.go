@@ -152,6 +152,7 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 		want    error
 		message string
 		timeout time.Duration // 0 keeps the default, far above what a loaded runner takes
+		reap    time.Duration // 0 keeps the default
 	}{
 		"exits early": {
 			xvfb:    "#!/bin/sh\nexit 1\n",
@@ -163,6 +164,13 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 			xvfb:    "#!/bin/sh\nexec 3>&-\nsleep 0.5\nexit 1\n",
 			want:    ErrCannotExecuteXvfb,
 			message: "Xvfb did not report a display (got '', exit status 1)",
+		},
+		// A server that closes the pipe and keeps running is named, then killed.
+		"closes the pipe and keeps running": {
+			xvfb:    "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\nexec 3>&-\nexec sleep 60\n",
+			want:    ErrCannotExecuteXvfb,
+			message: "Xvfb did not report a display (got '', still running 1s after closing the pipe)",
+			reap:    time.Second,
 		},
 		"not a number": {
 			xvfb:    "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho nine >&3\nexec sleep 60\n",
@@ -182,6 +190,11 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 				old := displayfdTimeout
 				displayfdTimeout = tc.timeout
 				t.Cleanup(func() { displayfdTimeout = old })
+			}
+			if tc.reap != 0 {
+				old := exitReapTimeout
+				exitReapTimeout = tc.reap
+				t.Cleanup(func() { exitReapTimeout = old })
 			}
 			_, err := startVirtualDisplay(context.Background(), false)
 			if !errors.Is(err, tc.want) || err.Error() != "camoufox: "+tc.message {
