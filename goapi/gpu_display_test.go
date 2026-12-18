@@ -78,9 +78,16 @@ func fakeXorg(t *testing.T, xorg, configFor string) (dir, conf string, setup cha
 		close(setup)
 	}()
 
+	// Nothing here reads or signals this machine's processes, wrapper, VT or sessions.
 	host, x11, cfgDir, euid := displayHostOS, x11Dir, systemConfigDir, geteuid
+	procs, wrappers, wrapperConf, run := procDir, xorgWrappers, xwrapperConfig, runCommand
 	displayHostOS, x11Dir, systemConfigDir, geteuid = "linux", dir, conf, func() int { return 1000 }
-	t.Cleanup(func() { displayHostOS, x11Dir, systemConfigDir, geteuid = host, x11, cfgDir, euid })
+	procDir, xorgWrappers, xwrapperConfig = t.TempDir(), []string{filepath.Join(conf, "Xorg.wrap")}, filepath.Join(conf, "Xwrapper.config")
+	runCommand = func(string, ...string) ([]byte, error) { return nil, errors.New("not on this host") }
+	t.Cleanup(func() {
+		displayHostOS, x11Dir, systemConfigDir, geteuid = host, x11, cfgDir, euid
+		procDir, xorgWrappers, xwrapperConfig, runCommand = procs, wrappers, wrapperConf, run
+	})
 	return dir, conf, setup
 }
 
@@ -245,7 +252,7 @@ func TestStartGPUDisplayFailures(t *testing.T) {
 		"exits once started": {xorg: "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho 99 >&3\nexit 3\n", want: ErrCannotExecuteXorg,
 			text: "Xorg exited (3) right after starting. See /var/log/Xorg.99.log."},
 		"switches the VT": {xorg: "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho tty98 > \"$FAKE_DIR/vt\"\necho 99 >&3\nexec sleep 60\n",
-			want: ErrGpuVtTakeover, text: "Xorg on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128 switched the active VT away from tty99."},
+			want: ErrGpuVtTakeover, text: "Xorg on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128 switched the active VT away from tty99. Switch back with `sudo chvt 99`."},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir, _, _ := fakeXorg(t, tc.xorg, g.pciAddress)
@@ -265,6 +272,43 @@ func TestStartGPUDisplayFailures(t *testing.T) {
 				checkDisplayStopped(t, dir)
 			}
 		})
+	}
+}
+
+// kill stops what runs on its display, and nothing else.
+func TestGPUDisplayKillStopsTheDisplaysProcesses(t *testing.T) {
+	g := gpuDevice{pciAddress: "0000:03:00.0", renderNode: "/dev/dri/renderD128", vendorID: "0x1002", deviceID: "0x744c", kernelDriver: "amdgpu"}
+	_, _, _ = fakeXorg(t, fakeXorgScript, g.pciAddress)
+	d, err := startGPUDisplay(context.Background(), g, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spawn := func(display string) <-chan error {
+		cmd := exec.Command("sleep", "60")
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = cmd.Process.Kill() })
+		dir := filepath.Join(procDir, strconv.Itoa(cmd.Process.Pid))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(dir, "environ"), "HOME=/\x00DISPLAY="+display+"\x00")
+		done := make(chan error, 1)
+		go func() { done <- cmd.Wait() }()
+		return done
+	}
+	victim, bystander := spawn(":99"), spawn(":98")
+	d.kill()
+	select {
+	case <-victim:
+	case <-time.After(10 * time.Second):
+		t.Error("kill left a process on its display running")
+	}
+	select {
+	case <-bystander:
+		t.Error("kill stopped a process on another display")
+	case <-time.After(200 * time.Millisecond):
 	}
 }
 

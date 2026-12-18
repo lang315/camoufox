@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -45,12 +46,14 @@ var x11Setup = []byte{0x6C, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0}
 
 // Variables so that tests can stand in for this machine.
 var (
-	gpuRoot   = "/"
-	geteuid   = os.Geteuid
-	activeVT  = "/sys/class/tty/tty0/active"
-	procDir   = "/proc"
-	lookPath  = exec.LookPath
-	isRegular = func(path string) bool { fi, err := os.Stat(path); return err == nil && fi.Mode().IsRegular() }
+	gpuRoot  = "/"
+	geteuid  = os.Geteuid
+	activeVT = "/sys/class/tty/tty0/active"
+	procDir  = "/proc"
+	lookPath = exec.LookPath
+	// runCommand is a host command's output (loginctl, chvt).
+	runCommand = func(name string, args ...string) ([]byte, error) { return exec.Command(name, args...).Output() }
+	isRegular  = func(path string) bool { fi, err := os.Stat(path); return err == nil && fi.Mode().IsRegular() }
 )
 
 func gpuError(kind *errs.Kind, format string, a ...any) error {
@@ -121,14 +124,19 @@ func startGPUDisplay(ctx context.Context, g gpuDevice, debug, requireGPU bool) (
 
 // failed is a start that failed, with what the machine is missing when that is why.
 func (d *gpuDisplay) failed(message string) error {
-	if !d.root {
-		if problems := setupProblems(); len(problems) > 0 {
-			message += "\nWithVirtualGPU without root needs Xorg.wrap to start Xorg as root:\n"
-			for _, p := range problems {
-				message += "  - " + p + "\n"
-			}
-			message += "Set this machine up with:\n  " + setupCommand(d.gpu, d.root)
+	if d.root {
+		return d.failedWith(message, nil)
+	}
+	return d.failedWith(message, setupProblems())
+}
+
+func (d *gpuDisplay) failedWith(message string, problems []string) error {
+	if len(problems) > 0 {
+		message += "\nWithVirtualGPU without root needs Xorg.wrap to start Xorg as root:\n"
+		for _, p := range problems {
+			message += "  - " + p + "\n"
 		}
+		message += "Set this machine up with:\n  " + setupCommand(d.gpu, d.root)
 	}
 	return gpuError(errs.CannotExecuteXorg, "%s", message)
 }
@@ -219,10 +227,10 @@ func (d *gpuDisplay) settle(ctx context.Context) error {
 func (d *gpuDisplay) vtTaken() error {
 	number := strings.TrimPrefix(d.vt, "tty")
 	if session := sessionOnVT(number); session != "" {
-		_ = exec.Command("loginctl", "activate", session).Run()
+		_, _ = runCommand("loginctl", "activate", session)
 	}
 	if readTrimmed(activeVT) != d.vt {
-		_ = exec.Command("chvt", number).Run()
+		_, _ = runCommand("chvt", number)
 	}
 	back := "Switch back with `sudo chvt " + number + "`."
 	if readTrimmed(activeVT) == d.vt {
@@ -233,7 +241,7 @@ func (d *gpuDisplay) vtTaken() error {
 
 // sessionOnVT is the logind session on VT vt, which its user may activate without root.
 func sessionOnVT(vt string) string {
-	out, err := exec.Command("loginctl", "list-sessions", "--no-legend").Output()
+	out, err := runCommand("loginctl", "list-sessions", "--no-legend")
 	if err != nil {
 		return ""
 	}
@@ -242,7 +250,7 @@ func sessionOnVT(vt string) string {
 		if len(fields) == 0 {
 			continue
 		}
-		n, _ := exec.Command("loginctl", "show-session", fields[0], "-p", "VTNr", "--value").Output()
+		n, _ := runCommand("loginctl", "show-session", fields[0], "-p", "VTNr", "--value")
 		if strings.TrimSpace(string(n)) == vt {
 			return fields[0]
 		}
@@ -288,21 +296,12 @@ func (d *gpuDisplay) usesGPU() bool {
 			if d.gpu.nvidiaNode != "" && target == d.gpu.nvidiaNode {
 				return true
 			}
-			if !slicesContains(nodes, target) {
+			if !slices.Contains(nodes, target) {
 				continue
 			}
 			if info, err := os.ReadFile(filepath.Join(procDir, strconv.Itoa(pid), "fdinfo", fd.Name())); err == nil && drewOnGPU(string(info)) {
 				return true
 			}
-		}
-	}
-	return false
-}
-
-func slicesContains(list []string, s string) bool {
-	for _, v := range list {
-		if v == s {
-			return true
 		}
 	}
 	return false

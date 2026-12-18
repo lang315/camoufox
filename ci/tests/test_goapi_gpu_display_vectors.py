@@ -165,6 +165,38 @@ def gpu_display_vectors() -> str:
     with _as(1000), mock.patch("pathlib.Path.is_file", lambda self: False):
         errors["no config as user"] = _raised(gpudisplay.GpuDisplay(gpu)._command)
 
+    # What a start that failed, a browser in software and a VT switch say. A
+    # display on :3, and the fixes the machine needs when it needs any.
+    problems = ["no setuid Xorg.wrap (/usr/lib/xorg/Xorg.wrap or /usr/libexec/Xorg.wrap)",
+                "/etc/X11/Xwrapper.config has allowed_users=console, needs allowed_users=anybody"]
+    exited = "Xorg exited (3) right after starting. See /var/log/Xorg.3.log."
+
+    def display_on_3():
+        display = gpudisplay.GpuDisplay(gpu)
+        display._display = 3
+        return display
+
+    def returned(exc):
+        return {"error": type(exc).__name__, "message": str(exc)}
+
+    with mock.patch.object(gpudisplay, "setup_problems", lambda: problems):
+        with _as(1000):
+            errors["a start that failed as a user, Xorg.wrap not set up"] = returned(display_on_3()._error(exited))
+        with _as(0):
+            errors["a start that failed as root"] = returned(display_on_3()._error(exited))
+    with mock.patch.object(gpudisplay, "setup_problems", lambda: []), _as(1000):
+        errors["a start that failed as a user, Xorg.wrap set up"] = returned(display_on_3()._error(exited))
+    errors["a browser in software"] = _raised(lambda: display_on_3().check_gpu(False))
+
+    for outcome, reads in (("put back", ["tty2", "tty1"]), ("not put back", ["tty2", "tty2"])):
+        display = display_on_3()
+        display._vt = "tty1"
+        display.kill = mock.Mock()
+        with mock.patch.object(gpudisplay, "_read", side_effect=reads), \
+                mock.patch.object(gpudisplay, "_session_on_vt", lambda number: None), \
+                mock.patch.object(gpudisplay.subprocess, "run"):
+            errors[f"a VT switch, {outcome}"] = _raised(display._vt_taken)
+
     fdinfo = [
         "pos:\t0\ndrm-driver:\tamdgpu\ndrm-engine-gfx:\t1234 ns\n",
         "drm-engine-gfx:\t0 ns\ndrm-engine-compute:\t0 ns\n",
@@ -184,6 +216,7 @@ def gpu_display_vectors() -> str:
         "configs": configs,
         "scripts": scripts,
         "errors": errors,
+        "problems": problems,
         "prefs": gpudisplay.GPU_PREFS,
         "fdinfo": [{"text": text, "drew": gpudisplay.drew_on_gpu(text)} for text in fdinfo],
         "env_var": gpudisplay.GPU_ENV_VAR,

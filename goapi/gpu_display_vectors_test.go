@@ -5,6 +5,7 @@ package camoufox
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -60,9 +61,10 @@ type gpuVectors struct {
 		Command    string
 		Script     string
 	}
-	Errors map[string]struct{ Error, Message string }
-	Prefs  map[string]any
-	Fdinfo []struct {
+	Errors   map[string]struct{ Error, Message string }
+	Problems []string
+	Prefs    map[string]any
+	Fdinfo   []struct {
 		Text string
 		Drew bool
 	}
@@ -256,6 +258,30 @@ func TestGPUDisplayErrorsMatchPythonlib(t *testing.T) {
 	d := &gpuDisplay{gpu: g}
 	_, err = d.command()
 	check("no config as user", err, ErrCannotExecuteXorg)
+
+	const exited = "Xorg exited (3) right after starting. See /var/log/Xorg.3.log."
+	on3 := func(root bool) *gpuDisplay { return &gpuDisplay{gpu: g, root: root, x: &virtualDisplay{number: 3}} }
+	check("a start that failed as a user, Xorg.wrap not set up", on3(false).failedWith(exited, v.Problems), ErrCannotExecuteXorg)
+	check("a start that failed as a user, Xorg.wrap set up", on3(false).failedWith(exited, nil), ErrCannotExecuteXorg)
+	check("a start that failed as root", on3(true).failed(exited), ErrCannotExecuteXorg)
+	check("a browser in software", func() error { d := on3(false); d.requireGPU = true; return d.checkGPU(false, io.Discard) }(),
+		ErrGpuSoftwareFallback)
+
+	for name, restored := range map[string]bool{"a VT switch, put back": true, "a VT switch, not put back": false} {
+		vt := filepath.Join(t.TempDir(), "active")
+		writeFile(t, vt, "tty2\n")
+		defer func(vt string, run func(string, ...string) ([]byte, error)) { activeVT, runCommand = vt, run }(activeVT, runCommand)
+		activeVT = vt
+		runCommand = func(name string, args ...string) ([]byte, error) {
+			if name == "chvt" && restored {
+				writeFile(t, vt, "tty1\n")
+			}
+			return nil, errors.New("not on this host")
+		}
+		d := on3(false)
+		d.vt = "tty1"
+		check(name, d.vtTaken(), ErrGpuVtTakeover)
+	}
 }
 
 func TestGPUDataMatchesPythonlib(t *testing.T) {

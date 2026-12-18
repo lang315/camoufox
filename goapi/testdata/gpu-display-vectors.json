@@ -64,6 +64,30 @@
  "default_screen": "1920x1080x24",
  "env_var": "CAMOUFOX_GPU",
  "errors": {
+  "a VT switch, not put back": {
+   "error": "GpuVtTakeover",
+   "message": "Xorg on 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129 switched the active VT away from tty1. Switch back with `sudo chvt 1`."
+  },
+  "a VT switch, put back": {
+   "error": "GpuVtTakeover",
+   "message": "Xorg on 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129 switched the active VT away from tty1. It was switched back."
+  },
+  "a browser in software": {
+   "error": "GpuSoftwareFallback",
+   "message": "The browser on :3 never rendered on 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129, so it renders in software. Firefox may have blocklisted the driver or failed to create a GPU context. See /var/log/Xorg.3.log."
+  },
+  "a start that failed as a user, Xorg.wrap not set up": {
+   "error": "CannotExecuteXorg",
+   "message": "Xorg exited (3) right after starting. See /var/log/Xorg.3.log.\nheadless=\"virtual-gpu\" without root needs Xorg.wrap to start Xorg as root:\n  - no setuid Xorg.wrap (/usr/lib/xorg/Xorg.wrap or /usr/libexec/Xorg.wrap)\n  - /etc/X11/Xwrapper.config has allowed_users=console, needs allowed_users=anybody\nSet this machine up with:\n  python -m camoufox gpu-setup 0000:00:02.0 | sudo sh"
+  },
+  "a start that failed as a user, Xorg.wrap set up": {
+   "error": "CannotExecuteXorg",
+   "message": "Xorg exited (3) right after starting. See /var/log/Xorg.3.log."
+  },
+  "a start that failed as root": {
+   "error": "CannotExecuteXorg",
+   "message": "Xorg exited (3) right after starting. See /var/log/Xorg.3.log."
+  },
   "no Xorg as root": {
    "error": "CannotFindXorg",
    "message": "headless=\"virtual-gpu\" needs the Xorg server. Set this machine up with:\n  python -m camoufox gpu-setup 0000:00:02.0 | sh"
@@ -1997,6 +2021,10 @@
   "layers.acceleration.force-enabled": true
  },
  "probe_page": "data:text/html,<canvas id=c width=32 height=32></canvas><script>const gl=c.getContext('webgl2')||c.getContext('webgl');function f(){if(gl){gl.clear(gl.COLOR_BUFFER_BIT);gl.flush();}requestAnimationFrame(f);}f();</script>",
+ "problems": [
+  "no setuid Xorg.wrap (/usr/lib/xorg/Xorg.wrap or /usr/libexec/Xorg.wrap)",
+  "/etc/X11/Xwrapper.config has allowed_users=console, needs allowed_users=anybody"
+ ],
  "scripts": [
   {
    "command": "python -m camoufox gpu-setup 0000:00:02.0 | sudo sh",
