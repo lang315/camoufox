@@ -233,7 +233,10 @@ def _run(state, argv, stdin):
         for p in patches:
             p.start()
         try:
-            result = click.testing.CliRunner().invoke(cli_module.cli, argv, input=stdin)
+            # rich-click reads the CI environment once, at import, and then colours what it prints
+            # (an abort); the vectors hold the plain text.
+            with mock.patch("rich_click.rich_click.FORCE_TERMINAL", None):
+                result = click.testing.CliRunner().invoke(cli_module.cli, argv, input=stdin)
         finally:
             for p in reversed(patches):
                 p.stop()
