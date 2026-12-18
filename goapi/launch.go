@@ -45,7 +45,7 @@ type Browser struct {
 	profileDir     string
 	ownsProfileDir bool
 
-	display *virtualDisplay // nil: no display of this Browser's own
+	display xDisplay // nil: no display of this Browser's own
 
 	closeOnce sync.Once // Close's teardown runs once, whoever calls it
 
@@ -135,8 +135,41 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 
 	// The display is up before the launch is planned, because the plan's host
 	// GPU probe renders on it, and every failure from here on stops it.
-	var display *virtualDisplay
+	var display xDisplay
+	var gpuDisp *gpuDisplay
 	launched := false
+	if lc.requireGPU != nil && !lc.virtualGPU {
+		return nil, errors.New("camoufox: WithRequireGPU applies to WithVirtualGPU only")
+	}
+	if lc.virtualGPU {
+		if lc.headless || lc.managedDisplay || lc.virtualDisplay != "" {
+			return nil, errors.New("camoufox: WithVirtualGPU starts its own display and runs a headful browser, " +
+				"so it cannot be combined with WithHeadless(true), WithManagedDisplay or WithVirtualDisplay")
+		}
+		g, err := selectGPU(lc.gpu, enumerateGPUs(gpuRoot))
+		if err != nil {
+			return nil, err
+		}
+		gd, err := startGPUDisplay(ctx, g, lc.debug, lc.requireGPU == nil || *lc.requireGPU)
+		if err != nil {
+			return nil, err
+		}
+		display, gpuDisp = gd, gd
+		defer func() {
+			if !launched {
+				display.kill()
+			}
+		}()
+		lc.virtualDisplay = display.name()
+		if lc.firefoxUserPrefs == nil {
+			lc.firefoxUserPrefs = map[string]any{}
+		}
+		for k, v := range gpuPrefs {
+			if _, set := lc.firefoxUserPrefs[k]; !set {
+				lc.firefoxUserPrefs[k] = v
+			}
+		}
+	}
 	if lc.managedDisplay {
 		if lc.headless {
 			return nil, errors.New("camoufox: WithManagedDisplay runs a headful browser and cannot be combined with WithHeadless(true)")
@@ -144,9 +177,11 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		if lc.virtualDisplay != "" {
 			return nil, errors.New("camoufox: WithManagedDisplay starts its own display and cannot be combined with WithVirtualDisplay")
 		}
-		if display, err = startVirtualDisplay(ctx, lc.debug); err != nil {
+		vd, err := startVirtualDisplay(ctx, lc.debug)
+		if err != nil {
 			return nil, err
 		}
+		display = vd
 		defer func() {
 			if !launched {
 				display.kill()
@@ -251,6 +286,12 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	}
 	if lc.proxy != nil {
 		if err := b.applyBrowserProxy(ctx, lc.proxy); err != nil {
+			_ = b.Close()
+			return nil, err
+		}
+	}
+	if gpuDisp != nil {
+		if err := gpuDisp.prove(ctx, b, lc.userDataDir != "", os.Stderr); err != nil {
 			_ = b.Close()
 			return nil, err
 		}
@@ -1496,7 +1537,9 @@ func (b *Browser) Close() error {
 }
 
 func (b *Browser) teardown() {
-	defer b.display.kill() // after the browser, however its close went
+	if b.display != nil {
+		defer b.display.kill() // after the browser, however its close went
+	}
 	// Try a graceful Browser.close first; ignore errors because the
 	// connection may already be torn down.
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

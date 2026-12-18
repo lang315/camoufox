@@ -25,6 +25,9 @@ type launchConfig struct {
 	callerRenderedScale float64
 	virtualDisplay      string
 	managedDisplay      bool
+	virtualGPU          bool
+	gpu                 string
+	requireGPU          *bool
 	display             *Display
 	screen              *Screen
 	window              *[2]uint32
@@ -359,6 +362,27 @@ func WithVirtualDisplay(display string) Option {
 // default 1x1x24) and CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE=0 configure it.
 func WithManagedDisplay() Option {
 	return func(c *launchConfig) { c.managedDisplay = true }
+}
+
+// WithVirtualGPU is Python's headless="virtual-gpu": Launch starts a headless
+// Xorg server on one GPU, runs a headful browser on it, and Close stops it, so
+// canvas and WebGL render on that card rather than in software. gpu names the
+// card: an index into the host's GPUs in PCI address order, a render or card
+// node, a PCI address or part of one, vendor:device ids, or a vendor name; ""
+// reads CAMOUFOX_GPU. A host with one GPU needs neither. Linux only; it needs
+// Xorg, and without root its setuid Xorg.wrap set up to start it (the README
+// has the setup command). Launch turns on Firefox's GPU prefs the caller has
+// not set. It combines with none of WithHeadless(true),
+// WithManagedDisplay and WithVirtualDisplay.
+func WithVirtualGPU(gpu string) Option {
+	return func(c *launchConfig) { c.virtualGPU, c.gpu = true, gpu }
+}
+
+// WithRequireGPU is Python's require_gpu, for WithVirtualGPU: with true, the
+// default, Launch fails with ErrGpuSoftwareFallback when the browser never
+// rendered on the GPU; with false it warns and goes on.
+func WithRequireGPU(require bool) Option {
+	return func(c *launchConfig) { c.requireGPU = &require }
 }
 
 // WithUserDataDir runs the browser against a caller-owned profile directory

@@ -23,4 +23,14 @@ var (
 	ErrCannotFindXvfb             error = errs.CannotFindXvfb
 	ErrCannotExecuteXvfb          error = errs.CannotExecuteXvfb
 	ErrVirtualDisplayNotSupported error = errs.VirtualDisplayNotSupported
+	ErrVirtualDisplayError        error = errs.VirtualDisplayError
+
+	ErrGpuDisplayError       error = errs.GpuDisplayError
+	ErrNoGpuFound            error = errs.NoGpuFound
+	ErrAmbiguousGpuSelection error = errs.AmbiguousGpuSelection
+	ErrGpuNotFound           error = errs.GpuNotFound
+	ErrCannotFindXorg        error = errs.CannotFindXorg
+	ErrCannotExecuteXorg     error = errs.CannotExecuteXorg
+	ErrGpuVtTakeover         error = errs.GpuVtTakeover
+	ErrGpuSoftwareFallback   error = errs.GpuSoftwareFallback
 )
