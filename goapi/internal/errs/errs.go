@@ -29,9 +29,19 @@ var (
 	UnsupportedArchitecture = &Kind{name: "UnsupportedArchitecture"}
 	UnsupportedOS           = &Kind{name: "UnsupportedOS"}
 
-	CannotFindXvfb             = &Kind{name: "CannotFindXvfb"}
-	CannotExecuteXvfb          = &Kind{name: "CannotExecuteXvfb"}
-	VirtualDisplayNotSupported = &Kind{name: "VirtualDisplayNotSupported"}
+	VirtualDisplayError        = &Kind{name: "VirtualDisplayError"}
+	CannotFindXvfb             = &Kind{"CannotFindXvfb", VirtualDisplayError}
+	CannotExecuteXvfb          = &Kind{"CannotExecuteXvfb", VirtualDisplayError}
+	VirtualDisplayNotSupported = &Kind{"VirtualDisplayNotSupported", VirtualDisplayError}
+
+	GpuDisplayError       = &Kind{"GpuDisplayError", VirtualDisplayError}
+	NoGpuFound            = &Kind{"NoGpuFound", GpuDisplayError}
+	AmbiguousGpuSelection = &Kind{"AmbiguousGpuSelection", GpuDisplayError}
+	GpuNotFound           = &Kind{"GpuNotFound", GpuDisplayError}
+	CannotFindXorg        = &Kind{"CannotFindXorg", GpuDisplayError}
+	CannotExecuteXorg     = &Kind{"CannotExecuteXorg", GpuDisplayError}
+	GpuVtTakeover         = &Kind{"GpuVtTakeover", GpuDisplayError}
+	GpuSoftwareFallback   = &Kind{"GpuSoftwareFallback", GpuDisplayError}
 )
 
 // Name is the Python exception's name.
