@@ -112,3 +112,41 @@ def test_no_workflow_hides_the_progress_of_apt_get_update():
         if re.search(r"apt-get update\s+-qq", line)
     ]
     assert not offenders, offenders
+
+
+def test_drop_third_party_leaves_only_the_ubuntu_sources(tmp_path):
+    """`playwright install --with-deps` and `llvm.sh` run their own `apt-get update`
+    and take no apt options, so the sources they would read are removed first (#716)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "sudo").write_text('#!/bin/sh\nexec "$@"\n')
+    (bin_dir / "sudo").chmod(0o755)
+    parts = tmp_path / "sources.list.d"
+    parts.mkdir()
+    for name in ("ubuntu.sources", "microsoft-prod.list", "azure-cli.sources"):
+        (parts / name).write_text("")
+    proc = subprocess.run(
+        [sys.executable, str(SCRIPT), "--drop-third-party"],
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "APT_SOURCES": str(parts / "ubuntu.sources")},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert [f.name for f in parts.iterdir()] == ["ubuntu.sources"]
+
+
+def test_no_step_updates_apt_from_every_source():
+    """Each apt update in CI reads Ubuntu's sources alone (plus apt.llvm.org for
+    the compiler), so a refusal from a third-party source the image lists cannot
+    fail a job (#716)."""
+    offenders = []
+    for path in [*WORKFLOWS.glob("workflows/*.yml"), *WORKFLOWS.glob("actions/*/action.yml")]:
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for n, line in enumerate(lines, 1):
+            if line.lstrip().startswith("#"):
+                continue
+            dropped = any("apt_install.py --drop-third-party" in earlier for earlier in lines[:n])
+            if re.search(r"apt-get update", line) or (re.search(r"--with-deps|llvm\.sh", line) and not dropped):
+                offenders.append(f"{path.relative_to(REPO_ROOT)}:{n}")
+    assert not offenders, offenders

@@ -53,16 +53,16 @@ runs:
         TARGET: ${{ inputs.target }}
         ARCH: ${{ inputs.arch }}
       run: |
-        sudo apt-get update
         # ccache: the mozconfig sets --with-ccache when it is installed, and
         # every build here is meant to have it.
         # fontconfig: browser/scripts/verify-fonts.py resolves every reportable
         # family through fc-list/fc-match.
-        sudo apt-get install -y msitools p7zip-full aria2 ccache fontconfig
+        packages=(msitools p7zip-full aria2 ccache fontconfig)
         # libc6-i386: Mozilla's Wine runs midl.exe through /lib/ld-linux.so.2.
         if [ "$TARGET" = windows ] || [ "$ARCH" != x86_64 ]; then
-          sudo apt-get install -y libc6-i386 lib32gcc-s1 lib32stdc++6 gcc-multilib g++-multilib
+          packages+=(libc6-i386 lib32gcc-s1 lib32stdc++6 gcc-multilib g++-multilib)
         fi
+        python3 ci/apt_install.py "${packages[@]}"
 
     - name: Set up LLVM
       shell: bash
@@ -70,6 +70,10 @@ runs:
       # build (#886), which this fork keeps reverted. build.yml's Linux legs
       # install the same.
       run: |
+        # llvm.sh runs its own apt-get update: leave it Ubuntu's sources and
+        # the apt.llvm.org one it adds (#716). Ubuntu's own clang-18 is 18.1.3
+        # and apt.llvm.org's 18.1.8, so the repository stays.
+        python3 ci/apt_install.py --drop-third-party
         wget -q https://apt.llvm.org/llvm.sh && chmod +x llvm.sh && sudo ./llvm.sh 18
         sudo apt-get install -y lld-18 clang-18
         sudo update-alternatives --install /usr/bin/ld.lld ld.lld /usr/bin/ld.lld-18 100
