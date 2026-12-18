@@ -231,6 +231,7 @@
    "message": "Virtual display is only supported on Linux."
   }
  },
+ "reap_timeout_s": 5.0,
  "screens": [
   {
    "screen": "1x1x24",

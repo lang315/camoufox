@@ -22,6 +22,10 @@ from camoufox.pkgman import OS_NAME
 # still fails, just later.
 DISPLAYFD_READ_TIMEOUT_S = 30.0
 
+# How long get() waits for a server whose -displayfd pipe closed to be reaped,
+# so its error can name the exit code (#763). EOF can arrive before the exit.
+EXIT_REAP_TIMEOUT_S = 5.0
+
 # Xvfb screen geometry for headless="virtual". The root size stays unobservable
 # with the off-root occlusion and claimed-screen patches; see
 # virtual-display-default-1x1x24 in ci/tribal-rules.yml.
@@ -195,11 +199,13 @@ class VirtualDisplay:
                         continue
                     chunk = os.read(read_fd, 64)
                     if not chunk:
-                        exit_code = self.proc.poll()  # kill() clears self.proc
-                        self.kill()
+                        try:
+                            status = f"exit={self.proc.wait(timeout=EXIT_REAP_TIMEOUT_S)}"
+                        except subprocess.TimeoutExpired:
+                            status = f"still running {EXIT_REAP_TIMEOUT_S:g}s after closing the pipe"
+                        self.kill()  # clears self.proc
                         raise self._error(
-                            f"{self._name} did not report a display "
-                            f"(got {buf!r}, exit={exit_code})"
+                            f"{self._name} did not report a display (got {buf!r}, {status})"
                         )
                     buf += chunk
             finally:

@@ -34,6 +34,8 @@ var (
 	// displayfdTimeout bounds the wait for Xvfb to report its display: a cold
 	// first launch took up to 8.4 s (displayfd-read-timeout in ci/tribal-rules.yml).
 	displayfdTimeout = 30 * time.Second
+	// exitReapTimeout bounds the wait for Xvfb's exit after its pipe closed (#763).
+	exitReapTimeout = 5 * time.Second
 	// Variables so that tests can run a fake Xvfb on any Unix, away from the
 	// real locks and sockets.
 	displayHostOS = config.HostOS()
@@ -169,8 +171,9 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 		return nil, fmt.Errorf("camoufox: start Xvfb: %w", ctx.Err())
 	}
 	if !strings.HasSuffix(got, "\n") {
+		status := d.exitStatus() // before kill, which would become the status
 		d.kill()
-		return nil, fail("Xvfb did not report a display (got '%s', %s)", got, d.exitStatus())
+		return nil, fail("Xvfb did not report a display (got '%s', %s)", got, status)
 	}
 	number, err := strconv.Atoi(strings.TrimSpace(got))
 	if err != nil || number < 0 {
@@ -181,14 +184,15 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 	return d, nil
 }
 
-// exitStatus is how Xvfb ended, read only once it is reaped: Wait is still
-// writing it before that.
+// exitStatus is how Xvfb ended. The pipe's end can come before the exit, so it
+// waits a bounded time for Xvfb to be reaped; Wait is still writing the status
+// before that.
 func (d *virtualDisplay) exitStatus() string {
 	select {
 	case <-d.exited:
 		return d.cmd.ProcessState.String()
-	default:
-		return "not reaped"
+	case <-time.After(exitReapTimeout):
+		return fmt.Sprintf("still running %s after closing the pipe", exitReapTimeout)
 	}
 }
 
