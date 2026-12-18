@@ -80,7 +80,7 @@ func TestSelectMatchesPythonlib(t *testing.T) {
 			default:
 				return v.Releases[key], nil
 			}
-		})
+		}, func(manifest string) (int, error) { return 0, errors.New("the vectors have no manifest: " + manifest) })
 		name := func() string { return strings.Join([]string{c.OS, c.Arch, repos[c.Entry].Name}, "/") }
 		switch c.Want.Error {
 		case "":
@@ -116,5 +116,49 @@ func TestDefaultRepoMatchesPythonlib(t *testing.T) {
 		if err != nil || got.Name != d.Name {
 			t.Errorf("yaml %d: default %q (%v), want %q", d.Yaml, got.Name, err, d.Name)
 		}
+	}
+}
+
+// check_asset reads the manifest inside get_asset's per-repository try: a
+// repository whose manifest cannot be read is passed over for the next, and its
+// error is the answer only when no repository matches.
+func TestSelectMovesOnWhenAManifestCannotBeRead(t *testing.T) {
+	_, repos, err := parseRepos(rawRepos)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := repos[0]
+	r.Repos = []string{"first/x", "second/x"}
+	p := Platform{"mac", "arm64"}
+	list := func(repo string) ([]Release, error) {
+		return []Release{{Assets: []Asset{
+			{Name: "camoufox-156.0.1-beta.33-mac.arm64.zip", BrowserDownloadURL: "https://example.test/" + repo + "/zip"},
+			{Name: "manifest.json", BrowserDownloadURL: "https://example.test/" + repo + "/manifest"},
+		}}}, nil
+	}
+	unreadable := errors.New("manifest unreadable")
+	interfaceOf := func(manifest string) (int, error) {
+		if strings.Contains(manifest, "first/") {
+			return 0, unreadable
+		}
+		return 2, nil
+	}
+
+	got, err := Select(r, nil, p, list, interfaceOf)
+	if err != nil || got.Repo != "second/x" || got.Interface != 2 {
+		t.Errorf("Select = %+v (%v), want second/x at interface 2", got, err)
+	}
+	r.Repos = r.Repos[:1]
+	if _, err := Select(r, nil, p, list, interfaceOf); !errors.Is(err, unreadable) {
+		t.Errorf("Select with one unreadable repository = %v, want its error", err)
+	}
+}
+
+func TestParseSemverRefusesWhatItCannotRead(t *testing.T) {
+	if got, err := parseSemver("^0.5"); err != nil || len(got) != 3 || got[1] != 5 {
+		t.Errorf("parseSemver(^0.5) = %v, %v", got, err)
+	}
+	if got, err := parseSemver("0.5.8b1"); err == nil {
+		t.Errorf("parseSemver(0.5.8b1) = %v, want an error", got)
 	}
 }

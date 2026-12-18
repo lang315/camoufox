@@ -10,14 +10,15 @@ import (
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/fakegithub"
+	"github.com/lang315/camoufox/goapi/internal/scratchcache"
 	"github.com/lang315/camoufox/goapi/pkg/browser"
 )
 
-// isolatedCache is fakegithub.IsolateCache, which also clears the variables a
+// isolatedCache is scratchcache.Isolate, which also clears the variables a
 // launch reads and lifts main_test.go's guard on the fetch for the test.
 func isolatedCache(t *testing.T) string {
 	t.Helper()
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	t.Setenv("CAMOUFOX_EXECUTABLE_PATH", "")
 	t.Setenv("GITHUB_TOKEN", "")
 	guard := ensureBrowser
@@ -33,7 +34,7 @@ func hostAsset(t *testing.T, version string) (name string, zip []byte) {
 		t.Fatal(err)
 	}
 	return "camoufox-" + version + "-" + p.OS + "." + p.Arch + ".zip",
-		fakegithub.Zip(map[string]string{browser.ExecutableRel(p.OS): "not a browser"})
+		fakegithub.Zip(map[string]string{browser.ExecutableRel(p): "not a browser"})
 }
 
 // #595: a launch with no executable path and no installed build downloads the
@@ -69,7 +70,7 @@ func TestLaunchFetchesTheBrowserItLacks(t *testing.T) {
 
 func exe0() string {
 	p, _ := browser.HostPlatform(runtime.GOOS, runtime.GOARCH)
-	return browser.ExecutableRel(p.OS)
+	return browser.ExecutableRel(p)
 }
 
 // #595: a download that is not the asset's published sha256 fails the launch

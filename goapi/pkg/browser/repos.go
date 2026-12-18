@@ -81,7 +81,11 @@ func parseRepos(data []byte) (defaultName string, repos []Repo, err error) {
 		}
 		var newest []int
 		for _, v := range b.Versions {
-			if min := parseSemver(v.PythonLibrary.Min); newest == nil || compareInts(min, newest) > 0 {
+			min, err := parseSemver(v.PythonLibrary.Min)
+			if err != nil {
+				return "", nil, fmt.Errorf("browser: repo %q in repos.yml: %w", b.Name, err)
+			}
+			if newest == nil || compareInts(min, newest) > 0 {
 				newest = min
 				r.stableMin, r.stableMax, r.prereleaseMin, r.prereleaseMax = "", "", "", ""
 				if v.Browser != nil {
@@ -90,6 +94,9 @@ func parseRepos(data []byte) (defaultName string, repos []Repo, err error) {
 			}
 		}
 		repos = append(repos, r)
+	}
+	if f.Default.Browser == "" {
+		f.Default.Browser = "Official" // RepoConfig.get_default_name
 	}
 	return f.Default.Browser, repos, nil
 }
@@ -127,19 +134,23 @@ func (r Repo) supported(v version, prerelease bool) bool {
 }
 
 // parseSemver is pkgman._parse_semver for the plain numeric ranges repos.yml
-// holds: three numbers, a missing or non-numeric one being 0.
-func parseSemver(s string) []int {
-	s = strings.TrimLeft(s, "^~")
-	parts := strings.Split(s, ".")
+// holds: up to three numbers, a missing one being 0. Python reads a part it
+// cannot parse as 0 and strips a prerelease suffix first; no range here has
+// either, so one that does is refused instead of read as another number.
+func parseSemver(s string) ([]int, error) {
+	parts := strings.Split(strings.TrimLeft(s, "^~"), ".")
 	out := make([]int, 0, 3)
 	for _, p := range parts {
-		n, _ := strconv.Atoi(p)
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return nil, fmt.Errorf("version %q is not numeric", s)
+		}
 		out = append(out, n)
 	}
 	for len(out) < 3 {
 		out = append(out, 0)
 	}
-	return out
+	return out, nil
 }
 
 func compareInts(a, b []int) int {

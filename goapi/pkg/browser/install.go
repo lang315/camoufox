@@ -34,12 +34,12 @@ var retryDelays = []time.Duration{5 * time.Second, 10 * time.Second, 20 * time.S
 // newest installed, or the newest release of the default repository.
 //
 // Progress and warnings go to out.
-func Ensure(ctx context.Context, goos, goarch string, out io.Writer) (string, error) {
+func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	cache, err := cachedir.User()
 	if err != nil {
 		return "", err
 	}
-	plat, err := HostPlatform(goos, goarch)
+	plat, err := HostPlatform(runtime.GOOS, runtime.GOARCH)
 	if err != nil {
 		return "", err
 	}
@@ -56,9 +56,11 @@ func Ensure(ctx context.Context, goos, goarch string, out io.Writer) (string, er
 		return "", err
 	}
 	if dir := findInstalled(cache, pin); dir != "" {
-		return executable(dir, plat.OS)
+		return executable(dir, plat)
 	}
-	b, err := Select(repo, pin, plat, func(repo string) ([]Release, error) { return listReleases(ctx, repo) })
+	b, err := Select(repo, pin, plat,
+		func(repo string) ([]Release, error) { return listReleases(ctx, repo) },
+		func(manifest string) (int, error) { return releaseInterface(ctx, manifest) })
 	if err != nil {
 		return "", err
 	}
@@ -66,11 +68,11 @@ func Ensure(ctx context.Context, goos, goarch string, out io.Writer) (string, er
 	if err != nil {
 		return "", err
 	}
-	return executable(dir, plat.OS)
+	return executable(dir, plat)
 }
 
 // defaultRepo is RepoConfig.get_default: the entry the file names as the
-// default, else its first.
+// default, else its first, as Python does.
 func defaultRepo(name string, repos []Repo) (Repo, error) {
 	for _, r := range repos {
 		if strings.EqualFold(r.Name, name) {
@@ -83,10 +85,10 @@ func defaultRepo(name string, repos []Repo) (Repo, error) {
 	return repos[0], nil
 }
 
-// ExecutableRel is where an install of osName (mac, win or lin) keeps its
-// browser, relative to its directory: pkgman.launch_path.
-func ExecutableRel(osName string) string {
-	switch osName {
+// ExecutableRel is where an install for p keeps its browser, relative to its
+// directory: pkgman.launch_path.
+func ExecutableRel(p Platform) string {
+	switch p.OS {
 	case "win":
 		return "camoufox.exe"
 	case "mac":
@@ -95,8 +97,8 @@ func ExecutableRel(osName string) string {
 	return "camoufox-bin"
 }
 
-func executable(dir, osName string) (string, error) {
-	path := filepath.Join(dir, ExecutableRel(osName))
+func executable(dir string, p Platform) (string, error) {
+	path := filepath.Join(dir, ExecutableRel(p))
 	if _, err := os.Stat(path); err != nil {
 		return "", errs.Tag(errs.CamoufoxNotInstalled, fmt.Errorf("browser: the install at %s has no executable: %w", dir, err))
 	}
@@ -112,7 +114,8 @@ type installed struct {
 
 // findInstalled is multiversion.get_active_path for a config with nothing set:
 // with a pin, the install of that build; without one, the first install by
-// repository and build, newest first. "" when there is none.
+// repository and build, newest first. "" when there is none. A version.json
+// that is missing or is not JSON hides its install, as in list_installed.
 func findInstalled(cache string, pin *Pin) string {
 	var found []installed
 	repoDirs, _ := os.ReadDir(filepath.Join(cache, "browsers"))
@@ -164,11 +167,10 @@ func findInstalled(cache string, pin *Pin) string {
 	return ""
 }
 
-// listReleases is pkgman.github_api("repos/<repo>/releases").
-func listReleases(ctx context.Context, repo string) ([]Release, error) {
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	url := "https://api.github.com/repos/" + repo + "/releases"
+// get is a GET that carries GITHUB_TOKEN when it is set, as pkgman.github_api
+// does: a release of a private repository is reachable only that way, and an
+// authenticated lookup has a higher rate limit.
+func get(ctx context.Context, url string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -176,7 +178,15 @@ func listReleases(ctx context.Context, repo string) ([]Release, error) {
 	if token := os.Getenv("GITHUB_TOKEN"); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := http.DefaultClient.Do(req)
+	return http.DefaultClient.Do(req)
+}
+
+// listReleases is pkgman.github_api("repos/<repo>/releases").
+func listReleases(ctx context.Context, repo string) ([]Release, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	url := "https://api.github.com/repos/" + repo + "/releases"
+	resp, err := get(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("browser: list releases of %s: %w", repo, err)
 	}
@@ -225,11 +235,7 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 	if err := unzip(zipPath, tree); err != nil {
 		return "", err
 	}
-	iface, err := releaseInterface(ctx, b.Manifest)
-	if err != nil {
-		return "", err
-	}
-	if err := writeVersionJSON(filepath.Join(tree, "version.json"), b, iface); err != nil {
+	if err := writeVersionJSON(filepath.Join(tree, "version.json"), b); err != nil {
 		return "", err
 	}
 	folder := b.Version + "-" + b.Build
@@ -255,20 +261,12 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 	return dest, nil
 }
 
-// releaseInterface is pkgman.release_interface: the browser interface the
-// release's manifest declares, 1 for a release that has no manifest or a
-// manifest without the field.
+// releaseInterface is pkgman.release_interface: the browser interface a
+// release's manifest declares, 1 for a manifest without the field.
 func releaseInterface(ctx context.Context, manifest string) (int, error) {
-	if manifest == "" {
-		return 1, nil
-	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, manifest, nil)
-	if err != nil {
-		return 0, err
-	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := get(ctx, manifest)
 	if err != nil {
 		return 0, fmt.Errorf("browser: read manifest %s: %w", manifest, err)
 	}
@@ -294,16 +292,8 @@ func releaseInterface(ctx context.Context, manifest string) (int, error) {
 func download(ctx context.Context, url, path string) (string, error) {
 	var resp *http.Response
 	for attempt := 0; ; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-		if err != nil {
-			return "", err
-		}
-		if strings.Contains(url, "api.github") {
-			if token := os.Getenv("GITHUB_TOKEN"); token != "" {
-				req.Header.Set("Authorization", "Bearer "+token)
-			}
-		}
-		resp, err = http.DefaultClient.Do(req)
+		var err error
+		resp, err = get(ctx, url)
 		retry := err != nil || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
 		if !retry || attempt == len(retryDelays) {
 			if err != nil {
@@ -392,7 +382,7 @@ func extract(f *zip.File, target string, perm os.FileMode) error {
 
 // writeVersionJSON is AvailableVersion.to_metadata, as install_versioned
 // writes it.
-func writeVersionJSON(path string, b Build, iface int) error {
+func writeVersionJSON(path string, b Build) error {
 	meta := map[string]any{
 		"version":          b.Version,
 		"build":            b.Build,
@@ -402,7 +392,7 @@ func writeVersionJSON(path string, b Build, iface int) error {
 		"asset_updated_at": b.Asset.UpdatedAt,
 		"sha256":           nilIfEmpty(b.SHA256),
 		"created_at":       b.Asset.CreatedAt,
-		"interface":        iface,
+		"interface":        b.Interface,
 	}
 	data, err := json.Marshal(meta)
 	if err != nil {

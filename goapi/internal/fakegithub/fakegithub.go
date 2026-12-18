@@ -11,32 +11,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"sync"
 	"testing"
-
-	"github.com/lang315/camoufox/goapi/internal/cachedir"
 )
-
-// IsolateCache points every variable the cache directory is computed from at a
-// temp dir and fails the test if internal/cachedir still resolves outside it:
-// a fetch writes there, and a test must never write to the user's cache.
-func IsolateCache(t testing.TB) string {
-	t.Helper()
-	root := t.TempDir()
-	for _, env := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LOCALAPPDATA"} {
-		t.Setenv(env, root)
-	}
-	cache, err := cachedir.User()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(cache, root+string(os.PathSeparator)) {
-		t.Fatalf("the cache directory %s is outside the test's %s", cache, root)
-	}
-	return cache
-}
 
 // Server serves one release with one asset. Set its fields before the code
 // under test runs; they are read on each request.
@@ -46,6 +24,8 @@ type Server struct {
 	Digest string
 	// Interface, when above zero, adds a manifest.json asset that declares it.
 	Interface int
+	// ManifestStatus, when not zero, is the status manifest.json answers with.
+	ManifestStatus int
 	// Fail503 is the number of asset downloads answered 503 before one is served.
 	Fail503 int
 
@@ -54,6 +34,14 @@ type Server struct {
 
 	mu       sync.Mutex
 	requests []string
+	auths    []string
+}
+
+// Authorizations are the Authorization header of every request seen, in order.
+func (s *Server) Authorizations() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.auths...)
 }
 
 // Requests are the "host/path" of every request seen, in order.
@@ -83,11 +71,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	host := r.Header.Get("X-Original-Host")
 	s.mu.Lock()
 	s.requests = append(s.requests, host+r.URL.Path)
+	s.auths = append(s.auths, r.Header.Get("Authorization"))
 	fail := s.Fail503 > 0 && strings.HasPrefix(r.URL.Path, "/download/")
 	if fail {
 		s.Fail503--
 	}
-	digest, iface := s.Digest, s.Interface
+	digest, iface, mstatus := s.Digest, s.Interface, s.ManifestStatus
 	s.mu.Unlock()
 	switch {
 	case fail:
@@ -106,6 +95,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 			assets = append(assets, map[string]any{"id": 8, "name": "manifest.json", "browser_download_url": "https://github.com/download/manifest.json"})
 		}
 		_ = json.NewEncoder(w).Encode([]any{map[string]any{"tag_name": "v1", "prerelease": false, "assets": assets}})
+	case r.URL.Path == "/download/manifest.json" && mstatus != 0:
+		http.Error(w, "no manifest", mstatus)
 	case r.URL.Path == "/download/manifest.json":
 		_ = json.NewEncoder(w).Encode(map[string]any{"interface": iface})
 	case strings.HasPrefix(r.URL.Path, "/download/"):

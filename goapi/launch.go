@@ -138,7 +138,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	// No path from the caller or the environment: the build this library is
 	// paired with, installed on first use, as the other launchers do.
 	if lc.executablePath == "" {
-		if lc.executablePath, err = ensureBrowser(ctx, runtime.GOOS, runtime.GOARCH, os.Stderr); err != nil {
+		if lc.executablePath, err = ensureBrowser(ctx, os.Stderr); err != nil {
 			return nil, err
 		}
 	}

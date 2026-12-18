@@ -69,7 +69,7 @@ type Build struct {
 	SHA256     string // "" when the asset carries no digest
 	Prerelease bool
 	Asset      Asset
-	Manifest   string // URL of the release's manifest.json, "" when it has none
+	Interface  int // what the release's manifest.json declares, 1 without one
 }
 
 // pattern is RepoConfig.build_pattern: the asset name's template as a regexp,
@@ -101,22 +101,17 @@ func (r Repo) pattern(p Platform) *regexp.Regexp {
 // The entry's `python_library` range, which pkgman uses to pick the browser
 // range of a Python release, is read as "newest" (parseRepos), not matched
 // against a version.
-func Select(r Repo, pin *Pin, p Platform, list func(repo string) ([]Release, error)) (Build, error) {
+func Select(r Repo, pin *Pin, p Platform, list func(repo string) ([]Release, error), interfaceOf func(manifest string) (int, error)) (Build, error) {
 	re := r.pattern(p)
 	var last error
 	for _, repo := range r.Repos {
-		releases, err := list(repo)
+		b, found, err := r.selectIn(repo, re, pin, list, interfaceOf)
 		if err != nil {
 			last = err
 			continue
 		}
-		for _, rel := range releases {
-			for _, a := range rel.Assets {
-				if b, ok := r.check(re, a, rel, pin); ok {
-					b.Repo = repo
-					return b, nil
-				}
-			}
+		if found {
+			return b, nil
 		}
 	}
 	if last != nil {
@@ -127,31 +122,58 @@ func Select(r Repo, pin *Pin, p Platform, list func(repo string) ([]Release, err
 		p.OS, p.Arch, strings.Join(r.Repos, ", ")))
 }
 
-// check is CamoufoxFetcher.check_asset, without its interface check.
-func (r Repo) check(re *regexp.Regexp, a Asset, rel Release, pin *Pin) (Build, bool) {
+// selectIn is the body of get_asset's loop for one repository: an error from
+// listing its releases or from check ends the repository, not the search.
+func (r Repo) selectIn(repo string, re *regexp.Regexp, pin *Pin, list func(repo string) ([]Release, error), interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
+	releases, err := list(repo)
+	if err != nil {
+		return Build{}, false, err
+	}
+	for _, rel := range releases {
+		for _, a := range rel.Assets {
+			b, ok, err := r.check(re, a, rel, pin, interfaceOf)
+			if err != nil {
+				return Build{}, false, err
+			}
+			if ok {
+				b.Repo = repo
+				return b, true, nil
+			}
+		}
+	}
+	return Build{}, false, nil
+}
+
+// check is CamoufoxFetcher.check_asset. It reads the release's interface, as
+// Python does while it selects, to record it; it does not refuse a build for it.
+func (r Repo) check(re *regexp.Regexp, a Asset, rel Release, pin *Pin, interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
 	m := re.FindStringSubmatch(a.Name)
 	if m == nil {
-		return Build{}, false
+		return Build{}, false, nil
 	}
 	ver, build := m[re.SubexpIndex("version")], m[re.SubexpIndex("build")]
 	v := newVersion(build)
 	if pin != nil && !pin.matches(r.Name, ver, build) {
-		return Build{}, false
+		return Build{}, false, nil
 	}
 	prerelease := rel.Prerelease || v.alpha()
 	if pin == nil && !r.supported(v, prerelease) {
-		return Build{}, false
+		return Build{}, false, nil
 	}
-	b := Build{RepoName: strings.ToLower(r.Name), Version: ver, Build: build, URL: a.BrowserDownloadURL, Prerelease: rel.Prerelease, Asset: a}
+	iface := 1
+	for _, m := range rel.Assets {
+		if m.Name == "manifest.json" {
+			var err error
+			if iface, err = interfaceOf(m.BrowserDownloadURL); err != nil {
+				return Build{}, false, err
+			}
+		}
+	}
+	b := Build{RepoName: strings.ToLower(r.Name), Version: ver, Build: build, URL: a.BrowserDownloadURL, Prerelease: rel.Prerelease, Asset: a, Interface: iface}
 	if sum, ok := strings.CutPrefix(a.Digest, "sha256:"); ok {
 		b.SHA256 = sum
 	}
-	for _, m := range rel.Assets {
-		if m.Name == "manifest.json" {
-			b.Manifest = m.BrowserDownloadURL
-		}
-	}
-	return b, true
+	return b, true, nil
 }
 
 var errNoDefault = errors.New("browser: repos.yml has no browsers")

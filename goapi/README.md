@@ -554,7 +554,7 @@ launchers installed is used as it is, and one goapi installed is theirs.
   `ErrCorruptedDownload`, and nothing is installed.
 - **Errors.** A host no build is published for is `ErrUnsupportedOS` or
   `ErrUnsupportedArchitecture`; a repository with no matching asset, `ErrMissingRelease`.
-  `GITHUB_TOKEN`, when set, authenticates the release lookup.
+  `GITHUB_TOKEN`, when set, authenticates every request of the fetch.
 
 ## Licence
 

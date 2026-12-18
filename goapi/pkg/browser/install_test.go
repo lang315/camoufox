@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/internal/fakegithub"
+	"github.com/lang315/camoufox/goapi/internal/scratchcache"
 )
 
 func host(t *testing.T) Platform {
@@ -29,19 +31,19 @@ func host(t *testing.T) Platform {
 func serveBuild(t *testing.T) (*fakegithub.Server, Platform) {
 	t.Helper()
 	p := host(t)
-	zip := fakegithub.Zip(map[string]string{ExecutableRel(p.OS): "browser", "lib/data.bin": "data"})
+	zip := fakegithub.Zip(map[string]string{ExecutableRel(p): "browser", "lib/data.bin": "data"})
 	return fakegithub.Start(t, "camoufox-156.0.1-beta.33-"+p.OS+"."+p.Arch+".zip", zip), p
 }
 
 func ensure(t *testing.T, out *bytes.Buffer) (string, error) {
 	t.Helper()
-	return Ensure(context.Background(), runtime.GOOS, runtime.GOARCH, out)
+	return Ensure(context.Background(), out)
 }
 
 // Python's launcher refuses a build whose interface it does not speak, reading
 // the number from version.json: goapi records what the release declares.
 func TestEnsureRecordsTheInterfaceTheReleaseDeclares(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	gh, _ := serveBuild(t)
 	gh.Interface = 2
 	if _, err := ensure(t, &bytes.Buffer{}); err != nil {
@@ -57,10 +59,50 @@ func TestEnsureRecordsTheInterfaceTheReleaseDeclares(t *testing.T) {
 	}
 }
 
+// check_asset reads the manifest while it selects, before anything is
+// downloaded: an unreadable one fails the selection, as it does in Python.
+func TestEnsureReadsTheManifestBeforeItDownloads(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	gh, _ := serveBuild(t)
+	gh.Interface, gh.ManifestStatus = 2, http.StatusInternalServerError
+	if _, err := ensure(t, &bytes.Buffer{}); err == nil {
+		t.Fatal("Ensure succeeded with an unreadable manifest")
+	}
+	for _, r := range gh.Requests() {
+		if strings.HasSuffix(r, ".zip") {
+			t.Errorf("the build was downloaded (%s) before its manifest was read", r)
+		}
+	}
+	if entries, _ := os.ReadDir(filepath.Join(cache, "browsers")); len(entries) != 0 {
+		t.Errorf("browsers/ holds %d entries after a failed selection", len(entries))
+	}
+}
+
+// GITHUB_TOKEN authenticates every request of a fetch, so a build of a private
+// repository downloads and the release lookups are not rate limited as anonymous.
+func TestEnsureSendsTheGitHubToken(t *testing.T) {
+	scratchcache.Isolate(t)
+	gh, _ := serveBuild(t)
+	gh.Interface = 2
+	t.Setenv("GITHUB_TOKEN", "tok")
+	if _, err := ensure(t, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	auths := gh.Authorizations()
+	if len(auths) != 3 {
+		t.Fatalf("%d requests (%v), want the release list, the manifest and the download", len(auths), gh.Requests())
+	}
+	for i, a := range auths {
+		if a != "Bearer tok" {
+			t.Errorf("request %d (%s) carried Authorization %q", i, gh.Requests()[i], a)
+		}
+	}
+}
+
 // multiversion.install_versioned touches the flag once the install succeeded:
 // a refused download leaves the cache as it found it.
 func TestEnsureLeavesNoFlagAfterARefusedDownload(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	gh, _ := serveBuild(t)
 	gh.Digest = strings.Repeat("0", 64)
 	if _, err := ensure(t, &bytes.Buffer{}); !errors.Is(err, errs.CorruptedDownload) {
@@ -74,7 +116,7 @@ func TestEnsureLeavesNoFlagAfterARefusedDownload(t *testing.T) {
 // A fetch writes what Python's multiversion reads: browsers/<repo>/<version>-<build>-<sha8>/
 // with version.json, and the flag that keeps Python from deleting the cache.
 func TestEnsureWritesTheSharedLayout(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	gh, p := serveBuild(t)
 	var out bytes.Buffer
 
@@ -83,7 +125,7 @@ func TestEnsureWritesTheSharedLayout(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(cache, "browsers", "lang315", "156.0.1-beta.33-"+gh.Digest[:8])
-	if want := filepath.Join(dir, ExecutableRel(p.OS)); exe != want {
+	if want := filepath.Join(dir, ExecutableRel(p)); exe != want {
 		t.Errorf("executable %s, want %s", exe, want)
 	}
 	raw, err := os.ReadFile(filepath.Join(dir, "version.json"))
@@ -122,7 +164,7 @@ func TestEnsureWritesTheSharedLayout(t *testing.T) {
 // Python's get_active_path: with no config, the first install by repository and
 // build, newest first; a pinned copy runs its own build whatever else is installed.
 func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	for _, b := range []struct{ repo, folder, version, build string }{
 		{"lang315", "150.0.1-beta.22", "150.0.1", "beta.22"},
 		{"lang315", "156.0.1-beta.33", "156.0.1", "beta.33"},
@@ -154,10 +196,11 @@ func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
 	}
 }
 
-// Python skips the check in silence when a release publishes no sha256; goapi
-// says so, and installs the build under a name without a sha8.
+// Python warns and skips the check when a release publishes no sha256 (on
+// stdout); goapi warns on its writer, and installs the build under a name
+// without a sha8.
 func TestEnsureWarnsWhenNoDigestIsPublished(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	gh, _ := serveBuild(t)
 	gh.Digest = ""
 	var out bytes.Buffer
@@ -175,7 +218,7 @@ func TestEnsureWarnsWhenNoDigestIsPublished(t *testing.T) {
 
 // Two launches that fetch at once both end with the build, once.
 func TestEnsureSurvivesAConcurrentFetch(t *testing.T) {
-	cache := fakegithub.IsolateCache(t)
+	cache := scratchcache.Isolate(t)
 	serveBuild(t)
 	var wg sync.WaitGroup
 	paths := make([]string, 2)
@@ -184,7 +227,7 @@ func TestEnsureSurvivesAConcurrentFetch(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			paths[i], errsOut[i] = Ensure(context.Background(), runtime.GOOS, runtime.GOARCH, &bytes.Buffer{})
+			paths[i], errsOut[i] = Ensure(context.Background(), &bytes.Buffer{})
 		}()
 	}
 	wg.Wait()
@@ -198,7 +241,7 @@ func TestEnsureSurvivesAConcurrentFetch(t *testing.T) {
 
 // pkgman._get_with_retry: a 5xx is retried, and a host that stays down fails.
 func TestDownloadRetriesAnUnavailableHost(t *testing.T) {
-	fakegithub.IsolateCache(t)
+	scratchcache.Isolate(t)
 	old := retryDelays
 	retryDelays = []time.Duration{0, 0}
 	t.Cleanup(func() { retryDelays = old })
@@ -209,7 +252,7 @@ func TestDownloadRetriesAnUnavailableHost(t *testing.T) {
 		t.Fatalf("two 503s then the file: %v", err)
 	}
 
-	fakegithub.IsolateCache(t)
+	scratchcache.Isolate(t)
 	gh.Fail503 = 10
 	if _, err := ensure(t, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "status 503") {
 		t.Fatalf("a host that stays down: %v, want status 503", err)
@@ -252,10 +295,16 @@ func TestEnsureForPython(t *testing.T) {
 	if home == "" {
 		t.Skip("run by ci/tests/test_goapi_browser_layout.py, which sets CAMOUFOX_LAYOUT_HOME")
 	}
-	for _, env := range []string{"HOME", "USERPROFILE", "LOCALAPPDATA"} {
-		t.Setenv(env, home)
+	if err := scratchcache.InTempDir(home); err != nil {
+		t.Fatalf("CAMOUFOX_LAYOUT_HOME: %v", err)
+	}
+	if _, err := scratchcache.Point(home, t.Setenv); err != nil {
+		t.Fatal(err)
 	}
 	t.Setenv("XDG_CACHE_HOME", "") // blank is unset to platformdirs too: ~/.cache
+	if _, err := scratchcache.Check(home); err != nil {
+		t.Fatal(err)
+	}
 	serveBuild(t)
 	exe, err := ensure(t, &bytes.Buffer{})
 	if err != nil {
