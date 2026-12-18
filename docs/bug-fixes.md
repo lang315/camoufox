@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #777: the goapi CLI vectors held rich-click's abort text
+
+**Resolved by:** #777. Refs #594.
+
+**Symptom.** Latent: nothing failed yet. Any change to what rich-click prints for an abort, or to the name of `rich_click.rich_click.FORCE_TERMINAL`, would turn `test_goapi_browser_cli_vectors_match_pythonlib` red on every pull request, whatever the change.
+
+**Root cause.** The generator ran pythonlib's `camoufox` command in click's test runner, so the 20 vectors that end in an unanswered question held rich-click's own `Aborted.` line. That line is coloured when rich-click sees a CI environment at import, so the generator patched `FORCE_TERMINAL` to keep it plain: an `AttributeError` if rich-click renames it.
+
+**Fix.** The generator wraps the command's `invoke` and, on `click.Abort`, records `"aborted": true` and exits 1 itself, so rich-click's handler never prints. The line is gone from the vectors and the patch with it. The Go replay checks the flag (set when its `Confirm` returns `ErrAborted`) and the exit code, strips goapi's own `Aborted.` and compares the rest; `cli_test.go` pins that line. Not chosen: pinning rich-click in CI (CI would test a version users may not get) and accepting the drift.
+
+**Evidence.** On `main`, with the abort text changed in the installed rich-click, the drift test fails (with and without `GITHUB_ACTIONS=true`). With the fix the regenerated JSON is byte-identical with the text changed, with the stock text, and with `GITHUB_ACTIONS=true`. Only the 20 abort vectors differ from before. Breaking the Go flag check turns 20 cases red.
+
+**What misled the investigation.** `Error: invalid input` looks like rich-click's but is click's prompt.
+
 ## #763: a virtual display that exited at once was reported as `exit=None`
 
 **Resolved by:** #763. Refs #745.
