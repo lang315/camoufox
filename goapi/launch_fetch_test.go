@@ -16,7 +16,8 @@ import (
 
 // isolatedCache points every variable the cache directory is computed from at a
 // temp dir, and fails the test if it still resolves outside it: a launch that
-// fetches a browser writes there.
+// fetches a browser writes there. It also lifts main_test.go's guard on the
+// fetch for the test.
 func isolatedCache(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
@@ -25,6 +26,9 @@ func isolatedCache(t *testing.T) string {
 	}
 	t.Setenv("CAMOUFOX_EXECUTABLE_PATH", "")
 	t.Setenv("GITHUB_TOKEN", "")
+	guard := ensureBrowser
+	ensureBrowser = browser.Ensure
+	t.Cleanup(func() { ensureBrowser = guard })
 	cache, err := cachedir.User()
 	if err != nil {
 		t.Fatal(err)

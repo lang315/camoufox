@@ -18,9 +18,12 @@ from ci._util import REPO_ROOT
 
 PYTHON_LOOKUP = """
 import json
+import os
 from camoufox.multiversion import get_active_path, list_installed, remove_incompatible_data
-from camoufox.pkgman import camoufox_path, installed_verstr, launch_path
+from camoufox.pkgman import INSTALL_DIR, camoufox_path, installed_verstr, launch_path
 
+# remove_incompatible_data() deletes INSTALL_DIR when the flag is missing.
+assert str(INSTALL_DIR).startswith(os.environ["HOME"]), INSTALL_DIR
 remove_incompatible_data()
 print(json.dumps({
     "launch": launch_path(camoufox_path(download_if_missing=False)),

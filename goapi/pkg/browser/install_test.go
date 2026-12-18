@@ -123,7 +123,10 @@ func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rel := func(dir string) string { r, _ := filepath.Rel(filepath.Join(cache, "browsers"), dir); return filepath.ToSlash(r) }
+	rel := func(dir string) string {
+		r, _ := filepath.Rel(filepath.Join(cache, "browsers"), dir)
+		return filepath.ToSlash(r)
+	}
 
 	if got := rel(findInstalled(cache, nil)); got != "official/151.0-beta.28" {
 		t.Errorf("no pin: %s, want the first by repository, official/151.0-beta.28", got)
@@ -235,9 +238,10 @@ func TestEnsureForPython(t *testing.T) {
 	if home == "" {
 		t.Skip("run by ci/tests/test_goapi_browser_layout.py, which sets CAMOUFOX_LAYOUT_HOME")
 	}
-	for _, env := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LOCALAPPDATA"} {
+	for _, env := range []string{"HOME", "USERPROFILE", "LOCALAPPDATA"} {
 		t.Setenv(env, home)
 	}
+	t.Setenv("XDG_CACHE_HOME", "") // blank is unset to platformdirs too: ~/.cache
 	serveBuild(t)
 	exe, err := ensure(t, &bytes.Buffer{})
 	if err != nil {

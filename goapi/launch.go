@@ -82,6 +82,10 @@ type Browser struct {
 // test run can pin one identity (#310); a launcher user never reaches it.
 var defaultOS string
 
+// ensureBrowser is a test seam: main_test.go replaces it so that a test which
+// reaches the fetch without isolating the cache fails, not downloads a browser.
+var ensureBrowser = browser.Ensure
+
 // Launch spawns the Camoufox binary and connects via the Juggler pipe
 // transport. The returned Browser owns the subprocess; call Close.
 func Launch(ctx context.Context, opts ...Option) (*Browser, error) {
@@ -134,7 +138,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	// No path from the caller or the environment: the build this library is
 	// paired with, installed on first use, as the other launchers do.
 	if lc.executablePath == "" {
-		if lc.executablePath, err = browser.Ensure(ctx, runtime.GOOS, runtime.GOARCH, os.Stderr); err != nil {
+		if lc.executablePath, err = ensureBrowser(ctx, runtime.GOOS, runtime.GOARCH, os.Stderr); err != nil {
 			return nil, err
 		}
 	}
