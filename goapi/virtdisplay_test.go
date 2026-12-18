@@ -158,6 +158,12 @@ func TestStartVirtualDisplayFailures(t *testing.T) {
 			want:    ErrCannotExecuteXvfb,
 			message: "Xvfb did not report a display (got '', exit status 1)",
 		},
+		// EOF on the pipe comes before the exit (#763): the code must still be named.
+		"closes the pipe before it exits": {
+			xvfb:    "#!/bin/sh\nexec 3>&-\nsleep 0.5\nexit 1\n",
+			want:    ErrCannotExecuteXvfb,
+			message: "Xvfb did not report a display (got '', exit status 1)",
+		},
 		"not a number": {
 			xvfb:    "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho nine >&3\nexec sleep 60\n",
 			want:    ErrCannotExecuteXvfb,

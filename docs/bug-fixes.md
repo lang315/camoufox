@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #763: a virtual display that exited at once was reported as `exit=None`
+
+**Resolved by:** #763. Refs #745.
+
+**Symptom.** `test_an_xvfb_that_exits_at_once_raises_the_launchers_error` failed once on Tests run 49953683775 (PR #761): `Xvfb did not report a display (got b'', exit=None)`, where the test expects `exit=1`. It passed on other runs.
+
+**Root cause.** The `-displayfd` read loop in `VirtualDisplay.get()` sees EOF when the server closes its end of the pipe, which comes as it exits but before it can be reaped. It then read the status with `self.proc.poll()`, which is `None` until the reap. The TypeScript port read `proc.exitCode` the same way. goapi read its status only if Xvfb was already reaped, and otherwise printed `not reaped`; its `kill()` also ran first, so a status read after it was the kill's `signal: terminated`, not the server's own exit.
+
+**Fix.** After EOF each launcher waits, bounded (5 s), for the server's exit before it reads the status (`proc.wait(timeout=)`, the `exit` event, the `exited` channel), then kills. An expired bound says `still running 5s after closing the pipe`, never `exit=None`. The GPU display path (`gpudisplay.py`) reads no pipe of its own: it inherits `get()`.
+
+**Evidence.** A fake Xvfb that closes the pipe, lingers 0.5 s and exits 1 is red on `main` in all three: Python `exit=None` (3 of 3 runs), TypeScript the same message without `exit=1` (3 of 3), goapi `signal: terminated` (3 of 3). Green with the fix, 20 of 20 Python runs.
+
+**What misled the investigation.** The issue named only the Python `poll()`. goapi looked safe because it already waited on a channel, but it read the status after `kill()`, so its real failure was a different wrong status.
+
 ## #758: goapi kept fpgen's recorded appVersion on a drawn identity
 
 **Resolved by:** #758. Refs #753.

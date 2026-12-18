@@ -353,6 +353,12 @@ describe("an Xvfb that does not report a display (#722)", () => {
 		expect(vd.proc).toBeNull();
 	});
 
+	it("names the exit code of an Xvfb that closes the pipe before it exits (#763)", async () => {
+		install("#!/bin/sh\nexec 3>&-\nsleep 0.5\nexit 1\n");
+		const vd = new VirtualDisplay();
+		await expect(vd.get()).rejects.toThrow(/did not report a display .*exit=1/);
+	});
+
 	it("lets a timed-out Xvfb remove its own socket", async () => {
 		// Creates its socket, never reports a display, and removes the socket on
 		// SIGTERM as Xvfb does. SIGKILL leaves it behind.

@@ -31,6 +31,14 @@ child=$!
 wait $child
 """
 
+# Closes the -displayfd pipe, which the launcher reads as EOF, then lingers
+# before it exits: the launcher sees EOF while the server is still unreaped (#763).
+LINGERING_XVFB = """#!/bin/sh
+eval "exec $2>&-"
+sleep 0.5
+exit 1
+"""
+
 
 @pytest.fixture
 def fake_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -53,6 +61,16 @@ def _install_xvfb(fake_dir: Path, script: str) -> None:
 
 def test_an_xvfb_that_exits_at_once_raises_the_launchers_error(fake_dir: Path) -> None:
     _install_xvfb(fake_dir, "#!/bin/sh\nexit 1\n")
+    vd = VirtualDisplay()
+    with pytest.raises(CannotExecuteXvfb, match=r"did not report a display .*exit=1"):
+        vd.get()
+    assert vd.proc is None
+
+
+def test_an_xvfb_that_closes_displayfd_before_it_exits_reports_its_exit_code(
+    fake_dir: Path,
+) -> None:
+    _install_xvfb(fake_dir, LINGERING_XVFB)
     vd = VirtualDisplay()
     with pytest.raises(CannotExecuteXvfb, match=r"did not report a display .*exit=1"):
         vd.get()

@@ -18,6 +18,9 @@ import { OS_NAME } from "./paths.js";
  */
 export const DISPLAYFD_READ_TIMEOUT_MS = 30_000;
 
+/** How long to wait for a server whose -displayfd pipe closed to be reaped (#763). */
+const EXIT_REAP_TIMEOUT_MS = 5_000;
+
 /**
  * Xvfb root geometry for headless="virtual". The off-root occlusion and
  * claimed-screen patches keep its size unobservable, so 1x1x24 stays the
@@ -222,6 +225,33 @@ export class VirtualDisplay {
 		return `:${this._display}`;
 	}
 
+	/**
+	 * How the server ended. The pipe's EOF can come before the exit (#763), so
+	 * this waits a bounded time for it rather than reading exitCode at once.
+	 */
+	private exitStatus(proc: ChildProcess): Promise<string> {
+		const status = () =>
+			proc.exitCode !== null
+				? `exit=${proc.exitCode}`
+				: `signal=${proc.signalCode}`;
+		if (proc.exitCode !== null || proc.signalCode !== null) {
+			return Promise.resolve(status());
+		}
+		return new Promise((resolve) => {
+			const timer = setTimeout(
+				() =>
+					resolve(
+						`still running ${EXIT_REAP_TIMEOUT_MS}ms after closing the pipe`,
+					),
+				EXIT_REAP_TIMEOUT_MS,
+			);
+			proc.once("exit", () => {
+				clearTimeout(timer);
+				resolve(status());
+			});
+		});
+	}
+
 	private readDisplayNumber(stream: NodeJS.ReadableStream): Promise<string> {
 		return new Promise<string>((resolve, reject) => {
 			let buf = "";
@@ -239,7 +269,7 @@ export class VirtualDisplay {
 				fn();
 			};
 
-			const proc = this.proc;
+			const proc = this.proc as ChildProcess; // get() spawned it
 			const onSpawnError = (error: Error) =>
 				finish(() => {
 					this.kill();
@@ -270,13 +300,14 @@ export class VirtualDisplay {
 						resolve(buf);
 						return;
 					}
-					const exit = this.proc?.exitCode;
-					this.kill();
-					reject(
-						this.error(
-							`${this.serverName} did not report a display (got '${buf}', exit=${exit})`,
-						),
-					);
+					void this.exitStatus(proc).then((status) => {
+						this.kill();
+						reject(
+							this.error(
+								`${this.serverName} did not report a display (got '${buf}', ${status})`,
+							),
+						);
+					});
 				});
 			});
 			stream.on("error", (error) => {
