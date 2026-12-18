@@ -127,7 +127,7 @@ var (
 	// Python's text for a source it cannot list is its own exception's.
 	syncError = regexp.MustCompile(`(?m)(\.\.\. Error: ).*$`)
 	// The way to a newer library is each language's own.
-	upgradeHint = strings.NewReplacer("Upgrade with `pip install -U camoufox`.", "Upgrade with `go get -u github.com/lang315/camoufox/goapi`.")
+	upgradeHint = strings.NewReplacer("Upgrade with `pip install -U camoufox`.", "Upgrade with `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` (the command) or `go get -u github.com/lang315/camoufox/goapi` (a library).")
 )
 
 func normalize(out string) string { return syncError.ReplaceAllString(out, "${1}<error>") }

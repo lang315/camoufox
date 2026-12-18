@@ -55,20 +55,20 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // confirmer asks on out and reads the answer from in, as click.confirm does
 // with a default of no: only y or yes is yes, and an empty line, or an input
 // that ends before an answer, is no.
-func confirmer(in io.Reader, out io.Writer) func(string) (bool, error) {
+func confirmer(in io.Reader, out io.Writer) func(string) bool {
 	r := bufio.NewReader(in)
-	return func(question string) (bool, error) {
+	return func(question string) bool {
 		fmt.Fprintf(out, "%s [y/N]: ", question)
 		line, err := r.ReadString('\n')
 		if err != nil && line == "" {
 			fmt.Fprintln(out)
-			return false, nil
+			return false
 		}
 		switch strings.ToLower(strings.TrimSpace(line)) {
 		case "y", "yes":
-			return true, nil
+			return true
 		}
-		return false, nil
+		return false
 	}
 }
 

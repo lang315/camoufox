@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 
 func upgradeMessage(build, version string, iface int) string {
 	return fmt.Sprintf("Camoufox v%s-%s needs a newer camoufox package: it uses browser interface %d, and this package supports %d-%d. "+
-		"Upgrade with `go get -u github.com/lang315/camoufox/goapi`.", version, build, iface, MinInterface, Interface)
+		"Upgrade with `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` (the command) or `go get -u github.com/lang315/camoufox/goapi` (a library).", version, build, iface, MinInterface, Interface)
 }
 
 func incompatibleMessage(build, version string, iface int) string {
@@ -64,7 +65,7 @@ func (e *Env) releaseBuilds(r Repo, p Platform, rel Release, interfaceOf func(st
 // listAvailable is pkgman.list_available_versions: every build of the entry
 // for p, newest first, from the first of its repositories that lists.
 func (e *Env) listAvailable(ctx context.Context, r Repo, p Platform, includeIncompatible bool) ([]Build, error) {
-	if !contains(osArchMatrix[p.OS], p.Arch) {
+	if !slices.Contains(osArchMatrix[p.OS], p.Arch) {
 		return nil, errs.Tag(errs.UnsupportedArchitecture, fmt.Errorf("Architecture %s is not supported for %s", p.Arch, p.OS))
 	}
 	var releases []Release
@@ -99,15 +100,6 @@ func (e *Env) listAvailable(ctx context.Context, r Repo, p Platform, includeInco
 		return builds[i].Asset.CreatedAt > builds[j].Asset.CreatedAt
 	})
 	return builds, nil
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 // Sync is `camoufox sync`: list the builds of every repository in repos.yml for

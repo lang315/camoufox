@@ -56,7 +56,7 @@ func (e *Env) ResolveFetch(ctx context.Context, version string) (Repo, Build, bo
 			return r, b, pin != nil, err
 		}
 	}
-	r, b, err := e.syncedBuild(ctx, repos, defaultName, cfg, repoName, spec, pin)
+	r, b, err := e.syncedBuild(ctx, repos, cfg, repoName, spec, pin)
 	return r, b, pin != nil, err
 }
 
@@ -123,7 +123,7 @@ func getRelease(ctx context.Context, repo, tag string) (*Release, int, error) {
 // syncedBuild is __main__._synced_build: sync every source, then resolve against
 // the cache the fetch was asked for: spec, the release's pin, or the user's pin
 // or channel.
-func (e *Env) syncedBuild(ctx context.Context, repos []Repo, defaultName string, cfg Config, repoName, spec string, pin *Pin) (Repo, Build, error) {
+func (e *Env) syncedBuild(ctx context.Context, repos []Repo, cfg Config, repoName, spec string, pin *Pin) (Repo, Build, error) {
 	if err := e.Sync(ctx, "", ""); err != nil {
 		return Repo{}, Build{}, err
 	}
@@ -189,9 +189,7 @@ func (e *Env) syncedBuild(ctx context.Context, repos []Repo, defaultName string,
 	}
 	r, ok := findRepo(repos, repoData.Name)
 	if !ok {
-		if r, ok = findRepo(repos, defaultName); !ok {
-			r = repos[0]
-		}
+		return Repo{}, Build{}, failf("%s is no longer one of the repositories repos.yml lists. Run 'camoufox sync'.", repoData.Name)
 	}
 	return r, picked.build(r), nil
 }

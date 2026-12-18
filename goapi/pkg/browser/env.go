@@ -19,15 +19,14 @@ type Env struct {
 	Pin      *Pin     // the browser this library was released with, nil for a development copy
 	Platform Platform // the platform builds are listed for
 	Out      io.Writer
-	// Confirm asks a yes-or-no question, click.confirm's: false for no, and an
-	// error when nothing could be asked or answered.
-	Confirm func(question string) (bool, error)
+	// Confirm asks a yes-or-no question, click.confirm's: false for no.
+	Confirm func(question string) bool
 	Now     time.Time // the clock the dates of `list` are shown against
 }
 
 // NewEnv is the commands' environment on this host: the user's cache, this
 // library's pin and the host's platform.
-func NewEnv(out io.Writer, confirm func(string) (bool, error)) (*Env, error) {
+func NewEnv(out io.Writer, confirm func(string) bool) (*Env, error) {
 	cache, err := cachedir.User()
 	if err != nil {
 		return nil, err
@@ -73,11 +72,7 @@ func findRepo(repos []Repo, name string) (Repo, bool) {
 }
 
 func (e *Env) confirm(question string) bool {
-	if e.Confirm == nil {
-		return false
-	}
-	ok, err := e.Confirm(question)
-	return err == nil && ok
+	return e.Confirm != nil && e.Confirm(question)
 }
 
 func (e *Env) interfaceOf(ctx context.Context) func(string) (int, error) {

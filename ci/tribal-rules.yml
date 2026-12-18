@@ -2056,9 +2056,11 @@ rules:
     rationale: >-
       A Launch with no executable path runs the build get_active_path names:
       the library pin, unless config.json holds a channel or pinned choice,
-      then its active_version, then the newest install. It downloads the build
-      the pin or the channel names when the cache holds none, and records the
-      install as active_version. goapi does not check a build's interface or
+      then its active_version, then the newest install. When the cache holds none it
+      downloads the library pin's build, or the newest of the default
+      repository when config.json chose a channel or build or there is no pin
+      (camoufox_path's CamoufoxFetcher), and records the install as
+      active_version. goapi does not check a build's interface or
       version floor, and warns on a release with no published sha256 where
       Python prints the same warning on stdout. A wrong digest is
       ErrCorruptedDownload. A build is unpacked in a hidden directory and

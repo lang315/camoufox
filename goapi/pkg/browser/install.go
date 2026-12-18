@@ -215,10 +215,7 @@ func Install(ctx context.Context, cache string, b Build, out io.Writer) (dir str
 			return "", false, fmt.Errorf("browser: %w", err)
 		}
 	}
-	if err := touchFlag(cache); err != nil {
-		return "", false, err
-	}
-	if err := setActive(cache, dest); err != nil {
+	if err := setActive(cache, dest); err != nil { // writing config.json touches the compatibility flag
 		return "", false, err
 	}
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)

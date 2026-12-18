@@ -63,7 +63,6 @@ type Incompatible struct {
 func (v CachedVersion) sha() string     { return deref(v.SHA256) }
 func (v CachedVersion) created() string { return deref(v.CreatedAt) }
 func (v CachedVersion) vb() string      { return v.Version + "-" + v.Build }
-func (v CachedVersion) full() string    { return v.vb() }
 func deref(s *string) string {
 	if s == nil {
 		return ""
