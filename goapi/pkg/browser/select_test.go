@@ -1,0 +1,120 @@
+package browser
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/lang315/camoufox/goapi/internal/errs"
+)
+
+type selectVectors struct {
+	Yamls    []string `json:"yamls"`
+	Defaults []struct {
+		Yaml int    `json:"yaml"`
+		Name string `json:"name"`
+	} `json:"defaults"`
+	Releases map[string][]Release `json:"releases"`
+	Cases    []struct {
+		Yaml     int               `json:"yaml"`
+		Entry    int               `json:"entry"`
+		OS       string            `json:"os"`
+		Arch     string            `json:"arch"`
+		Listings map[string]string `json:"listings"`
+		Pin      *struct {
+			Tag      string `json:"tag"`
+			Repo     string `json:"repo"`
+			RepoName string `json:"repo_name"`
+			Version  string `json:"version"`
+			Build    string `json:"build"`
+		} `json:"pin"`
+		Want struct {
+			Error      string `json:"error"`
+			Repo       string `json:"repo"`
+			RepoName   string `json:"repo_name"`
+			Version    string `json:"version"`
+			Build      string `json:"build"`
+			URL        string `json:"url"`
+			SHA256     string `json:"sha256"`
+			Prerelease bool   `json:"prerelease"`
+		} `json:"want"`
+	} `json:"cases"`
+}
+
+func readVectors(t *testing.T) selectVectors {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "browser-select-vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v selectVectors
+	if err := json.Unmarshal(data, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+// Select chooses the repository, asset and version pkgman.get_asset does, for
+// every platform, repos.yml entry, release listing and pin of the vectors.
+func TestSelectMatchesPythonlib(t *testing.T) {
+	v := readVectors(t)
+	for i, c := range v.Cases {
+		_, repos, err := parseRepos([]byte(v.Yamls[c.Yaml]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var pin *Pin
+		if c.Pin != nil {
+			pin = &Pin{Tag: c.Pin.Tag, Repo: c.Pin.Repo, RepoName: strings.ToLower(c.Pin.RepoName), Version: c.Pin.Version, Build: c.Pin.Build}
+		}
+		errList := errors.New("listing failed")
+		got, err := Select(repos[c.Entry], pin, Platform{c.OS, c.Arch}, func(repo string) ([]Release, error) {
+			switch key := c.Listings[repo]; key {
+			case "error":
+				return nil, errList
+			case "empty":
+				return nil, nil
+			default:
+				return v.Releases[key], nil
+			}
+		})
+		name := func() string { return strings.Join([]string{c.OS, c.Arch, repos[c.Entry].Name}, "/") }
+		switch c.Want.Error {
+		case "":
+			if err != nil {
+				t.Errorf("case %d (%s): %v, want %s %s-%s", i, name(), err, c.Want.Repo, c.Want.Version, c.Want.Build)
+				continue
+			}
+			if got.Repo != c.Want.Repo || got.RepoName != c.Want.RepoName || got.Version != c.Want.Version ||
+				got.Build != c.Want.Build || got.URL != c.Want.URL || got.SHA256 != c.Want.SHA256 || got.Prerelease != c.Want.Prerelease {
+				t.Errorf("case %d (%s): %+v, want %+v", i, name(), got, c.Want)
+			}
+		case "MissingRelease":
+			if !errors.Is(err, errs.MissingRelease) {
+				t.Errorf("case %d (%s): %v, want MissingRelease", i, name(), err)
+			}
+		case "list":
+			if !errors.Is(err, errList) {
+				t.Errorf("case %d (%s): %v, want the listing's error", i, name(), err)
+			}
+		}
+	}
+}
+
+// The default entry is the one repos.yml names, as RepoConfig.get_default finds it.
+func TestDefaultRepoMatchesPythonlib(t *testing.T) {
+	v := readVectors(t)
+	for _, d := range v.Defaults {
+		name, repos, err := parseRepos([]byte(v.Yamls[d.Yaml]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := defaultRepo(name, repos)
+		if err != nil || got.Name != d.Name {
+			t.Errorf("yaml %d: default %q (%v), want %q", d.Yaml, got.Name, err, d.Name)
+		}
+	}
+}

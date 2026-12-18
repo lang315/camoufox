@@ -228,6 +228,7 @@ def test_stamp_writes_the_pin_and_every_version(tmp_path, monkeypatch):
         dst = tmp_path / src.name
         shutil.copy(src, dst)
         monkeypatch.setattr(release, name, dst)
+    monkeypatch.setattr(release, "GOAPI_PIN_FILE", tmp_path / "goapi-browser-pin.json")
     monkeypatch.setenv("GITHUB_REPOSITORY", "daijro/camoufox")
 
     release.cmd_stamp(argparse.Namespace(browser_tag="v156.0.1-beta.33",
@@ -237,6 +238,8 @@ def test_stamp_writes_the_pin_and_every_version(tmp_path, monkeypatch):
         "tag": "v156.0.1-beta.33", "repo": "daijro/camoufox", "repo_name": "Official",
         "version": "156.0.1", "build": "beta.33",
     }
+    # goapi embeds its own copy, byte for byte (#595)
+    assert release.GOAPI_PIN_FILE.read_bytes() == release.PIN_FILE.read_bytes()
     assert 'version = "0.5.8b2"' in release.PYPROJECT.read_text()
     assert json.loads(release.PACKAGE_JSON.read_text())["version"] == "0.5.8-beta.2"
     assert 'LIBRARY_VERSION = "0.5.8-beta.2"' in release.TS_VERSION.read_text()
@@ -250,6 +253,7 @@ def test_the_pin_and_the_launchers_agree_on_its_format(tmp_path, monkeypatch):
     from camoufox.browser_pin import load_pin
 
     monkeypatch.setattr(release, "PIN_FILE", tmp_path / "browser-pin.json")
+    monkeypatch.setattr(release, "GOAPI_PIN_FILE", tmp_path / "goapi-browser-pin.json")
     for name in ("PYPROJECT", "PACKAGE_JSON", "TS_VERSION"):
         dst = tmp_path / getattr(release, name).name
         shutil.copy(getattr(release, name), dst)

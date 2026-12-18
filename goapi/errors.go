@@ -15,6 +15,11 @@ var (
 	ErrNonFirefoxFingerprint error = errs.NonFirefoxFingerprint
 	ErrCamoufoxNotInstalled  error = errs.CamoufoxNotInstalled
 
+	ErrMissingRelease          error = errs.MissingRelease
+	ErrCorruptedDownload       error = errs.CorruptedDownload
+	ErrUnsupportedArchitecture error = errs.UnsupportedArchitecture
+	ErrUnsupportedOS           error = errs.UnsupportedOS
+
 	ErrLocale            error = errs.Locale
 	ErrUnknownIPLocation error = errs.UnknownIPLocation
 	ErrInvalidLocale     error = errs.InvalidLocale

@@ -24,6 +24,11 @@ var (
 	NonFirefoxFingerprint = &Kind{name: "NonFirefoxFingerprint"}
 	CamoufoxNotInstalled  = &Kind{name: "CamoufoxNotInstalled"}
 
+	MissingRelease          = &Kind{name: "MissingRelease"}
+	CorruptedDownload       = &Kind{name: "CorruptedDownload"}
+	UnsupportedArchitecture = &Kind{name: "UnsupportedArchitecture"}
+	UnsupportedOS           = &Kind{name: "UnsupportedOS"}
+
 	CannotFindXvfb             = &Kind{name: "CannotFindXvfb"}
 	CannotExecuteXvfb          = &Kind{name: "CannotExecuteXvfb"}
 	VirtualDisplayNotSupported = &Kind{name: "VirtualDisplayNotSupported"}

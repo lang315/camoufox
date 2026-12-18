@@ -53,6 +53,8 @@ from .browser_inputs import BROWSER_DIRS, BROWSER_FILES, NON_NATIVE_SCRIPTS, sou
 PYPI_PROJECT = "camoufox"
 NPM_PACKAGE = "camoufox"
 PIN_FILE = REPO_ROOT / "python" / "src" / "camoufox" / "browser-pin.json"
+# goapi embeds its own byte-identical copy of PIN_FILE (a Go module cannot embed a file outside its tree).
+GOAPI_PIN_FILE = REPO_ROOT / "goapi" / "pkg" / "browser" / "data" / "browser-pin.json"
 PYPROJECT = REPO_ROOT / "python" / "pyproject.toml"
 PACKAGE_JSON = REPO_ROOT / "typescript" / "package.json"
 TS_VERSION = REPO_ROOT / "typescript" / "src" / "__version__.ts"
@@ -658,13 +660,15 @@ def cmd_stamp(args: argparse.Namespace) -> int:
     m = _BROWSER_TAG.match(args.browser_tag)
     if not m:
         die(f"{args.browser_tag!r} is not a browser release tag")
-    PIN_FILE.write_text(json.dumps({
+    pin = json.dumps({
         "tag": args.browser_tag,
         "repo": repo_name(),
         "repo_name": "Official",
         "version": m["version"],
         "build": f"{m['prefix']}.{m['n']}",
-    }, indent=2) + "\n", encoding="utf-8")
+    }, indent=2) + "\n"
+    for file in (PIN_FILE, GOAPI_PIN_FILE):
+        file.write_text(pin, encoding="utf-8")
     PYPROJECT.write_text(re.sub(r'^version = "[^"]+"', f'version = "{args.py_version}"',
                                 PYPROJECT.read_text(encoding="utf-8"), count=1, flags=re.M), encoding="utf-8")
     pkg = json.loads(PACKAGE_JSON.read_text(encoding="utf-8"))

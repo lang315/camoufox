@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
+	"github.com/lang315/camoufox/goapi/pkg/browser"
 	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/geoip"
@@ -112,9 +113,6 @@ func newLaunchConfig(opts ...Option) *launchConfig {
 
 func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 	lc := newLaunchConfig(opts...)
-	if lc.executablePath == "" {
-		return nil, errs.Tag(errs.CamoufoxNotInstalled, errors.New("camoufox: WithExecutablePath or CAMOUFOX_EXECUTABLE_PATH is required"))
-	}
 	hum, err := newHumanizeSetup(lc.humanize)
 	if err != nil {
 		return nil, err
@@ -132,6 +130,14 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 	}
 	_ = runtime.GOOS // pipe wiring is build-tag dispatched
+
+	// No path from the caller or the environment: the build this library is
+	// paired with, installed on first use, as the other launchers do.
+	if lc.executablePath == "" {
+		if lc.executablePath, err = browser.Ensure(ctx, runtime.GOOS, runtime.GOARCH, os.Stderr); err != nil {
+			return nil, err
+		}
+	}
 
 	// The display is up before the launch is planned, because the plan's host
 	// GPU probe renders on it, and every failure from here on stops it.
