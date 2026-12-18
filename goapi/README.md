@@ -572,11 +572,11 @@ names as the default, checked against the sha256 GitHub publishes for it and
 unpacked as `browsers/<repo>/<version>-<build>-<sha8>/`. A build the other
 launchers installed is used as it is, and one goapi installed is theirs.
 
-- **The pairing.** A copy of goapi released with a browser carries
-  `pkg/browser/data/browser-pin.json`, the same file as pythonlib's, and runs
-  exactly that build. A development checkout carries `{}`: it runs the newest
-  installed build, or fetches the newest release in the repository's version
-  range.
+- **The pairing.** `pkg/browser/data/browser-pin.json` is the same file as pythonlib's,
+  and a copy of goapi whose file names a build runs exactly that build. goapi has no
+  module release yet (no `goapi/v*` tag; #774), so every copy, `go get` included,
+  carries `{}`: it runs the newest installed build, or fetches the newest release in
+  the repository's version range.
 - **What it does not do.** It reads and writes no `config.json`, so a choice made with
   `camoufox set` is not seen, and there is no `list`, `remove` or channel (#594). It
   does not check a build's interface or version floor (`CONSTRAINTS` in
