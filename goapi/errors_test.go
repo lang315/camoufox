@@ -115,13 +115,3 @@ func TestPythonsExceptionsAreDistinct(t *testing.T) {
 		t.Error("an exception matched one that is not its ancestor")
 	}
 }
-
-// Python raises CamoufoxNotInstalled when there is no browser to start; goapi has
-// no installed one, so a launch with no executable path is that failure.
-func TestLaunchWithoutABrowserMatchesPythonsException(t *testing.T) {
-	t.Setenv("CAMOUFOX_EXECUTABLE_PATH", "")
-	_, err := launch(context.Background())
-	if !errors.Is(err, ErrCamoufoxNotInstalled) {
-		t.Errorf("launch with no executable path: error %v, want ErrCamoufoxNotInstalled", err)
-	}
-}

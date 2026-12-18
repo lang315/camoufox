@@ -14,7 +14,8 @@ and require a Firefox source rebuild via `make -C browser dir && make -C browser
 Without `WithExecutablePath`, `Launch` uses the binary that the
 `CAMOUFOX_EXECUTABLE_PATH` environment variable names (when it is set and not
 blank), as the Python and TypeScript launchers do; the option wins when both
-are given.
+are given. With neither, `Launch` installs the browser on first use and runs it
+(see "Fetching the browser").
 
 The bare `WithExecutablePath(...)` flow still works against the stock
 Camoufox release; the new keys are silently ignored by a binary that
@@ -31,6 +32,7 @@ Linux untested. WebGL/Network domains shipped but not exercised.
 
 The package implements the launch path and Juggler RPC core:
 
+- `pkg/browser` — finds the browser build in the cache directory the three launchers share, and downloads it when there is none
 - `pkg/juggler` — pipe transport (FDs 3/4, `\0`-delimited JSON), dispatcher, sessions
 - `pkg/config` — full `CAMOU_CONFIG` schema (mirrors `browser/settings/properties.json`) and env-var chunking
 - `pkg/proxy` — proxy struct, the public-IP lookup (the hosts `ip.py` tries, through the proxy when one is set) and the `ip-api.com` lookup a proxied context's exit uses
@@ -534,7 +536,11 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrInvalidAddonPath` | `InvalidAddonPath` (a `FileNotFoundError`) | a `WithAddons` path is not a directory, or has no `manifest.json` |
 | `ErrInvalidPropertyType` | `InvalidPropertyType` | a `WithConfig` value is not of the type `properties.json` declares |
 | `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
-| `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | `Launch` has neither `WithExecutablePath` nor `CAMOUFOX_EXECUTABLE_PATH` |
+| `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | the installed build `Launch` found has no executable |
+| `ErrMissingRelease` | `MissingRelease` | no release of the default repository holds a build for this OS and CPU in the supported range |
+| `ErrCorruptedDownload` | `CorruptedDownload` | a downloaded build is not the sha256 GitHub publishes for it |
+| `ErrUnsupportedOS` | `UnsupportedOS` | the host OS is not Windows, macOS or Linux |
+| `ErrUnsupportedArchitecture` | `UnsupportedArchitecture` | no build is published for the host's CPU on its OS |
 | `ErrLocale` | `LocaleError` | any of the three below |
 | `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | the GeoIP database has no entry for an IP; `geoip.ErrUnknownLocation` matches it too |
 | `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid, or one has no data to draw from, where `locale=` raises a plain `ValueError` (`ann`, a territory that lists no language); `ErrUnknownTerritory` is one |
@@ -554,6 +560,37 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 
 The rest of Python's exceptions have no goapi counterpart yet. `InvalidPropertyType` has none for `voices`: a
 `config.Voice` always holds its five fields, so an incomplete voice is a compile-time impossibility.
+
+## Fetching the browser
+
+A `Launch` with no `WithExecutablePath` and no `CAMOUFOX_EXECUTABLE_PATH` runs a
+build from the cache directory the Python and TypeScript launchers use
+(`~/Library/Caches/camoufox`, `$XDG_CACHE_HOME/camoufox` or `~/.cache/camoufox`,
+`%LOCALAPPDATA%\camoufox\camoufox\Cache`), and downloads one into it when the
+cache has none: the release asset for the host from the repository `repos.yml`
+names as the default, checked against the sha256 GitHub publishes for it and
+unpacked as `browsers/<repo>/<version>-<build>-<sha8>/`. A build the other
+launchers installed is used as it is, and one goapi installed is theirs.
+
+- **The pairing.** A copy of goapi released with a browser carries
+  `pkg/browser/data/browser-pin.json`, the same file as pythonlib's, and runs
+  exactly that build. A development checkout carries `{}`: it runs the newest
+  installed build, or fetches the newest release in the repository's version
+  range.
+- **What it does not do.** It reads and writes no `config.json`, so a choice made with
+  `camoufox set` is not seen, and there is no `list`, `remove` or channel (#594). It
+  does not check a build's interface or version floor (`CONSTRAINTS` in
+  `__version__.py`), which Python refuses to launch below; it records the interface the
+  release declares in `version.json`, as Python does, so Python's own check sees it. A cache
+  in the flat layout from before 0.5 (a `version.json` at its root) is not read. The `python_library` range
+  `repos.yml` keys each browser range by is the library's own version, which a Go module
+  has no counterpart for: the newest range is used.
+- **No published sha256.** A release asset without a digest installs after a warning on
+  stderr, as Python does on stdout. A digest that does not match is
+  `ErrCorruptedDownload`, and nothing is installed.
+- **Errors.** A host no build is published for is `ErrUnsupportedOS` or
+  `ErrUnsupportedArchitecture`; a repository with no matching asset, `ErrMissingRelease`.
+  `GITHUB_TOKEN`, when set, authenticates every request of the fetch.
 
 ## Licence
 

@@ -2045,3 +2045,19 @@ rules:
       value, and any non-string, raises before the launch. A float pref is a
       string, so accepting more numeric types would only move the failure into
       the browser.
+
+  - id: goapi-fetches-the-browser-by-the-shared-cache
+    title: goapi embeds its own pin and repos.yml, fetches into the cache the other launchers share, and writes nothing else (#595)
+    check: manual   # goapi/pkg/browser/data_drift_test.go, goapi/pkg/browser/select_test.go, goapi/pkg/browser/install_test.go, ci/tests/test_goapi_browser_layout.py, ci/tests/test_goapi_browser_select_vectors.py
+    evidence:
+      - "issue #595 decision comment: fetch only; set, list, remove, channels and config.json writes are #594"
+      - "a Go module cannot embed a file outside its tree, so goapi/pkg/browser/data holds byte copies of browser-pin.json and repos.yml, kept equal by data_drift_test.go and written by ci.release stamp"
+    rationale: >-
+      A Launch with no executable path runs the build the pin names, from the
+      browsers/<repo>/<version>-<build>[-<sha8>] layout multiversion.py reads,
+      and downloads it when absent. goapi does not read config.json, does not
+      check a build's interface or version floor, and warns on a release with
+      no published sha256 where Python prints the same warning on stdout. A
+      wrong digest is ErrCorruptedDownload. A build is unpacked in a hidden
+      directory and renamed into place, and the compatibility flag is touched
+      after that, as multiversion.install_versioned does.
