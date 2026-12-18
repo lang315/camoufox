@@ -35,6 +35,7 @@ type cliState struct {
 	Config    string   `json:"config"`
 	RepoCache bool     `json:"repo_cache"`
 	Geoip     string   `json:"geoip"`
+	CacheDir  string   `json:"cache_dir"` // "empty" has no compatibility flag, "missing" no directory at all
 	Pin       *struct {
 		Tag      string `json:"tag"`
 		RepoName string `json:"repo_name"`
@@ -60,6 +61,7 @@ type cliVectors struct {
 			Config    json.RawMessage `json:"config"`
 			RepoCache json.RawMessage `json:"repo_cache"`
 			Installs  []string        `json:"installs"`
+			Entries   *[]string       `json:"entries"` // what is left in the cache directory, nil when it is gone
 		} `json:"want"`
 	} `json:"cases"`
 }
@@ -152,14 +154,18 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		must(os.MkdirAll(cache, 0o755))
+		if st.CacheDir != "missing" {
+			must(os.MkdirAll(cache, 0o755))
+		}
 		for _, name := range st.Installs {
 			in := v.Installs[name]
 			dir := filepath.Join(cache, "browsers", *in[0], *in[1])
 			must(os.MkdirAll(dir, 0o755))
 			must(os.WriteFile(filepath.Join(dir, "version.json"), []byte(*in[2]), 0o644))
 		}
-		must(os.WriteFile(filepath.Join(cache, ".0.5_FLAG"), nil, 0o644))
+		if st.CacheDir == "" {
+			must(os.WriteFile(filepath.Join(cache, ".0.5_FLAG"), nil, 0o644))
+		}
 		if st.Geoip != "" {
 			must(os.MkdirAll(filepath.Join(cache, "geoip", "mmdb"), 0o755))
 			if st.Geoip == "downloaded" {
@@ -203,10 +209,11 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 		}
 
 		want := c.Want.Stdout
-		if c.Stdin != nil { // click echoes the answer, and a terminal does the same for this
-			want = strings.Replace(want, "[y/N]: "+*c.Stdin, "[y/N]: ", 1)
-			if !strings.HasSuffix(*c.Stdin, "\n") {
-				t.Fatalf("%s: stdin %q", what, *c.Stdin)
+		if c.Stdin != nil { // click echoes each answer it reads, and a terminal does the same for this
+			for _, line := range strings.SplitAfter(*c.Stdin, "\n") {
+				if line != "" {
+					want = strings.Replace(want, "[y/N]: "+strings.TrimSuffix(line, "\n")+"\n", "[y/N]: ", 1)
+				}
 			}
 		}
 		want = normalize(upgradeHint.Replace(strings.ReplaceAll(want, "<cache>", cache)))
@@ -231,6 +238,9 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 		if got := installsOf(t, cache); !reflect.DeepEqual(got, orEmpty(c.Want.Installs)) {
 			t.Errorf("%s: installs %v, want %v", what, got, c.Want.Installs)
 		}
+		if got := entriesOf(cache); !reflect.DeepEqual(got, c.Want.Entries) {
+			t.Errorf("%s: the cache directory holds %v, want %v", what, got, c.Want.Entries)
+		}
 	}
 }
 
@@ -239,6 +249,19 @@ func orEmpty(s []string) []string {
 		return []string{}
 	}
 	return s
+}
+
+// entriesOf is what the cache directory holds, nil when it is gone.
+func entriesOf(cache string) *[]string {
+	dirs, err := os.ReadDir(cache)
+	if err != nil {
+		return nil
+	}
+	names := []string{}
+	for _, d := range dirs {
+		names = append(names, d.Name())
+	}
+	return &names
 }
 
 func installsOf(t *testing.T, cache string) []string {

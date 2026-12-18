@@ -9,14 +9,14 @@ import (
 	"strings"
 )
 
-// Installed is an entry of the cache's browsers/ directory
+// installedVersion is an entry of the cache's browsers/ directory
 // (multiversion.InstalledVersion).
-type Installed struct {
+type installedVersion struct {
 	Dir            string
 	RepoName       string // the directory's name under browsers/
 	Version        string
 	Build          string
-	Active         bool // its RelativePath is config.json's active_version
+	Active         bool // its relativePath is config.json's active_version
 	Prerelease     bool
 	AssetSize      int64
 	AssetUpdatedAt string
@@ -24,30 +24,44 @@ type Installed struct {
 	CreatedAt      string
 }
 
-// RelativePath is where the install is, relative to the cache, with forward
+// relativePath is where the install is, relative to the cache, with forward
 // slashes: browsers/<repo>/<folder>. config.json's active_version is one.
-func (i Installed) RelativePath() string {
+func (i installedVersion) relativePath() string {
 	return path.Join("browsers", i.RepoName, filepath.Base(i.Dir))
 }
 
-// FullString is Version.full_string: <version>-<build>.
-func (i Installed) FullString() string { return i.Version + "-" + i.Build }
+// fullString is Version.full_string: <version>-<build>.
+func (i installedVersion) fullString() string { return i.Version + "-" + i.Build }
 
-// ChannelPath is InstalledVersion.channel_path: <repo>/<stable|prerelease>/<version>-<build>.
-func (i Installed) ChannelPath() string {
-	ctype := "stable"
-	if i.Prerelease {
-		ctype = "prerelease"
-	}
-	return i.RepoName + "/" + ctype + "/" + i.FullString()
+// channelPath is InstalledVersion.channel_path: <repo>/<stable|prerelease>/<version>-<build>.
+func (i installedVersion) channelPath() string {
+	return i.RepoName + "/" + channelType(i.Prerelease) + "/" + i.fullString()
 }
 
-// ListInstalled is multiversion.list_installed: the installs under browsers/,
+// channelType is the channel a build belongs to.
+func channelType(prerelease bool) string {
+	if prerelease {
+		return "prerelease"
+	}
+	return "stable"
+}
+
+// activeInstall is the install config.json's active_version names.
+func activeInstall(installed []installedVersion) (installedVersion, bool) {
+	for _, v := range installed {
+		if v.Active {
+			return v, true
+		}
+	}
+	return installedVersion{}, false
+}
+
+// listInstalled is multiversion.list_installed: the installs under browsers/,
 // by repository and build, newest first. A directory without a version.json
 // that reads as JSON naming a build is not an install.
-func ListInstalled(cache string, cfg Config) []Installed {
-	var found []Installed
-	active := cfg.Str("active_version")
+func listInstalled(cache string, cfg userConfig) []installedVersion {
+	var found []installedVersion
+	active := cfg.str("active_version")
 	repoDirs, _ := os.ReadDir(filepath.Join(cache, "browsers"))
 	for _, rd := range repoDirs {
 		if !rd.IsDir() || strings.HasPrefix(rd.Name(), ".") {
@@ -84,10 +98,10 @@ func ListInstalled(cache string, cfg Config) []Installed {
 			if build == nil {
 				continue
 			}
-			i := Installed{Dir: dir, RepoName: rd.Name(), Version: meta.Version, Build: *build,
+			i := installedVersion{Dir: dir, RepoName: rd.Name(), Version: meta.Version, Build: *build,
 				Prerelease: meta.Prerelease, AssetSize: meta.AssetSize, AssetUpdatedAt: meta.AssetUpdatedAt,
 				SHA256: meta.SHA256, CreatedAt: meta.CreatedAt}
-			i.Active = i.RelativePath() == active
+			i.Active = i.relativePath() == active
 			found = append(found, i)
 		}
 	}
@@ -108,7 +122,7 @@ func ListInstalled(cache string, cfg Config) []Installed {
 
 // changes is InstalledVersion.get_changes: how the release b differs from the
 // install, when it carries the same build.
-func (i Installed) changes(b Build) []string {
+func (i installedVersion) changes(b Build) []string {
 	var changes []string
 	switch {
 	case i.Prerelease && !b.Prerelease:

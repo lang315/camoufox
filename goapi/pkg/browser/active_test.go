@@ -56,7 +56,7 @@ func TestEnsureRunsTheBuildConfigJSONPins(t *testing.T) {
 	}
 }
 
-// #594: ActivePath chooses, and writes back, what multiversion.get_active_path
+// #594: activePath chooses, and writes back, what multiversion.get_active_path
 // does (ci/tests/test_goapi_browser_active_vectors.py).
 func TestActivePathMatchesPythonlib(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "browser-active-vectors.json"))
@@ -110,7 +110,7 @@ func TestActivePathMatchesPythonlib(t *testing.T) {
 			pin = &Pin{RepoName: c.Pin.RepoName, Version: c.Pin.Version, Build: c.Pin.Build}
 		}
 		what := fmt.Sprintf("case %d (installs %d, pin %+v, config %q)", i, len(c.Installs), c.Pin, orNil(c.Config))
-		dir, err := ActivePath(cache, pin)
+		dir, err := activePath(cache, pin)
 		if err != nil {
 			t.Fatalf("%s: %v", what, err)
 		}

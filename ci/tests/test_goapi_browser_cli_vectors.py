@@ -157,7 +157,8 @@ def _run(state, argv, stdin):
             directory = cache / "browsers" / repo / folder
             directory.mkdir(parents=True)
             (directory / "version.json").write_text(version_json)
-        (cache / ".0.5_FLAG").touch()  # without it `fetch` deletes the cache (remove_incompatible_data)
+        if not state.get("cache_dir"):
+            (cache / ".0.5_FLAG").touch()  # without it `fetch` deletes the cache (remove_incompatible_data)
         if state.get("geoip"):
             (cache / "geoip" / "mmdb").mkdir(parents=True)
             if state["geoip"] == "downloaded":
@@ -167,6 +168,10 @@ def _run(state, argv, stdin):
         for name, text in files.items():
             if text is not None:
                 (cache / name).write_text(text)
+        if state.get("cache_dir") in ("empty", "missing"):
+            assert not any(cache.iterdir()), "an empty or missing cache holds nothing"
+        if state.get("cache_dir") == "missing":
+            cache.rmdir()
         before = {name: (cache / name).read_text() if (cache / name).exists() else None for name in files}
         pin_file = tmp / "browser-pin.json"
         pin_file.write_text(json.dumps(state["pin"]) if state["pin"] else "{}")
@@ -240,8 +245,9 @@ def _run(state, argv, stdin):
             # Whether it was rewritten is a matter of what it holds, not of how it is laid out.
             changed[name] = parsed if parsed is not None and (before[name] is None or parsed != json.loads(before[name])) else None
         installs = sorted(p.parent.relative_to(cache).as_posix() for p in (cache / "browsers").rglob("version.json"))
+        entries = sorted(p.name for p in cache.iterdir()) if cache.exists() else None  # `remove` empties it
         return {"stdout": result.output.replace(str(cache), "<cache>"), "exit": result.exit_code, "config": changed["config.json"],
-                "repo_cache": changed["repo_cache.json"], "installs": installs}
+                "repo_cache": changed["repo_cache.json"], "installs": installs, "entries": entries}
 
 
 def _state(installs, config, repo_cache, pin=None):
@@ -278,9 +284,28 @@ def _cases():
         state = _state(installs, config, True)
         yield state, ["remove", spec, "--yes"], None
         yield state, ["remove", spec, "-y"], None
-    for answer in ["y\n", "Y\n", "yes\n", "n\n", "no\n", "\n"]:
+    # click.confirm: y or yes is yes, n, no or nothing is no, anything else asks again, and the
+    # end of the input aborts: `remove` does not catch it.
+    answers = ["y\n", "Y\n", "yes\n", "n\n", "no\n", "\n", "  YES \n", "No\n", "", "maybe\n", "maybe\ny\n",
+               "maybe\nn\n", "yes please\nmaybe\nyes\n", "\n\n", "y"]
+    for answer in answers:
         for config in ["none", "active", "pinned"]:
             yield _state(FULL, config, False), ["remove", "beta.30"], answer
+    # Without a build, it removes the whole data directory.
+    wipe = _state(FULL, "active", True)
+    for answer in answers:
+        yield wipe, ["remove"], answer
+    for installs, config, repo_cache in itertools.product([FULL, SOME], ["none", "active", "pinned"], [False, True]):
+        state = _state(installs, config, repo_cache)
+        yield state, ["remove", "--yes"], None
+        yield state, ["remove"], "y\n"
+        yield state, ["remove"], "n\n"
+        yield state, ["remove"], ""
+    yield {**_state(SOME, "active", True), "geoip": "downloaded"}, ["remove", "-y"], None
+    for cache_dir in ("empty", "missing"):
+        state = {**_state([], "none", False), "cache_dir": cache_dir}
+        for argv, stdin in ((["remove"], "y\n"), (["remove"], ""), (["remove", "--yes"], None), (["remove", "beta.30"], "y\n")):
+            yield state, argv, stdin
     yield _state(["O28"], "active", False), ["remove", "151.0-beta.28", "-y"], None  # the last build of its repo
     yield _state(["L33"], "active", False), ["remove", "156.0.1-beta.33", "-y"], None
     # sync: the host, a spoofed one, and a source that fails.

@@ -10,27 +10,36 @@ import (
 
 const configFile = "config.json"
 
-// Config is config.json, multiversion.load_config: the user's choice of build.
+// userConfig is config.json, multiversion.load_config: the user's choice of build.
 // It is an open map, because the file is shared with the Python and TypeScript
 // launchers and a key this library does not read is theirs to keep. The keys
 // it reads are `channel`, `pinned`, `pinned_sha` and `active_version`.
-type Config map[string]any
+type userConfig map[string]any
 
-// LoadConfig reads config.json from the cache. A missing file, or one that is
+// loadConfig reads config.json from the cache. A missing file, or one that is
 // not a JSON object, is an empty config, as in Python.
-func LoadConfig(cache string) Config {
-	return Config(loadJSONObject(filepath.Join(cache, configFile)))
+func loadConfig(cache string) userConfig {
+	return userConfig(loadJSONObject(filepath.Join(cache, configFile)))
 }
 
-// Str is the string at key, "" when it is missing, null or not a string:
+// str is the string at key, "" when it is missing, null or not a string:
 // Python tests these keys for truth.
-func (c Config) Str(key string) string {
+func (c userConfig) str(key string) string {
 	s, _ := c[key].(string)
 	return s
 }
 
-// SaveConfig is multiversion.save_config.
-func SaveConfig(cache string, c Config) error {
+// channel is the channel config.json follows, or the default repository's
+// stable one (multiversion.get_default_channel).
+func (c userConfig) channel() (string, error) {
+	if channel := c.str("channel"); channel != "" {
+		return channel, nil
+	}
+	return defaultChannel()
+}
+
+// saveConfig is multiversion.save_config.
+func saveConfig(cache string, c userConfig) error {
 	return saveJSONObject(cache, configFile, c)
 }
 

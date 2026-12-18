@@ -222,11 +222,11 @@ func TestXorgConfigAndSetupMatchPythonlib(t *testing.T) {
 	}
 	for _, c := range v.Scripts {
 		g := find(c.PCIAddress)
-		if got := setupCommand(g, c.Root); got != goapiSetupCommand.Replace(c.Command) {
-			t.Errorf("command for %s (root %v): %q, want %q", c.PCIAddress, c.Root, got, c.Command)
+		if got, want := setupCommand(g, c.Root), goapiSetupCommand.Replace(c.Command); got != want {
+			t.Errorf("command for %s (root %v): %q, want %q", c.PCIAddress, c.Root, got, want)
 		}
-		if got := setupScript(g, c.Root); got != goapiSetupCommand.Replace(c.Script) {
-			t.Errorf("script for %s (root %v) differs:\n%s\nwant:\n%s", c.PCIAddress, c.Root, got, c.Script)
+		if got, want := setupScript(g, c.Root), goapiSetupCommand.Replace(c.Script); got != want {
+			t.Errorf("script for %s (root %v) differs:\n%s\nwant:\n%s", c.PCIAddress, c.Root, got, want)
 		}
 	}
 	if configName(every[0]) != "camoufox-gpu-0000_00_02_0.conf" {

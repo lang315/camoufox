@@ -348,10 +348,15 @@ func setupCommand(g gpuDevice, root bool) string {
 	return fmt.Sprintf("camoufox gpu-setup %s | %ssh", g.pciAddress, sudo)
 }
 
+// selectedGPU is selectGPU over the GPUs of this host.
+func selectedGPU(selector string) (gpuDevice, error) {
+	return selectGPU(selector, enumerateGPUs(gpuRoot))
+}
+
 // GPUXorgConfig is `camoufox gpu-xorg-config`: the Xorg config WithVirtualGPU
 // needs for the GPU selector names (or CAMOUFOX_GPU, or the host's only GPU).
 func GPUXorgConfig(selector string) (string, error) {
-	g, err := selectGPU(selector, enumerateGPUs(gpuRoot))
+	g, err := selectedGPU(selector)
 	if err != nil {
 		return "", err
 	}
@@ -361,7 +366,7 @@ func GPUXorgConfig(selector string) (string, error) {
 // GPUSetupScript is `camoufox gpu-setup`: a root script that sets this machine
 // up for WithVirtualGPU on the GPU selector names.
 func GPUSetupScript(selector string) (string, error) {
-	g, err := selectGPU(selector, enumerateGPUs(gpuRoot))
+	g, err := selectedGPU(selector)
 	if err != nil {
 		return "", err
 	}

@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -28,7 +29,7 @@ func (e *Env) ResolveFetch(ctx context.Context, version string) (Repo, Build, bo
 	if err != nil {
 		return Repo{}, Build{}, false, err
 	}
-	cfg := LoadConfig(e.Cache)
+	cfg := loadConfig(e.Cache)
 	var pin *Pin
 	if version == "" {
 		pin = effectivePin(cfg, e.Pin)
@@ -90,10 +91,10 @@ func (e *Env) taggedBuild(ctx context.Context, repos []Repo, repoName, tag, spec
 
 // releaseByTag is pkgman.tagged_versions' lookup: the release tagged tag in the
 // first of the entry's repositories that has it, nil when none does.
-func (e *Env) releaseByTag(ctx context.Context, r Repo, tag string) (*Release, error) {
+func (e *Env) releaseByTag(ctx context.Context, r Repo, tag string) (*githubRelease, error) {
 	for _, repo := range r.Repos {
-		rel, status, err := getRelease(ctx, repo, tag)
-		if status == http.StatusNotFound {
+		rel, err := getRelease(ctx, repo, tag)
+		if isNotFound(err) {
 			continue
 		}
 		return rel, err
@@ -101,36 +102,36 @@ func (e *Env) releaseByTag(ctx context.Context, r Repo, tag string) (*Release, e
 	return nil, nil
 }
 
-func getRelease(ctx context.Context, repo, tag string) (*Release, int, error) {
+func getRelease(ctx context.Context, repo, tag string) (*githubRelease, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	url := "https://api.github.com/repos/" + repo + "/releases/tags/" + tag
 	resp, err := get(ctx, url)
 	if err != nil {
-		return nil, 0, fmt.Errorf("get release %s of %s: %w", tag, repo, err)
+		return nil, fmt.Errorf("get release %s of %s: %w", tag, repo, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, resp.StatusCode, fmt.Errorf("get release %s of %s: %s: status %d", tag, repo, url, resp.StatusCode)
+		return nil, newStatusError(resp.StatusCode, "get release %s of %s: %s: status %d", tag, repo, url, resp.StatusCode)
 	}
-	var rel Release
+	var rel githubRelease
 	if err := json.NewDecoder(resp.Body).Decode(&rel); err != nil {
-		return nil, resp.StatusCode, fmt.Errorf("get release %s of %s: %w", tag, repo, err)
+		return nil, fmt.Errorf("get release %s of %s: %w", tag, repo, err)
 	}
-	return &rel, resp.StatusCode, nil
+	return &rel, nil
 }
 
 // syncedBuild is __main__._synced_build: sync every source, then resolve against
 // the cache the fetch was asked for: spec, the release's pin, or the user's pin
 // or channel.
-func (e *Env) syncedBuild(ctx context.Context, repos []Repo, cfg Config, repoName, spec string, pin *Pin) (Repo, Build, error) {
+func (e *Env) syncedBuild(ctx context.Context, repos []Repo, cfg userConfig, repoName, spec string, pin *Pin) (Repo, Build, error) {
 	if err := e.Sync(ctx, "", ""); err != nil {
 		return Repo{}, Build{}, err
 	}
-	cache := LoadRepoCache(e.Cache)
-	var repoData CachedRepo
+	cache := loadRepoCache(e.Cache)
+	var repoData cachedRepo
 	var found bool
-	var picked CachedVersion
+	var picked cachedVersion
 	switch {
 	case pin != nil:
 		if repoData, found = cache.repo(repoName); found {
@@ -144,20 +145,17 @@ func (e *Env) syncedBuild(ctx context.Context, repos []Repo, cfg Config, repoNam
 			repoData = data
 			picked, _, found = resolveSpec(repoData.Versions, spec)
 		}
-	case cfg.Str("pinned") != "":
-		channel := cfg.Str("channel")
+	case cfg.str("pinned") != "":
+		channel := cfg.str("channel")
 		repoName, _, _ = strings.Cut(channel, "/")
 		if data, ok := cache.repo(repoName); ok {
 			repoData = data
-			picked, found = pinTarget(repoData.Versions, cfg.Str("pinned"), cfg.Str("pinned_sha"))
+			picked, found = pinTarget(repoData.Versions, cfg.str("pinned"), cfg.str("pinned_sha"))
 		}
 	default:
-		channel := cfg.Str("channel")
-		if channel == "" {
-			var err error
-			if channel, err = defaultChannel(); err != nil {
-				return Repo{}, Build{}, err
-			}
+		channel, err := cfg.channel()
+		if err != nil {
+			return Repo{}, Build{}, err
 		}
 		repoName, ctype, _ := strings.Cut(channel, "/")
 		if ctype == "" {
@@ -197,9 +195,9 @@ func (e *Env) syncedBuild(ctx context.Context, repos []Repo, cfg Config, repoNam
 // build is the Build of a cache entry, which carries what a sync recorded: the
 // asset's id, size and update time are not in version.json for an install made
 // from it.
-func (v CachedVersion) build(r Repo) Build {
+func (v cachedVersion) build(r Repo) Build {
 	b := Build{Repo: r.Repos[0], RepoName: strings.ToLower(r.Name), Version: v.Version, Build: v.Build, URL: v.URL,
-		SHA256: v.sha(), Prerelease: v.IsPrerelease, Asset: Asset{CreatedAt: v.created()}, Interface: 1}
+		SHA256: v.sha(), Prerelease: v.IsPrerelease, Asset: githubAsset{CreatedAt: v.created()}, Interface: 1}
 	if v.Interface != nil {
 		b.Interface = *v.Interface
 	}
@@ -210,12 +208,12 @@ func (v CachedVersion) build(r Repo) Build {
 // use, asking first for a prerelease unless it is the paired build.
 func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 	verstr := b.Version + "-" + b.Build
-	var current *Installed
-	dir, err := ActivePath(e.Cache, e.Pin)
+	var current *installedVersion
+	dir, err := activePath(e.Cache, e.Pin)
 	if err != nil {
 		return err
 	}
-	for _, i := range ListInstalled(e.Cache, LoadConfig(e.Cache)) {
+	for _, i := range listInstalled(e.Cache, loadConfig(e.Cache)) {
 		if dir != "" && i.Dir == dir {
 			current = &i
 			break
@@ -223,14 +221,20 @@ func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 	}
 	// update_needed: two releases can carry the same version and build, so
 	// the asset's sha256 decides when both are known.
-	if current != nil && current.FullString() == verstr && (current.SHA256 == "" || b.SHA256 == "" || current.SHA256 == b.SHA256) {
+	if current != nil && current.fullString() == verstr && (current.SHA256 == "" || b.SHA256 == "" || current.SHA256 == b.SHA256) {
 		e.say("Camoufox binaries up to date!\n")
 		e.say("Current version: v%s\n", verstr)
 		return nil
 	}
 	if b.Prerelease && !paired {
 		e.say("Warning: v%s is a prerelease version!\n", verstr)
-		if !e.confirm("Continue with prerelease installation?") {
+		confirmed, err := e.confirm("Continue with prerelease installation?")
+		if errors.Is(err, ErrAborted) { // update catches click.Abort
+			confirmed = false
+		} else if err != nil {
+			return err
+		}
+		if !confirmed {
 			return failf("Installation cancelled.")
 		}
 	}
@@ -239,8 +243,8 @@ func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 		action = "Installing"
 	}
 	e.say("%s Camoufox v%s...\n", action, verstr)
-	if _, _, err := Install(ctx, e.Cache, b, e.Out); err != nil {
-		if msg := err.Error(); strings.Contains(msg, "404") || strings.Contains(msg, "Not Found") {
+	if err := install(ctx, e.Cache, b, e.Out); err != nil {
+		if isNotFound(err) { // as __main__.fetch does, which reads the 404 out of the message
 			e.say("Release not found (404). Asset may have been removed.\n")
 			return failf("Run 'camoufox sync' to refresh available versions.")
 		}

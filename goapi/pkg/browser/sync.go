@@ -12,7 +12,7 @@ import (
 
 func upgradeMessage(build, version string, iface int) string {
 	return fmt.Sprintf("Camoufox v%s-%s needs a newer camoufox package: it uses browser interface %d, and this package supports %d-%d. "+
-		"Upgrade with `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` (the command) or `go get -u github.com/lang315/camoufox/goapi` (a library).", version, build, iface, MinInterface, Interface)
+		"Upgrade with `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` (the command) or `go get -u github.com/lang315/camoufox/goapi` (a library).", version, build, iface, minInterface, maxInterface)
 }
 
 func incompatibleMessage(build, version string, iface int) string {
@@ -20,8 +20,8 @@ func incompatibleMessage(build, version string, iface int) string {
 }
 
 // cached is the cache entry of a listed build.
-func (b Build) cached() CachedVersion {
-	v := CachedVersion{Version: b.Version, Build: b.Build, URL: b.URL, IsPrerelease: b.Prerelease || newVersion(b.Build).alpha(),
+func (b Build) cached() cachedVersion {
+	v := cachedVersion{Version: b.Version, Build: b.Build, URL: b.URL, IsPrerelease: b.Prerelease || newVersion(b.Build).alpha(),
 		SHA256: nilStr(b.SHA256), CreatedAt: nilStr(b.Asset.CreatedAt), AssetUpdatedAt: nilStr(b.Asset.UpdatedAt), Interface: &b.Interface}
 	if b.Asset.ID != 0 {
 		v.AssetID = &b.Asset.ID
@@ -42,7 +42,7 @@ func nilStr(s string) *string {
 // releaseBuilds is pkgman.release_versions: the assets of a release that name a
 // build for the platform in the entry's version range. With includeIncompatible
 // off, one that needs a newer library is reported on e.Out and left out.
-func (e *Env) releaseBuilds(r Repo, p Platform, rel Release, interfaceOf func(string) (int, error), includeIncompatible bool) ([]Build, error) {
+func (e *Env) releaseBuilds(r Repo, p Platform, rel githubRelease, interfaceOf func(string) (int, error), includeIncompatible bool) ([]Build, error) {
 	re := r.pattern(p)
 	var builds []Build
 	for _, a := range rel.Assets {
@@ -68,7 +68,7 @@ func (e *Env) listAvailable(ctx context.Context, r Repo, p Platform, includeInco
 	if !slices.Contains(osArchMatrix[p.OS], p.Arch) {
 		return nil, errs.Tag(errs.UnsupportedArchitecture, fmt.Errorf("Architecture %s is not supported for %s", p.Arch, p.OS))
 	}
-	var releases []Release
+	var releases []githubRelease
 	var last error
 	for _, repo := range r.Repos {
 		var err error
@@ -119,7 +119,7 @@ func (e *Env) Sync(ctx context.Context, spoofOS, spoofArch string) error {
 		p.Arch = spoofArch
 	}
 	e.say("Syncing repositories...\n")
-	cache := RepoCache{Repos: []CachedRepo{}, Incompatible: []Incompatible{}, SpoofOS: nilStr(spoofOS), SpoofArch: nilStr(spoofArch)}
+	cache := repoCache{Repos: []cachedRepo{}, Incompatible: []incompatibleBuild{}, SpoofOS: nilStr(spoofOS), SpoofArch: nilStr(spoofArch)}
 	for _, r := range repos {
 		e.say("  %s...", r.Name)
 		builds, err := e.listAvailable(ctx, r, p, true)
@@ -127,18 +127,18 @@ func (e *Env) Sync(ctx context.Context, spoofOS, spoofArch string) error {
 			e.say(" Error: %v\n", err)
 			continue
 		}
-		repo := CachedRepo{Name: r.Name, Repo: r.Repos[0], Versions: []CachedVersion{}}
+		repo := cachedRepo{Name: r.Name, Repo: r.Repos[0], Versions: []cachedVersion{}}
 		for _, b := range builds {
 			if interfaceSupported(b.Interface) {
 				repo.Versions = append(repo.Versions, b.cached())
 			} else {
-				cache.Incompatible = append(cache.Incompatible, Incompatible{r.Name, b.Version, b.Build, b.Interface})
+				cache.Incompatible = append(cache.Incompatible, incompatibleBuild{r.Name, b.Version, b.Build, b.Interface})
 			}
 		}
 		cache.Repos = append(cache.Repos, repo)
 		e.say(" %d versions\n", len(repo.Versions))
 	}
-	if err := SaveRepoCache(e.Cache, cache); err != nil {
+	if err := saveRepoCache(e.Cache, cache); err != nil {
 		return err
 	}
 	if len(cache.Incompatible) > 0 {

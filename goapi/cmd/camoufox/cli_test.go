@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -72,14 +73,51 @@ func TestFetchListActiveRemove(t *testing.T) {
 	if _, err := os.Stat(folder); err != nil {
 		t.Errorf("the build was removed after a no: %v", err)
 	}
-	if out, code := execCLI(t, "", "remove", "beta.33"); code != 0 || strings.Contains(out, "Removed") {
+	// An input that ends unanswered aborts, as click does: remove does not catch it.
+	if out, code := execCLI(t, "", "remove", "beta.33"); code != 1 || !strings.HasSuffix(out, "[y/N]: Aborted.\n") {
 		t.Errorf("remove, input at its end: %d\n%s", code, out)
 	}
-	if out, code := execCLI(t, "yes\n", "remove", "beta.33"); code != 0 || !strings.Contains(out, "Removed lang315/stable/156.0.1-beta.33\n") {
-		t.Errorf("remove, confirmed: %d\n%s", code, out)
+	if _, err := os.Stat(folder); err != nil {
+		t.Errorf("the build was removed after an abort: %v", err)
+	}
+	if out, code := execCLI(t, "maybe\nyes\n", "remove", "beta.33"); code != 0 ||
+		!strings.Contains(out, "[y/N]: Error: invalid input\nRemove lang315/stable/156.0.1-beta.33? [y/N]: Removing: ") ||
+		!strings.HasSuffix(out, "Removed lang315/stable/156.0.1-beta.33\n") {
+		t.Errorf("remove, answered after an invalid input: %d\n%s", code, out)
 	}
 	if _, err := os.Stat(folder); err == nil {
 		t.Error("the build is still there")
+	}
+}
+
+// Without a build, remove empties the whole cache directory, after asking
+// (__main__.remove).
+func TestRemoveWithoutABuildEmptiesTheCache(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	serveBuild(t, "beta.33")
+	if out, code := execCLI(t, "", "fetch"); code != 0 {
+		t.Fatalf("fetch: %d\n%s", code, out)
+	}
+	question := "Remove the camoufox data directory (" + cache + ")? [y/N]: "
+	for _, stdin := range []string{"n\n", "\n"} {
+		if out, code := execCLI(t, stdin, "remove"); code != 0 || out != question {
+			t.Errorf("remove answered %q: %d\n%s", stdin, code, out)
+		}
+	}
+	if out, code := execCLI(t, "", "remove"); code != 1 || out != question+"Aborted.\n" {
+		t.Errorf("remove at the end of its input: %d\n%s", code, out)
+	}
+	if _, err := os.Stat(filepath.Join(cache, "config.json")); err != nil {
+		t.Fatalf("config.json went before the answer was yes: %v", err)
+	}
+	if out, code := execCLI(t, "y\n", "remove"); code != 0 || out != question+"Removed camoufox data directory.\n" {
+		t.Errorf("remove answered y: %d\n%s", code, out)
+	}
+	if _, err := os.Stat(cache); err == nil {
+		t.Error("the cache directory is still there")
+	}
+	if out, code := execCLI(t, "", "remove", "-y"); code != 0 || out != "Nothing to remove.\n" {
+		t.Errorf("remove of nothing: %d\n%s", code, out)
 	}
 }
 
@@ -87,7 +125,10 @@ func TestFetchListActiveRemove(t *testing.T) {
 func TestFetchOfAPrereleaseAsks(t *testing.T) {
 	cache := scratchcache.Isolate(t)
 	sha := serveBuild(t, "alpha.1")
-	if err := browser.SaveConfig(cache, browser.Config{"channel": "lang315/prerelease"}); err != nil {
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(cache, "config.json"), []byte(`{"channel": "lang315/prerelease"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	folder := filepath.Join(cache, "browsers", "lang315", "156.0.1-alpha.1-"+sha[:8])
@@ -119,7 +160,6 @@ func TestUsageErrors(t *testing.T) {
 		{nil, "Usage: camoufox <command>"},
 		{[]string{"frobnicate"}, `unknown command "frobnicate"`},
 		{[]string{"set"}, "`camoufox list`"},
-		{[]string{"remove"}, "`camoufox list`"},
 		{[]string{"set", "--geoip"}, "flag provided but not defined: -geoip"},
 		{[]string{"list", "everything"}, `invalid value "everything" for --mode`},
 		{[]string{"sync", "--spoof-os", "beos"}, `invalid value "beos" for --spoof-os`},
@@ -159,7 +199,8 @@ func TestGPUCommandsRefuseAnUnknownGPU(t *testing.T) {
 }
 
 // Written for ci/tests/test_goapi_cli_layout.py, which reads what this leaves
-// in the home directory it names with pythonlib. Not a test of its own.
+// in the home directory it names with pythonlib, after each set of commands it
+// asks for. Not a test of its own.
 func TestCommandsForPython(t *testing.T) {
 	home := os.Getenv("CAMOUFOX_LAYOUT_HOME")
 	if home == "" {
@@ -175,10 +216,23 @@ func TestCommandsForPython(t *testing.T) {
 	if _, err := scratchcache.Check(home); err != nil {
 		t.Fatal(err)
 	}
+	var commands [][]string
+	if err := json.Unmarshal([]byte(os.Getenv("CAMOUFOX_LAYOUT_COMMANDS")), &commands); err != nil {
+		t.Fatalf("CAMOUFOX_LAYOUT_COMMANDS: %v", err)
+	}
 	serveBuild(t, "beta.33")
-	for _, args := range [][]string{{"fetch"}, {"set", "lang315/stable/156.0.1-beta.33"}} {
-		if out, code := execCLI(t, "", args...); code != 0 {
-			t.Fatalf("%v: %d\n%s", args, code, out)
+	var out bytes.Buffer
+	env, err := browser.NewEnv(&out, confirmer(strings.NewReader(""), &out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("CAMOUFOX_LAYOUT_PIN") != "" { // a release of the library that pairs with this build
+		env.Pin = &browser.Pin{Tag: "v156.0.1-beta.33", RepoName: "lang315", Version: "156.0.1", Build: "beta.33"}
+	}
+	for _, args := range commands {
+		out.Reset()
+		if code := runWith(env, args, &out, &out); code != 0 {
+			t.Fatalf("%v: %d\n%s", args, code, out.String())
 		}
 	}
 }

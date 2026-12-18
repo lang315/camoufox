@@ -2068,10 +2068,10 @@ rules:
       multiversion.install_versioned does.
 
   - id: goapi-cli-writes-the-shared-config
-    title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache (#594)
+    title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache on a write (#594)
     check: manual   # goapi/cmd/camoufox/cli_vectors_test.go, goapi/cmd/camoufox/cli_test.go, ci/tests/test_goapi_browser_cli_vectors.py, ci/tests/test_goapi_cli_layout.py, goapi/pkg/browser/data_drift_test.go
     evidence:
-      - "issue #594 decisions, 2026-12-18: full config.json parity with Python, gpu-setup and gpu-xorg-config in the command, no interactive menu, installed with go install from goapi/cmd/camoufox"
+      - "issue #594 decisions, 2026-12-18: full config.json parity with Python, gpu-setup and gpu-xorg-config in the command, no interactive menu, installed with go install from goapi/cmd/camoufox; a remove without a build empties the data directory, as Python's does"
       - "testdata/browser-cli-vectors.json holds the output, exit status and files of pythonlib's own click commands over the same cache and the same fake GitHub; ci/tests/test_goapi_cli_layout.py has pythonlib read what goapi wrote"
     rationale: >-
       Python and goapi share one cache, so a choice made with either is the
@@ -2079,10 +2079,14 @@ rules:
       JSON for the files and as text for the output, with the cache path, the
       error text of a source that cannot be listed and the upgrade remedy
       replaced. Differences from Python are deliberate: set without a
-      specifier and remove without a path fail and name `camoufox list`
-      instead of opening a menu; every write of config.json or repo_cache.json
+      specifier fails and names `camoufox list` instead of opening a menu, and
+      remove has no --select (remove without a build empties the data directory
+      as Python's does); every write of config.json or repo_cache.json
       touches .0.5_FLAG where Python's remove_incompatible_data would delete a
-      cache without it, so goapi never deletes the cache; server, test and set
-      --geoip are not implemented; fetch installs the browser only. Python's
+      cache without it, so only `camoufox remove` deletes the cache; server,
+      test and set --geoip are not implemented; fetch installs the browser
+      only. A confirm prompt behaves as click.confirm does: invalid input asks
+      again, and the end of the input aborts (remove) or declines (fetch's
+      prerelease question). Python's
       messages that exit 0 on a failure (set with an unknown specifier, remove
       of a build that is not installed) keep that status.

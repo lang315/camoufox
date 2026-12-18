@@ -178,7 +178,7 @@ func TestActivePathPrefersThePinThenTheNewest(t *testing.T) {
 	}
 	active := func(pin *Pin) string {
 		t.Helper()
-		dir, err := ActivePath(cache, pin)
+		dir, err := activePath(cache, pin)
 		if err != nil {
 			t.Fatal(err)
 		}

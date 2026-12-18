@@ -156,7 +156,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 			return nil, errors.New("camoufox: WithVirtualGPU starts its own display and runs a headful browser, " +
 				"so it cannot be combined with WithHeadless(true), WithManagedDisplay or WithVirtualDisplay")
 		}
-		g, err := selectGPU(lc.gpu, enumerateGPUs(gpuRoot))
+		g, err := selectedGPU(lc.gpu)
 		if err != nil {
 			return nil, err
 		}

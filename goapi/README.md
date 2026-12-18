@@ -581,7 +581,8 @@ launchers installed is used as it is, and one goapi installed is theirs.
   library pin, unless config.json holds a `channel` or `pinned` choice, then its
   `active_version`, then the newest install. Python and goapi read and write the same
   `config.json` and `repo_cache.json`, and `.0.5_FLAG` is touched on every write instead of
-  Python's `remove_incompatible_data` (goapi never deletes the cache). A launch that finds no
+  Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
+  `camoufox remove` with no build does. A launch that finds no
   active build fetches the library pin's build, or the newest in the default repository when
   config.json chose a channel or build or the library has no pin, as Python's `camoufox_path` does.
 - **What it does not do.** It does not check a build's interface or version floor
@@ -606,25 +607,34 @@ launchers installed is used as it is, and one goapi installed is theirs.
 
 | Command | Does |
 |---|---|
-| `camoufox fetch [version]` | installs the paired, chosen or newest build; `version` is `[repo/]version-build` or a tag, and a prerelease asks first |
+| `camoufox fetch [version]` | installs the paired, chosen or newest build; `version` is `version-build`, `repo/version-build` or `repo/channel/version-build`, with a leading `v` dropped, and a prerelease asks first |
 | `camoufox path` | prints the cache directory |
 | `camoufox list [installed\|all] [--path]` | lists installed builds, or every build of every synced repository |
 | `camoufox active` | prints the build in use |
 | `camoufox set <specifier>` | follows a channel (`lang315/stable`) or pins a build (`lang315/stable/156.0.1-beta.33`); `--release` goes back to the paired build |
-| `camoufox remove <specifier> [-y]` | removes one installed build, after asking |
+| `camoufox remove [specifier] [-y]` | removes one installed build, or with none the whole data directory (the cache, GeoIP database included), after asking |
 | `camoufox sync [--spoof-os os] [--spoof-arch arch]` | lists the builds of every repository into `repo_cache.json` |
-| `camoufox version` | the library, the browser, the GeoIP database and the cache |
+| `camoufox version` | the packages (this library and Go), the browser in use, the GeoIP database and the storage the cache takes |
 | `camoufox gpu-setup [gpu]`, `camoufox gpu-xorg-config [gpu]` | print the root script and the Xorg config `WithVirtualGPU` needs |
 
-A question reads one line from standard input: `y` or `yes` is yes; an empty line or the end of the
-input is no, and `remove` or `fetch` then stops. A failure goes to standard error with exit status 1.
+A question reads a line from standard input as `click.confirm` does, with a default of no: `y` or `yes`
+is yes, `n`, `no` or an empty line is no, and anything else prints `Error: invalid input` and asks again.
+When the input ends before an answer, `remove` prints `Aborted.` and exits with status 1, and the
+prerelease question of `fetch` counts it as no (`Installation cancelled.`, status 1). A failure goes to
+standard error with exit status 1.
 
 What differs from Python's command:
 
-- `set` without a specifier and `remove` without a path fail and name `camoufox list`: there is no interactive menu.
+- `set` without a specifier fails and names `camoufox list`: there is no interactive menu, and no `remove --select`.
 - Not implemented: `server`, `test` and `set --geoip`. `fetch` installs the browser only: the GeoIP database is
   downloaded when a launch first needs it, and goapi embeds the fingerprint model.
-- A message that tells the reader to upgrade names `go get -u github.com/lang315/camoufox/goapi`.
+- A message that tells the reader to upgrade names `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest`
+  (the command) and `go get -u github.com/lang315/camoufox/goapi` (a library).
+- Some output differs in its words. `version` prints a Packages block with `Camoufox (goapi)` and `Go` rows
+  where Python prints its Python Packages. `fetch` prints its own progress lines for the download and the
+  install, and when the build is already there it has no `Use --replace` hint, because `fetch` has no
+  `--replace`. A failed `gpu-setup` or `gpu-xorg-config` prints `Error: ` and goapi's own message, whose wording
+  is not Python's.
 - Where Python prints a failure and exits 0 (`set` with an unknown specifier, `remove` of a build that is not
   installed), so does this command.
 

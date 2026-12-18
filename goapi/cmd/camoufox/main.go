@@ -4,8 +4,8 @@
 //
 //	go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest
 //
-// It does not run `server` or `test`, and `set --geoip`, and it has no
-// interactive menu: `set` and `remove` take what `camoufox list` shows.
+// It does not run `server` or `test`, or take `set --geoip` or `remove --select`,
+// and it has no interactive menu: `set` takes what `camoufox list` shows.
 package main
 
 import (
@@ -32,7 +32,7 @@ const usage = `Usage: camoufox <command> [arguments]
 Commands:
   fetch [version]       install the paired, chosen or newest build, or the one named
   path                  print the cache directory
-  remove <specifier>    remove one installed build (-y/--yes: do not ask)
+  remove [specifier]    remove one installed build, or with none the whole cache (-y/--yes: do not ask)
   set <specifier>       follow a channel, or pin a build (--release: use the paired build)
   list [installed|all]  list builds (--path: with their paths)
   active                print the build in use
@@ -53,22 +53,29 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 // confirmer asks on out and reads the answer from in, as click.confirm does
-// with a default of no: only y or yes is yes, and an empty line, or an input
-// that ends before an answer, is no.
-func confirmer(in io.Reader, out io.Writer) func(string) bool {
+// with a default of no: y or yes is yes; n, no or an empty line is no; anything
+// else is refused and asked again; and an input that ends before an answer
+// aborts.
+func confirmer(in io.Reader, out io.Writer) func(string) (bool, error) {
 	r := bufio.NewReader(in)
-	return func(question string) bool {
-		fmt.Fprintf(out, "%s [y/N]: ", question)
-		line, err := r.ReadString('\n')
-		if err != nil && line == "" {
-			fmt.Fprintln(out)
-			return false
+	return func(question string) (bool, error) {
+		for {
+			fmt.Fprintf(out, "%s [y/N]: ", question)
+			line, err := r.ReadString('\n')
+			if err == io.EOF && line == "" {
+				return false, browser.ErrAborted
+			}
+			if err != nil && err != io.EOF {
+				return false, err
+			}
+			switch strings.ToLower(strings.TrimSpace(line)) {
+			case "y", "yes":
+				return true, nil
+			case "n", "no", "":
+				return false, nil
+			}
+			fmt.Fprintln(out, "Error: invalid input")
 		}
-		switch strings.ToLower(strings.TrimSpace(line)) {
-		case "y", "yes":
-			return true
-		}
-		return false
 	}
 }
 
@@ -120,6 +127,8 @@ func runWith(env *browser.Env, args []string, stdout, stderr io.Writer) int {
 			return 2
 		case errors.As(err, &failure):
 			fmt.Fprintln(stderr, failure.Message)
+		case errors.Is(err, browser.ErrAborted):
+			fmt.Fprintln(stderr, err)
 		default:
 			fmt.Fprintf(stderr, "Error: %v\n", err)
 		}
@@ -182,7 +191,7 @@ func execute(env *browser.Env, name string, pos []string, c command) error {
 		return nil
 	case "remove":
 		if arg == "" {
-			return usageError("needs the build to remove, as `camoufox list` shows it")
+			return env.RemoveData(c.yes)
 		}
 		return env.Remove(arg, c.yes)
 	case "set":

@@ -32,7 +32,7 @@ func TestInterfaceRangeMatchesPythonlib(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, got := range map[string]int{"INTERFACE": Interface, "MIN_INTERFACE": MinInterface} {
+	for name, got := range map[string]int{"INTERFACE": maxInterface, "MIN_INTERFACE": minInterface} {
 		m := regexp.MustCompile(`(?m)^\s*` + name + ` = (\d+)$`).FindSubmatch(text)
 		if m == nil {
 			t.Fatalf("%s has no %s", src, name)

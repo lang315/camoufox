@@ -14,13 +14,10 @@ import (
 // Version is `camoufox version`: this library and the browser in use, the GeoIP
 // database and where the cache is. library is the library's own version.
 func (e *Env) Version(library string) error {
-	cfg := LoadConfig(e.Cache)
-	channel := cfg.Str("channel")
-	if channel == "" {
-		var err error
-		if channel, err = defaultChannel(); err != nil {
-			return err
-		}
+	cfg := loadConfig(e.Cache)
+	channel, err := cfg.channel()
+	if err != nil {
+		return err
 	}
 	var rows [][2]string
 	header := func(title string) { rows = append(rows, [2]string{title, ""}) }
@@ -31,32 +28,24 @@ func (e *Env) Version(library string) error {
 	row("Go", runtime.Version())
 
 	header("Browser")
-	if pinned := cfg.Str("pinned"); pinned != "" {
+	if pinned := cfg.str("pinned"); pinned != "" {
 		row("Active", strings.ToLower(channel)+"/"+pinned)
 	} else {
 		row("Active", strings.ToLower(channel))
 	}
-	var active *Installed
-	installed := ListInstalled(e.Cache, cfg)
-	for i := range installed {
-		if installed[i].Active {
-			active = &installed[i]
-			break
-		}
-	}
-	if active == nil {
+	if active, ok := activeInstall(listInstalled(e.Cache, cfg)); !ok {
 		row("Current browser", "Not installed")
 		row("Installed", "No")
 	} else {
-		row("Current browser", "v"+active.FullString())
+		row("Current browser", "v"+active.fullString())
 		if date := formatAssetDate(active.CreatedAt, e.Now); date != "" {
 			row("Build date", date)
 		}
 		if active.SHA256 != "" {
-			row("SHA256", active.SHA256[:min(12, len(active.SHA256))])
+			row("SHA256", shaPrefix(active.SHA256, 12))
 		}
 		row("Installed", "Yes")
-		row(fmt.Sprintf("Latest in %s/%s?", active.RepoName, buildType(active.Prerelease)), yesNo(e.isLatest(*active)))
+		row(fmt.Sprintf("Latest in %s/%s?", active.RepoName, channelType(active.Prerelease)), yesNo(e.isLatest(active)))
 	}
 	if st, err := os.Stat(repoCachePath(e.Cache)); err == nil {
 		row("Last Sync", st.ModTime().Format("2006-01-02 15:04"))
@@ -99,8 +88,8 @@ func yesNo(b bool) string {
 }
 
 // isLatest is whether the build is the newest of its channel in the last sync.
-func (e *Env) isLatest(v Installed) bool {
-	repo, ok := LoadRepoCache(e.Cache).repo(v.RepoName)
+func (e *Env) isLatest(v installedVersion) bool {
+	repo, ok := loadRepoCache(e.Cache).repo(v.RepoName)
 	if !ok {
 		return false
 	}

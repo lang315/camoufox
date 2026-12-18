@@ -10,18 +10,11 @@ import (
 
 // installedLabel is multiversion.installed_label: what tells coexisting installs
 // apart, the date of the release or the start of its sha.
-func (e *Env) installedLabel(i Installed) string {
+func (e *Env) installedLabel(i installedVersion) string {
 	if date := formatAssetDate(i.CreatedAt, e.Now); date != "" {
 		return date
 	}
-	return i.SHA256[:min(8, len(i.SHA256))]
-}
-
-func buildType(prerelease bool) string {
-	if prerelease {
-		return "prerelease"
-	}
-	return "stable"
+	return shaPrefix(i.SHA256, 8)
 }
 
 // List is `camoufox list [installed|all]`: the builds in the cache, or all the
@@ -36,7 +29,7 @@ func (e *Env) List(mode string, showPaths bool) error {
 }
 
 func (e *Env) listInstalled(showPaths bool) {
-	installed := ListInstalled(e.Cache, LoadConfig(e.Cache))
+	installed := listInstalled(e.Cache, loadConfig(e.Cache))
 	if len(installed) == 0 {
 		e.say("No versions installed.\n")
 		e.say("Run `camoufox fetch` to install.\n")
@@ -51,7 +44,7 @@ func (e *Env) listInstalled(showPaths bool) {
 				}
 				e.say("\n")
 			}
-			e.say("    %sv%s (%s)", branch(last), v.FullString(), buildType(v.Prerelease))
+			e.say("    %sv%s (%s)", branch(last), v.fullString(), channelType(v.Prerelease))
 			if tag := e.installedLabel(v); tag != "" {
 				e.say(" (%s)", tag)
 			}
@@ -98,16 +91,16 @@ func (e *Env) listAll(showPaths bool) {
 		return
 	}
 	// Python keys the installs by build alone, the last of a build winning.
-	byBuild := map[string]Installed{}
-	for _, v := range ListInstalled(e.Cache, LoadConfig(e.Cache)) {
+	byBuild := map[string]installedVersion{}
+	for _, v := range listInstalled(e.Cache, loadConfig(e.Cache)) {
 		byBuild[v.Build] = v
 	}
 	e.say("Available versions:\n\n")
-	for _, repo := range LoadRepoCache(e.Cache).Repos {
+	for _, repo := range loadRepoCache(e.Cache).Repos {
 		e.say("%s/\n", repo.Name)
 		versions := latestPerBuild(repo.Versions)
 		for i, v := range versions {
-			e.say("    %sv%s (%s)", branch(i == len(versions)-1), v.vb(), buildType(v.IsPrerelease))
+			e.say("    %sv%s (%s)", branch(i == len(versions)-1), v.vb(), channelType(v.IsPrerelease))
 			if inst, ok := byBuild[v.Build]; ok {
 				if inst.Active {
 					e.say(" (installed, active)")
@@ -127,15 +120,15 @@ func (e *Env) listAll(showPaths bool) {
 // findInstalledSpec is __main__._find_installed: the install a channel path,
 // relative path, build or full version names, or the latest of a
 // <repo>/<stable|prerelease> channel.
-func findInstalledSpec(installed []Installed, specifier string) (Installed, bool) {
+func findInstalledSpec(installed []installedVersion, specifier string) (installedVersion, bool) {
 	spec := strings.ToLower(specifier)
 	parts := strings.Split(spec, "/")
 	for _, v := range installed {
-		if strings.ToLower(v.ChannelPath()) == spec || strings.ToLower(v.RelativePath()) == spec ||
-			strings.ToLower(v.Build) == spec || strings.ToLower(v.FullString()) == spec {
+		if strings.ToLower(v.channelPath()) == spec || strings.ToLower(v.relativePath()) == spec ||
+			strings.ToLower(v.Build) == spec || strings.ToLower(v.fullString()) == spec {
 			return v, true
 		}
-		if len(parts) == 2 && v.RepoName == parts[0] && strings.ToLower(v.FullString()) == parts[1] {
+		if len(parts) == 2 && v.RepoName == parts[0] && strings.ToLower(v.fullString()) == parts[1] {
 			return v, true
 		}
 	}
@@ -146,29 +139,26 @@ func findInstalledSpec(installed []Installed, specifier string) (Installed, bool
 			}
 		}
 	}
-	return Installed{}, false
+	return installedVersion{}, false
 }
 
-func label(v Installed) string {
+func label(v installedVersion) string {
 	if v.SHA256 == "" {
-		return v.ChannelPath()
+		return v.channelPath()
 	}
-	return v.ChannelPath() + " (" + v.SHA256[:min(8, len(v.SHA256))] + ")"
+	return v.channelPath() + " (" + shaPrefix(v.SHA256, 8) + ")"
 }
 
 // Active is `camoufox active`: the build in use, or the one that is chosen and
 // not fetched.
 func (e *Env) Active() error {
-	cfg := LoadConfig(e.Cache)
-	pinned := cfg.Str("pinned")
-	channel := cfg.Str("channel")
-	if channel == "" {
-		var err error
-		if channel, err = defaultChannel(); err != nil {
-			return err
-		}
+	cfg := loadConfig(e.Cache)
+	pinned := cfg.str("pinned")
+	channel, err := cfg.channel()
+	if err != nil {
+		return err
 	}
-	installed := ListInstalled(e.Cache, cfg)
+	installed := listInstalled(e.Cache, cfg)
 
 	if pin := effectivePin(cfg, e.Pin); pin != nil {
 		if v, ok := findInstalledSpec(installed, pin.RepoName+"/"+pin.Spec()); ok {
@@ -179,9 +169,9 @@ func (e *Env) Active() error {
 		return nil
 	}
 	if pinned != "" {
-		var target Installed
+		var target installedVersion
 		var ok bool
-		if sha := cfg.Str("pinned_sha"); sha != "" {
+		if sha := cfg.str("pinned_sha"); sha != "" {
 			for _, v := range installed {
 				if v.SHA256 == sha {
 					target, ok = v, true
@@ -198,11 +188,9 @@ func (e *Env) Active() error {
 		}
 		return nil
 	}
-	for _, v := range installed {
-		if v.Active {
-			e.say("%s\n", label(v))
-			return nil
-		}
+	if v, ok := activeInstall(installed); ok {
+		e.say("%s\n", label(v))
+		return nil
 	}
 	e.say("%s (not fetched)\n", strings.ToLower(channel))
 	return nil

@@ -2,6 +2,7 @@ package browser
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"runtime"
@@ -19,14 +20,15 @@ type Env struct {
 	Pin      *Pin     // the browser this library was released with, nil for a development copy
 	Platform Platform // the platform builds are listed for
 	Out      io.Writer
-	// Confirm asks a yes-or-no question, click.confirm's: false for no.
-	Confirm func(question string) bool
+	// Confirm asks a yes-or-no question, as click.confirm does with a default
+	// of no. It returns ErrAborted when the input ends before an answer.
+	Confirm func(question string) (bool, error)
 	Now     time.Time // the clock the dates of `list` are shown against
 }
 
 // NewEnv is the commands' environment on this host: the user's cache, this
 // library's pin and the host's platform.
-func NewEnv(out io.Writer, confirm func(string) bool) (*Env, error) {
+func NewEnv(out io.Writer, confirm func(string) (bool, error)) (*Env, error) {
 	cache, err := cachedir.User()
 	if err != nil {
 		return nil, err
@@ -50,6 +52,10 @@ func (f *Failure) Error() string { return f.Message }
 
 func failf(format string, a ...any) error { return &Failure{fmt.Sprintf(format, a...)} }
 
+// ErrAborted is click.Abort: a question was left unanswered because the input
+// ended. A command that does not catch it ends with this as its message.
+var ErrAborted = errors.New("Aborted.")
+
 func (e *Env) say(format string, a ...any) { fmt.Fprintf(e.Out, format, a...) }
 
 // defaultChannel is multiversion.get_default_channel.
@@ -71,8 +77,11 @@ func findRepo(repos []Repo, name string) (Repo, bool) {
 	return Repo{}, false
 }
 
-func (e *Env) confirm(question string) bool {
-	return e.Confirm != nil && e.Confirm(question)
+func (e *Env) confirm(question string) (bool, error) {
+	if e.Confirm == nil {
+		return false, nil
+	}
+	return e.Confirm(question)
 }
 
 func (e *Env) interfaceOf(ctx context.Context) func(string) (int, error) {
