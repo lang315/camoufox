@@ -346,11 +346,10 @@ defer b.Close()
 
 It needs `Xorg`. Without root it also needs the setuid `Xorg.wrap` to start Xorg as root for any user, and the card's
 config in `/etc/X11`. `python -m camoufox gpu-setup <gpu> | sudo sh` does both, and every failure that setup would fix
-ends with that command; goapi's own `gpu-setup` command comes with its CLI (#594), and until then the Python package
-does the setup. Launch turns on Firefox's GPU prefs (`gfx.webrender.all`, `layers.acceleration.force-enabled`,
+ends with that command. goapi has no `gpu-setup` command, so run the Python package's. Launch turns on Firefox's GPU prefs (`gfx.webrender.all`, `layers.acceleration.force-enabled`,
 `gfx.x11-egl.enabled`, `gfx.canvas.accelerated`, `gfx.canvas.accelerated.force-enabled`) that `WithFirefoxUserPref` has
 not set, and after the browser starts it draws a WebGL frame and waits up to 30 s (`CAMOUFOX_GPU_WAIT_S`) for the card
-to show work. A browser that never rendered on the card fails the launch with `ErrGpuSoftwareFallback`;
+to show work, in a page of a context of its own (the profile's context with `WithUserDataDir`). A browser that never rendered on the card fails the launch with `ErrGpuSoftwareFallback`;
 `WithRequireGPU(false)` warns instead. Xorg runs with `-sharevts`, and a launch that moves the console to another VT
 puts it back and fails with `ErrGpuVtTakeover`.
 

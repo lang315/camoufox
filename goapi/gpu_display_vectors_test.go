@@ -261,8 +261,11 @@ func TestGPUDisplayErrorsMatchPythonlib(t *testing.T) {
 
 	const exited = "Xorg exited (3) right after starting. See /var/log/Xorg.3.log."
 	on3 := func(root bool) *gpuDisplay { return &gpuDisplay{gpu: g, root: root, x: &virtualDisplay{number: 3}} }
-	check("a start that failed as a user, Xorg.wrap not set up", on3(false).failedWith(exited, v.Problems), ErrCannotExecuteXorg)
-	check("a start that failed as a user, Xorg.wrap set up", on3(false).failedWith(exited, nil), ErrCannotExecuteXorg)
+	defer func(f func() []string) { setupProblems = f }(setupProblems)
+	setupProblems = func() []string { return v.Problems }
+	check("a start that failed as a user, Xorg.wrap not set up", on3(false).failed(exited), ErrCannotExecuteXorg)
+	setupProblems = func() []string { return nil }
+	check("a start that failed as a user, Xorg.wrap set up", on3(false).failed(exited), ErrCannotExecuteXorg)
 	check("a start that failed as root", on3(true).failed(exited), ErrCannotExecuteXorg)
 	check("a browser in software", func() error { d := on3(false); d.requireGPU = true; return d.checkGPU(false, io.Discard) }(),
 		ErrGpuSoftwareFallback)

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"os"
 	"os/exec"
@@ -56,10 +57,6 @@ var (
 	isRegular  = func(path string) bool { fi, err := os.Stat(path); return err == nil && fi.Mode().IsRegular() }
 )
 
-func gpuError(kind *errs.Kind, format string, a ...any) error {
-	return errs.Tag(kind, fmt.Errorf("camoufox: "+format, a...))
-}
-
 // xorgPath is the Xorg to run, or CannotFindXorg.
 func xorgPath(g gpuDevice, root bool) (string, error) {
 	path, err := lookPath("Xorg")
@@ -69,11 +66,9 @@ func xorgPath(g gpuDevice, root bool) (string, error) {
 	return path, nil
 }
 
-// gpuDisplay is a headless Xorg server on one GPU, for WithVirtualGPU.
-//
-// As root, Xorg takes a temporary config and log. Otherwise it runs through the
-// setuid Xorg.wrap, which accepts only a config name relative to /etc/X11 and
-// no -logfile, so the config is installed there once.
+// gpuDisplay is a headless Xorg server on one GPU, for WithVirtualGPU. As root
+// it takes a temporary config and log; otherwise it runs through the setuid
+// Xorg.wrap, which takes only a config name in /etc/X11 and no -logfile.
 type gpuDisplay struct {
 	gpu        gpuDevice
 	requireGPU bool
@@ -103,8 +98,8 @@ func startGPUDisplay(ctx context.Context, g gpuDevice, debug, requireGPU bool) (
 	}
 	d.x, err = startX(ctx, xServer{
 		name: "Xorg",
-		// No parent-death signal: the setuid Xorg.wrap drops it on exec. The held
-		// client and -terminate end the server instead (settle).
+		// Xorg.wrap drops a parent-death signal on exec; the held client and
+		// -terminate end the server (gpu-display-terminates-with-its-last-client).
 		prefix:   args[:1],
 		args:     args[1:],
 		debug:    debug,
@@ -124,13 +119,10 @@ func startGPUDisplay(ctx context.Context, g gpuDevice, debug, requireGPU bool) (
 
 // failed is a start that failed, with what the machine is missing when that is why.
 func (d *gpuDisplay) failed(message string) error {
-	if d.root {
-		return d.failedWith(message, nil)
+	var problems []string
+	if !d.root {
+		problems = setupProblems()
 	}
-	return d.failedWith(message, setupProblems())
-}
-
-func (d *gpuDisplay) failedWith(message string, problems []string) error {
 	if len(problems) > 0 {
 		message += "\nWithVirtualGPU without root needs Xorg.wrap to start Xorg as root:\n"
 		for _, p := range problems {
@@ -189,12 +181,9 @@ func (d *gpuDisplay) checkVT() error {
 	return nil
 }
 
-// settle waits for a crash or a VT switch right after the display is reported,
-// then holds one client on it. The server exits at its last client's
-// disconnect (-terminate), and a server no client ever reached never does:
-// holding one from here on means it always has a last client, closed by kill()
-// or by the kernel when this process dies. An unprivileged launcher may not be
-// able to signal a root Xorg, so this is the teardown that always works.
+// settle waits out a crash or VT switch after the display is reported, then
+// holds one client so -terminate ends the server (gpu-display-terminates-with-its-last-client
+// in ci/tribal-rules.yml).
 func (d *gpuDisplay) settle(ctx context.Context) error {
 	deadline := time.Now().Add(gpuSettle)
 	for time.Now().Before(deadline) {
@@ -278,11 +267,9 @@ func (d *gpuDisplay) displayProcesses() []int {
 	return pids
 }
 
-// usesGPU is whether a process on this display renders on the GPU. Firefox
-// opens the card's DRM nodes for DMABuf even when it renders in software, so an
-// open render node proves nothing. Rendering is the NVIDIA driver's
-// /dev/nvidia<minor> held open, or work the kernel accounted to a GPU engine
-// on one of the card's DRM nodes.
+// usesGPU is whether a process on this display renders on the GPU, as the
+// kernel accounts it; an open render node proves nothing (gpu-use-is-read-from-the-kernel
+// in ci/tribal-rules.yml).
 func (d *gpuDisplay) usesGPU() bool {
 	nodes := d.gpu.drmNodes()
 	for _, pid := range d.displayProcesses() {
@@ -312,7 +299,7 @@ func (d *gpuDisplay) waitForGPU(ctx context.Context) (bool, error) {
 	wait := gpuWait
 	if v := strings.TrimSpace(os.Getenv(gpuWaitEnvVar)); v != "" {
 		s, err := strconv.ParseFloat(v, 64)
-		if err != nil || s < 0 {
+		if err != nil || s < 0 || math.IsInf(s, 0) || math.IsNaN(s) {
 			return false, fmt.Errorf("camoufox: %s must be a number of seconds, got %q", gpuWaitEnvVar, v)
 		}
 		wait = time.Duration(s * float64(time.Second))
@@ -345,9 +332,27 @@ func (d *gpuDisplay) checkGPU(active bool, w io.Writer) error {
 		"Firefox may have blocklisted the driver or failed to create a GPU context. See %s.", d.x.number, d.gpu, d.logPath())
 }
 
-// prove draws in a page of b and checks the browser rendered on the GPU.
-func (d *gpuDisplay) prove(ctx context.Context, b *Browser) error {
-	page, err := b.DefaultContext().NewPage(ctx)
+// probeContext is where the probe page opens, as Python's browser.new_page():
+// a context of its own that the caller closes, so the caller's default context
+// keeps its windows. A persistent profile has no other context.
+func probeContext(ctx context.Context, b *Browser, persistent bool) (*BrowserContext, error) {
+	if persistent {
+		return b.DefaultContext(), nil
+	}
+	return b.NewContext(ctx)
+}
+
+// prove draws in a page of b and checks the browser rendered on the GPU,
+// warning to warn when it did not and the launch does not require it.
+func (d *gpuDisplay) prove(ctx context.Context, b *Browser, persistent bool, warn io.Writer) error {
+	bc, err := probeContext(ctx, b, persistent)
+	if err != nil {
+		return err
+	}
+	if !persistent {
+		defer bc.Close(ctx)
+	}
+	page, err := bc.NewPage(ctx)
 	if err != nil {
 		return err
 	}
@@ -359,7 +364,7 @@ func (d *gpuDisplay) prove(ctx context.Context, b *Browser) error {
 	if err != nil {
 		return err
 	}
-	return d.checkGPU(active, os.Stderr)
+	return d.checkGPU(active, warn)
 }
 
 // killDisplayProcesses stops what is left on the display: the browser's
@@ -381,9 +386,6 @@ func (d *gpuDisplay) killDisplayProcesses() {
 // kill stops the browser's helpers on the display, Xorg, and removes its
 // files. It acts once.
 func (d *gpuDisplay) kill() {
-	if d == nil {
-		return
-	}
 	d.once.Do(func() {
 		if d.client != nil {
 			d.client.Close()
@@ -392,8 +394,7 @@ func (d *gpuDisplay) kill() {
 			if d.x.number >= 0 {
 				d.killDisplayProcesses()
 			}
-			// SIGTERM lets Xorg remove its root-owned socket, which this process
-			// cannot; the base kill SIGKILLs only a server still running after that.
+			// SIGTERM first, so Xorg removes its root-owned socket (gpu-display-sigterm-before-sigkill).
 			select {
 			case <-d.x.exited:
 			default:

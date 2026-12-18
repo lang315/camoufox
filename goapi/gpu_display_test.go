@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
+	"github.com/lang315/camoufox/goapi/pkg/juggler"
 )
 
 var (
@@ -469,4 +471,77 @@ func TestGPUSetupProblems(t *testing.T) {
 	})
 	writeFile(t, conf, "allowed_users=anybody\n needs_root_rights = yes\n")
 	same(setupProblems(), nil)
+}
+
+// The wait is a finite, non-negative number of seconds: ParseFloat also reads
+// inf and nan, which would wait forever or not at all.
+func TestGPUWaitRefusesWhatIsNotASeconds(t *testing.T) {
+	display := &gpuDisplay{}
+	for _, v := range []string{"abc", "-1", "inf", "+Inf", "-inf", "nan", "NaN"} {
+		t.Setenv(gpuWaitEnvVar, v)
+		if _, err := display.waitForGPU(context.Background()); err == nil ||
+			!strings.Contains(err.Error(), gpuWaitEnvVar+" must be a number of seconds") {
+			t.Errorf("%s=%q: %v", gpuWaitEnvVar, v, err)
+		}
+	}
+	t.Setenv(gpuWaitEnvVar, "0")
+	if active, err := display.waitForGPU(context.Background()); active || err != nil {
+		t.Errorf("a wait of 0 s: %v, %v", active, err)
+	}
+}
+
+// Python's prove_gpu opens a page with browser.new_page(), a throwaway context
+// that closes with the page, so the probe never opens a window in the caller's
+// default context. A persistent profile has no other context to use.
+func TestProbeContext(t *testing.T) {
+	in := make(chan []byte, 16)
+	sent := make(chan map[string]any, 16)
+	conn := juggler.NewConnection(juggler.NewPipe(&scriptedReader{in: in}, &capturingWriter{out: sent}, nil))
+	b := &Browser{conn: conn, root: conn.RootSession(), contexts: map[string]*BrowserContext{}}
+	methods := make(chan string, 16)
+	stop := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case m := <-sent:
+				methods <- m["method"].(string)
+				result := `{}`
+				if m["method"] == "Browser.createBrowserContext" {
+					result = `{"browserContextId":"probe1"}`
+				}
+				in <- []byte(fmt.Sprintf(`{"id":%d,"result":%s}`+"\x00", int64(m["id"].(float64)), result))
+			case <-stop:
+				return
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		close(stop)
+		conn.Close()
+	})
+	ctx := context.Background()
+
+	bc, err := probeContext(ctx, b, true)
+	if err != nil || bc != b.DefaultContext() {
+		t.Fatalf("a persistent profile probes in its own context: %v, %v", bc, err)
+	}
+	bc, err = probeContext(ctx, b, false)
+	if err != nil || bc.ID() != "probe1" {
+		t.Fatalf("a probe of its own: %v, %v", bc, err)
+	}
+	if err := bc.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for len(got) < 2 {
+		select {
+		case m := <-methods:
+			got = append(got, m)
+		case <-time.After(2 * time.Second):
+			t.Fatalf("requests %q", got)
+		}
+	}
+	if strings.Join(got, " ") != "Browser.createBrowserContext Browser.removeBrowserContext" {
+		t.Errorf("requests %q", got)
+	}
 }

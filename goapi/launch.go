@@ -177,9 +177,11 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		if lc.virtualDisplay != "" {
 			return nil, errors.New("camoufox: WithManagedDisplay starts its own display and cannot be combined with WithVirtualDisplay")
 		}
-		if display, err = startVirtualDisplay(ctx, lc.debug); err != nil {
+		vd, err := startVirtualDisplay(ctx, lc.debug)
+		if err != nil {
 			return nil, err
 		}
+		display = vd
 		defer func() {
 			if !launched {
 				display.kill()
@@ -289,7 +291,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		}
 	}
 	if gpuDisp != nil {
-		if err := gpuDisp.prove(ctx, b); err != nil {
+		if err := gpuDisp.prove(ctx, b, lc.userDataDir != "", os.Stderr); err != nil {
 			_ = b.Close()
 			return nil, err
 		}

@@ -6,7 +6,6 @@ package camoufox
 // machine's setup are told. gpudisplay_xorg.go starts and proves the server.
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -213,14 +212,18 @@ func gpuListing(gpus []gpuDevice, shown []bool) string {
 	return strings.Join(lines, "\n")
 }
 
+func gpuError(kind *errs.Kind, format string, a ...any) error {
+	return errs.Tag(kind, fmt.Errorf("camoufox: "+format, a...))
+}
+
 // selectGPU is the one GPU of gpus that selector (or CAMOUFOX_GPU, when it is
 // empty) names. A selector is an index into gpus, a render or card node (name
 // or /dev/dri path), a PCI address or part of one, vendor:device ids, or a
 // vendor name. Without one, the host must have exactly one GPU.
 func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 	if len(gpus) == 0 {
-		return gpuDevice{}, errs.Tag(errs.NoGpuFound, errors.New("camoufox: virtual-gpu: no GPU render node with a PCI address. "+
-			"Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?"))
+		return gpuDevice{}, gpuError(errs.NoGpuFound, "virtual-gpu: no GPU render node with a PCI address. "+
+			"Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?")
 	}
 	if selector == "" {
 		selector = os.Getenv(gpuEnvVar)
@@ -230,9 +233,9 @@ func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 		if len(gpus) == 1 {
 			return gpus[0], nil
 		}
-		return gpuDevice{}, errs.Tag(errs.AmbiguousGpuSelection, fmt.Errorf(
-			"camoufox: virtual-gpu: %d GPUs found. Name one with WithVirtualGPU or %s, preferably by PCI address:\n%s",
-			len(gpus), gpuEnvVar, gpuListing(gpus, nil)))
+		return gpuDevice{}, gpuError(errs.AmbiguousGpuSelection,
+			"virtual-gpu: %d GPUs found. Name one with WithVirtualGPU or %s, preferably by PCI address:\n%s",
+			len(gpus), gpuEnvVar, gpuListing(gpus, nil))
 	}
 	matched := make([]bool, len(gpus))
 	var found []int
@@ -244,13 +247,13 @@ func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 	}
 	switch len(found) {
 	case 0:
-		return gpuDevice{}, errs.Tag(errs.GpuNotFound, fmt.Errorf("camoufox: virtual-gpu: no GPU matches %s. Available:\n%s",
-			pyRepr(selector), gpuListing(gpus, nil)))
+		return gpuDevice{}, gpuError(errs.GpuNotFound, "virtual-gpu: no GPU matches %s. Available:\n%s",
+			pyRepr(selector), gpuListing(gpus, nil))
 	case 1:
 		return gpus[found[0]], nil
 	}
-	return gpuDevice{}, errs.Tag(errs.AmbiguousGpuSelection, fmt.Errorf("camoufox: virtual-gpu: %s matches %d GPUs:\n%s",
-		pyRepr(selector), len(found), gpuListing(gpus, matched)))
+	return gpuDevice{}, gpuError(errs.AmbiguousGpuSelection, "virtual-gpu: %s matches %d GPUs:\n%s",
+		pyRepr(selector), len(found), gpuListing(gpus, matched))
 }
 
 // pyRepr quotes s as Python's repr does, which the messages quote a selector with.
@@ -398,8 +401,9 @@ echo 'headless="virtual-gpu" is set up for %[9]s.'
 		config, xorgConfig(g, gpuScreen), g.pciAddress)
 }
 
-// setupProblems is what keeps Xorg.wrap from starting Xorg for this user, if anything.
-func setupProblems() []string {
+// setupProblems is what keeps Xorg.wrap from starting Xorg for this user, if
+// anything. A variable so that the vectors can name problems, as they patch pythonlib's.
+var setupProblems = func() []string {
 	var problems []string
 	if !slices.ContainsFunc(xorgWrappers, func(p string) bool { _, err := os.Stat(p); return err == nil }) {
 		problems = append(problems, "no setuid Xorg.wrap ("+strings.Join(xorgWrappers, " or ")+")")
