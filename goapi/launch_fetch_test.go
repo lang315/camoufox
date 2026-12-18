@@ -9,33 +9,20 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lang315/camoufox/goapi/internal/cachedir"
 	"github.com/lang315/camoufox/goapi/internal/fakegithub"
 	"github.com/lang315/camoufox/goapi/pkg/browser"
 )
 
-// isolatedCache points every variable the cache directory is computed from at a
-// temp dir, and fails the test if it still resolves outside it: a launch that
-// fetches a browser writes there. It also lifts main_test.go's guard on the
-// fetch for the test.
+// isolatedCache is fakegithub.IsolateCache, which also clears the variables a
+// launch reads and lifts main_test.go's guard on the fetch for the test.
 func isolatedCache(t *testing.T) string {
 	t.Helper()
-	root := t.TempDir()
-	for _, env := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LOCALAPPDATA"} {
-		t.Setenv(env, root)
-	}
+	cache := fakegithub.IsolateCache(t)
 	t.Setenv("CAMOUFOX_EXECUTABLE_PATH", "")
 	t.Setenv("GITHUB_TOKEN", "")
 	guard := ensureBrowser
 	ensureBrowser = browser.Ensure
 	t.Cleanup(func() { ensureBrowser = guard })
-	cache, err := cachedir.User()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(cache, root+string(os.PathSeparator)) {
-		t.Fatalf("the cache directory %s is outside the test's %s", cache, root)
-	}
 	return cache
 }
 
@@ -43,7 +30,7 @@ func hostAsset(t *testing.T, version string) (name string, zip []byte) {
 	t.Helper()
 	p, err := browser.HostPlatform(runtime.GOOS, runtime.GOARCH)
 	if err != nil {
-		t.Skip(err) // no build is published for this host
+		t.Fatal(err)
 	}
 	return "camoufox-" + version + "-" + p.OS + "." + p.Arch + ".zip",
 		fakegithub.Zip(map[string]string{browser.ExecutableRel(p.OS): "not a browser"})

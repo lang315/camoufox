@@ -13,34 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lang315/camoufox/goapi/internal/cachedir"
 	"github.com/lang315/camoufox/goapi/internal/errs"
 	"github.com/lang315/camoufox/goapi/internal/fakegithub"
 )
-
-// freshCache gives the test a cache directory of its own, inside the one
-// TestMain checked is a scratch directory.
-func freshCache(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	for _, env := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LOCALAPPDATA"} {
-		t.Setenv(env, root)
-	}
-	cache, err := cachedir.User()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.HasPrefix(cache, root+string(os.PathSeparator)) {
-		t.Fatalf("the cache directory %s is outside the test's %s", cache, root)
-	}
-	return cache
-}
 
 func host(t *testing.T) Platform {
 	t.Helper()
 	p, err := HostPlatform(runtime.GOOS, runtime.GOARCH)
 	if err != nil {
-		t.Skip(err) // no build is published for this host
+		t.Fatal(err)
 	}
 	return p
 }
@@ -57,10 +38,43 @@ func ensure(t *testing.T, out *bytes.Buffer) (string, error) {
 	return Ensure(context.Background(), runtime.GOOS, runtime.GOARCH, out)
 }
 
+// Python's launcher refuses a build whose interface it does not speak, reading
+// the number from version.json: goapi records what the release declares.
+func TestEnsureRecordsTheInterfaceTheReleaseDeclares(t *testing.T) {
+	cache := fakegithub.IsolateCache(t)
+	gh, _ := serveBuild(t)
+	gh.Interface = 2
+	if _, err := ensure(t, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(cache, "browsers", "lang315", "156.0.1-beta.33-"+gh.Digest[:8], "version.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var meta struct{ Interface int }
+	if err := json.Unmarshal(raw, &meta); err != nil || meta.Interface != 2 {
+		t.Errorf("version.json interface = %d (%v), want 2", meta.Interface, err)
+	}
+}
+
+// multiversion.install_versioned touches the flag once the install succeeded:
+// a refused download leaves the cache as it found it.
+func TestEnsureLeavesNoFlagAfterARefusedDownload(t *testing.T) {
+	cache := fakegithub.IsolateCache(t)
+	gh, _ := serveBuild(t)
+	gh.Digest = strings.Repeat("0", 64)
+	if _, err := ensure(t, &bytes.Buffer{}); !errors.Is(err, errs.CorruptedDownload) {
+		t.Fatalf("Ensure error = %v, want CorruptedDownload", err)
+	}
+	if _, err := os.Stat(filepath.Join(cache, ".0.5_FLAG")); err == nil {
+		t.Error("the compatibility flag exists after a download that failed")
+	}
+}
+
 // A fetch writes what Python's multiversion reads: browsers/<repo>/<version>-<build>-<sha8>/
 // with version.json, and the flag that keeps Python from deleting the cache.
 func TestEnsureWritesTheSharedLayout(t *testing.T) {
-	cache := freshCache(t)
+	cache := fakegithub.IsolateCache(t)
 	gh, p := serveBuild(t)
 	var out bytes.Buffer
 
@@ -108,7 +122,7 @@ func TestEnsureWritesTheSharedLayout(t *testing.T) {
 // Python's get_active_path: with no config, the first install by repository and
 // build, newest first; a pinned copy runs its own build whatever else is installed.
 func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
-	cache := freshCache(t)
+	cache := fakegithub.IsolateCache(t)
 	for _, b := range []struct{ repo, folder, version, build string }{
 		{"lang315", "150.0.1-beta.22", "150.0.1", "beta.22"},
 		{"lang315", "156.0.1-beta.33", "156.0.1", "beta.33"},
@@ -143,7 +157,7 @@ func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
 // Python skips the check in silence when a release publishes no sha256; goapi
 // says so, and installs the build under a name without a sha8.
 func TestEnsureWarnsWhenNoDigestIsPublished(t *testing.T) {
-	cache := freshCache(t)
+	cache := fakegithub.IsolateCache(t)
 	gh, _ := serveBuild(t)
 	gh.Digest = ""
 	var out bytes.Buffer
@@ -161,7 +175,7 @@ func TestEnsureWarnsWhenNoDigestIsPublished(t *testing.T) {
 
 // Two launches that fetch at once both end with the build, once.
 func TestEnsureSurvivesAConcurrentFetch(t *testing.T) {
-	cache := freshCache(t)
+	cache := fakegithub.IsolateCache(t)
 	serveBuild(t)
 	var wg sync.WaitGroup
 	paths := make([]string, 2)
@@ -184,7 +198,7 @@ func TestEnsureSurvivesAConcurrentFetch(t *testing.T) {
 
 // pkgman._get_with_retry: a 5xx is retried, and a host that stays down fails.
 func TestDownloadRetriesAnUnavailableHost(t *testing.T) {
-	freshCache(t)
+	fakegithub.IsolateCache(t)
 	old := retryDelays
 	retryDelays = []time.Duration{0, 0}
 	t.Cleanup(func() { retryDelays = old })
@@ -195,7 +209,7 @@ func TestDownloadRetriesAnUnavailableHost(t *testing.T) {
 		t.Fatalf("two 503s then the file: %v", err)
 	}
 
-	freshCache(t)
+	fakegithub.IsolateCache(t)
 	gh.Fail503 = 10
 	if _, err := ensure(t, &bytes.Buffer{}); err == nil || !strings.Contains(err.Error(), "status 503") {
 		t.Fatalf("a host that stays down: %v, want status 503", err)

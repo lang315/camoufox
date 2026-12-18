@@ -69,6 +69,7 @@ type Build struct {
 	SHA256     string // "" when the asset carries no digest
 	Prerelease bool
 	Asset      Asset
+	Manifest   string // URL of the release's manifest.json, "" when it has none
 }
 
 // pattern is RepoConfig.build_pattern: the asset name's template as a regexp,
@@ -144,6 +145,11 @@ func (r Repo) check(re *regexp.Regexp, a Asset, rel Release, pin *Pin) (Build, b
 	b := Build{RepoName: strings.ToLower(r.Name), Version: ver, Build: build, URL: a.BrowserDownloadURL, Prerelease: rel.Prerelease, Asset: a}
 	if sum, ok := strings.CutPrefix(a.Digest, "sha256:"); ok {
 		b.SHA256 = sum
+	}
+	for _, m := range rel.Assets {
+		if m.Name == "manifest.json" {
+			b.Manifest = m.BrowserDownloadURL
+		}
 	}
 	return b, true
 }

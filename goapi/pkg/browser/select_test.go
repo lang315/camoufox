@@ -68,7 +68,7 @@ func TestSelectMatchesPythonlib(t *testing.T) {
 		}
 		var pin *Pin
 		if c.Pin != nil {
-			pin = &Pin{Tag: c.Pin.Tag, Repo: c.Pin.Repo, RepoName: strings.ToLower(c.Pin.RepoName), Version: c.Pin.Version, Build: c.Pin.Build}
+			pin = &Pin{RepoName: strings.ToLower(c.Pin.RepoName), Version: c.Pin.Version, Build: c.Pin.Build}
 		}
 		errList := errors.New("listing failed")
 		got, err := Select(repos[c.Entry], pin, Platform{c.OS, c.Arch}, func(repo string) ([]Release, error) {

@@ -540,11 +540,13 @@ launchers installed is used as it is, and one goapi installed is theirs.
 - **What it does not do.** It reads and writes no `config.json`, so a choice made with
   `camoufox set` is not seen, and there is no `list`, `remove` or channel (#594). It
   does not check a build's interface or version floor (`CONSTRAINTS` in
-  `__version__.py`), which Python refuses to launch below. The `python_library` range
+  `__version__.py`), which Python refuses to launch below; it records the interface the
+  release declares in `version.json`, as Python does, so Python's own check sees it. A cache
+  in the flat layout from before 0.5 (a `version.json` at its root) is not read. The `python_library` range
   `repos.yml` keys each browser range by is the library's own version, which a Go module
   has no counterpart for: the newest range is used.
 - **No published sha256.** A release asset without a digest installs after a warning on
-  stderr; Python skips the check silently. A digest that does not match is
+  stderr, as Python does on stdout. A digest that does not match is
   `ErrCorruptedDownload`, and nothing is installed.
 - **Errors.** A host no build is published for is `ErrUnsupportedOS` or
   `ErrUnsupportedArchitecture`; a repository with no matching asset, `ErrMissingRelease`.

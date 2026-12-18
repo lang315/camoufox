@@ -8,9 +8,8 @@ import (
 // version is pkgman.Version: a build compared by its dotted parts alone, so
 // beta.9 < beta.19, alpha.* < beta.*, and a bare "1" above every build.
 type version struct {
-	version string
-	build   string
-	rel     [6]int
+	build string
+	rel   [6]int
 }
 
 func newVersion(build string) version { return version{build: build, rel: sortedRel(build)} }

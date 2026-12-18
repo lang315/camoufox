@@ -21,7 +21,7 @@ import (
 )
 
 // compatFlag is multiversion.COMPAT_FLAG: Python deletes a cache directory that
-// holds data and not this file, so a build is never written without it.
+// holds data and not this file, so a finished install leaves it behind.
 const compatFlag = ".0.5_FLAG"
 
 // retryDelays is pkgman.DOWNLOAD_RETRY_DELAYS: GitHub's release-asset host has
@@ -200,11 +200,6 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 	if err := os.MkdirAll(browsers, 0o755); err != nil {
 		return "", fmt.Errorf("browser: %w", err)
 	}
-	flag, err := os.OpenFile(filepath.Join(cache, compatFlag), os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return "", fmt.Errorf("browser: %w", err)
-	}
-	flag.Close()
 	work, err := os.MkdirTemp(browsers, ".fetch-")
 	if err != nil {
 		return "", fmt.Errorf("browser: %w", err)
@@ -230,7 +225,11 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 	if err := unzip(zipPath, tree); err != nil {
 		return "", err
 	}
-	if err := writeVersionJSON(filepath.Join(tree, "version.json"), b); err != nil {
+	iface, err := releaseInterface(ctx, b.Manifest)
+	if err != nil {
+		return "", err
+	}
+	if err := writeVersionJSON(filepath.Join(tree, "version.json"), b, iface); err != nil {
 		return "", err
 	}
 	folder := b.Version + "-" + b.Build
@@ -247,8 +246,46 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 			return "", fmt.Errorf("browser: %w", err)
 		}
 	}
+	flag, err := os.OpenFile(filepath.Join(cache, compatFlag), os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return "", fmt.Errorf("browser: %w", err)
+	}
+	flag.Close()
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)
 	return dest, nil
+}
+
+// releaseInterface is pkgman.release_interface: the browser interface the
+// release's manifest declares, 1 for a release that has no manifest or a
+// manifest without the field.
+func releaseInterface(ctx context.Context, manifest string) (int, error) {
+	if manifest == "" {
+		return 1, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, manifest, nil)
+	if err != nil {
+		return 0, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0, fmt.Errorf("browser: read manifest %s: %w", manifest, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 0, fmt.Errorf("browser: read manifest %s: status %d", manifest, resp.StatusCode)
+	}
+	var m struct {
+		Interface *int `json:"interface"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&m); err != nil {
+		return 0, fmt.Errorf("browser: read manifest %s: %w", manifest, err)
+	}
+	if m.Interface == nil {
+		return 1, nil
+	}
+	return *m.Interface, nil
 }
 
 // download writes url to path and returns the sha256 of what it wrote. A
@@ -354,9 +391,8 @@ func extract(f *zip.File, target string, perm os.FileMode) error {
 }
 
 // writeVersionJSON is AvailableVersion.to_metadata, as install_versioned
-// writes it. The interface is the one every build declares that predates the
-// field (pkgman.release_interface).
-func writeVersionJSON(path string, b Build) error {
+// writes it.
+func writeVersionJSON(path string, b Build, iface int) error {
 	meta := map[string]any{
 		"version":          b.Version,
 		"build":            b.Build,
@@ -366,7 +402,7 @@ func writeVersionJSON(path string, b Build) error {
 		"asset_updated_at": b.Asset.UpdatedAt,
 		"sha256":           nilIfEmpty(b.SHA256),
 		"created_at":       b.Asset.CreatedAt,
-		"interface":        1,
+		"interface":        iface,
 	}
 	data, err := json.Marshal(meta)
 	if err != nil {

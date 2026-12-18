@@ -20,15 +20,10 @@ var rawPin []byte
 
 // Pin is the browser release this copy of the library was released with.
 type Pin struct {
-	Tag      string
-	Repo     string
 	RepoName string // lowercased, as browser_pin.py loads it
 	Version  string
 	Build    string
 }
-
-// Spec is `<firefox version>-<build>`, the form the cache names a build by.
-func (p Pin) Spec() string { return p.Version + "-" + p.Build }
 
 func (p Pin) matches(repoName, version, build string) bool {
 	return strings.EqualFold(repoName, p.RepoName) && version == p.Version && build == p.Build
@@ -54,5 +49,5 @@ func loadPin(data []byte) (*Pin, error) {
 	if raw.Repo == "" || raw.RepoName == "" || raw.Version == "" || raw.Build == "" {
 		return nil, fmt.Errorf("browser: browser-pin.json names tag %s but not its repo, repo_name, version and build", raw.Tag)
 	}
-	return &Pin{Tag: raw.Tag, Repo: raw.Repo, RepoName: strings.ToLower(raw.RepoName), Version: raw.Version, Build: raw.Build}, nil
+	return &Pin{RepoName: strings.ToLower(raw.RepoName), Version: raw.Version, Build: raw.Build}, nil
 }

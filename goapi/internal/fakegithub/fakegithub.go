@@ -11,10 +11,32 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/lang315/camoufox/goapi/internal/cachedir"
 )
+
+// IsolateCache points every variable the cache directory is computed from at a
+// temp dir and fails the test if internal/cachedir still resolves outside it:
+// a fetch writes there, and a test must never write to the user's cache.
+func IsolateCache(t testing.TB) string {
+	t.Helper()
+	root := t.TempDir()
+	for _, env := range []string{"HOME", "USERPROFILE", "XDG_CACHE_HOME", "LOCALAPPDATA"} {
+		t.Setenv(env, root)
+	}
+	cache, err := cachedir.User()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(cache, root+string(os.PathSeparator)) {
+		t.Fatalf("the cache directory %s is outside the test's %s", cache, root)
+	}
+	return cache
+}
 
 // Server serves one release with one asset. Set its fields before the code
 // under test runs; they are read on each request.
@@ -22,6 +44,8 @@ type Server struct {
 	// Digest is the asset's published sha256; it starts as the zip's own. A
 	// blank one publishes no digest.
 	Digest string
+	// Interface, when above zero, adds a manifest.json asset that declares it.
+	Interface int
 	// Fail503 is the number of asset downloads answered 503 before one is served.
 	Fail503 int
 
@@ -63,7 +87,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	if fail {
 		s.Fail503--
 	}
-	digest := s.Digest
+	digest, iface := s.Digest, s.Interface
 	s.mu.Unlock()
 	switch {
 	case fail:
@@ -77,7 +101,13 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		if digest != "" {
 			asset["digest"] = "sha256:" + digest
 		}
-		_ = json.NewEncoder(w).Encode([]any{map[string]any{"tag_name": "v1", "prerelease": false, "assets": []any{asset}}})
+		assets := []any{asset}
+		if iface > 0 {
+			assets = append(assets, map[string]any{"id": 8, "name": "manifest.json", "browser_download_url": "https://github.com/download/manifest.json"})
+		}
+		_ = json.NewEncoder(w).Encode([]any{map[string]any{"tag_name": "v1", "prerelease": false, "assets": assets}})
+	case r.URL.Path == "/download/manifest.json":
+		_ = json.NewEncoder(w).Encode(map[string]any{"interface": iface})
 	case strings.HasPrefix(r.URL.Path, "/download/"):
 		_, _ = w.Write(s.zip)
 	default:
