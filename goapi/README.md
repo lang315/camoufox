@@ -329,6 +329,34 @@ It cannot be combined with `WithHeadless(true)` or `WithVirtualDisplay`, which p
 of Xvfb; the identity's screen does not come from it. `CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE=0` turns off the
 Composite extension, which Playwright up to 1.57 needs to record video.
 
+## Virtual GPU display
+
+On Linux, `WithVirtualGPU(gpu)` is Python's `headless="virtual-gpu"`: `Launch` starts a headless Xorg server bound to one
+GPU, runs a headful browser on it, and `Close` stops it, so canvas and WebGL render on that card where `WithManagedDisplay`
+renders in software. The identity claims the GPU that renders, and two cards render differently, so the card is named,
+never guessed. `gpu` is an index into the host's GPUs in PCI address order, a render or card node (`renderD128`,
+`/dev/dri/card0`), a PCI address or part of one (the stable choice), `vendor:device` ids, or a vendor name; `""` reads
+`CAMOUFOX_GPU`. A host with one GPU needs neither, and several GPUs with none named fail with `ErrAmbiguousGpuSelection`.
+
+```go
+b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithVirtualGPU("0000:03:00.0"))
+if err != nil { panic(err) }
+defer b.Close()
+```
+
+It needs `Xorg`. Without root it also needs the setuid `Xorg.wrap` to start Xorg as root for any user, and the card's
+config in `/etc/X11`. `python -m camoufox gpu-setup <gpu> | sudo sh` does both, and every failure that setup would fix
+ends with that command; goapi's own `gpu-setup` command comes with its CLI (#594), and until then the Python package
+does the setup. Launch turns on Firefox's GPU prefs (`gfx.webrender.all`, `layers.acceleration.force-enabled`,
+`gfx.x11-egl.enabled`, `gfx.canvas.accelerated`, `gfx.canvas.accelerated.force-enabled`) that `WithFirefoxUserPref` has
+not set, and after the browser starts it draws a WebGL frame and waits up to 30 s (`CAMOUFOX_GPU_WAIT_S`) for the card
+to show work. A browser that never rendered on the card fails the launch with `ErrGpuSoftwareFallback`;
+`WithRequireGPU(false)` warns instead. Xorg runs with `-sharevts`, and a launch that moves the console to another VT
+puts it back and fails with `ErrGpuVtTakeover`.
+
+`WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
+`WithRequireGPU` applies to it only.
+
 ## One browser, many identities
 
 `NewContext` with any `ContextOption` gives the context its own identity, as Python's `NewContext`: a device drawn for it, or a preset's, handed to the browser by an init script that runs before any page script, with its own user agent, viewport, timezone and locale. `NewContext(ctx)` with no option presents the launch's identity.
@@ -510,7 +538,16 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
 | `ErrCannotFindXvfb` | `CannotFindXvfb` | `WithManagedDisplay` finds no `Xvfb`, or no `setpriv`, on `PATH` |
 | `ErrCannotExecuteXvfb` | `CannotExecuteXvfb` | Xvfb does not start, or does not report a display within 30 s |
-| `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |
+| `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` or `WithVirtualGPU` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |
+| `ErrVirtualDisplayError` | `VirtualDisplayError` | any of the display errors in this table; `ErrGpuDisplayError` and the Xvfb errors match it |
+| `ErrGpuDisplayError` | `GpuDisplayError` (a `VirtualDisplayError`) | any of the `WithVirtualGPU` errors below |
+| `ErrNoGpuFound` | `NoGpuFound` | the host has no GPU render node with a PCI address |
+| `ErrGpuNotFound` | `GpuNotFound` | the GPU selector matches no GPU |
+| `ErrAmbiguousGpuSelection` | `AmbiguousGpuSelection` | several GPUs exist and none was named, or the selector matches several |
+| `ErrCannotFindXorg` | `CannotFindXorg` | `WithVirtualGPU` finds no `Xorg` on `PATH` |
+| `ErrCannotExecuteXorg` | `CannotExecuteXorg` | Xorg does not start, exits right after starting, or has no installed config without root |
+| `ErrGpuVtTakeover` | `GpuVtTakeover` | Xorg switched the active console VT |
+| `ErrGpuSoftwareFallback` | `GpuSoftwareFallback` | the browser never rendered on the GPU |
 
 The rest of Python's exceptions have no goapi counterpart yet. `InvalidPropertyType` has none for `voices`: a
 `config.Voice` always holds its five fields, so an incomplete voice is a compile-time impossibility.

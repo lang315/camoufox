@@ -249,7 +249,7 @@ func keeperStack() string {
 		buf = make([]byte, 2*len(buf))
 	}
 	for _, g := range strings.Split(string(buf), "\n\n") {
-		if strings.Contains(g, "(*Cmd).Wait") && strings.Contains(g, "startVirtualDisplay") {
+		if strings.Contains(g, "(*Cmd).Wait") && strings.Contains(g, "startX") {
 			return g
 		}
 	}

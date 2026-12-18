@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -83,15 +84,35 @@ func xvfbArgs(screen string) []string {
 	}
 }
 
-// virtualDisplay is an Xvfb this package started.
+// xDisplay is a display this package started: what Launch needs of an Xvfb and
+// of a GPU's Xorg alike.
+type xDisplay interface {
+	name() string
+	kill()
+}
+
+// virtualDisplay is an X server this package started: an Xvfb, or the Xorg of a gpuDisplay.
 type virtualDisplay struct {
-	number int // -1 until Xvfb reports it
+	number int // -1 until the server reports it
 	cmd    *exec.Cmd
-	exited chan struct{} // closed once Xvfb is reaped
+	exited chan struct{} // closed once the server is reaped
 	once   sync.Once
 }
 
 func (d *virtualDisplay) name() string { return ":" + strconv.Itoa(d.number) }
+
+// xServer is an X server to start, and how it is told apart in its errors.
+type xServer struct {
+	name string // in its messages: "Xvfb"
+	// prefix is the program and what execs it; args follow -displayfd.
+	prefix, args []string
+	env          []string // nil: this process's
+	debug        bool
+	fail         func(format string, a ...any) error
+	// starting runs about every 100ms until the server reports its display; an
+	// error stops it.
+	starting func() error
+}
 
 // startVirtualDisplay starts an Xvfb that picks a free display number itself
 // and reports it down -displayfd. debug passes its output through.
@@ -111,32 +132,45 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 	if err != nil {
 		return nil, errs.Tag(errs.CannotFindXvfb, errors.New("camoufox: Please install util-linux (for setpriv) to use headless mode."))
 	}
-	fail := func(format string, a ...any) error {
-		return errs.Tag(errs.CannotExecuteXvfb, fmt.Errorf("camoufox: "+format, a...))
-	}
+	return startX(ctx, xServer{
+		name: "Xvfb",
+		// setpriv's parent-death signal stops Xvfb when this process dies without
+		// reaching kill(), even by SIGKILL (xvfb-dies-with-its-launcher in
+		// ci/tribal-rules.yml).
+		prefix: []string{setpriv, "--pdeathsig", "TERM", xvfb},
+		args:   xvfbArgs(screen),
+		// Mesa's software GLX: Xvfb has no GPU to use.
+		env:   append(os.Environ(), "__GLX_VENDOR_LIBRARY_NAME=mesa", "LIBGL_ALWAYS_SOFTWARE=1"),
+		debug: debug,
+		fail: func(format string, a ...any) error {
+			return errs.Tag(errs.CannotExecuteXvfb, fmt.Errorf("camoufox: "+format, a...))
+		},
+	})
+}
 
+// startX starts the server and waits for it to report its display. The write
+// end of the -displayfd pipe is fd 3 in the child (ExtraFiles).
+func startX(ctx context.Context, srv xServer) (*virtualDisplay, error) {
+	fail := srv.fail
 	read, write, err := os.Pipe()
 	if err != nil {
-		return nil, fail("Xvfb's -displayfd pipe: %w", err)
+		return nil, fail("%s's -displayfd pipe: %w", srv.name, err)
 	}
 	defer read.Close()
-	// setpriv's parent-death signal stops Xvfb when this process dies without
-	// reaching kill(), even by SIGKILL (xvfb-dies-with-its-launcher in
-	// ci/tribal-rules.yml). The write end is fd 3 in the child (ExtraFiles).
-	cmd := exec.Command(setpriv, append([]string{"--pdeathsig", "TERM", xvfb, "-displayfd", "3"}, xvfbArgs(screen)...)...)
+	argv := append(slices.Clone(srv.prefix[1:]), append([]string{"-displayfd", "3"}, srv.args...)...)
+	cmd := exec.Command(srv.prefix[0], argv...)
 	cmd.ExtraFiles = []*os.File{write}
-	// Mesa's software GLX: Xvfb has no GPU to use.
-	cmd.Env = append(os.Environ(), "__GLX_VENDOR_LIBRARY_NAME=mesa", "LIBGL_ALWAYS_SOFTWARE=1")
-	if debug {
+	cmd.Env = srv.env
+	if srv.debug {
 		cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
 	}
 	newSession(cmd)
 
 	d := &virtualDisplay{number: -1, cmd: cmd, exited: make(chan struct{})}
 	started := make(chan error, 1)
-	// The parent-death signal fires when the thread that spawned Xvfb ends, not
+	// The parent-death signal fires when the thread that spawned the server ends, not
 	// the process, and Go ends a thread whose goroutine returns while locked. So
-	// this goroutine keeps its thread to itself until Xvfb is reaped, whatever
+	// this goroutine keeps its thread to itself until the server is reaped, whatever
 	// becomes of the caller's.
 	go func() {
 		runtime.LockOSThread()
@@ -148,9 +182,9 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 		}
 	}()
 	err = <-started
-	_ = write.Close() // so the read ends when Xvfb closes its end
+	_ = write.Close() // so the read ends when the server closes its end
 	if err != nil {
-		return nil, fail("Xvfb did not start: %w", err)
+		return nil, fail("%s did not start: %w", srv.name, err)
 	}
 
 	line := make(chan string, 1)
@@ -159,23 +193,37 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 		line <- s
 	}()
 	var got string
-	select {
-	case got = <-line:
-	case <-time.After(displayfdTimeout):
-		d.kill()
-		return nil, fail("Xvfb did not report a display within %dms", displayfdTimeout.Milliseconds())
-	case <-ctx.Done():
-		d.kill()
-		return nil, fmt.Errorf("camoufox: start Xvfb: %w", ctx.Err())
+	timeout := time.After(displayfdTimeout)
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+wait:
+	for {
+		select {
+		case got = <-line:
+			break wait
+		case <-tick.C:
+			if srv.starting != nil {
+				if err := srv.starting(); err != nil {
+					d.kill()
+					return nil, err
+				}
+			}
+		case <-timeout:
+			d.kill()
+			return nil, fail("%s did not report a display within %dms", srv.name, displayfdTimeout.Milliseconds())
+		case <-ctx.Done():
+			d.kill()
+			return nil, fmt.Errorf("camoufox: start %s: %w", srv.name, ctx.Err())
+		}
 	}
 	if !strings.HasSuffix(got, "\n") {
 		d.kill()
-		return nil, fail("Xvfb did not report a display (got '%s', %s)", got, d.exitStatus())
+		return nil, fail("%s did not report a display (got '%s', %s)", srv.name, got, d.exitStatus())
 	}
 	number, err := strconv.Atoi(strings.TrimSpace(got))
 	if err != nil || number < 0 {
 		d.kill()
-		return nil, fail("Xvfb wrote non-integer display: '%s'", strings.TrimSpace(got))
+		return nil, fail("%s wrote non-integer display: '%s'", srv.name, strings.TrimSpace(got))
 	}
 	d.number = number
 	return d, nil

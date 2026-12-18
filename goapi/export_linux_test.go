@@ -70,4 +70,7 @@ func Descendants(pid int) ([]int, error) {
 }
 
 // ManagedDisplay is the pid and number of the Xvfb Launch started for b.
-func ManagedDisplay(b *Browser) (pid, number int) { return b.display.cmd.Process.Pid, b.display.number }
+func ManagedDisplay(b *Browser) (pid, number int) {
+	d := b.display.(*virtualDisplay)
+	return d.cmd.Process.Pid, d.number
+}
