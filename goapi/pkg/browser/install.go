@@ -379,11 +379,11 @@ func writeVersionJSON(path string, b Build) error {
 		"version":          b.Version,
 		"build":            b.Build,
 		"prerelease":       b.Prerelease,
-		"asset_id":         b.Asset.ID,
-		"asset_size":       b.Asset.Size,
-		"asset_updated_at": b.Asset.UpdatedAt,
+		"asset_id":         nilIfZero(b.Asset.ID),
+		"asset_size":       nilIfZero(b.Asset.Size),
+		"asset_updated_at": nilIfEmpty(b.Asset.UpdatedAt),
 		"sha256":           nilIfEmpty(b.SHA256),
-		"created_at":       b.Asset.CreatedAt,
+		"created_at":       nilIfEmpty(b.Asset.CreatedAt),
 		"interface":        b.Interface,
 	}
 	data, err := json.Marshal(meta)
@@ -391,6 +391,15 @@ func writeVersionJSON(path string, b Build) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o644)
+}
+
+// nilIfZero is null for a number the release did not publish: a build installed
+// from a sync's cache carries no asset id, size or update time, as in Python.
+func nilIfZero(n int64) any {
+	if n == 0 {
+		return nil
+	}
+	return n
 }
 
 func nilIfEmpty(s string) any {

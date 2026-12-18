@@ -103,7 +103,7 @@ exec sleep 60
 
 // #593: the option is refused, or the GPU named wrongly, before anything starts.
 func TestLaunchVirtualGPURefusals(t *testing.T) {
-	const wrapper = "python -m camoufox gpu-setup %s | sudo sh"
+	const wrapper = "camoufox gpu-setup %s | sudo sh"
 	for name, tc := range map[string]struct {
 		devices  []vectorDevice
 		env      string

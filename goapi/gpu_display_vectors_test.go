@@ -127,8 +127,13 @@ func buildGPUHost(t *testing.T, devices []vectorDevice) string {
 	return root
 }
 
-// goapiGPUNames is what the Python messages say in goapi's own words.
-var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithVirtualGPU")
+// goapiGPUNames is what the Python messages say in goapi's own words: its
+// option, and its own `camoufox gpu-setup` in place of the Python package's.
+var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithVirtualGPU",
+	"python -m camoufox gpu-setup", "camoufox gpu-setup")
+
+// goapiSetupCommand is the setup command, and the script that names it, in goapi's words.
+var goapiSetupCommand = strings.NewReplacer("python -m camoufox gpu-setup", "camoufox gpu-setup")
 
 func orEmpty(s *string) string {
 	if s == nil {
@@ -217,10 +222,10 @@ func TestXorgConfigAndSetupMatchPythonlib(t *testing.T) {
 	}
 	for _, c := range v.Scripts {
 		g := find(c.PCIAddress)
-		if got := setupCommand(g, c.Root); got != c.Command {
+		if got := setupCommand(g, c.Root); got != goapiSetupCommand.Replace(c.Command) {
 			t.Errorf("command for %s (root %v): %q, want %q", c.PCIAddress, c.Root, got, c.Command)
 		}
-		if got := setupScript(g, c.Root); got != c.Script {
+		if got := setupScript(g, c.Root); got != goapiSetupCommand.Replace(c.Script) {
 			t.Errorf("script for %s (root %v) differs:\n%s\nwant:\n%s", c.PCIAddress, c.Root, got, c.Script)
 		}
 	}

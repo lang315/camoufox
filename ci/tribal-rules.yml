@@ -2047,17 +2047,40 @@ rules:
       the browser.
 
   - id: goapi-fetches-the-browser-by-the-shared-cache
-    title: goapi embeds its own pin and repos.yml, fetches into the cache the other launchers share, and writes nothing else (#595)
-    check: manual   # goapi/pkg/browser/data_drift_test.go, goapi/pkg/browser/select_test.go, goapi/pkg/browser/install_test.go, ci/tests/test_goapi_browser_layout.py, ci/tests/test_goapi_browser_select_vectors.py
+    title: goapi embeds its own pin and repos.yml, fetches into the cache the other launchers share, and reads config.json as Python does (#595, #594)
+    check: manual   # goapi/pkg/browser/data_drift_test.go, goapi/pkg/browser/select_test.go, goapi/pkg/browser/install_test.go, goapi/pkg/browser/active_test.go, ci/tests/test_goapi_browser_layout.py, ci/tests/test_goapi_browser_select_vectors.py, ci/tests/test_goapi_browser_active_vectors.py
     evidence:
       - "issue #595 decision comment: fetch only; set, list, remove, channels and config.json writes are #594"
+      - "issue #594 decision, 2026-12-18: Ensure picks the active build as multiversion.get_active_path does, and the CLI writes config.json and repo_cache.json as Python does"
       - "a Go module cannot embed a file outside its tree, so goapi/pkg/browser/data holds byte copies of browser-pin.json and repos.yml, kept equal by data_drift_test.go and written by ci.release stamp"
     rationale: >-
-      A Launch with no executable path runs the build the pin names, from the
-      browsers/<repo>/<version>-<build>[-<sha8>] layout multiversion.py reads,
-      and downloads it when absent. goapi does not read config.json, does not
-      check a build's interface or version floor, and warns on a release with
-      no published sha256 where Python prints the same warning on stdout. A
-      wrong digest is ErrCorruptedDownload. A build is unpacked in a hidden
-      directory and renamed into place, and the compatibility flag is touched
-      after that, as multiversion.install_versioned does.
+      A Launch with no executable path runs the build get_active_path names:
+      the library pin, unless config.json holds a channel or pinned choice,
+      then its active_version, then the newest install. It downloads the build
+      the pin or the channel names when the cache holds none, and records the
+      install as active_version. goapi does not check a build's interface or
+      version floor, and warns on a release with no published sha256 where
+      Python prints the same warning on stdout. A wrong digest is
+      ErrCorruptedDownload. A build is unpacked in a hidden directory and
+      renamed into place, and the compatibility flag is touched after that, as
+      multiversion.install_versioned does.
+
+  - id: goapi-cli-writes-the-shared-config
+    title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache (#594)
+    check: manual   # goapi/cmd/camoufox/cli_vectors_test.go, goapi/cmd/camoufox/cli_test.go, ci/tests/test_goapi_browser_cli_vectors.py, ci/tests/test_goapi_cli_layout.py, goapi/pkg/browser/data_drift_test.go
+    evidence:
+      - "issue #594 decisions, 2026-12-18: full config.json parity with Python, gpu-setup and gpu-xorg-config in the command, no interactive menu, installed with go install from goapi/cmd/camoufox"
+      - "testdata/browser-cli-vectors.json holds the output, exit status and files of pythonlib's own click commands over the same cache and the same fake GitHub; ci/tests/test_goapi_cli_layout.py has pythonlib read what goapi wrote"
+    rationale: >-
+      Python and goapi share one cache, so a choice made with either is the
+      other's. The command's vectors are pythonlib's output, compared as parsed
+      JSON for the files and as text for the output, with the cache path, the
+      error text of a source that cannot be listed and the upgrade remedy
+      replaced. Differences from Python are deliberate: set without a
+      specifier and remove without a path fail and name `camoufox list`
+      instead of opening a menu; every write of config.json or repo_cache.json
+      touches .0.5_FLAG where Python's remove_incompatible_data would delete a
+      cache without it, so goapi never deletes the cache; server, test and set
+      --geoip are not implemented; fetch installs the browser only. Python's
+      messages that exit 0 on a failure (set with an unknown specifier, remove
+      of a build that is not installed) keep that status.

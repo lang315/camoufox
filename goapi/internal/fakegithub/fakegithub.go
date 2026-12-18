@@ -57,14 +57,21 @@ func Start(t testing.TB, name string, zipBytes []byte) *Server {
 	t.Helper()
 	sum := sha256.Sum256(zipBytes)
 	s := &Server{Digest: hex.EncodeToString(sum[:]), name: name, zip: zipBytes}
-	srv := httptest.NewServer(http.HandlerFunc(s.serve))
+	Route(t, http.HandlerFunc(s.serve))
+	return s
+}
+
+// Route sends every request of http.DefaultTransport to h until the test ends.
+// The host the request was for is in its X-Original-Host header.
+func Route(t testing.TB, h http.Handler) {
+	t.Helper()
+	srv := httptest.NewServer(h)
 	old := http.DefaultTransport
 	http.DefaultTransport = rewrite{srv: srv, next: old}
 	t.Cleanup(func() {
 		http.DefaultTransport = old
 		srv.Close()
 	})
-	return s
 }
 
 func (s *Server) serve(w http.ResponseWriter, r *http.Request) {

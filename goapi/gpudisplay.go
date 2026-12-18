@@ -339,14 +339,33 @@ func configName(g gpuDevice) string {
 	return "camoufox-gpu-" + strings.NewReplacer(":", "_", ".", "_").Replace(g.pciAddress) + ".conf"
 }
 
-// setupCommand is the one command that sets this machine up for g. Python's, as
-// goapi has none of its own.
+// setupCommand is the one command that sets this machine up for g.
 func setupCommand(g gpuDevice, root bool) string {
 	sudo := "sudo "
 	if root {
 		sudo = ""
 	}
-	return fmt.Sprintf("python -m camoufox gpu-setup %s | %ssh", g.pciAddress, sudo)
+	return fmt.Sprintf("camoufox gpu-setup %s | %ssh", g.pciAddress, sudo)
+}
+
+// GPUXorgConfig is `camoufox gpu-xorg-config`: the Xorg config WithVirtualGPU
+// needs for the GPU selector names (or CAMOUFOX_GPU, or the host's only GPU).
+func GPUXorgConfig(selector string) (string, error) {
+	g, err := selectGPU(selector, enumerateGPUs(gpuRoot))
+	if err != nil {
+		return "", err
+	}
+	return xorgConfig(g, gpuScreen), nil
+}
+
+// GPUSetupScript is `camoufox gpu-setup`: a root script that sets this machine
+// up for WithVirtualGPU on the GPU selector names.
+func GPUSetupScript(selector string) (string, error) {
+	g, err := selectGPU(selector, enumerateGPUs(gpuRoot))
+	if err != nil {
+		return "", err
+	}
+	return setupScript(g, geteuid() == 0), nil
 }
 
 // setupScript is a root shell script that sets this machine up for

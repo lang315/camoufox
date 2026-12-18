@@ -1,8 +1,8 @@
 // Package browser finds the Camoufox build a launch runs and, when the cache
 // holds none, downloads it: pkgman.py's fetch and multiversion.py's cache
-// layout, which the Python and TypeScript launchers share. It writes only the
-// download; choosing a build (`camoufox set`, channels, config.json) is not
-// done here.
+// layout, which the Python and TypeScript launchers share. It reads and writes
+// config.json and repo_cache.json as multiversion.py does, and the commands of
+// `camoufox` (fetch, set, list, remove, sync) are methods of Env.
 package browser
 
 import (
@@ -20,10 +20,14 @@ var rawPin []byte
 
 // Pin is the browser release this copy of the library was released with.
 type Pin struct {
+	Tag      string // the release's tag, as a message names it
 	RepoName string // lowercased, as browser_pin.py loads it
 	Version  string
 	Build    string
 }
+
+// Spec is BrowserPin.spec: <version>-<build>, the form the cache and `camoufox set` use.
+func (p Pin) Spec() string { return p.Version + "-" + p.Build }
 
 func (p Pin) matches(repoName, version, build string) bool {
 	return strings.EqualFold(repoName, p.RepoName) && version == p.Version && build == p.Build
@@ -49,5 +53,5 @@ func loadPin(data []byte) (*Pin, error) {
 	if raw.Repo == "" || raw.RepoName == "" || raw.Version == "" || raw.Build == "" {
 		return nil, fmt.Errorf("browser: browser-pin.json names tag %s but not its repo, repo_name, version and build", raw.Tag)
 	}
-	return &Pin{RepoName: strings.ToLower(raw.RepoName), Version: raw.Version, Build: raw.Build}, nil
+	return &Pin{Tag: raw.Tag, RepoName: strings.ToLower(raw.RepoName), Version: raw.Version, Build: raw.Build}, nil
 }

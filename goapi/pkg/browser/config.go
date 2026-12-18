@@ -54,7 +54,7 @@ func loadJSONObject(path string) map[string]any {
 // reader sees the whole file or the one before. It touches the compatibility
 // flag: without it Python deletes a cache directory that holds data, and this
 // file is data.
-func saveJSONObject(cache, name string, m map[string]any) error {
+func saveJSONObject(cache, name string, m any) error {
 	if err := os.MkdirAll(cache, 0o755); err != nil {
 		return fmt.Errorf("browser: %w", err)
 	}
