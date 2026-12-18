@@ -22,7 +22,7 @@ later change should read first.
 
 **Fix.** After EOF each launcher waits, bounded (5 s), for the server's exit before it reads the status (`proc.wait(timeout=)`, the `exit` event, the `exited` channel), then kills. An expired bound says `still running 5s after closing the pipe`, never `exit=None`. The GPU display path (`gpudisplay.py`) reads no pipe of its own: it inherits `get()`.
 
-**Evidence.** A fake Xvfb that closes the pipe, lingers 0.5 s and exits 1 is red on `main` in all three: Python `exit=None` (3 of 3 runs), TypeScript the same message without `exit=1` (3 of 3), goapi `signal: terminated` (3 of 3). Green with the fix, 20 of 20 Python runs.
+**Evidence.** A fake Xvfb that closes the pipe, lingers 0.5 s and exits 1 is red on `main` in all three: Python `exit=None` (3 of 3 runs), TypeScript the same message without `exit=1` (3 of 3), goapi `signal: terminated` (3 of 3). Green with the fix: Python 20 of 20 runs, TypeScript 3 of 3 (`vitest tests/virtdisplay.test.ts`), goapi 3 of 3 (`go test -run TestStartVirtualDisplayFailures`), and the full `go test ./...`. No other fix was tried.
 
 **What misled the investigation.** The issue named only the Python `poll()`. goapi looked safe because it already waited on a channel, but it read the status after `kill()`, so its real failure was a different wrong status.
 

@@ -249,6 +249,11 @@ export class VirtualDisplay {
 				clearTimeout(timer);
 				resolve(status());
 			});
+			// A failed spawn never exits; its 'error' ends the wait.
+			proc.once("error", () => {
+				clearTimeout(timer);
+				resolve("did not start");
+			});
 		});
 	}
 
@@ -265,7 +270,7 @@ export class VirtualDisplay {
 				stream.removeAllListeners("end");
 				stream.removeAllListeners("error");
 				stream.on("error", () => {}); // a late pipe error is not fatal
-				proc?.removeListener("error", onSpawnError);
+				proc.removeListener("error", onSpawnError);
 				fn();
 			};
 
@@ -275,7 +280,7 @@ export class VirtualDisplay {
 					this.kill();
 					reject(this.error(`Could not start ${this.serverName}: ${error}`));
 				});
-			proc?.once("error", onSpawnError);
+			proc.once("error", onSpawnError);
 
 			const timer = setTimeout(() => {
 				finish(() => {
