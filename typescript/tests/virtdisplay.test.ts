@@ -19,6 +19,7 @@ import {
 	COMPOSITE_ENV_VAR,
 	DEFAULT_SCREEN,
 	DISPLAYFD_READ_TIMEOUT_MS,
+	EXIT_REAP_TIMEOUT_MS,
 	SCREEN_ENV_VAR,
 	VirtualDisplay,
 } from "../src/virtdisplay.js";
@@ -135,6 +136,19 @@ describe("displayfd read timeout", () => {
 		const seconds = twin.match(/^DISPLAYFD_READ_TIMEOUT_S = ([\d.]+)$/m)?.[1];
 		expect(seconds).toBeDefined();
 		expect(DISPLAYFD_READ_TIMEOUT_MS).toBe(Number(seconds) * 1000);
+	});
+
+	it("waits for the exit as long as the Python twin (#763)", () => {
+		const twin = fs.readFileSync(
+			path.join(
+				import.meta.dirname,
+				"../../python/src/camoufox/virtdisplay.py",
+			),
+			"utf-8",
+		);
+		const seconds = twin.match(/^EXIT_REAP_TIMEOUT_S = ([\d.]+)$/m)?.[1];
+		expect(seconds).toBeDefined();
+		expect(EXIT_REAP_TIMEOUT_MS).toBe(Number(seconds) * 1000);
 	});
 });
 
@@ -351,6 +365,12 @@ describe("an Xvfb that does not report a display (#722)", () => {
 		const vd = new VirtualDisplay();
 		await expect(vd.get()).rejects.toThrow(CannotExecuteXvfb);
 		expect(vd.proc).toBeNull();
+	});
+
+	it("names the exit code of an Xvfb that closes the pipe before it exits (#763)", async () => {
+		install("#!/bin/sh\nexec 3>&-\nsleep 0.5\nexit 1\n");
+		const vd = new VirtualDisplay();
+		await expect(vd.get()).rejects.toThrow(/did not report a display .*exit=1/);
 	});
 
 	it("lets a timed-out Xvfb remove its own socket", async () => {
