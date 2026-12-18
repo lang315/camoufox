@@ -572,11 +572,11 @@ names as the default, checked against the sha256 GitHub publishes for it and
 unpacked as `browsers/<repo>/<version>-<build>-<sha8>/`. A build the other
 launchers installed is used as it is, and one goapi installed is theirs.
 
-- **The pairing.** A copy of goapi released with a browser carries
-  `pkg/browser/data/browser-pin.json`, the same file as pythonlib's, and runs
-  exactly that build. A development checkout carries `{}`: it runs the newest
-  installed build, or fetches the newest release in the repository's version
-  range.
+- **The pairing.** `pkg/browser/data/browser-pin.json` is the same file as pythonlib's,
+  and a copy of goapi whose file names a build runs exactly that build. goapi has no
+  module release yet (no `goapi/v*` tag; #774), so every copy, `go get` included,
+  carries `{}`: it runs the newest installed build, or fetches the newest release in
+  the repository's version range.
 - **config.json.** The build in use is the one Python's `get_active_path` picks: the
   library pin, unless config.json holds a `channel` or `pinned` choice, then its
   `active_version`, then the newest install. Python and goapi read and write the same
