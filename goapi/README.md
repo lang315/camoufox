@@ -538,10 +538,10 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
 | `ErrCannotFindXvfb` | `CannotFindXvfb` | `WithManagedDisplay` finds no `Xvfb`, or no `setpriv`, on `PATH` |
 | `ErrCannotExecuteXvfb` | `CannotExecuteXvfb` | Xvfb does not start, or does not report a display within 30 s |
-| `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` or `WithVirtualGPU` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |
+| `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |
 | `ErrVirtualDisplayError` | `VirtualDisplayError` | any of the display errors in this table; `ErrGpuDisplayError` and the Xvfb errors match it |
 | `ErrGpuDisplayError` | `GpuDisplayError` (a `VirtualDisplayError`) | any of the `WithVirtualGPU` errors below |
-| `ErrNoGpuFound` | `NoGpuFound` | the host has no GPU render node with a PCI address |
+| `ErrNoGpuFound` | `NoGpuFound` | the host has no GPU render node with a PCI address (every non-Linux host: `WithVirtualGPU` looks for the GPU first) |
 | `ErrGpuNotFound` | `GpuNotFound` | the GPU selector matches no GPU |
 | `ErrAmbiguousGpuSelection` | `AmbiguousGpuSelection` | several GPUs exist and none was named, or the selector matches several |
 | `ErrCannotFindXorg` | `CannotFindXorg` | `WithVirtualGPU` finds no `Xorg` on `PATH` |
