@@ -11,6 +11,7 @@ Run with:
 
 import os
 import stat
+import sys
 import subprocess  # nosec
 from pathlib import Path
 
@@ -31,20 +32,21 @@ child=$!
 wait $child
 """
 
-# Closes the -displayfd pipe, which the launcher reads as EOF, then lingers
-# before it exits: the launcher sees EOF while the server is still unreaped (#763).
-LINGERING_XVFB = """#!/bin/sh
-eval "exec $2>&-"
-sleep 0.5
-exit 1
+
+def _closing_xvfb(seconds: float, code: int) -> str:
+    """A fake that closes the -displayfd pipe, which the launcher reads as EOF,
+    waits, then exits. Python closes the fd: dash cannot redirect an fd above 9,
+    and the pipe's number depends on how many fds the test run holds."""
+    return f"""#!/bin/sh
+echo $$ > "$FAKE_DIR/pid"
+exec {sys.executable} -c 'import os, sys, time; os.close(int(sys.argv[1])); time.sleep({seconds}); sys.exit({code})' "$2"
 """
 
+
+# EOF reaches the launcher while the server is still unreaped (#763).
+LINGERING_XVFB = _closing_xvfb(0.5, 1)
 # Closes the pipe and keeps running: the reap bound expires.
-RUNNING_XVFB = """#!/bin/sh
-echo $$ > "$FAKE_DIR/pid"
-eval "exec $2>&-"
-exec sleep 60
-"""
+RUNNING_XVFB = _closing_xvfb(60, 0)
 
 
 @pytest.fixture
