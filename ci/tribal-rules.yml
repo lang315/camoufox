@@ -1754,6 +1754,21 @@ rules:
       which passes both, and lists the two keys under this rule rather than
       under an issue.
 
+  - id: goapi-has-no-launch-server
+    title: goapi has no launch_server, because it drives Firefox over the Juggler pipe and has no Playwright server to serve (#592)
+    check: manual   # goapi/README.md
+    evidence:
+      - "issue #592, maintainer comment: not applicable to goapi; Python and TypeScript serve a Playwright endpoint through Node's playwright-core, and goapi has no Playwright"
+      - "goapi/launch.go: goapi starts the browser with --juggler-pipe --no-remote and speaks Juggler over that pipe"
+    rationale: >-
+      Python's launch_server and TypeScript's launchServer serve the browser as
+      a Playwright WebSocket endpoint, through Node's playwright-core. goapi
+      drives Firefox itself over the Juggler pipe, so it has no endpoint a
+      Playwright client could connect to. A Go-native relay would be a protocol
+      of its own, with no Python twin to test it against, and handing goapi's
+      launch plan to Node would be a second launch path that can drift from the
+      first. A served browser is the Python and TypeScript launchers' job.
+
   - id: geoip-locale-is-seeded-by-the-identity
     title: The locale a geoip lookup or a bare locale= draws comes from the identity's seed, in all three launchers (#628)
     check: manual   # python/tests/test_geoip_locale_seed.py, typescript/tests/launch.test.ts and locale.test.ts, goapi/geo_locale_test.go, ci/tests/test_goapi_locale_vectors.py (locale-vectors.json, locale-seed-vectors.json)
