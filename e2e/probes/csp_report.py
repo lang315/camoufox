@@ -1,6 +1,6 @@
 """#443 probe: when does the CSP violation report of context-http-user-agent reach the server?
 
-    python3 e2e/probes/csp_report.py (--binary BIN | --zip ZIP) [--launches 50] [--deadline 20]
+    python3 e2e/probes/csp_report.py (--binary BIN | --zip ZIP) [--launches 50] [--deadline 20] [--guard-runs 50]
 
 Runs the guard's scenario (patches/context-http-user-agent.py: a SharedWorker, a Worker, a
 keepalive fetch, then an <img> that violates `img-src 'none'; report-uri /csp-report`) in a
@@ -21,6 +21,7 @@ better. The launches alternate the guard's own launch ("default") with one that 
 Origin out ("no-ubo"), which holds requests until its filter lists compile. A last launch
 sends the page with no CSP header: its violation mark and report must both be absent, or the
 instrument reads "absent" wrongly and the run is invalid (exit 2).
+Then it runs the guard itself --guard-runs times and counts the passes.
 MOZ_LOG=CSPContext,nsHttp,RequestContext goes to $E2E_MOZ_LOG when set (e2e.yml's `mozlog`
 input); logs of launches that got the report in time are removed, except the first two.
 
@@ -31,7 +32,7 @@ import argparse
 import http.server
 import json
 import os
-import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -51,7 +52,7 @@ const mark = (k, v) => {
   const a = 'data-m-' + k;
   if (!document.documentElement.hasAttribute(a)) document.documentElement.setAttribute(a, Date.now() + (v ? ' ' + v : ''));
 };
-document.addEventListener('securitypolicyviolation', e => mark('violation', e.effectiveDirective + ' ' + e.disposition));
+document.addEventListener('securitypolicyviolation', e => mark('violation', e.effectiveDirective + ' ' + e.blockedURI));
 mark('start');
 (async () => {
   try {
@@ -80,6 +81,7 @@ WORKER = {
 CSP = "img-src 'none'; report-uri /csp-report"
 CONTEXT_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0"
 PATHS = ("/page", "/shared.js", "/from-shared", "/dedicated.js", "/from-dedicated", "/keepalive", "/csp-report")
+GUARD = HERE.parents[1] / "browser" / "tests" / "playwright" / "patches" / "context-http-user-agent.py"
 GUARD_WAIT = 10.0
 MARKS = "Object.fromEntries([...document.documentElement.attributes].filter(a => a.name.startsWith('data-m-')).map(a => [a.name.slice(7), a.value]))"
 
@@ -176,6 +178,7 @@ def main() -> int:
     src.add_argument("--zip")
     a.add_argument("--launches", type=int, default=50)
     a.add_argument("--deadline", type=float, default=20.0)
+    a.add_argument("--guard-runs", type=int, default=50)
     a.add_argument("--runs", type=int, default=0, help="accepted and ignored: e2e.yml passes it to every probe")
     args = a.parse_args()
     logs = os.environ.get("E2E_MOZ_LOG")
@@ -204,6 +207,13 @@ def main() -> int:
     misses = sum(n for (_, v), n in counts.items() if v != "ok")
     print(f"{misses} of {args.launches} launches did not deliver the report within {GUARD_WAIT:.0f} s"
           + ("" if misses else f" (95% upper bound on the rate: {3 / args.launches:.1%})"))
+    passed = 0
+    for i in range(args.guard_runs):
+        done = subprocess.run([sys.executable, str(GUARD), "--binary", str(binary)], capture_output=True, text=True)
+        passed += done.returncode == 0
+        if done.returncode:
+            print(f"guard run {i} failed:\n{done.stdout}{done.stderr}", flush=True)
+    print(f"guard: {passed} of {args.guard_runs} runs passed")
     if not control_ok:
         print("INVALID: with no CSP header the page still showed a violation or a report")
         return 2
