@@ -136,17 +136,29 @@ def test_drop_third_party_leaves_only_the_ubuntu_sources(tmp_path):
     assert [f.name for f in parts.iterdir()] == ["ubuntu.sources"]
 
 
+def _run_blocks():
+    """Every `run` script of every workflow and composite action, without comments."""
+    import yaml
+
+    for path in [*WORKFLOWS.glob("workflows/*.yml"), *WORKFLOWS.glob("actions/*/action.yml")]:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        jobs = [j for j in doc.get("jobs", {}).values()] or [doc.get("runs", {})]
+        for job in jobs:
+            for step in job.get("steps", []):
+                if step.get("run"):
+                    yield path.relative_to(REPO_ROOT), "\n".join(
+                        line for line in step["run"].splitlines() if not line.lstrip().startswith("#")
+                    )
+
+
 def test_no_step_updates_apt_from_every_source():
     """Each apt update in CI reads Ubuntu's sources alone (plus apt.llvm.org for
     the compiler), so a refusal from a third-party source the image lists cannot
-    fail a job (#716)."""
-    offenders = []
-    for path in [*WORKFLOWS.glob("workflows/*.yml"), *WORKFLOWS.glob("actions/*/action.yml")]:
-        lines = path.read_text(encoding="utf-8").splitlines()
-        for n, line in enumerate(lines, 1):
-            if line.lstrip().startswith("#"):
-                continue
-            dropped = any("apt_install.py --drop-third-party" in earlier for earlier in lines[:n])
-            if re.search(r"apt-get update", line) or (re.search(r"--with-deps|llvm\.sh", line) and not dropped):
-                offenders.append(f"{path.relative_to(REPO_ROOT)}:{n}")
+    fail a job (#716). A tool that updates by itself must drop them in its own step."""
+    offenders = [
+        f"{path}: {script.strip().splitlines()[0]}"
+        for path, script in _run_blocks()
+        if re.search(r"apt-get update", script)
+        or (re.search(r"--with-deps|llvm\.sh", script) and "apt_install.py --drop-third-party" not in script)
+    ]
     assert not offenders, offenders
