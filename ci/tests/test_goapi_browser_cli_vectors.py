@@ -143,6 +143,7 @@ CONFIGS = {
 
 
 def _run(state, argv, stdin):
+    import click
     import click.testing
     import requests
     from camoufox import __main__ as cli_module
@@ -233,9 +234,19 @@ def _run(state, argv, stdin):
         for p in patches:
             p.start()
         try:
-            # rich-click reads the CI environment once, at import, and then colours what it prints
-            # (an abort); the vectors hold the plain text.
-            with mock.patch("rich_click.rich_click.FORCE_TERMINAL", None):
+            # An abort is recorded as a fact: the line rich-click prints for it depends on its version
+            # and on the CI environment. Exiting 1 in its place keeps that line out of the output.
+            aborted = []
+            invoke = cli_module.cli.invoke
+
+            def invoke_recording_abort(ctx):
+                try:
+                    return invoke(ctx)
+                except click.Abort:
+                    aborted.append(True)
+                    raise SystemExit(1) from None
+
+            with mock.patch.object(cli_module.cli, "invoke", invoke_recording_abort):
                 result = click.testing.CliRunner().invoke(cli_module.cli, argv, input=stdin)
         finally:
             for p in reversed(patches):
@@ -250,7 +261,7 @@ def _run(state, argv, stdin):
         installs = sorted(p.parent.relative_to(cache).as_posix() for p in (cache / "browsers").rglob("version.json"))
         entries = sorted(p.name for p in cache.iterdir()) if cache.exists() else None  # `remove` empties it
         return {"stdout": result.output.replace(str(cache), "<cache>"), "exit": result.exit_code, "config": changed["config.json"],
-                "repo_cache": changed["repo_cache.json"], "installs": installs, "entries": entries}
+                "repo_cache": changed["repo_cache.json"], "installs": installs, "entries": entries, **({"aborted": True} if aborted else {})}
 
 
 def _state(installs, config, repo_cache, pin=None):

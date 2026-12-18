@@ -58,6 +58,7 @@ type cliVectors struct {
 		Want  struct {
 			Stdout    string          `json:"stdout"`
 			Exit      int             `json:"exit"`
+			Aborted   bool            `json:"aborted"` // click raised Abort: an unanswered question
 			Config    json.RawMessage `json:"config"`
 			RepoCache json.RawMessage `json:"repo_cache"`
 			Installs  []string        `json:"installs"`
@@ -132,6 +133,9 @@ var (
 	upgradeHint = strings.NewReplacer("Upgrade with `pip install -U camoufox`.", "Upgrade with `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` (the command) or `go get -u github.com/lang315/camoufox/goapi` (a library).")
 )
 
+// abortLine is what goapi prints to stderr when a question is left unanswered.
+const abortLine = "Aborted.\n"
+
 func normalize(out string) string { return syncError.ReplaceAllString(out, "${1}<error>") }
 
 func TestCommandsMatchPythonlib(t *testing.T) {
@@ -194,8 +198,14 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 		if c.Stdin != nil {
 			stdin = *c.Stdin
 		}
+		confirm := confirmer(strings.NewReader(stdin), &out)
+		aborted := false
 		env := &browser.Env{Cache: cache, Platform: browser.Platform{OS: "mac", Arch: "arm64"}, Out: &out,
-			Confirm: confirmer(strings.NewReader(stdin), &out), Now: time.Now()}
+			Confirm: func(question string) (bool, error) {
+				yes, err := confirm(question)
+				aborted = aborted || errors.Is(err, browser.ErrAborted)
+				return yes, err
+			}, Now: time.Now()}
 		if st.Pin != nil {
 			env.Pin = &browser.Pin{Tag: st.Pin.Tag, RepoName: st.Pin.RepoName, Version: st.Pin.Version, Build: st.Pin.Build}
 		}
@@ -217,7 +227,16 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 			}
 		}
 		want = normalize(upgradeHint.Replace(strings.ReplaceAll(want, "<cache>", cache)))
-		if got := normalize(out.String()); got != want {
+		// The vectors record an abort as a fact; the line that says so is each implementation's own
+		// (cli_test.go pins goapi's).
+		got := out.String()
+		if aborted {
+			got = strings.TrimSuffix(got, abortLine)
+		}
+		if aborted != c.Want.Aborted {
+			t.Errorf("%s: aborted %v, want %v", what, aborted, c.Want.Aborted)
+		}
+		if got := normalize(got); got != want {
 			t.Errorf("%s: output\n%s\nwant\n%s", what, got, want)
 		}
 		if exit != c.Want.Exit {
