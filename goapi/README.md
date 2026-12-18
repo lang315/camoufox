@@ -65,6 +65,10 @@ goapi has no `slow_mo` and no `timeout`, the two Playwright launch options Pytho
 watchable, so it is left to a debugger. The difference is deliberate: `ci/conformance-diffs.yml` lists both under the
 `goapi-has-no-slow-mo-or-timeout` rule in `ci/tribal-rules.yml`.
 
+goapi has no `launch_server`. Python and TypeScript serve the browser as a Playwright endpoint through Node's playwright-core;
+goapi drives the browser itself over the Juggler pipe and has no Playwright server, so a served browser is left to those launchers
+(`goapi-has-no-launch-server` in `ci/tribal-rules.yml`, #592).
+
 On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`) built from
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`
