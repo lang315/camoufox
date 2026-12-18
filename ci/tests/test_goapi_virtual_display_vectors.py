@@ -62,7 +62,8 @@ def virtual_display_vectors() -> str:
         errors["no setpriv"] = _raised(lambda: virtdisplay.VirtualDisplay(screen="1x1x24").setpriv_path)
 
     vectors = {"args": args, "screens": screens, "errors": errors,
-               "timeout_s": virtdisplay.DISPLAYFD_READ_TIMEOUT_S}
+               "timeout_s": virtdisplay.DISPLAYFD_READ_TIMEOUT_S,
+               "reap_timeout_s": virtdisplay.EXIT_REAP_TIMEOUT_S}
     return json.dumps(vectors, indent=1, sort_keys=True) + "\n"
 
 

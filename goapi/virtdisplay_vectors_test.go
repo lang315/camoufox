@@ -27,6 +27,7 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 		}
 		Errors   map[string]failure
 		TimeoutS float64 `json:"timeout_s"`
+		ReapS    float64 `json:"reap_timeout_s"`
 	}
 	data, err := os.ReadFile("testdata/virtual-display-vectors.json")
 	if err != nil {
@@ -89,6 +90,9 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 	}
 	if want := time.Duration(vectors.TimeoutS * float64(time.Second)); displayfdTimeout != want {
 		t.Errorf("displayfd timeout %v, want %v", displayfdTimeout, want)
+	}
+	if want := time.Duration(vectors.ReapS * float64(time.Second)); exitReapTimeout != want {
+		t.Errorf("exit reap timeout %v, want %v", exitReapTimeout, want)
 	}
 }
 
