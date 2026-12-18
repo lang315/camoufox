@@ -351,8 +351,8 @@ defer b.Close()
 ```
 
 It needs `Xorg`. Without root it also needs the setuid `Xorg.wrap` to start Xorg as root for any user, and the card's
-config in `/etc/X11`. `python -m camoufox gpu-setup <gpu> | sudo sh` does both, and every failure that setup would fix
-ends with that command. goapi has no `gpu-setup` command, so run the Python package's. Launch turns on Firefox's GPU prefs (`gfx.webrender.all`, `layers.acceleration.force-enabled`,
+config in `/etc/X11`. `camoufox gpu-setup <gpu> | sudo sh` (the [command line](#the-camoufox-command)) does both, and every
+failure that setup would fix ends with that command. Launch turns on Firefox's GPU prefs (`gfx.webrender.all`, `layers.acceleration.force-enabled`,
 `gfx.x11-egl.enabled`, `gfx.canvas.accelerated`, `gfx.canvas.accelerated.force-enabled`) that `WithFirefoxUserPref` has
 not set, and after the browser starts it draws a WebGL frame and waits up to 30 s (`CAMOUFOX_GPU_WAIT_S`) for the card
 to show work, in a page of a context of its own (the profile's context with `WithUserDataDir`). A browser that never rendered on the card fails the launch with `ErrGpuSoftwareFallback`;
@@ -577,20 +577,66 @@ launchers installed is used as it is, and one goapi installed is theirs.
   module release yet (no `goapi/v*` tag; #774), so every copy, `go get` included,
   carries `{}`: it runs the newest installed build, or fetches the newest release in
   the repository's version range.
-- **What it does not do.** It reads and writes no `config.json`, so a choice made with
-  `camoufox set` is not seen, and there is no `list`, `remove` or channel (#594). It
-  does not check a build's interface or version floor (`CONSTRAINTS` in
-  `__version__.py`), which Python refuses to launch below; it records the interface the
-  release declares in `version.json`, as Python does, so Python's own check sees it. A cache
-  in the flat layout from before 0.5 (a `version.json` at its root) is not read. The `python_library` range
-  `repos.yml` keys each browser range by is the library's own version, which a Go module
-  has no counterpart for: the newest range is used.
+- **config.json.** The build in use is the one Python's `get_active_path` picks: the
+  library pin, unless config.json holds a `channel` or `pinned` choice, then its
+  `active_version`, then the newest install. Python and goapi read and write the same
+  `config.json` and `repo_cache.json`, and `.0.5_FLAG` is touched on every write instead of
+  Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
+  `camoufox remove` with no build does. A launch that finds no
+  active build fetches the library pin's build, or the newest in the default repository when
+  config.json chose a channel or build or the library has no pin, as Python's `camoufox_path` does.
+- **What it does not do.** It does not check a build's interface or version floor
+  (`CONSTRAINTS` in `__version__.py`), which Python refuses to launch below; it records the
+  interface the release declares in `version.json`, as Python does, so Python's own check sees
+  it. A cache in the flat layout from before 0.5 (a `version.json` at its root) is not read. The
+  `python_library` range `repos.yml` keys each browser range by is the library's own version,
+  which a Go module has no counterpart for: the newest range is used.
 - **No published sha256.** A release asset without a digest installs after a warning on
   stderr, as Python does on stdout. A digest that does not match is
   `ErrCorruptedDownload`, and nothing is installed.
 - **Errors.** A host no build is published for is `ErrUnsupportedOS` or
   `ErrUnsupportedArchitecture`; a repository with no matching asset, `ErrMissingRelease`.
   `GITHUB_TOKEN`, when set, authenticates every request of the fetch.
+
+## The camoufox command
+
+`go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest` installs the command
+`python -m camoufox` has, over the same cache: what it prints and what it writes into
+`config.json` and `repo_cache.json` are held to pythonlib's by vectors
+(`testdata/browser-cli-vectors.json`).
+
+| Command | Does |
+|---|---|
+| `camoufox fetch [version]` | installs the paired, chosen or newest build; `version` is `version-build`, `repo/version-build` or `repo/channel/version-build`, with a leading `v` dropped, and a prerelease asks first |
+| `camoufox path` | prints the cache directory |
+| `camoufox list [installed\|all] [--path]` | lists installed builds, or every build of every synced repository |
+| `camoufox active` | prints the build in use |
+| `camoufox set <specifier>` | follows a channel (`lang315/stable`) or pins a build (`lang315/stable/156.0.1-beta.33`); `--release` goes back to the paired build |
+| `camoufox remove [specifier] [-y]` | removes one installed build, or with none the whole data directory (the cache, GeoIP database included), after asking |
+| `camoufox sync [--spoof-os os] [--spoof-arch arch]` | lists the builds of every repository into `repo_cache.json` |
+| `camoufox version` | the packages (this library and Go), the browser in use, the GeoIP database and the storage the cache takes |
+| `camoufox gpu-setup [gpu]`, `camoufox gpu-xorg-config [gpu]` | print the root script and the Xorg config `WithVirtualGPU` needs |
+
+A question reads a line from standard input as `click.confirm` does, with a default of no: `y` or `yes`
+is yes, `n`, `no` or an empty line is no, and anything else prints `Error: invalid input` and asks again.
+When the input ends before an answer, `remove` prints `Aborted.` and exits with status 1, and the
+prerelease question of `fetch` counts it as no (`Installation cancelled.`, status 1). A failure goes to
+standard error with exit status 1.
+
+What differs from Python's command:
+
+- `set` without a specifier fails and names `camoufox list`: there is no interactive menu, and no `remove --select`.
+- Not implemented: `server`, `test` and `set --geoip`. `fetch` installs the browser only: the GeoIP database is
+  downloaded when a launch first needs it, and goapi embeds the fingerprint model.
+- A message that tells the reader to upgrade names `go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest`
+  (the command) and `go get -u github.com/lang315/camoufox/goapi` (a library).
+- Some output differs in its words. `version` prints a Packages block with `Camoufox (goapi)` and `Go` rows
+  where Python prints its Python Packages. `fetch` prints its own progress lines for the download and the
+  install, and when the build is already there it has no `Use --replace` hint, because `fetch` has no
+  `--replace`. A failed `gpu-setup` or `gpu-xorg-config` prints `Error: ` and goapi's own message, whose wording
+  is not Python's.
+- Where Python prints a failure and exits 0 (`set` with an unknown specifier, `remove` of a build that is not
+  installed), so does this command.
 
 ## Licence
 

@@ -103,7 +103,7 @@ exec sleep 60
 
 // #593: the option is refused, or the GPU named wrongly, before anything starts.
 func TestLaunchVirtualGPURefusals(t *testing.T) {
-	const wrapper = "python -m camoufox gpu-setup %s | sudo sh"
+	const wrapper = "camoufox gpu-setup %s | sudo sh"
 	for name, tc := range map[string]struct {
 		devices  []vectorDevice
 		env      string
@@ -543,5 +543,39 @@ func TestProbeContext(t *testing.T) {
 	}
 	if strings.Join(got, " ") != "Browser.createBrowserContext Browser.removeBrowserContext" {
 		t.Errorf("requests %q", got)
+	}
+}
+
+// `camoufox gpu-setup` and `gpu-xorg-config` print what the launch would use for
+// the GPU the selector names, on the host's own device list, as root or not.
+func TestGPUCommandsPrintForTheSelectedGPU(t *testing.T) {
+	fakeGPUHost(t, amdCard, nvidiaCard)
+	g, err := selectGPU(nvidiaCard.PCI, enumerateGPUs(gpuRoot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, root := range []bool{false, true} {
+		oldEuid := geteuid
+		geteuid = func() int {
+			if root {
+				return 0
+			}
+			return 1000
+		}
+		got, err := GPUSetupScript(nvidiaCard.PCI)
+		geteuid = oldEuid
+		if err != nil || got != setupScript(g, root) {
+			t.Errorf("setup script (root %v): %q, %v", root, got, err)
+		}
+	}
+	if got, err := GPUXorgConfig(nvidiaCard.PCI); err != nil || got != xorgConfig(g, gpuScreen) {
+		t.Errorf("xorg config: %q, %v", got, err)
+	}
+	t.Setenv(gpuEnvVar, amdCard.PCI)
+	if got, err := GPUXorgConfig(""); err != nil || !strings.Contains(got, "amdgpu") {
+		t.Errorf("CAMOUFOX_GPU is not honoured: %q, %v", got, err)
+	}
+	if _, err := GPUXorgConfig("0000:ff:00.0"); err == nil {
+		t.Error("a selector no GPU has was accepted")
 	}
 }

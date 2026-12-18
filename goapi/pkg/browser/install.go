@@ -6,13 +6,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"time"
 
@@ -55,18 +55,31 @@ func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if dir := findInstalled(cache, pin); dir != "" {
+	dir, err := activePath(cache, pin)
+	if err != nil {
+		return "", err
+	}
+	if dir != "" {
 		return executable(dir, plat)
 	}
-	b, err := Select(repo, pin, plat,
-		func(repo string) ([]Release, error) { return listReleases(ctx, repo) },
+	b, err := selectBuild(repo, effectivePin(loadConfig(cache), pin), plat,
+		func(repo string) ([]githubRelease, error) { return listReleases(ctx, repo) },
 		func(manifest string) (int, error) { return releaseInterface(ctx, manifest) })
 	if err != nil {
 		return "", err
 	}
-	dir, err := install(ctx, cache, b, out)
-	if err != nil {
+	if err := install(ctx, cache, b, out); err != nil {
 		return "", err
+	}
+	// As camoufox_path does, ask again: an install that was already there may
+	// not be the one config.json names.
+	if dir, err = activePath(cache, pin); err != nil {
+		return "", err
+	}
+	if dir == "" {
+		return "", errs.Tag(errs.CamoufoxNotInstalled, fmt.Errorf(
+			"browser: %s-%s is installed, but config.json selects no install that exists. Run `camoufox set` to choose one",
+			b.Version, b.Build))
 	}
 	return executable(dir, plat)
 }
@@ -105,66 +118,22 @@ func executable(dir string, p Platform) (string, error) {
 	return path, nil
 }
 
-type installed struct {
-	dir      string
-	repoName string
-	version  string
-	build    string
+// statusError is an HTTP answer that was not a success; Python's raise_for_status
+// error, whose text the commands tested for "404".
+type statusError struct {
+	status int
+	msg    string
 }
 
-// findInstalled is multiversion.get_active_path for a config with nothing set:
-// with a pin, the install of that build; without one, the first install by
-// repository and build, newest first. "" when there is none. A version.json
-// that is missing or is not JSON hides its install, as in list_installed.
-func findInstalled(cache string, pin *Pin) string {
-	var found []installed
-	repoDirs, _ := os.ReadDir(filepath.Join(cache, "browsers"))
-	for _, rd := range repoDirs {
-		if !rd.IsDir() || strings.HasPrefix(rd.Name(), ".") {
-			continue
-		}
-		versionDirs, _ := os.ReadDir(filepath.Join(cache, "browsers", rd.Name()))
-		for _, vd := range versionDirs {
-			dir := filepath.Join(cache, "browsers", rd.Name(), vd.Name())
-			data, err := os.ReadFile(filepath.Join(dir, "version.json"))
-			if err != nil {
-				continue
-			}
-			// Python reads the build from `release`, `tag` or `build`, whichever it finds first.
-			var meta struct {
-				Version string `json:"version"`
-				Build   string `json:"build"`
-				Release string `json:"release"`
-				Tag     string `json:"tag"`
-			}
-			if json.Unmarshal(data, &meta) != nil {
-				continue
-			}
-			build := meta.Build
-			if meta.Release != "" {
-				build = meta.Release
-			} else if meta.Tag != "" {
-				build = meta.Tag
-			}
-			found = append(found, installed{dir, rd.Name(), meta.Version, build})
-		}
-	}
-	sort.Slice(found, func(i, j int) bool {
-		a, b := found[i], found[j]
-		if a.repoName != b.repoName {
-			return a.repoName > b.repoName
-		}
-		if c := compareBuilds(newVersion(a.build), newVersion(b.build)); c != 0 {
-			return c > 0
-		}
-		return a.dir > b.dir
-	})
-	for _, f := range found {
-		if pin == nil || pin.matches(f.repoName, f.version, f.build) {
-			return f.dir
-		}
-	}
-	return ""
+func (e *statusError) Error() string { return e.msg }
+
+func newStatusError(status int, format string, a ...any) error {
+	return &statusError{status, fmt.Sprintf(format, a...)}
+}
+
+func isNotFound(err error) bool {
+	var s *statusError
+	return errors.As(err, &s) && s.status == http.StatusNotFound
 }
 
 // get is a GET that carries GITHUB_TOKEN when it is set, as pkgman.github_api
@@ -182,7 +151,7 @@ func get(ctx context.Context, url string) (*http.Response, error) {
 }
 
 // listReleases is pkgman.github_api("repos/<repo>/releases").
-func listReleases(ctx context.Context, repo string) ([]Release, error) {
+func listReleases(ctx context.Context, repo string) ([]githubRelease, error) {
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
 	url := "https://api.github.com/repos/" + repo + "/releases"
@@ -192,27 +161,44 @@ func listReleases(ctx context.Context, repo string) ([]Release, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("browser: list releases of %s: %s: status %d", repo, url, resp.StatusCode)
+		return nil, newStatusError(resp.StatusCode, "browser: list releases of %s: %s: status %d", repo, url, resp.StatusCode)
 	}
-	var releases []Release
+	var releases []githubRelease
 	if err := json.NewDecoder(resp.Body).Decode(&releases); err != nil {
 		return nil, fmt.Errorf("browser: list releases of %s: %w", repo, err)
 	}
 	return releases, nil
 }
 
-// install is multiversion.install_versioned for a fresh install: it downloads
+// installDir is where b installs: browsers/<repo>/<version>-<build>-<sha8>, with
+// no sha8 for an asset that publishes no digest.
+func installDir(cache string, b Build) string {
+	folder := b.Version + "-" + b.Build
+	if b.SHA256 != "" {
+		folder += "-" + strings.ToLower(shaPrefix(b.SHA256, 8))
+	}
+	return filepath.Join(cache, "browsers", b.RepoName, folder)
+}
+
+// install is multiversion.install_versioned, without its replace: it downloads
 // b, checks its digest, and unpacks it in a hidden directory of the cache that
-// Python's scan skips, renamed into browsers/<repo>/<version>-<build>-<sha8>
-// once version.json is written, so no reader sees half a build.
-func install(ctx context.Context, cache string, b Build, out io.Writer) (string, error) {
+// Python's scan skips, renamed into place once version.json is written, so no
+// reader sees half a build. The install becomes config.json's active_version.
+//
+// A build that is already there is left as it is and reported on out; it
+// becomes the active one only when config.json names none.
+func install(ctx context.Context, cache string, b Build, out io.Writer) error {
+	dest := installDir(cache, b)
+	if _, err := os.Stat(filepath.Join(dest, "version.json")); err == nil {
+		return alreadyInstalled(cache, b, dest, out)
+	}
 	browsers := filepath.Join(cache, "browsers")
 	if err := os.MkdirAll(browsers, 0o755); err != nil {
-		return "", fmt.Errorf("browser: %w", err)
+		return fmt.Errorf("browser: %w", err)
 	}
 	work, err := os.MkdirTemp(browsers, ".fetch-")
 	if err != nil {
-		return "", fmt.Errorf("browser: %w", err)
+		return fmt.Errorf("browser: %w", err)
 	}
 	defer os.RemoveAll(work)
 
@@ -220,45 +206,66 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) (string,
 	zipPath := filepath.Join(work, "download.zip")
 	sum, err := download(ctx, b.URL, zipPath)
 	if err != nil {
-		return "", err
+		return err
 	}
 	desc := fmt.Sprintf("Camoufox v%s-%s", b.Version, b.Build)
 	if b.SHA256 == "" {
 		fmt.Fprintf(out, "camoufox: warning: no sha256 published for %s; skipping verification.\n", desc)
 	} else if !strings.EqualFold(sum, b.SHA256) {
-		return "", errs.Tag(errs.CorruptedDownload, fmt.Errorf(
+		return errs.Tag(errs.CorruptedDownload, fmt.Errorf(
 			"browser: checksum mismatch for %s.\n  expected sha256: %s\n  actual   sha256: %s\nThe download was corrupted or tampered with. Installation aborted.",
 			desc, strings.ToLower(b.SHA256), sum))
 	}
 
 	tree := filepath.Join(work, "tree")
 	if err := unzip(zipPath, tree); err != nil {
-		return "", err
+		return err
 	}
 	if err := writeVersionJSON(filepath.Join(tree, "version.json"), b); err != nil {
-		return "", err
+		return err
 	}
-	folder := b.Version + "-" + b.Build
-	if b.SHA256 != "" {
-		folder += "-" + strings.ToLower(b.SHA256[:min(8, len(b.SHA256))])
-	}
-	dest := filepath.Join(browsers, b.RepoName, folder)
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return "", fmt.Errorf("browser: %w", err)
+		return fmt.Errorf("browser: %w", err)
 	}
 	if err := os.Rename(tree, dest); err != nil {
 		// A launch that installed the same build first is as good as ours.
 		if _, statErr := os.Stat(filepath.Join(dest, "version.json")); statErr != nil {
-			return "", fmt.Errorf("browser: %w", err)
+			return fmt.Errorf("browser: %w", err)
 		}
 	}
-	flag, err := os.OpenFile(filepath.Join(cache, compatFlag), os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return "", fmt.Errorf("browser: %w", err)
+	if err := setActive(cache, dest); err != nil { // writing config.json touches the compatibility flag
+		return err
 	}
-	flag.Close()
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)
-	return dest, nil
+	return nil
+}
+
+// setActive is multiversion.set_active for the install at dir.
+func setActive(cache, dir string) error {
+	cfg := loadConfig(cache)
+	cfg["active_version"] = installedVersion{RepoName: filepath.Base(filepath.Dir(dir)), Dir: dir}.relativePath()
+	return saveConfig(cache, cfg)
+}
+
+// alreadyInstalled is install_versioned's answer to a build that is there: say
+// so, with what the release changed, and activate it if nothing is active.
+func alreadyInstalled(cache string, b Build, dest string, out io.Writer) error {
+	var changes []string
+	for _, i := range listInstalled(cache, nil) {
+		if i.Build == b.Build && i.RepoName == b.RepoName {
+			changes = i.changes(b)
+			break
+		}
+	}
+	note := ""
+	if len(changes) > 0 {
+		note = " (" + strings.Join(changes, ", ") + ")"
+	}
+	fmt.Fprintf(out, "camoufox: Camoufox v%s-%s is already installed%s.\n", b.Version, b.Build, note)
+	if loadConfig(cache).str("active_version") == "" {
+		return setActive(cache, dest)
+	}
+	return nil
 }
 
 // releaseInterface is pkgman.release_interface: the browser interface a
@@ -272,7 +279,7 @@ func releaseInterface(ctx context.Context, manifest string) (int, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("browser: read manifest %s: status %d", manifest, resp.StatusCode)
+		return 0, newStatusError(resp.StatusCode, "browser: read manifest %s: status %d", manifest, resp.StatusCode)
 	}
 	var m struct {
 		Interface *int `json:"interface"`
@@ -312,7 +319,7 @@ func download(ctx context.Context, url, path string) (string, error) {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("browser: download %s: status %d", url, resp.StatusCode)
+		return "", newStatusError(resp.StatusCode, "browser: download %s: status %d", url, resp.StatusCode)
 	}
 	f, err := os.Create(path)
 	if err != nil {
@@ -387,11 +394,11 @@ func writeVersionJSON(path string, b Build) error {
 		"version":          b.Version,
 		"build":            b.Build,
 		"prerelease":       b.Prerelease,
-		"asset_id":         b.Asset.ID,
-		"asset_size":       b.Asset.Size,
-		"asset_updated_at": b.Asset.UpdatedAt,
+		"asset_id":         nilIfZero(b.Asset.ID),
+		"asset_size":       nilIfZero(b.Asset.Size),
+		"asset_updated_at": nilIfEmpty(b.Asset.UpdatedAt),
 		"sha256":           nilIfEmpty(b.SHA256),
-		"created_at":       b.Asset.CreatedAt,
+		"created_at":       nilIfEmpty(b.Asset.CreatedAt),
 		"interface":        b.Interface,
 	}
 	data, err := json.Marshal(meta)
@@ -399,6 +406,15 @@ func writeVersionJSON(path string, b Build) error {
 		return err
 	}
 	return os.WriteFile(path, data, 0o644)
+}
+
+// nilIfZero is null for a number the release did not publish: a build installed
+// from a sync's cache carries no asset id, size or update time, as in Python.
+func nilIfZero(n int64) any {
+	if n == 0 {
+		return nil
+	}
+	return n
 }
 
 func nilIfEmpty(s string) any {

@@ -17,7 +17,7 @@ type selectVectors struct {
 		Yaml int    `json:"yaml"`
 		Name string `json:"name"`
 	} `json:"defaults"`
-	Releases map[string][]Release `json:"releases"`
+	Releases map[string][]githubRelease `json:"releases"`
 	Cases    []struct {
 		Yaml     int               `json:"yaml"`
 		Entry    int               `json:"entry"`
@@ -71,7 +71,7 @@ func TestSelectMatchesPythonlib(t *testing.T) {
 			pin = &Pin{RepoName: strings.ToLower(c.Pin.RepoName), Version: c.Pin.Version, Build: c.Pin.Build}
 		}
 		errList := errors.New("listing failed")
-		got, err := Select(repos[c.Entry], pin, Platform{c.OS, c.Arch}, func(repo string) ([]Release, error) {
+		got, err := selectBuild(repos[c.Entry], pin, Platform{c.OS, c.Arch}, func(repo string) ([]githubRelease, error) {
 			switch key := c.Listings[repo]; key {
 			case "error":
 				return nil, errList
@@ -130,8 +130,8 @@ func TestSelectMovesOnWhenAManifestCannotBeRead(t *testing.T) {
 	r := repos[0]
 	r.Repos = []string{"first/x", "second/x"}
 	p := Platform{"mac", "arm64"}
-	list := func(repo string) ([]Release, error) {
-		return []Release{{Assets: []Asset{
+	list := func(repo string) ([]githubRelease, error) {
+		return []githubRelease{{Assets: []githubAsset{
 			{Name: "camoufox-156.0.1-beta.33-mac.arm64.zip", BrowserDownloadURL: "https://example.test/" + repo + "/zip"},
 			{Name: "manifest.json", BrowserDownloadURL: "https://example.test/" + repo + "/manifest"},
 		}}}, nil
@@ -144,12 +144,12 @@ func TestSelectMovesOnWhenAManifestCannotBeRead(t *testing.T) {
 		return 2, nil
 	}
 
-	got, err := Select(r, nil, p, list, interfaceOf)
+	got, err := selectBuild(r, nil, p, list, interfaceOf)
 	if err != nil || got.Repo != "second/x" || got.Interface != 2 {
 		t.Errorf("Select = %+v (%v), want second/x at interface 2", got, err)
 	}
 	r.Repos = r.Repos[:1]
-	if _, err := Select(r, nil, p, list, interfaceOf); !errors.Is(err, unreadable) {
+	if _, err := selectBuild(r, nil, p, list, interfaceOf); !errors.Is(err, unreadable) {
 		t.Errorf("Select with one unreadable repository = %v, want its error", err)
 	}
 }

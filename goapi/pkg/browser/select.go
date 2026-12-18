@@ -9,14 +9,14 @@ import (
 	"github.com/lang315/camoufox/goapi/internal/errs"
 )
 
-// Release and Asset are the fields of GitHub's releases API that the fetch reads.
-type Release struct {
-	TagName    string  `json:"tag_name"`
-	Prerelease bool    `json:"prerelease"`
-	Assets     []Asset `json:"assets"`
+// githubRelease and Asset are the fields of GitHub's releases API that the fetch reads.
+type githubRelease struct {
+	TagName    string        `json:"tag_name"`
+	Prerelease bool          `json:"prerelease"`
+	Assets     []githubAsset `json:"assets"`
 }
 
-type Asset struct {
+type githubAsset struct {
 	ID                 int64  `json:"id"`
 	Name               string `json:"name"`
 	Size               int64  `json:"size"`
@@ -68,7 +68,7 @@ type Build struct {
 	URL        string
 	SHA256     string // "" when the asset carries no digest
 	Prerelease bool
-	Asset      Asset
+	Asset      githubAsset
 	Interface  int // what the release's manifest.json declares, 1 without one
 }
 
@@ -92,7 +92,7 @@ func (r Repo) pattern(p Platform) *regexp.Regexp {
 	return regexp.MustCompile("^" + expr)
 }
 
-// Select is CamoufoxFetcher.get_asset: the first asset, in repository and
+// selectBuild is CamoufoxFetcher.get_asset: the first asset, in repository and
 // release order, that names a build for p, is in the entry's version range and,
 // for a pinned copy of the library, is the pinned build. A repository that
 // cannot be listed is skipped for the next, and its error is returned when
@@ -101,7 +101,7 @@ func (r Repo) pattern(p Platform) *regexp.Regexp {
 // The entry's `python_library` range, which pkgman uses to pick the browser
 // range of a Python release, is read as "newest" (parseRepos), not matched
 // against a version.
-func Select(r Repo, pin *Pin, p Platform, list func(repo string) ([]Release, error), interfaceOf func(manifest string) (int, error)) (Build, error) {
+func selectBuild(r Repo, pin *Pin, p Platform, list func(repo string) ([]githubRelease, error), interfaceOf func(manifest string) (int, error)) (Build, error) {
 	re := r.pattern(p)
 	var last error
 	for _, repo := range r.Repos {
@@ -124,7 +124,7 @@ func Select(r Repo, pin *Pin, p Platform, list func(repo string) ([]Release, err
 
 // selectIn is the body of get_asset's loop for one repository: an error from
 // listing its releases or from check ends the repository, not the search.
-func (r Repo) selectIn(repo string, re *regexp.Regexp, pin *Pin, list func(repo string) ([]Release, error), interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
+func (r Repo) selectIn(repo string, re *regexp.Regexp, pin *Pin, list func(repo string) ([]githubRelease, error), interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
 	releases, err := list(repo)
 	if err != nil {
 		return Build{}, false, err
@@ -146,7 +146,7 @@ func (r Repo) selectIn(repo string, re *regexp.Regexp, pin *Pin, list func(repo 
 
 // check is CamoufoxFetcher.check_asset. It reads the release's interface, as
 // Python does while it selects, to record it; it does not refuse a build for it.
-func (r Repo) check(re *regexp.Regexp, a Asset, rel Release, pin *Pin, interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
+func (r Repo) check(re *regexp.Regexp, a githubAsset, rel githubRelease, pin *Pin, interfaceOf func(manifest string) (int, error)) (Build, bool, error) {
 	m := re.FindStringSubmatch(a.Name)
 	if m == nil {
 		return Build{}, false, nil

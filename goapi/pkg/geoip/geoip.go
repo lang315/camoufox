@@ -160,6 +160,17 @@ func mmdbPath(dir string, s Source, ipVersion string) string {
 	return filepath.Join(dir, "geoip", "mmdb", name+"-"+ipVersion+".mmdb")
 }
 
+// ActiveDatabase is the active source's name and the file its database is in,
+// for the cache directory at dir, which may not hold the file yet. The error is
+// load_geoip_config's: a source the user chose and the catalog no longer has.
+func ActiveDatabase(dir string) (name, path string, err error) {
+	s, err := activeSource(dir)
+	if err != nil {
+		return "", "", err
+	}
+	return s.Name, mmdbPath(dir, s, "ipv4"), nil
+}
+
 // buildAge is the time since the database's data was built, from its metadata.
 func buildAge(path string) (time.Duration, error) {
 	r, err := maxminddb.Open(path)

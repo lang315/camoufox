@@ -163,36 +163,40 @@ func TestEnsureWritesTheSharedLayout(t *testing.T) {
 
 // Python's get_active_path: with no config, the first install by repository and
 // build, newest first; a pinned copy runs its own build whatever else is installed.
-func TestFindInstalledPrefersThePinThenTheNewest(t *testing.T) {
+func TestActivePathPrefersThePinThenTheNewest(t *testing.T) {
 	cache := scratchcache.Isolate(t)
 	for _, b := range []struct{ repo, folder, version, build string }{
 		{"lang315", "150.0.1-beta.22", "150.0.1", "beta.22"},
 		{"lang315", "156.0.1-beta.33", "156.0.1", "beta.33"},
 		{"official", "151.0-beta.28", "151.0", "beta.28"},
 	} {
-		dir := filepath.Join(cache, "browsers", b.repo, b.folder)
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		meta := `{"version":"` + b.version + `","build":"` + b.build + `"}`
-		if err := os.WriteFile(filepath.Join(dir, "version.json"), []byte(meta), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		writeInstall(t, cache, b.repo, b.folder, b.version, b.build)
 	}
 	rel := func(dir string) string {
 		r, _ := filepath.Rel(filepath.Join(cache, "browsers"), dir)
 		return filepath.ToSlash(r)
 	}
-
-	if got := rel(findInstalled(cache, nil)); got != "official/151.0-beta.28" {
-		t.Errorf("no pin: %s, want the first by repository, official/151.0-beta.28", got)
+	active := func(pin *Pin) string {
+		t.Helper()
+		dir, err := activePath(cache, pin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return dir
 	}
+
 	pin := &Pin{RepoName: "lang315", Version: "150.0.1", Build: "beta.22"}
-	if got := rel(findInstalled(cache, pin)); got != "lang315/150.0.1-beta.22" {
+	if got := rel(active(pin)); got != "lang315/150.0.1-beta.22" {
 		t.Errorf("pinned to beta.22: %s", got)
 	}
-	if got := findInstalled(cache, &Pin{RepoName: "lang315", Version: "150.0.3", Build: "beta.26"}); got != "" {
+	if got := active(&Pin{RepoName: "lang315", Version: "150.0.3", Build: "beta.26"}); got != "" {
 		t.Errorf("pinned to a build that is not installed: %s, want none", got)
+	}
+	if err := os.Remove(filepath.Join(cache, "config.json")); err != nil {
+		t.Fatal(err)
+	}
+	if got := rel(active(nil)); got != "official/151.0-beta.28" {
+		t.Errorf("no pin: %s, want the first by repository, official/151.0-beta.28", got)
 	}
 }
 
