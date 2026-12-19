@@ -658,8 +658,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
-		// A country with no locale data fails here, before the IPv6 check, as
-		// in Python: on a copy, so nothing is written.
+		// A country with no locale data fails here, when the caller set no
+		// locale, before the IPv6 check, as in Python: on a copy, so nothing is written.
 		probe := *cfg
 		if err := applyGeo(&probe, geo, localeSeed, lc.blockWebRTC, len(lc.locale) > 0); err != nil {
 			return nil, err
@@ -1409,27 +1409,25 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 
 // applyGeo writes IP-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country, with
-// the identity's locale seed, as pythonlib's geoip does, and written whole: a
-// caller who set any locale field keeps theirs, so a drawn language never pairs
-// with the caller's region.
+// the identity's locale seed, as pythonlib's geoip does, and written whole. A
+// caller who set any locale field keeps theirs and gets no draw, so a drawn
+// language never pairs with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
 // from them before the locale:* keys. With WebRTC blocked it gets no IP. A WithLocale
-// (localeSet) is written after this and replaces the whole locale, so geoip still draws, to fail
-// for a country with no data as Python does, but writes none.
+// (localeSet) is written after this and replaces the whole locale, so it draws none: a country
+// with no locale data fails nothing when the caller chose a locale (#784).
 func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC, localeSet bool) error {
 	// A key the caller set counts even empty, as utils.py's is_domain_set and setdefault read it (#728).
 	ownLocale, err := fingerprint.DomainSet(cfg, "navigator.language", "headers.Accept-Language", "locale:")
 	if err != nil {
 		return err
 	}
-	if !ownLocale {
+	if !ownLocale && !localeSet {
 		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
-			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config; or leave WithGeoIP unset and set geolocation:latitude and geolocation:longitude; or pass WithGeoIP(false)", err)
+			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; pass WithLocale or set locale:language and locale:region in the config; or leave WithGeoIP unset and set geolocation:latitude and geolocation:longitude; or pass WithGeoIP(false)", err)
 		}
-		if !localeSet {
-			setLocale(cfg, locale)
-		}
+		setLocale(cfg, locale)
 	}
 	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone

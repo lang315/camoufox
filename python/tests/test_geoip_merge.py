@@ -20,9 +20,11 @@ GEO = {
 
 def _launch(monkeypatch, config, **kwargs):
     monkeypatch.setattr(utils, 'public_ipv6', lambda: None)
-    monkeypatch.setattr(
-        utils, 'get_geolocation', lambda *a, **k: SimpleNamespace(as_config=lambda: dict(GEO))
-    )
+    def geolocate(*a, draw_locale=True, **k):
+        place = {k: v for k, v in GEO.items() if draw_locale or not k.startswith('locale:')}
+        return SimpleNamespace(as_config=lambda: place, timezone=GEO['timezone'], territory='US')
+
+    monkeypatch.setattr(utils, 'get_geolocation', geolocate)
     opts = utils.launch_options(
         config=config, geoip='203.0.113.7', os='linux', headless=True, i_know_what_im_doing=True,
         **kwargs,

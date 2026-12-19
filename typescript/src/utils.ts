@@ -82,7 +82,7 @@ import {
 	validIPv4,
 	validIPv6,
 } from "./ip.js";
-import { handleLocales, SELECTOR } from "./locales.js";
+import { type Geolocation, handleLocales, SELECTOR } from "./locales.js";
 import { INSTALL_DIR, LAUNCHER_CONSTANTS, OS_NAME } from "./paths.js";
 import {
 	buildFile,
@@ -1145,10 +1145,11 @@ export function isDomainSet(
 
 /**
  * Whether this host has a public IPv6 address that geolocates where the IPv4
- * identity does. Warns when it has one that does not.
+ * identity does (same timezone and country). Warns when it has one that does
+ * not. Only the place matters, so no locale is drawn for it (#784).
  */
 async function keepsIPv6(
-	geoConfig: Record<string, any>,
+	geolocation: Geolocation,
 	geoipDb: string | undefined,
 	iKnowWhatImDoing: boolean,
 ): Promise<boolean> {
@@ -1156,18 +1157,18 @@ async function keepsIPv6(
 	if (ipv6 === null) {
 		return false;
 	}
-	let ipv6Config: Record<string, any> = {};
+	let elsewhere: Geolocation | undefined;
 	try {
-		ipv6Config = (await utilsDeps.getGeolocation(ipv6, geoipDb)).asConfig();
+		elsewhere = await utilsDeps.getGeolocation(ipv6, geoipDb, undefined, false);
 	} catch (error) {
 		if (!(error instanceof UnknownIPLocation)) {
 			throw error;
 		}
 	}
 	if (
-		["timezone", "locale:region"].every(
-			(key) => ipv6Config[key] === geoConfig[key],
-		)
+		elsewhere &&
+		elsewhere.timezone === geolocation.timezone &&
+		elsewhere.territory === geolocation.territory
 	) {
 		return true;
 	}
@@ -2520,23 +2521,8 @@ export async function launchOptions({
 			}
 		}
 
-		let geolocation: Awaited<ReturnType<typeof getGeolocation>>;
-		try {
-			geolocation = await utilsDeps.getGeolocation(
-				geoipIp,
-				geoip_db,
-				localeSeed(config, salt),
-			);
-		} catch (e) {
-			if (!(e instanceof UnknownTerritory)) throw e;
-			// Only an unset geoip skips the lookup for a position in config (#783).
-			throw new UnknownTerritory(
-				`${e.message} Leave geoip unset and set geolocation:latitude and ` +
-					"geolocation:longitude in config, or pass geoip: false.",
-			);
-		}
-		const geoConfig = geolocation.asConfig();
-		// The locale is one unit: a caller who set any of it gets none of geoip's.
+		// The locale is one unit: a caller who set any of it gets none of geoip's, so the
+		// territory draw is skipped, and a territory with no locale data fails nothing (#784).
 		// A locale= is drawn once, after this: geoip adds no locale of its own to replace.
 		const ownLocale =
 			pyTruthy(locale) ||
@@ -2546,15 +2532,26 @@ export async function launchOptions({
 				"headers.Accept-Language",
 				"locale:",
 			);
-		for (const [key, value] of Object.entries(geoConfig)) {
+		let geolocation: Geolocation;
+		try {
+			geolocation = await utilsDeps.getGeolocation(
+				geoipIp,
+				geoip_db,
+				localeSeed(config, salt),
+				!ownLocale,
+			);
+		} catch (e) {
+			if (!(e instanceof UnknownTerritory)) throw e;
+			// Only an unset geoip skips the lookup for a position in config (#783).
+			throw new UnknownTerritory(
+				`${e.message} Pass locale, or leave geoip unset and set geolocation:latitude and ` +
+					"geolocation:longitude in config, or pass geoip: false.",
+			);
+		}
+		for (const [key, value] of Object.entries(geolocation.asConfig())) {
 			if (key === "timezone") {
 				setInto(config, key, value);
-			} else if (
-				!(
-					ownLocale &&
-					(key.startsWith("locale:") || key === "navigator.language")
-				)
-			) {
+			} else {
 				config[key] = value;
 			}
 		}
@@ -2566,7 +2563,7 @@ export async function launchOptions({
 		if (
 			!proxy &&
 			validIPv4(geoipIp) &&
-			!(await keepsIPv6(geoConfig, geoip_db, i_know_what_im_doing))
+			!(await keepsIPv6(geolocation, geoip_db, i_know_what_im_doing))
 		) {
 			config["network:ipv4Only"] = true;
 		}

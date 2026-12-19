@@ -62,11 +62,12 @@ export class Locale {
  */
 export class Geolocation {
 	constructor(
-		public readonly locale: Locale,
+		public readonly locale: Locale | undefined,
 		public readonly longitude: number,
 		public readonly latitude: number,
 		public readonly timezone: string,
 		public readonly accuracy?: number,
+		public readonly territory?: string,
 	) {}
 
 	/**
@@ -77,7 +78,7 @@ export class Geolocation {
 			"geolocation:longitude": this.longitude,
 			"geolocation:latitude": this.latitude,
 			timezone: this.timezone,
-			...this.locale.asConfig(),
+			...this.locale?.asConfig(),
 		};
 		if (this.accuracy) {
 			data["geolocation:accuracy"] = this.accuracy;

@@ -30,9 +30,8 @@ import {
 const { OSError } = await import("../src/pycompat.js");
 const { Version } = await import("../src/pkgman.js");
 const { cursory, myuri, normalize, raw } = await import("../src/humanize.js");
-const { InvalidIP, InvalidPropertyType, UnknownIPLocation } = await import(
-	"../src/exceptions.js"
-);
+const { InvalidIP, InvalidPropertyType, UnknownIPLocation, UnknownTerritory } =
+	await import("../src/exceptions.js");
 const cpuAffinity = await import("../src/cpu_affinity.js");
 const { attachDriverDefaults } = await import("../src/driver_defaults.js");
 
@@ -289,11 +288,12 @@ describe("test_launch_environment: prefs", () => {
 		// address geolocates where the identity does; otherwise
 		// network:ipv4Only makes the browser behave as on an IPv4-only network.
 		const IPV4 = "203.0.113.7";
-		const HERE = { timezone: "America/Chicago", "locale:region": "US" };
+		const HERE = { timezone: "America/Chicago", territory: "US" };
 		const PLACES: Record<string, Record<string, string>> = {
 			[IPV4]: HERE,
 			"2001:db8::1": HERE,
-			"2001:db8::2": { timezone: "Europe/Berlin", "locale:region": "DE" },
+			"2001:db8::2": { timezone: "Europe/Berlin", territory: "DE" },
+			"2001:db8::4": { timezone: "Atlantic/Faroe", territory: "FO" },
 		};
 
 		async function launchWith(
@@ -301,11 +301,19 @@ describe("test_launch_environment: prefs", () => {
 			opts: Record<string, any>,
 		) {
 			let sent: Record<string, any> = {};
-			deps.getGeolocation = async (ip: string) => {
+			deps.getGeolocation = async (
+				ip: string,
+				_db?: string,
+				_seed?: number,
+				drawLocale = true,
+			) => {
 				if (!(ip in PLACES)) {
 					throw new UnknownIPLocation(ip);
 				}
-				return { asConfig: () => ({ ...PLACES[ip] }) } as any;
+				if (drawLocale && PLACES[ip].territory === "FO") {
+					throw new UnknownTerritory("No language of FO has a Firefox build.");
+				}
+				return { asConfig: () => ({}), ...PLACES[ip] } as any;
 			};
 			deps.publicIpv6 =
 				typeof hostIPv6 === "function" ? hostIPv6 : async () => hostIPv6;
@@ -354,6 +362,12 @@ describe("test_launch_environment: prefs", () => {
 				expect(warned).toBe(true);
 			});
 		}
+
+		it("takes only the place of an IPv6 address in a country with no shipped language", async () => {
+			const { sent, warned } = await launchWith("2001:db8::4", { geoip: IPV4 });
+			expect(sent["network:ipv4Only"]).toBe(true);
+			expect(warned).toBe(true);
+		});
 
 		it("leaves IPv6 alone behind a proxy", async () => {
 			const { sent } = await launchWith(
@@ -472,13 +486,21 @@ describe("test_launch_environment: prefs", () => {
 			[{}, { "navigator.language": "fr-FR" }, undefined, "en-US"],
 		])("%o %o", async (opts, config, script, requested) => {
 			let sent: Record<string, any> = {};
-			deps.getGeolocation = async () =>
+			deps.getGeolocation = async (
+				_ip: string,
+				_db?: string,
+				_seed?: number,
+				drawLocale = true,
+			) =>
 				({
-					asConfig: () => ({
-						"locale:language": "en",
-						"locale:region": "US",
-						"locale:script": "Latn",
-					}),
+					asConfig: () =>
+						drawLocale
+							? {
+									"locale:language": "en",
+									"locale:region": "US",
+									"locale:script": "Latn",
+								}
+							: {},
 				}) as any;
 			deps.publicIpv6 = async () => null;
 			deps.getEnvVars = (cfg) => {
@@ -506,7 +528,12 @@ describe("test_launch_environment: prefs", () => {
 			extra: Record<string, any> = {},
 		) => {
 			let sent: Record<string, any> = {};
-			deps.getGeolocation = async () => ({ asConfig: () => geoLocale }) as any;
+			deps.getGeolocation = async (
+				_ip: string,
+				_db?: string,
+				_seed?: number,
+				drawLocale = true,
+			) => ({ asConfig: () => (drawLocale ? geoLocale : {}) }) as any;
 			deps.publicIpv6 = async () => null;
 			deps.getEnvVars = (cfg) => {
 				sent = cfg;
@@ -1708,33 +1735,119 @@ describe.skipIf(!MODEL.ok)(
 			expect(languages.size).toBe(1);
 		});
 
-		it("a geoip launch at an exit with no shipped language names the ways out (#783)", async () => {
-			const { SELECTOR, Geolocation } = await import("../src/locales.js");
-			const { UnknownTerritory } = await import("../src/exceptions.js");
-			deps.publicIpv6 = async () => null;
-			deps.getGeolocation = async (_ip: string, _db?: string, seed?: number) =>
-				new Geolocation(
-					await SELECTOR.fromRegion("FO", seed),
-					-6.77,
-					62.01,
-					"Atlantic/Faroe",
-				);
-			const position = {
+		describe("at an exit with no shipped language (#783, #784)", () => {
+			const EXIT = "203.0.113.7";
+			const POSITION = {
 				"geolocation:latitude": 62.01,
 				"geolocation:longitude": -6.77,
 			};
-			// An explicit geoip looks the exit up whatever the config holds (#784).
-			for (const config of [undefined, position]) {
+			beforeEach(async () => {
+				const { SELECTOR, Geolocation } = await import("../src/locales.js");
+				deps.publicIpv6 = async () => null;
+				deps.getGeolocation = async (
+					_ip: string,
+					_db?: string,
+					seed?: number,
+					drawLocale = true,
+				) =>
+					new Geolocation(
+						drawLocale ? await SELECTOR.fromRegion("FO", seed) : undefined,
+						-6.77,
+						62.01,
+						"Atlantic/Faroe",
+						undefined,
+						"FO",
+					);
+			});
+
+			it("names the ways out", async () => {
+				// An explicit geoip looks the exit up whatever the config holds.
+				for (const config of [undefined, POSITION]) {
+					const failure = launchConfig({ os: "linux", geoip: EXIT, config });
+					await expect(failure).rejects.toThrow(UnknownTerritory);
+					await expect(failure).rejects.toThrow(
+						/No language of FO has a Firefox build\. Pass locale, or leave geoip unset and set geolocation:latitude and geolocation:longitude in config, or pass geoip: false\./,
+					);
+				}
+			});
+
+			it.each([
+				["locale", { locale: "fr-FR" }, "locale:language", "fr"],
+				[
+					"locale:language",
+					{ config: { "locale:language": "fr" } },
+					"locale:language",
+					"fr",
+				],
+				[
+					"navigator.language",
+					{ config: { "navigator.language": "fr-FR" } },
+					"navigator.language",
+					"fr-FR",
+				],
+				[
+					"headers.Accept-Language",
+					{ config: { "headers.Accept-Language": "fr-FR" } },
+					"headers.Accept-Language",
+					"fr-FR",
+				],
+			])("a caller's %s gets the launch past it", async (_form, opts, key, value) => {
+				const config = await launchConfig({
+					os: "linux",
+					geoip: EXIT,
+					...opts,
+				});
+				expect(config[key]).toBe(value);
+				expect(config.timezone).toBe("Atlantic/Faroe");
+				expect(config["geolocation:latitude"]).toBe(62.01);
+				expect(config["geolocation:longitude"]).toBe(-6.77);
+				expect(config["webrtc:ipv4"]).toBe(EXIT);
+			});
+
+			it("a bare territory as the caller's locale still raises", async () => {
 				const failure = launchConfig({
 					os: "linux",
-					geoip: "203.0.113.7",
-					config,
+					geoip: EXIT,
+					locale: "FO",
 				});
 				await expect(failure).rejects.toThrow(UnknownTerritory);
 				await expect(failure).rejects.toThrow(
-					/No language of FO has a Firefox build\. Leave geoip unset and set geolocation:latitude and geolocation:longitude in config, or pass geoip: false\./,
+					/^No language of FO has a Firefox build\.$/,
 				);
-			}
+			});
+
+			it("skipping the draw moves no other draw", async () => {
+				// The draw has its own seed stream (localeSeed), so a launch that skips
+				// it is the launch without geoip plus the exit's position, key for key.
+				const fp = fingerprints.generateFingerprint({ os: "linux" });
+				const placed = await launchConfig({
+					os: "linux",
+					fingerprint: fp,
+					geoip: EXIT,
+					locale: "fr-FR",
+				});
+				const plain = await launchConfig({
+					os: "linux",
+					fingerprint: fp,
+					locale: "fr-FR",
+				});
+				// canvas:seed is drawn at random for every launch on a host that noises its canvas.
+				const geoKeys = [
+					"canvas:seed",
+					"timezone",
+					"geolocation:latitude",
+					"geolocation:longitude",
+					"webrtc:ipv4",
+					"network:ipv4Only",
+				];
+				const without = (c: Record<string, any>) =>
+					Object.fromEntries(
+						Object.entries(c).filter(([k]) => !geoKeys.includes(k)),
+					);
+				expect(without(placed)).toEqual(without(plain));
+				expect(placed.timezone).toBe("Atlantic/Faroe");
+				expect("timezone" in plain).toBe(false);
+			});
 		});
 
 		it("a caller user agent alone still fixes the drawn platform", async () => {

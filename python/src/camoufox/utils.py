@@ -34,7 +34,7 @@ from .coherence import determine_ua_os
 from .geolocation import get_geolocation
 from .humanize import HumanizeSetting, normalize as normalize_humanize
 from .ip import ExitGeo, Proxy, proxy_auth_env, proxy_auth_init_script, public_ip, public_ipv6, socks5_auth, valid_ipv4, valid_ipv6
-from .locales import SELECTOR, handle_locales
+from .locales import SELECTOR, Geolocation, handle_locales
 import warnings
 from random import Random, randint
 
@@ -833,18 +833,23 @@ def is_domain_set(
 
 
 def _keeps_ipv6(
-    geo_config: Dict[str, Any], geoip_db: Optional[str], i_know_what_im_doing: bool
+    geolocation: Geolocation, geoip_db: Optional[str], i_know_what_im_doing: bool
 ) -> bool:
     """Whether this host has a public IPv6 address that geolocates where the
-    IPv4 identity does. Warns when it has one that does not."""
+    IPv4 identity does (same timezone and country). Warns when it has one that
+    does not. Only the place matters, so no locale is drawn for it (#784)."""
     ipv6 = public_ipv6()
     if ipv6 is None:
         return False
     try:
-        ipv6_config = get_geolocation(ipv6, geoip_db=geoip_db).as_config()
+        elsewhere = get_geolocation(ipv6, geoip_db=geoip_db, draw_locale=False)
     except UnknownIPLocation:
-        ipv6_config = {}
-    if all(ipv6_config.get(key) == geo_config.get(key) for key in ('timezone', 'locale:region')):
+        elsewhere = None
+    if (
+        elsewhere
+        and elsewhere.timezone == geolocation.timezone
+        and elsewhere.territory == geolocation.territory
+    ):
         return True
     LeakWarning.warn('ipv6_elsewhere', i_know_what_im_doing)
     return False
@@ -2129,26 +2134,29 @@ def launch_options(
             elif valid_ipv6(geoip):
                 set_into(config, 'webrtc:ipv6', geoip)
 
-        try:
-            geolocation = get_geolocation(
-                geoip, geoip_db=geoip_db, seed=locale_seed(config, _identity_salt)
-            )
-        except UnknownTerritory as e:
-            # Only an unset geoip skips the lookup for a position in config (#783).
-            raise UnknownTerritory(
-                f"{e} Leave geoip unset and set geolocation:latitude and geolocation:longitude "
-                "in config, or pass geoip=False."
-            ) from e
-        geo_config = geolocation.as_config()
-        # The locale is one unit: a caller who set any of it gets none of geoip's.
+        # The locale is one unit: a caller who set any of it gets none of geoip's, so the
+        # territory draw is skipped, and a territory with no locale data fails nothing (#784).
         # A locale= is drawn once, after this: geoip adds no locale of its own to replace.
         own_locale = bool(locale) or is_domain_set(
             config, 'navigator.language', 'headers.Accept-Language', 'locale:'
         )
-        for key, value in geo_config.items():
+        try:
+            geolocation = get_geolocation(
+                geoip,
+                geoip_db=geoip_db,
+                seed=locale_seed(config, _identity_salt),
+                draw_locale=not own_locale,
+            )
+        except UnknownTerritory as e:
+            # Only an unset geoip skips the lookup for a position in config (#783).
+            raise UnknownTerritory(
+                f"{e} Pass locale=, or leave geoip unset and set geolocation:latitude and "
+                "geolocation:longitude in config, or pass geoip=False."
+            ) from e
+        for key, value in geolocation.as_config().items():
             if key == 'timezone':
                 config.setdefault(key, value)
-            elif not (own_locale and (key.startswith('locale:') or key == 'navigator.language')):
+            else:
                 config[key] = value
 
         # Without a proxy, a site that has an IPv6 address sees this host's,
@@ -2156,7 +2164,7 @@ def launch_options(
         # it places the host where the identity does; otherwise the browser
         # behaves as on an IPv4-only network.
         if not proxy and valid_ipv4(geoip) and not _keeps_ipv6(
-            geo_config, geoip_db, i_know_what_im_doing
+            geolocation, geoip_db, i_know_what_im_doing
         ):
             config['network:ipv4Only'] = True
 

@@ -278,11 +278,15 @@ def needs_update(config: Optional[Dict] = None) -> bool:
 
 
 def get_geolocation(
-    ip: str, geoip_db: Optional[str] = None, seed: Optional[int] = None
+    ip: str,
+    geoip_db: Optional[str] = None,
+    seed: Optional[int] = None,
+    draw_locale: bool = True,
 ) -> Geolocation:
     """
     Gets the geolocation for an IP address. The same `seed` draws the same locale
-    for the country; None draws a new one each time.
+    for the country; None draws a new one each time. With `draw_locale=False` the
+    result has no locale, so a country with no locale data raises nothing (#784).
     """
     import maxminddb
 
@@ -310,11 +314,12 @@ def get_geolocation(
         timezone = _find_in(resp, paths['timezone'])
 
         iso_code = str(iso_code).upper()
-        locale = SELECTOR.from_region(iso_code, seed)
+        locale = SELECTOR.from_region(iso_code, seed) if draw_locale else None
 
         return Geolocation(
             locale=locale,
             longitude=float(longitude),
             latitude=float(latitude),
             timezone=str(timezone),
+            territory=iso_code,
         )

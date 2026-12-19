@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #784: a caller's locale did not get a launch past an exit with no shipped language
+
+**Resolved by:** #784. Refs #783.
+
+**Symptom.** After #783, `launch_options(geoip=<an exit in FO>, locale="fr-FR")` raised `UnknownTerritory: No language of FO has a Firefox build.` The caller had chosen the locale, and the launch still failed. TypeScript did the same; goapi did it for `WithLocale` only, because its config-key forms already skipped the draw.
+
+**Root cause.** `launch_options` called `get_geolocation(..., seed=locale_seed(...))` before it read the caller's locale, and `get_geolocation` always ran `SELECTOR.from_region`. The draw raised for a territory with no shipped language, and a locale the caller set (`own_locale`, computed after the call) could not prevent it. The merge below the call already discarded the drawn locale for such a caller, so the draw only had a failure to give. goapi's `applyGeo` drew for `WithLocale` on purpose, "to fail as Python does". The IPv6 check (`_keeps_ipv6`, `keepsIPv6`) called `get_geolocation` for the host's IPv6 address and so drew a locale as well, whose only use was `locale:region` as a stand-in for the country.
+
+**Fix.** `get_geolocation` (`getGeolocation`) takes `draw_locale` (`drawLocale`), and `Geolocation` carries its `territory`, with `locale` optional. `launch_options` reads the caller's locale first and asks for no locale when it holds one; the merge loop lost its locale filter. The IPv6 check asks for no locale and compares timezone and territory, which is what goapi's compared. goapi's `applyGeo` skips the draw for `localeSet` too. The error without a caller locale names `locale=` (`WithLocale`) among the ways out. Rule `geoip-caller-locale-skips-the-territory-draw`.
+
+**Evidence.** Red on `6373a98e`: the `locale=`, `locale:language`, `navigator.language` and `headers.Accept-Language` cases of `test_a_callers_locale_gets_a_launch_past_an_exit_with_no_shipped_language` raised `UnknownTerritory`, as did the TypeScript cases of `at an exit with no shipped language (#783, #784)` and goapi's `TestPlanLaunchCallersLocaleGetsPastAnExitWithNoShippedLanguage` (`WithLocale`). Green with the fix. Mutation: restoring the draw on the caller-locale path (`draw_locale=True`, `drawLocale` true, `if !ownLocale` without `&& !localeSet`) turned 12 Python, 11 TypeScript and 2 goapi tests red. The draw moves no other draw: each launcher compares the launch at the FO exit with the same launch with no geoip, key for key outside the exit's place.
+
+**What misled the investigation.** The merge below the draw already skipped the locale keys for a caller who set one, which read as if the draw were harmless for that caller. It was not: it ran, and could raise, before the merge. The IPv6 check is a second caller of the same function; a fix at the one call in `launch_options` would have left an FO or LA IPv6 address raising `UnknownTerritory` from a launch whose IPv4 exit was fine.
+
 ## #783: a geoip locale draw claimed languages Firefox ships no build for
 
 **Resolved by:** #783. Refs #562, #784.
@@ -20,7 +34,7 @@ later change should read first.
 
 **Root cause.** `StatisticalLocaleSelector.from_region` (`fromRegion`, goapi's `territory-locales.json`) drew from every `languagePopulation` of `territoryInfo.xml`, which is CLDR's census of who speaks what. A real Firefox reports the locale of its own build, and there is no Bavarian, Low German, Swahili or Gheg Albanian build, so the identity claimed a browser that does not exist.
 
-**Fix.** `python/src/camoufox/shipped-locales.json` holds `browser/locales/shipped-locales` of the pinned Firefox with its release tag. `_load_territory_data` (`loadTerritoryData`) keeps the languages whose base language (`zh_Hant` is `zh`, `sr_Latn` is `sr`) is the base language of a shipped locale (`pt-BR` is `pt`), and renormalises. TypeScript reads the same file (`DATA_FILES`); goapi's table is regenerated from Python's draw. A territory with nothing left raises `UnknownTerritory`, whether it comes from a geoip exit (the error names the ways out), a context placed at an exit, or an explicit `locale="FO"`. 171 of 257 territories change their draw and 7 raise: AQ, BV, CP, GS, HM (only `und`), FO and LA, which are inhabited and fail a geoip launch until #784. `ci/tests/test_shipped_locales.py` fails when the recorded Firefox version stops matching `browser/upstream.sh`. `from_language` is unchanged. Decision and counts: [`geoip-locale-draw-keeps-the-languages-firefox-ships`](../ci/tribal-rules.yml).
+**Fix.** `python/src/camoufox/shipped-locales.json` holds `browser/locales/shipped-locales` of the pinned Firefox with its release tag. `_load_territory_data` (`loadTerritoryData`) keeps the languages whose base language (`zh_Hant` is `zh`, `sr_Latn` is `sr`) is the base language of a shipped locale (`pt-BR` is `pt`), and renormalises. TypeScript reads the same file (`DATA_FILES`); goapi's table is regenerated from Python's draw. A territory with nothing left raises `UnknownTerritory`, whether it comes from a geoip exit (the error names the ways out), a context placed at an exit, or an explicit `locale="FO"`. 171 of 257 territories change their draw and 7 raise: AQ, BV, CP, GS, HM (only `und`), FO and LA, which are inhabited and failed a geoip launch until #784, which lets a caller's locale past them. `ci/tests/test_shipped_locales.py` fails when the recorded Firefox version stops matching `browser/upstream.sh`. `from_language` is unchanged. Decision and counts: [`geoip-locale-draw-keeps-the-languages-firefox-ships`](../ci/tribal-rules.yml).
 
 Tried and dropped: aliasing `fil` to `tl` and `no` to `nb` (PH, CA, US and NO keep other languages); falling back to the unfiltered draw for a territory with nothing shipped (a silent claim of a browser that does not exist).
 

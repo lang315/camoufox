@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import warnings
+from types import SimpleNamespace
 
 import pytest
 
@@ -268,25 +269,21 @@ class TestGeoipIPv6:
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
     IPV4 = "203.0.113.7"
-    HERE = {"timezone": "America/Chicago", "locale:region": "US"}
+    HERE = {"timezone": "America/Chicago", "territory": "US"}
     PLACES = {
         IPV4: HERE,
         "2001:db8::1": HERE,
-        "2001:db8::2": {"timezone": "Europe/Berlin", "locale:region": "DE"},
+        "2001:db8::2": {"timezone": "Europe/Berlin", "territory": "DE"},
+        "2001:db8::4": {"timezone": "Atlantic/Faroe", "territory": "FO"},
     }
 
     def _launch(self, monkeypatch, host_ipv6, **kwargs):
-        class Location:
-            def __init__(self, config):
-                self.config = config
-
-            def as_config(self):
-                return dict(self.config)
-
         def geolocate(ip, **kwargs):
             if ip not in self.PLACES:
                 raise utils.UnknownIPLocation(ip)
-            return Location(self.PLACES[ip])
+            if kwargs.get("draw_locale", True) and self.PLACES[ip]["territory"] == "FO":
+                raise utils.UnknownTerritory("No language of FO has a Firefox build.")
+            return SimpleNamespace(as_config=dict, **self.PLACES[ip])
 
         sent = {}
         monkeypatch.setattr(utils, "get_geolocation", geolocate)
@@ -313,6 +310,13 @@ class TestGeoipIPv6:
     ):
         with pytest.warns(utils.LeakWarning, match="IPv6 address geolocates somewhere other"):
             sent = self._launch(monkeypatch, host_ipv6, geoip=self.IPV4)
+        assert sent["network:ipv4Only"] is True
+
+    def test_ipv6_in_a_country_with_no_shipped_language_is_only_a_place(
+        self, monkeypatch, isolated_launch_dependencies
+    ):
+        with pytest.warns(utils.LeakWarning, match="IPv6 address geolocates somewhere other"):
+            sent = self._launch(monkeypatch, "2001:db8::4", geoip=self.IPV4)
         assert sent["network:ipv4Only"] is True
 
     def test_proxy_leaves_ipv6_alone(self, monkeypatch, isolated_launch_dependencies):
