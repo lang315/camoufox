@@ -107,6 +107,19 @@ describe("a region the registry lacks (#562)", () => {
 	});
 });
 
+describe("a region locale after a region-less one (#562)", () => {
+	it("clears the carrier of the region-less locale but keeps a caller's navigator.language", async () => {
+		const config: Record<string, any> = {};
+		await handleLocales("XK", config, 1);
+		await handleLocales("fr-FR", config);
+		expect(config["navigator.language"]).toBeUndefined();
+		expect(config["locale:region"]).toBe("FR");
+		const own: Record<string, any> = { "navigator.language": "de-DE" };
+		await handleLocales("fr-FR", own);
+		expect(own["navigator.language"]).toBe("de-DE");
+	});
+});
+
 describe("handleLocale", () => {
 	it("resolves a bare region to a plausible language", async () => {
 		const locale = await handleLocale("JP");

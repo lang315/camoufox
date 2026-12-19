@@ -40,10 +40,8 @@ export class Locale {
 	/**
 	 * Converts the locale to an intl config object.
 	 *
-	 * The browser builds its Intl and Accept-Language locale from locale:language
-	 * and locale:region together, or from navigator.language
-	 * (Locale::GetCamouLocale, CamoufoxWindow's applyAcceptLanguages). A locale
-	 * with no region (#562) reaches it through navigator.language.
+	 * A locale with no region reaches the browser through navigator.language
+	 * (tribal rule region-the-registry-lacks-gives-a-region-less-locale).
 	 */
 	asConfig(): Record<string, string> {
 		const data: Record<string, string> = { "locale:language": this.language };
@@ -217,9 +215,16 @@ export async function handleLocales(
 	// First, handle the first locale. This will be used for the intl api.
 	const intlLocale = await handleLocale(list[0], false, seed);
 	// One unit: a language with no default script, or no region, must not keep an older one.
-	for (const key of ["locale:script", "locale:region", "navigator.language"]) {
-		delete config[key];
+	// navigator.language goes only when it is the carrier of an earlier region-less
+	// locale; a caller's own stays.
+	if (
+		!("locale:region" in config) &&
+		config["navigator.language"] === config["locale:language"]
+	) {
+		delete config["navigator.language"];
 	}
+	delete config["locale:script"];
+	delete config["locale:region"];
 	Object.assign(config, intlLocale.asConfig());
 
 	if (list.length < 2) {

@@ -107,6 +107,24 @@ func TestPlanLaunchLocaleKosovoReplacesAnEarlierRegion(t *testing.T) {
 	}
 }
 
+// A region locale clears the navigator.language that carried a region-less one, and keeps a caller's.
+func TestSetLocaleClearsOnlyTheCarrierOfARegionLessLocale(t *testing.T) {
+	cfg := &config.Config{}
+	setLocale(cfg, "sq", "Latn", "")
+	if cfg.NavigatorLanguage != "sq" {
+		t.Fatalf("a region-less locale left navigator.language %q", cfg.NavigatorLanguage)
+	}
+	setLocale(cfg, "fr", "Latn", "FR")
+	if cfg.NavigatorLanguage != "" || cfg.LocaleRegion != "FR" {
+		t.Errorf("navigator.language %q, region %q", cfg.NavigatorLanguage, cfg.LocaleRegion)
+	}
+	own := &config.Config{NavigatorLanguage: "de-DE"}
+	setLocale(own, "fr", "Latn", "FR")
+	if own.NavigatorLanguage != "de-DE" {
+		t.Errorf("a caller's navigator.language became %q", own.NavigatorLanguage)
+	}
+}
+
 // ip-api sends upper case; Python upper-cases the code before from_region all the same.
 func TestGeoIPReadsTheCountryInAnyCase(t *testing.T) {
 	cfg := &config.Config{}

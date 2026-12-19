@@ -169,3 +169,13 @@ def test_no_launch_step_but_the_locale_writes_navigator_language(kosovo_ip):
     fingerprint = fp.generate_fingerprint(os="linux")
     assert "navigator.language" not in launch(fingerprint=fingerprint)
     assert "navigator.language" in launch(fingerprint=fingerprint, geoip=IP)
+
+
+def test_a_region_locale_clears_the_carrier_of_a_region_less_one_but_keeps_a_callers_navigator_language():
+    config = {}
+    locales.handle_locales("XK", config, seed=1)
+    locales.handle_locales("fr-FR", config)
+    assert "navigator.language" not in config and config["locale:region"] == "FR"
+    own = {"navigator.language": "de-DE"}
+    locales.handle_locales("fr-FR", own)
+    assert own["navigator.language"] == "de-DE"

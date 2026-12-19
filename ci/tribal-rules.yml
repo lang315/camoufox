@@ -1816,8 +1816,9 @@ rules:
       locale:region and no browser.search.region for it, or the browser would
       answer with the host's locale, which is a leak. The
       geoip merge skips navigator.language together with locale:* when the
-      caller set a locale; handle_locales replaces locale:region and
-      navigator.language with the locale= it is given. A later change to
+      caller set a locale; handle_locales replaces locale:region, and a
+      navigator.language that carried an earlier region-less locale, with the
+      locale= it is given; one the caller set stays. A later change to
       either reader must keep this path working.
 
   - id: random-preset-is-a-random-draw

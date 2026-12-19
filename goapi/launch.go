@@ -1379,12 +1379,16 @@ func freshSaltFrom(rng *rand.Rand) *uint64 {
 	return &s
 }
 
-// setLocale writes a drawn locale as one unit, replacing any older one. The browser builds its
-// Intl and Accept-Language locale from locale:language and locale:region together, or from
-// navigator.language (see fingerprint.NavigatorLanguage), so a locale with no region (#562) reaches it that way.
+// setLocale writes a drawn locale as one unit, replacing any older one.
 func setLocale(cfg *config.Config, language, script, region string) {
+	// Only the carrier of an earlier region-less locale goes; a caller's own navigator.language stays.
+	if cfg.LocaleRegion == "" && cfg.NavigatorLanguage == cfg.LocaleLanguage {
+		cfg.NavigatorLanguage = ""
+	}
 	cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
-	cfg.NavigatorLanguage = fingerprint.NavigatorLanguage(language, region)
+	if carrier := fingerprint.NavigatorLanguage(language, region); carrier != "" {
+		cfg.NavigatorLanguage = carrier
+	}
 }
 
 // applyLocale writes WithLocale's keys onto cfg. Language, region and script are

@@ -36,10 +36,8 @@ class Locale:
         """
         Converts the locale to a intl config dictionary.
 
-        The browser builds its Intl and Accept-Language locale from locale:language and
-        locale:region together, or from navigator.language (Locale::GetCamouLocale,
-        CamoufoxWindow's applyAcceptLanguages). A locale with no region (#562) reaches it
-        through navigator.language.
+        A locale with no region reaches the browser through navigator.language
+        (tribal rule region-the-registry-lacks-gives-a-region-less-locale).
         """
         data = {'locale:language': self.language}
         if self.region:
@@ -175,7 +173,11 @@ def handle_locales(
     # First, handle the first locale. This will be used for the intl api.
     intl_locale = handle_locale(locales[0], seed=seed)
     # One unit: a language with no default script, or no region, must not keep an older one.
-    for key in ('locale:script', 'locale:region', 'navigator.language'):
+    # navigator.language goes only when it is the carrier of an earlier region-less locale;
+    # a caller's own stays.
+    if 'locale:region' not in config and config.get('navigator.language') == config.get('locale:language'):
+        config.pop('navigator.language', None)
+    for key in ('locale:script', 'locale:region'):
         config.pop(key, None)
     config.update(intl_locale.as_config())
 
