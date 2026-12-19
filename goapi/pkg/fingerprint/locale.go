@@ -63,22 +63,22 @@ func LocaleSeed(cfg *config.Config, salt uint64) uint64 {
 // weighted by its share of the territory's population, then normalized
 // against the IANA registry. The same seed draws the same locale. A country
 // from_region cannot draw for is an error.
-func TerritoryLocale(country string, seed uint64) (language, script, region string, err error) {
+func TerritoryLocale(country string, seed uint64) (Locale, error) {
 	table, err := territoryLocales()
 	if err != nil {
-		return "", "", "", err
+		return Locale{}, err
 	}
 	entries := table[country]
 	var e territoryLocale
 	if len(entries) > 0 {
 		if e, err = drawLocale(entries, seed); err != nil {
-			return "", "", "", err
+			return Locale{}, err
 		}
 	}
 	if e.Language == "" {
-		return "", "", "", errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
+		return Locale{}, errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
 	}
-	return e.Language, e.Script, e.Region, nil
+	return Locale{e.Language, e.Script, e.Region}, nil
 }
 
 // drawLocale is random.Random(seed).choices(entries, weights)[0], pythonlib's
@@ -95,10 +95,25 @@ func drawLocale(entries []territoryLocale, seed uint64) (territoryLocale, error)
 	return entries[i], nil
 }
 
+// Locale is a language with the script and region pythonlib's Locale holds, each empty where it
+// has none.
+type Locale struct{ Language, Script, Region string }
+
+// NavigatorLanguage is the navigator.language pythonlib's Locale.as_config writes for the locale:
+// its language when it has no region, empty when it has one (tribal rule
+// region-the-registry-lacks-gives-a-region-less-locale).
+func (l Locale) NavigatorLanguage() string {
+	if l.Region == "" {
+		return l.Language
+	}
+	return ""
+}
+
 // Locales are the locale:* values pythonlib's handle_locales writes for a
 // locale= input. Script and All are empty where it writes none.
 type Locales struct {
-	Language, Script, Region, All string
+	Locale
+	All string
 	// NoRegion counts the bare languages a region was drawn for, each of which
 	// pythonlib warns about (no_region).
 	NoRegion int
@@ -125,7 +140,7 @@ func HandleLocales(locales []string, seed uint64) (Locales, error) {
 	if err != nil {
 		return Locales{}, err
 	}
-	out.Language, out.Script, out.Region = first.Language, first.Script, first.Region
+	out.Locale = Locale{first.Language, first.Script, first.Region}
 	if len(locales) < 2 {
 		return out, nil
 	}

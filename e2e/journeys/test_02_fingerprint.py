@@ -65,6 +65,19 @@ def test_locale_option_reaches_navigator_and_intl(drv, site, binary, check):
     check.done()
 
 
+def test_a_territory_with_no_registry_region_claims_its_language_alone(drv, site, check):
+    """#562: locale="XK" draws one of Kosovo's languages with no region, which reaches the
+    browser as navigator.language (locale-spoofing.patch). A page reads that language alone in
+    navigator.language and navigator.languages, and the server in Accept-Language."""
+    fp, req = measure(drv, site, os="windows", locale="XK")
+    language = fp["main"]["language"]
+    check(language in ("sq", "aln", "sr"), f"navigator.language={language!r}")
+    check(fp["main"]["languages"] == [language], f"navigator.languages={fp['main']['languages']!r}")
+    wire = coherence._header(req, "Accept-Language")
+    check(wire is not None and wire.split(",")[0].split(";")[0].strip() == language, f"Accept-Language={wire!r}")
+    check.done()
+
+
 @pytest.mark.parametrize("os_name", ["windows", "macos", "linux"])
 def test_new_context_fingerprint_is_coherent(drv, site, os_name, check):
     print(cite("unique_context"))

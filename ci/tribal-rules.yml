@@ -1817,6 +1817,41 @@ rules:
       locale from a random seed, and a fresh salt even with a preset, as Python
       does (#732).
 
+  - id: region-the-registry-lacks-gives-a-region-less-locale
+    title: A territory the language-subtag registry has no region for claims its language with no region, carried by navigator.language, in all three launchers (#562)
+    check: automated   # browser/tests/native/test_tribal_rules.py (the two readers), python/tests/test_geoip_locale_seed.py, typescript/tests/locale.test.ts and launch.test.ts, goapi/geo_locale_test.go, ci/tests/test_goapi_locale_vectors.py
+    evidence:
+      - "issue #562, maintainer decision 2026-12-18: claim the language with no region for a territory the registry does not list; a nearby registry region (sq-AL) would claim Albania while the geolocation says Kosovo, and an error asking the caller to pass locale was not chosen"
+      - "modules/libpref/init/all.js sets intl.accept_languages to \"und\", read through Services.locale.acceptLanguages: a real Firefox takes its Accept-Language from the locale of its own build, so an Albanian build reports sq with no Kosovo region"
+      - "browser/patches/locale-spoofing.patch, Locale::GetCamouLocale: the Intl and OS locale is locale:language and locale:region together, else navigator.language, else nothing (the host's)"
+      - "browser/additions/browser/modules/CamoufoxWindow.sys.mjs, applyAcceptLanguages: intl.accept_languages is locale:all, else navigator.language, else locale:language and locale:region together"
+      - "measured over the 258 territories of territoryInfo.xml: only XK has a language that does not normalize with its region, in pythonlib's language-tags registry and, 30 seeds per territory, the npm one (ZZ lists no language and raises as before)"
+    rationale: >-
+      XK is a user-assigned ISO 3166 code, so the language-tags registry has no
+      such region and no tag "<lang>-XK" normalizes. locales.locale_in_region
+      (localeInRegion, setLocale in goapi) draws the language from
+      territoryInfo.xml as before and, for a region the registry lacks, gives
+      the language alone with its Suppress-Script (sr_Latn is sr with no script, as sr-Latn-RS is). Only XK is affected, in
+      Python and in the npm registry alike. normalize_locale stays strict, so a
+      caller's "sq-XK" is still an error, and a language the registry refuses
+      is still InvalidLocale. The browser ignores a language with no region
+      unless navigator.language carries it: GetCamouLocale and
+      applyAcceptLanguages both need locale:language and locale:region
+      together, or navigator.language. So Locale.as_config writes
+      navigator.language for a locale with no region, and the launch writes no
+      locale:region and no browser.search.region for it, or the browser would
+      answer with the host's locale, which is a leak. The
+      geoip merge skips navigator.language together with locale:* when the
+      caller set a locale, and when a locale= is given, which draws the locale
+      once, so nothing written earlier has to be cleared. handle_locales
+      replaces locale:script and locale:region and never overwrites a
+      navigator.language the caller set. Which key is the caller's is never
+      read off its value. The context path needs no extra step: a context
+      placed at an exit passes its locale, region-less too, to Playwright's
+      locale option. A later change to either reader must keep this path
+      working. Known limit (#783): the draw stays CLDR's, so a language
+      Firefox ships no build for (aln) is claimed as drawn; #783 covers it.
+
   - id: random-preset-is-a-random-draw
     title: A drawn preset is a random draw by design, so goapi's need not match Python's (#628)
     check: manual   # ci/conformance-diffs.yml, ci/tests/test_conformance.py

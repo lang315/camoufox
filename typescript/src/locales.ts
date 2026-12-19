@@ -39,15 +39,17 @@ export class Locale {
 
 	/**
 	 * Converts the locale to an intl config object.
+	 *
+	 * A locale with no region reaches the browser through navigator.language
+	 * (tribal rule region-the-registry-lacks-gives-a-region-less-locale).
 	 */
 	asConfig(): Record<string, string> {
-		if (!this.region) {
-			throw new Error("AssertionError: Locale.asConfig() needs a region");
+		const data: Record<string, string> = { "locale:language": this.language };
+		if (this.region) {
+			data["locale:region"] = this.region;
+		} else {
+			data["navigator.language"] = this.language;
 		}
-		const data: Record<string, string> = {
-			"locale:region": this.region,
-			"locale:language": this.language,
-		};
 		if (this.script) {
 			data["locale:script"] = this.script;
 		}
@@ -130,6 +132,30 @@ export function normalizeLocale(locale: string): Locale {
 }
 
 /**
+ * The locale of `language` in `region`, for a language and region CLDR names.
+ * A region the registry lacks (Kosovo's XK, a user-assigned ISO 3166 code)
+ * gives the language alone, as a browser built for it reports it (#562). A
+ * language the registry refuses is still InvalidLocale.
+ */
+export function localeInRegion(language: string, region: string): Locale {
+	const tag = language.replaceAll("_", "-");
+	if (tags.region(region)) {
+		return normalizeLocale(`${tag}-${region}`);
+	}
+	verifyLocale(tag);
+	const record = tags(tag).language();
+	if (!record) {
+		throw InvalidLocale.invalidInput(tag);
+	}
+	const suppressScript = record.script();
+	return new Locale(
+		record.format(),
+		undefined,
+		suppressScript ? suppressScript.format() : undefined,
+	);
+}
+
+/**
  * Handles a locale input, normalizing it if necessary. A territory or a bare
  * language draws its locale from `seed` (see StatisticalLocaleSelector).
  */
@@ -188,9 +214,16 @@ export async function handleLocales(
 
 	// First, handle the first locale. This will be used for the intl api.
 	const intlLocale = await handleLocale(list[0], false, seed);
-	// One unit: a language with no default script must not keep an older one.
+	// One unit: a language with no default script, or no region, must not keep an older one.
 	delete config["locale:script"];
-	Object.assign(config, intlLocale.asConfig());
+	delete config["locale:region"];
+	const { "navigator.language": carrier, ...intlConfig } =
+		intlLocale.asConfig();
+	// A navigator.language the caller set keeps answering, as it does for a locale with a region.
+	if (carrier !== undefined && !("navigator.language" in config)) {
+		config["navigator.language"] = carrier;
+	}
+	Object.assign(config, intlConfig);
 
 	if (list.length < 2) {
 		return;
@@ -387,11 +420,10 @@ export class StatisticalLocaleSelector {
 	 */
 	async fromRegion(region: string, seed?: number): Promise<Locale> {
 		const [languages, probabilities] = await this.loadTerritoryData(region);
-		const language = weightedChoice(languages, probabilities, seed).replaceAll(
-			"_",
-			"-",
+		return localeInRegion(
+			weightedChoice(languages, probabilities, seed),
+			region,
 		);
-		return normalizeLocale(`${language}-${region}`);
 	}
 
 	/**
@@ -401,7 +433,7 @@ export class StatisticalLocaleSelector {
 	async fromLanguage(language: string, seed?: number): Promise<Locale> {
 		const [regions, probabilities] = await this.loadLanguageData(language);
 		const region = weightedChoice(regions, probabilities, seed);
-		return normalizeLocale(`${language}-${region}`);
+		return localeInRegion(language, region);
 	}
 }
 

@@ -108,13 +108,13 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve the context proxy's exit: %w", err)
 		}
-		language, _, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), rand.Uint64())
+		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), rand.Uint64())
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: locale for the context proxy's exit country: %w", err)
 		}
-		plan.timezone, plan.locale = info.Timezone, language
-		if region != "" {
-			plan.locale += "-" + region
+		plan.timezone, plan.locale = info.Timezone, locale.Language
+		if locale.Region != "" {
+			plan.locale += "-" + locale.Region
 		}
 		if webrtcIP == "" {
 			webrtcIP = info.IP

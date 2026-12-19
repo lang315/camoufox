@@ -118,6 +118,22 @@ describe("NewContext proxy lookup", () => {
 		);
 	});
 
+	it("claims the language alone at a Kosovo exit, which the registry has no region for (#562)", async () => {
+		impit.respond = async () => ({
+			...EXIT,
+			timezone: "Europe/Belgrade",
+			countryCode: "XK",
+			lat: 42.6629,
+			lon: 21.1655,
+		});
+		const { browser, calls } = fakeBrowser();
+		await NewContext(browser, {
+			os: "linux",
+			proxy: { server: "http://proxy.example.com:8080" },
+		});
+		expect(["sq", "aln", "sr"]).toContain(calls.options.locale);
+	});
+
 	it("moves the locale and position with the clock", async () => {
 		const { browser, calls } = fakeBrowser();
 		await NewContext(browser, {

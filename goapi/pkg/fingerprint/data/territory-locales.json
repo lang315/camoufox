@@ -9011,19 +9011,27 @@
  ],
  "XK": [
   {
-   "invalid": "sq-XK",
+   "language": "sq",
+   "region": "",
+   "script": "Latn",
    "weight": 0.5227272727272727
   },
   {
-   "invalid": "aln-XK",
+   "language": "aln",
+   "region": "",
+   "script": "",
    "weight": 0.42045454545454547
   },
   {
-   "invalid": "sr-XK",
+   "language": "sr",
+   "region": "",
+   "script": "",
    "weight": 0.028409090909090908
   },
   {
-   "invalid": "sr-Latn-XK",
+   "language": "sr",
+   "region": "",
+   "script": "",
    "weight": 0.028409090909090908
   }
  ],

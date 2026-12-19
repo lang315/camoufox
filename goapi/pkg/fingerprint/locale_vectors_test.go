@@ -54,15 +54,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 			t.Errorf("%q at seed %v: %v, want %v", locales, c.Seed, err, c.Config)
 			continue
 		}
-		config := map[string]string{}
-		for k, v := range map[string]string{
-			"locale:language": got.Language, "locale:script": got.Script,
-			"locale:region": got.Region, "locale:all": got.All,
-		} {
-			if v != "" {
-				config[k] = v
-			}
-		}
+		config := localeConfig(got)
 		if !maps.Equal(config, c.Config) || got.NoRegion != c.Warnings {
 			t.Errorf("%q at seed %v: %v with %d warnings, want %v with %d",
 				locales, c.Seed, config, got.NoRegion, c.Config, c.Warnings)
@@ -112,12 +104,25 @@ func TestLocaleSeedMatchesPythonlib(t *testing.T) {
 			t.Errorf("%q at seed %d: %v", c.Input, seed, err)
 			continue
 		}
-		want := map[string]string{"locale:language": got.Language, "locale:region": got.Region, "locale:script": got.Script}
-		if got.Script == "" {
-			delete(want, "locale:script")
-		}
+		want := localeConfig(got)
 		if !maps.Equal(want, c.Config) {
 			t.Errorf("%q at seed %d: %v, want %v", c.Input, seed, want, c.Config)
 		}
 	}
+}
+
+// localeConfig is what pythonlib's handle_locales writes into an empty config: each key a locale
+// has a value for, and navigator.language for one with no region (#562).
+func localeConfig(got fingerprint.Locales) map[string]string {
+	config := map[string]string{}
+	for k, v := range map[string]string{
+		"locale:language": got.Language, "locale:script": got.Script,
+		"locale:region": got.Region, "locale:all": got.All,
+		"navigator.language": got.NavigatorLanguage(),
+	} {
+		if v != "" {
+			config[k] = v
+		}
+	}
+	return config
 }
