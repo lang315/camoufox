@@ -3691,7 +3691,7 @@ def test_every_windows_build_installs_the_32_bit_loader():
     windows = sorted(arch for target, arch in _release_targets() if target == "windows")
     assert windows
     for arch in windows:
-        out = subprocess.run(["bash", "-ec", "sudo() { echo \"$@\"; }\n" + script],
+        out = subprocess.run(["bash", "-ec", "python3() { echo \"$@\"; }\n" + script],
                              env={**os.environ, "TARGET": "windows", "ARCH": arch},
                              capture_output=True, text=True, check=True).stdout
         assert "libc6-i386" in out.split(), f"windows {arch} does not install libc6-i386"

@@ -1253,7 +1253,11 @@ jobs:
       - run: pip install -e 'python[geoip]'
       - uses: ./.github/actions/fpgen-model
       # Oracle B compares behaviour with Playwright's own Firefox.
-      - run: python3 -m playwright install --with-deps firefox
+      # --with-deps runs its own apt-get update with no apt options, so the
+      # third-party sources are removed first (#716).
+      - run: |
+          python3 ci/apt_install.py --drop-third-party
+          python3 -m playwright install --with-deps firefox
       - name: Run
         # 200 s of soak per driver is the design's ten minutes across the three.
         run: xvfb-run -a python3 -m ci.run_e2e --binary "$CAMOUFOX_BINARY" -- --soak-seconds 200

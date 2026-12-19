@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #716: apt calls outside `ci/apt_install.py` still read third-party sources
+
+**Resolved by:** #716. Refs #712, #275.
+
+**Symptom.** Latent: #712 made `ci/apt_install.py` read Ubuntu's sources alone after `packages.microsoft.com` answered 403 on 2026-12-14, but other steps still ran `apt-get update` over every source the hosted image lists, so the same refusal could fail them: the build-host action and `build.yml` (when the browser changes or on a release), `smoke.yml`, and the e2e job's `playwright install --with-deps`.
+
+**Root cause.** Those steps called `apt-get update` themselves. `playwright install --with-deps` and `llvm.sh` run an update of their own and take no apt options, so `ci/apt_install.py`'s `-o Dir::Etc::SourceParts=/dev/null` cannot reach them.
+
+**Fix.** `ci/apt_install.py` installs the build, smoke and build-host packages. For the two tools that update by themselves it gains `--drop-third-party`, which removes every file but `ubuntu.sources` from `/etc/apt/sources.list.d` first (the runner is not reused); the tool's own update then reads Ubuntu's sources, plus `apt.llvm.org` which `llvm.sh` adds. Playwright's dependency list is its own, so a missing dependency still fails. Settled in `ci-apt-reads-ubuntu-and-llvm-only` (`ci/tribal-rules.yml`). Not chosen: dropping `llvm.sh` for Ubuntu's `clang-18`, which is 1:18.1.3 (Launchpad, noble) where `apt.llvm.org` ships 1:18.1.8, so the compiler that builds the browser would change and only a cold build could verify it. The `apt-get remove`, `autoremove` and `clean` calls fetch nothing and are unchanged.
+
+**Evidence.** `ci/tests/test_apt_install.py`: `test_no_step_updates_apt_from_every_source` listed every offending line before the change and passes after; `test_drop_third_party_leaves_only_the_ubuntu_sources` is red with the `rm` replaced by `true`.
+
+**What misled the investigation.** The issue suggested restricting `llvm.sh`'s update to Ubuntu plus `apt.llvm.org`; the script's own update ignores apt options, so the files have to go before it runs.
+
 ## #777: the goapi CLI vectors held rich-click's abort text
 
 **Resolved by:** #777. Refs #594.

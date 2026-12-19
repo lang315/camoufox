@@ -31,12 +31,11 @@ jobs:
 
       - name: Headless Firefox runtime deps
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          python3 ci/apt_install.py \
             unzip xvfb libgtk-3-0 libdbus-glib-1-2 libx11-xcb1 \
             libxt6 libxcomposite1 libxdamage1 libxrandr2 libpci3 \
             libasound2t64 speech-dispatcher \
-            || sudo apt-get install -y --no-install-recommends libasound2 speech-dispatcher
+            || python3 ci/apt_install.py libasound2 speech-dispatcher
           # #90 / arm (n5): speech-dispatcher ALONE registers exactly one voice,
           # named "Default" -- runs 34501017054, 34503994177, 34504036128,
           # 34506253452, 34508157395 and 34510848820 all read
