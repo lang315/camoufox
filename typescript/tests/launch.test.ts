@@ -1819,7 +1819,9 @@ describe.skipIf(!MODEL.ok)(
 					fingerprint: fp,
 					locale: "fr-FR",
 				});
+				// canvas:seed is drawn at random for every launch on a host that noises its canvas.
 				const geoKeys = [
+					"canvas:seed",
 					"timezone",
 					"geolocation:latitude",
 					"geolocation:longitude",

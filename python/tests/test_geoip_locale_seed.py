@@ -150,7 +150,9 @@ def test_a_bare_territory_with_no_shipped_language_still_raises_as_the_callers_l
         launch(geoip=IP, locale="FO")
 
 
+# canvas:seed is drawn at random for every launch on a host that noises its canvas.
 GEO_KEYS = (
+    "canvas:seed",
     "timezone",
     "geolocation:latitude",
     "geolocation:longitude",
