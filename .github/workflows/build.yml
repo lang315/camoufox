@@ -114,8 +114,6 @@ jobs:
       - name: Set up LLVM (Linux)
         if: matrix.target != 'macos'
         run: |
-          # llvm.sh runs its own apt-get update: leave it Ubuntu's sources and
-          # the apt.llvm.org one it adds (#716).
           python3 ci/apt_install.py --drop-third-party
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh

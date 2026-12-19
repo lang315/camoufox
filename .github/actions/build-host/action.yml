@@ -70,9 +70,8 @@ runs:
       # build (#886), which this fork keeps reverted. build.yml's Linux legs
       # install the same.
       run: |
-        # llvm.sh runs its own apt-get update: leave it Ubuntu's sources and
-        # the apt.llvm.org one it adds (#716). Ubuntu's own clang-18 is 18.1.3
-        # and apt.llvm.org's 18.1.8, so the repository stays.
+        # llvm.sh updates by itself; see ci-apt-reads-ubuntu-and-llvm-only in
+        # ci/tribal-rules.yml.
         python3 ci/apt_install.py --drop-third-party
         wget -q https://apt.llvm.org/llvm.sh && chmod +x llvm.sh && sudo ./llvm.sh 18
         sudo apt-get install -y lld-18 clang-18

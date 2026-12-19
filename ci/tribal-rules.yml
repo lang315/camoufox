@@ -2090,3 +2090,22 @@ rules:
       prerelease question). Python's
       messages that exit 0 on a failure (set with an unknown specifier, remove
       of a build that is not installed) keep that status.
+
+  - id: ci-apt-reads-ubuntu-and-llvm-only
+    title: Every CI apt update reads Ubuntu's sources, plus apt.llvm.org for the compiler (#716)
+    check: manual   # ci/tests/test_apt_install.py::test_no_step_updates_apt_from_every_source
+    evidence:
+      - "#712: packages.microsoft.com answered 403 on 2026-12-14 and failed jobs that install nothing from it"
+      - "Launchpad, Ubuntu noble: clang-18 and lld-18 are 1:18.1.3-1ubuntu1; apt.llvm.org's llvm-toolchain-noble-18 ships 1:18.1.8 (what llvm.sh 18 installs)"
+      - "decision of 2026-12-18 on #716: keep llvm.sh, so the browser's compiler stays 18.1.8"
+      - "Mozilla bootstrap at FIREFOX_159_0_RELEASE: python/mozboot/mozboot/debian.py:85 apt_update runs only through base.py:494 ensure_mercurial_modern, after the drop step in every job that bootstraps"
+    rationale: >-
+      A third-party source the hosted image lists can refuse (a 403 failed
+      `apt-get update`), and an update that reads it fails the job. Installs go
+      through ci/apt_install.py, which reads Ubuntu's sources alone. A tool that
+      runs its own update and takes no apt options (`playwright install
+      --with-deps`, `llvm.sh`) gets `ci/apt_install.py --drop-third-party` in
+      its own step first, which leaves it Ubuntu's sources, and apt.llvm.org
+      where llvm.sh adds it. llvm.sh stays because dropping it for Ubuntu's
+      clang-18 would change the compiler that builds the browser from 18.1.8
+      to 18.1.3, and only a cold build could verify that.
