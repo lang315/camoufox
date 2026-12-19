@@ -18,7 +18,7 @@ fired, it fired and no report arrived within the deadline, or the report arrived
 Page marks use Date.now() and the server time.time(); both are this host's clock, but the
 page's clock may be coarsened by the browser, so a mark is good to about its precision, not
 better. The launches alternate the guard's own launch ("default") with one that leaves uBlock
-Origin out ("no-ubo"), which holds requests until its filter lists compile. A last launch
+Origin out ("no-ubo"); uBO holds page requests until its filter lists compile. A last launch
 sends the page with no CSP header: its violation mark and report must both be absent, or the
 instrument reads "absent" wrongly and the run is invalid (exit 2).
 Then it runs the guard itself --guard-runs times and counts the passes.
