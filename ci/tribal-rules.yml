@@ -437,6 +437,31 @@ rules:
       a missing rel=prefetch request and rel=preconnect connection.
       ubo-speculative-loading.py guards it.
 
+  - id: ubo-drops-page-csp-reports
+    title: A default launch can drop a page's CSP violation reports, as uBlock Origin's Firefox default does
+    check: manual   # browser/tests/playwright/patches/context-http-user-agent.py launches without uBO for this reason
+    evidence:
+      - "issue #443; e2e probe run 50334257550 (job 155269808099) on the macOS arm64 build of main, run 47866286980: 50 launches, 25 with uBO and 25 without; the report reached the server in 21 of 25 with uBO within 10 s, in 2 more at 10.7 s and 11.0 s and in 2 never, and in 25 of 25 without"
+      - "e2e probe runs 50436136452 and 50446604351, same build: with uBO the first delivered the report in 22 of 25 launches and never in 3; the second in 21, never in 3, and in one more at 0.1 s (launch 46, scored img-never-appended because its keepalive promise stayed unsettled); without uBO 25 of 25 in both"
+      - "uBO 1.75.4 src/js/background.js:144: hostnameSwitchesDefault.push('no-csp-reports: * true') on Firefox"
+      - "uBO 1.75.4 src/js/pagestore.js filterCSPReport() returns 1 for it, and src/js/traffic.js onBeforeRequest() answers { cancel: true }"
+      - "uBO 1.75.4 src/js/traffic.js onBeforeBehindTheSceneRequest(): returns undefined, so the request goes out, while pageStoreFromTabId() is null"
+    rationale: >-
+      uBO sets no-csp-reports for every host on Firefox, so it cancels a
+      page's CSP violation report once it has a page store for the tab. A
+      report sent before that still goes out; the two reports that arrived
+      after 10 s came with every other request of their launch, which fits
+      uBO's start-up hold. A default launch therefore delivers a page's
+      reports only when they win a race against uBO, which is what
+      context-http-user-agent.py saw on hosted macOS arm64: the report's
+      channel was created, never got a transaction, and the other six paths
+      arrived. The page's securitypolicyviolation event fires either way. This
+      is uBO behaving as designed, with its own default on Firefox, so
+      Camoufox does not change it: no patch and no uBO setting. The guard
+      is about the report's User-Agent, so it launches with
+      exclude_addons=[DefaultAddons.UBO] and still checks all seven paths.
+      Users who need their pages' reports to arrive pass the same option.
+
   - id: ubo-release-pinned
     title: The bundled uBlock Origin is a committed pin, never AMO's newest, and Tests runs load the same one
     check: manual   # ci/tests/test_fetch_ubo.py::test_tests_run_with_the_uBO_pinned_in_the_repo, browser/tests/playwright/patches/main-world-eval-globals.py
