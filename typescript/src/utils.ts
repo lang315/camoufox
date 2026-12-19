@@ -24,6 +24,7 @@ import {
 	InvalidPropertyType,
 	NonFirefoxFingerprint,
 	UnknownIPLocation,
+	UnknownTerritory,
 } from "./exceptions.js";
 import {
 	BASELINE_TASKBAR_HEIGHT,
@@ -70,6 +71,7 @@ import {
 } from "./host_rendering.js";
 import { type HumanizeSetting, normalize } from "./humanize.js";
 import {
+	type ExitGeo,
 	type ProxyConfig,
 	ProxyHelper,
 	proxyAuthEnv,
@@ -80,7 +82,7 @@ import {
 	validIPv4,
 	validIPv6,
 } from "./ip.js";
-import { handleLocales } from "./locales.js";
+import { handleLocales, SELECTOR } from "./locales.js";
 import { INSTALL_DIR, LAUNCHER_CONSTANTS, OS_NAME } from "./paths.js";
 import {
 	buildFile,
@@ -976,6 +978,37 @@ const CPU_OS_NAMES: Record<string, string> = {
 	macos: "mac",
 	linux: "lin",
 };
+
+/**
+ * Place a proxied context at the exit, keeping caller-provided values: fills
+ * `contextOptions` with the exit's timezone and locale, and returns the WebRTC
+ * IP and position.
+ */
+export async function placeAtExit<
+	G extends { latitude: number; longitude: number },
+>(
+	exit: ExitGeo,
+	webrtcIp: string | undefined,
+	position: G | undefined,
+	contextOptions: Record<string, unknown>,
+): Promise<[string, G | { latitude: number; longitude: number }]> {
+	if (!("timezoneId" in contextOptions))
+		contextOptions.timezoneId = exit.timezone;
+	if (!("locale" in contextOptions)) {
+		try {
+			contextOptions.locale = (
+				await SELECTOR.fromRegion(exit.country)
+			).asString;
+		} catch (e) {
+			if (!(e instanceof UnknownTerritory)) throw e;
+			throw new UnknownTerritory(`${e.message} Pass locale to NewContext.`);
+		}
+	}
+	return [
+		webrtcIp || exit.ip,
+		position || { latitude: exit.latitude, longitude: exit.longitude },
+	];
+}
 
 /**
  * The OSes a machine with this CPU can run, among those asked for, as
@@ -2487,11 +2520,21 @@ export async function launchOptions({
 			}
 		}
 
-		const geolocation = await utilsDeps.getGeolocation(
-			geoipIp,
-			geoip_db,
-			localeSeed(config, salt),
-		);
+		let geolocation: Awaited<ReturnType<typeof getGeolocation>>;
+		try {
+			geolocation = await utilsDeps.getGeolocation(
+				geoipIp,
+				geoip_db,
+				localeSeed(config, salt),
+			);
+		} catch (e) {
+			if (!(e instanceof UnknownTerritory)) throw e;
+			// Only an unset geoip skips the lookup for a position in config (#783).
+			throw new UnknownTerritory(
+				`${e.message} Leave geoip unset and set geolocation:latitude and ` +
+					"geolocation:longitude in config, or pass geoip: false.",
+			);
+		}
 		const geoConfig = geolocation.asConfig();
 		// The locale is one unit: a caller who set any of it gets none of geoip's.
 		// A locale= is drawn once, after this: geoip adds no locale of its own to replace.

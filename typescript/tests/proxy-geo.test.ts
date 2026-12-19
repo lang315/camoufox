@@ -131,7 +131,26 @@ describe("NewContext proxy lookup", () => {
 			os: "linux",
 			proxy: { server: "http://proxy.example.com:8080" },
 		});
-		expect(["sq", "aln", "sr"]).toContain(calls.options.locale);
+		expect(["sq", "sr"]).toContain(calls.options.locale);
+	});
+
+	it("fails at an exit with no shipped language, and a locale of the caller's is the way out (#783)", async () => {
+		impit.respond = async () => ({
+			...EXIT,
+			timezone: "Atlantic/Faroe",
+			countryCode: "FO",
+			lat: 62.01,
+			lon: -6.77,
+		});
+		const proxy = { server: "http://proxy.example.com:8080" };
+		await expect(
+			NewContext(fakeBrowser().browser, { os: "linux", proxy }),
+		).rejects.toThrow(
+			"No language of FO has a Firefox build. Pass locale to NewContext.",
+		);
+		const { browser, calls } = fakeBrowser();
+		await NewContext(browser, { os: "linux", proxy, locale: "fo-FO" });
+		expect(calls.options.locale).toBe("fo-FO");
 	});
 
 	it("moves the locale and position with the clock", async () => {

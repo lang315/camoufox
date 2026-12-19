@@ -24,7 +24,7 @@ INPUTS = [
     "en-Latn-US", "en_US", "US-en", "en-US-US", "de-Latn-Cyrl-DE", "iw-IL", "en-BU",
     "sl-IT-nedis-nedis", "sl-IT-rozaj-biske", "en-x-toolongprivate", "en-US-x-abc", "en-US-u-ca",
     "en--US", " fr-FR ", "zh-yue-HK", "zh-Hans", "zh-min-nan", "i-klingon", "art-lojban",
-    "sgn-BE-FR", "no-nyn", "qaa-US", "fr-QM", "xx", "XK", "aq", "AQ", "zz", "001", "", ",",
+    "sgn-BE-FR", "no-nyn", "qaa-US", "fr-QM", "xx", "XK", "aq", "AQ", "BV", "FO", "LA", "KE", "zz", "001", "", ",",
     # A list: each extra is resolved with no region drawn, but a territory still draws one.
     ["de", "CA"], ["CA", "de"], ["en", "ca"], ["fr-FR", "xx"], ["fr-FR", "zh-Hans"],
     ["de", "de"], "en-US,,fr", ["a, b", "fr"], "aln", "sq",
@@ -96,7 +96,8 @@ IDENTITIES = [
 ]
 # XK has no region in the registry (#562): its draws carry no locale:region and add navigator.language;
 # sq is a language whose draw can land on XK.
-SEED_INPUTS = ["CH", "GB", "IN", "US", "DE", "TW", "CA", "BE", "XK", "en", "de", "fr", "es", "sq"]
+# DE loses bar and nds, KE sw and its other languages (#783); an unshipped language still draws a region.
+SEED_INPUTS = ["CH", "GB", "IN", "US", "DE", "TW", "CA", "BE", "XK", "KE", "en", "de", "fr", "es", "sq", "sw"]
 
 
 def locale_seed_vectors() -> str:

@@ -10,7 +10,7 @@ import pytest
 
 from camoufox import fingerprints as fp
 from camoufox import geolocation, locales, utils
-from camoufox.exceptions import InvalidLocale
+from camoufox.exceptions import InvalidLocale, UnknownTerritory
 from camoufox.ip import ExitGeo
 
 from test_identity_salt import launch
@@ -62,6 +62,18 @@ def kosovo_ip(tmp_path, monkeypatch):
     fake_geoip(tmp_path, monkeypatch, "XK", "Europe/Belgrade", 21.1655, 42.6629)
 
 
+@pytest.fixture
+def german_ip(tmp_path, monkeypatch):
+    """An exit IP in Germany, whose CLDR languages include bar and nds (#783)."""
+    fake_geoip(tmp_path, monkeypatch, "DE", "Europe/Berlin", 13.4, 52.52)
+
+
+@pytest.fixture
+def faroese_ip(tmp_path, monkeypatch):
+    """An exit IP in the Faroe Islands, whose one language Firefox ships no build for (#783)."""
+    fake_geoip(tmp_path, monkeypatch, "FO", "Atlantic/Faroe", -6.77, 62.01)
+
+
 def language_of(config):
     return config["locale:language"]
 
@@ -82,6 +94,29 @@ def test_a_pinned_identity_claims_one_language_for_a_locale_territory(swiss_ip):
         np.random.seed(numpy_seed)
         seen.add(language_of(launch(fingerprint=fingerprint, locale="CH")))
     assert len(seen) == 1
+
+
+def test_a_geoip_launch_in_germany_claims_a_language_firefox_ships_a_build_for(german_ip):
+    languages = {language_of(launch(geoip=IP)) for _ in range(80)}
+    assert "de" in languages
+    assert not {"bar", "nds"} & languages
+
+
+def test_a_geoip_launch_in_a_territory_with_no_shipped_language_fails(faroese_ip):
+    with pytest.raises(UnknownTerritory, match="No language of FO has a Firefox build") as raised:
+        launch(geoip=IP)
+    assert "geolocation:latitude" in str(raised.value) and "geoip=False" in str(raised.value)
+
+
+def test_the_ways_out_of_that_failure_are_the_ones_the_error_names(faroese_ip):
+    position = {"geolocation:latitude": 62.0, "geolocation:longitude": -6.8}
+    # An explicit geoip looks the exit up whatever the config holds (#784).
+    with pytest.raises(UnknownTerritory):
+        launch(geoip=IP, config=dict(position))
+    # An unset geoip behind a proxy skips the lookup when the config places the launch.
+    proxy = {"server": "http://proxy.example:8080"}
+    assert launch(proxy=proxy, config=dict(position))["geolocation:latitude"] == 62.0
+    launch(geoip=False)
 
 
 def test_a_bare_language_draws_the_same_region_from_one_seed():
@@ -109,7 +144,7 @@ def test_the_locale_draw_moves_no_other_draw(swiss_ip):
 def test_a_geoip_launch_in_kosovo_claims_its_language_with_no_region(kosovo_ip):
     # #562: the registry has no XK, so a language-region tag never normalized.
     config = launch(fingerprint=fp.generate_fingerprint(os="linux"), geoip=IP)
-    assert config["locale:language"] in {"sq", "aln", "sr"}
+    assert config["locale:language"] in {"sq", "sr"}
     assert "locale:region" not in config
     # The browser builds its Intl and Accept-Language locale from navigator.language
     # when there is no region (locale-spoofing.patch, CamoufoxWindow.sys.mjs).
@@ -130,10 +165,57 @@ def test_the_locale_of_kosovo_follows_the_territory_info_weights():
         locale = locales.SELECTOR.from_region("XK", seed)
         assert locale.region is None
         shares[locale.language] = shares.get(locale.language, 0) + 1
-    # territoryInfo.xml: sq 92, aln 74, sr 5, sr_Latn 5 (percent of the population).
-    assert set(shares) == {"sq", "aln", "sr"}
-    assert shares["sq"] > shares["aln"] > shares["sr"]
-    assert 0.50 < shares["sq"] / 4000 < 0.55
+    # territoryInfo.xml: sq 92, aln 74, sr 5, sr_Latn 5 (percent of the population). Firefox ships
+    # no Albanian-Gheg build (#783), so the draw is sq 92 against sr 10.
+    assert set(shares) == {"sq", "sr"}
+    assert 0.88 < shares["sq"] / 4000 < 0.92
+
+
+def draws(territory, seeds=range(2000)):
+    return {locales.SELECTOR.from_region(territory, seed).language for seed in seeds}
+
+
+def test_a_territory_draws_only_languages_firefox_ships_a_build_for():
+    # #783: DE lost bar and nds, KE lost sw (Swahili) and kept en; the draw is renormalised.
+    de, ke = draws("DE"), draws("KE")
+    assert not {"bar", "nds"} & de and {"de", "en"} <= de
+    assert "en" in ke and ke <= {"en", "ar", "pa", "gu"}
+
+
+def test_the_shipped_languages_match_on_the_base_language():
+    # CLDR's zh_Hant and sr_Latn are zh and sr; Firefox's pt-BR and hi-IN are pt and hi.
+    assert {"zh", "pt", "hi", "sr"} <= locales.SHIPPED_LANGUAGES
+    assert "yue" not in locales.SHIPPED_LANGUAGES
+    assert locales.SELECTOR.from_region("TW", 1).language == "zh"
+
+
+def test_a_territory_with_no_shipped_language_is_unknown():
+    for territory in ("AQ", "BV"):  # CLDR gives them the language und
+        with pytest.raises(UnknownTerritory):
+            locales.SELECTOR.from_region(territory)
+
+
+def test_an_explicit_territory_with_no_shipped_language_says_so():
+    # FO is a region: the error is not "must be either a region, language, ...".
+    for territory in ("FO", "AQ"):
+        with pytest.raises(UnknownTerritory, match=f"^No language of {territory} has a Firefox build.$"):
+            locales.handle_locale(territory, seed=1)
+    with pytest.raises(InvalidLocale, match="Must be either a region"):
+        locales.handle_locale("QQ", seed=1)
+
+
+def test_a_context_placed_at_an_exit_with_no_shipped_language_names_the_way_out():
+    geo = ExitGeo(ip="203.0.113.7", country="FO", timezone="Atlantic/Faroe", latitude=62.01, longitude=-6.77)
+    with pytest.raises(UnknownTerritory, match="No language of FO has a Firefox build. Pass locale to NewContext."):
+        utils.place_at_exit(geo, None, None, {})
+    kwargs = {"locale": "fo-FO"}
+    utils.place_at_exit(geo, None, None, kwargs)
+    assert kwargs["locale"] == "fo-FO"
+
+
+def test_from_language_still_draws_a_language_firefox_ships_no_build_for():
+    # The caller chose the language.
+    assert locales.SELECTOR.from_language("sw", 1).language == "sw"
 
 
 def test_a_region_the_registry_lacks_keeps_the_language_script():
@@ -183,7 +265,7 @@ def test_a_context_placed_at_a_kosovo_exit_claims_its_language_with_no_region():
     geo = ExitGeo(ip="203.0.113.7", country="XK", timezone="Europe/Belgrade", latitude=42.6629, longitude=21.1655)
     kwargs = {}
     utils.place_at_exit(geo, None, None, kwargs)
-    assert kwargs["locale"] in {"sq", "aln", "sr"}
+    assert kwargs["locale"] in {"sq", "sr"}
     # Playwright's locale is what a context's navigator.language and Accept-Language answer from.
     options = utils.new_context_options(
         fp.generate_context_fingerprint(os="linux", ff_version="150"), kwargs, None, None

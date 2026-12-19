@@ -22,7 +22,6 @@ import { attachDriverDefaults } from "./driver_defaults.js";
 import { generateContextFingerprint } from "./fingerprints.js";
 import { normalize } from "./humanize.js";
 import { type ProxyConfig, ProxyHelper, proxyExitGeo } from "./ip.js";
-import { SELECTOR } from "./locales.js";
 import {
 	applyNoViewport,
 	attachCanvasCover,
@@ -47,6 +46,7 @@ import {
 	launchOptions,
 	launchOs,
 	pinnedCoreCount,
+	placeAtExit,
 	STOCK_MEDIA_DEFAULTS,
 	spoofsWindowDimensions,
 	startVirtualDisplay,
@@ -312,15 +312,12 @@ export async function NewContext(
 			"locale" in contextOptions
 		)
 	) {
-		const exit = await proxyExitGeo(ProxyHelper.asString(proxy));
-		webrtcIp ||= exit.ip;
-		position ||= { latitude: exit.latitude, longitude: exit.longitude };
-		if (!("timezoneId" in contextOptions))
-			contextOptions.timezoneId = exit.timezone;
-		if (!("locale" in contextOptions))
-			contextOptions.locale = (
-				await SELECTOR.fromRegion(exit.country)
-			).asString;
+		[webrtcIp, position] = await placeAtExit(
+			await proxyExitGeo(ProxyHelper.asString(proxy)),
+			webrtcIp,
+			position,
+			contextOptions,
+		);
 	}
 
 	const [contextOs, webglConfig] = contextIdentity(browser, os, preset);

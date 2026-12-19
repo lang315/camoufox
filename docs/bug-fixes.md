@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #783: a geoip locale draw claimed languages Firefox ships no build for
+
+**Resolved by:** #783. Refs #562, #784.
+
+**Symptom.** A launch behind a German exit IP claimed `navigator.language` `bar-DE` about once in 15 launches (`nds-DE` once in 20); behind a Kenyan one, `sw-KE` 43% of the time and `ki-KE` 11%. Measured on `main` against Firefox 159's `browser/locales/shipped-locales`: of the 257 territories with language data, 60 drew an unshipped language for at least half of the draw, 101 for a quarter, 152 for one percent.
+
+**Root cause.** `StatisticalLocaleSelector.from_region` (`fromRegion`, goapi's `territory-locales.json`) drew from every `languagePopulation` of `territoryInfo.xml`, which is CLDR's census of who speaks what. A real Firefox reports the locale of its own build, and there is no Bavarian, Low German, Swahili or Gheg Albanian build, so the identity claimed a browser that does not exist.
+
+**Fix.** `python/src/camoufox/shipped-locales.json` holds `browser/locales/shipped-locales` of the pinned Firefox with its release tag. `_load_territory_data` (`loadTerritoryData`) keeps the languages whose base language (`zh_Hant` is `zh`, `sr_Latn` is `sr`) is the base language of a shipped locale (`pt-BR` is `pt`), and renormalises. TypeScript reads the same file (`DATA_FILES`); goapi's table is regenerated from Python's draw. A territory with nothing left raises `UnknownTerritory`, whether it comes from a geoip exit (the error names the ways out), a context placed at an exit, or an explicit `locale="FO"`. 171 of 257 territories change their draw and 7 raise: AQ, BV, CP, GS, HM (only `und`), FO and LA, which are inhabited and fail a geoip launch until #784. `ci/tests/test_shipped_locales.py` fails when the recorded Firefox version stops matching `browser/upstream.sh`. `from_language` is unchanged. Decision and counts: [`geoip-locale-draw-keeps-the-languages-firefox-ships`](../ci/tribal-rules.yml).
+
+Tried and dropped: aliasing `fil` to `tl` and `no` to `nb` (PH, CA, US and NO keep other languages); falling back to the unfiltered draw for a territory with nothing shipped (a silent claim of a browser that does not exist).
+
+**Evidence.** Red on `main`: `test_a_geoip_launch_in_germany_claims_a_language_firefox_ships_a_build_for` drew `bar` or `nds`; `test_a_geoip_launch_in_a_territory_with_no_shipped_language_fails` did not raise; `TestPlanLaunchGeoIPGermanyClaimsAShippedLanguage` drew `bar`, `nds`, `ksh`, `swg` and others; the TypeScript `the languages Firefox ships a build for` tests failed. Green with the filter. Removing the filter line turns 9 Python, 6 TypeScript tests and goapi's table tests red.
+
+**What misled the investigation.** The brief's first reading was that only five uninhabited territories lose every language. FO and LA also do. And XK does not draw only `sq`: `sr` and `sr_Latn` are both `sr`, which Firefox ships.
+
 ## #562: a geoip launch from a Kosovo exit IP failed in all three launchers
 
 **Resolved by:** #562. Refs #551, #783.

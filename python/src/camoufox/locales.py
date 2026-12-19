@@ -4,6 +4,7 @@ from random import Random
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 import numpy as np
+import orjson
 from language_tags import tags
 
 from camoufox.pkgman import LOCAL_DATA
@@ -140,7 +141,9 @@ def handle_locale(locale: str, ignore_region: bool = False, seed: Optional[int] 
     try:
         return SELECTOR.from_region(locale, seed)
     except UnknownTerritory:
-        pass
+        # A territory none of whose languages Firefox ships is a valid input with no draw.
+        if SELECTOR.knows_territory(locale):
+            raise
 
     # Case: user passed in `language`, and doesn't care about the region
     if ignore_region:
@@ -215,6 +218,11 @@ def get_unicode_info() -> ET.Element:
     return data
 
 
+SHIPPED_LOCALES: Dict[str, Any] = orjson.loads((LOCAL_DATA / 'shipped-locales.json').read_bytes())
+# The base languages of the locales Firefox ships a build for, which CLDR's zh_Hant and Firefox's pt-BR both reduce to.
+SHIPPED_LANGUAGES = frozenset(loc.split('-')[0] for loc in SHIPPED_LOCALES['locales'])
+
+
 def _as_float(element: ET.Element, attr: str) -> float:
     """
     Converts an attribute to a float.
@@ -231,6 +239,9 @@ class StatisticalLocaleSelector:
     def __init__(self):
         self.root = get_unicode_info()
 
+    def knows_territory(self, iso_code: str) -> bool:
+        return self.root.find(f"territory[@type='{iso_code}']") is not None
+
     def _load_territory_data(self, iso_code: str) -> Tuple[np.ndarray, np.ndarray]:
         """
         Calculates a random language based on the territory code,
@@ -243,6 +254,10 @@ class StatisticalLocaleSelector:
         lang_populations = territory.findall('languagePopulation')
         if not lang_populations:
             raise ValueError(f"No language data found for region: {iso_code}")
+        # A browser claims a language only if Firefox ships a build for it (#783).
+        lang_populations = [lang for lang in lang_populations if lang.get('type', '').split('_')[0] in SHIPPED_LANGUAGES]
+        if not lang_populations:
+            raise UnknownTerritory(f"No language of {iso_code} has a Firefox build.")
 
         languages = np.array([lang.get('type') for lang in lang_populations])
         percentages = np.array([_as_float(lang, 'populationPercent') for lang in lang_populations])

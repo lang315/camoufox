@@ -1708,6 +1708,35 @@ describe.skipIf(!MODEL.ok)(
 			expect(languages.size).toBe(1);
 		});
 
+		it("a geoip launch at an exit with no shipped language names the ways out (#783)", async () => {
+			const { SELECTOR, Geolocation } = await import("../src/locales.js");
+			const { UnknownTerritory } = await import("../src/exceptions.js");
+			deps.publicIpv6 = async () => null;
+			deps.getGeolocation = async (_ip: string, _db?: string, seed?: number) =>
+				new Geolocation(
+					await SELECTOR.fromRegion("FO", seed),
+					-6.77,
+					62.01,
+					"Atlantic/Faroe",
+				);
+			const position = {
+				"geolocation:latitude": 62.01,
+				"geolocation:longitude": -6.77,
+			};
+			// An explicit geoip looks the exit up whatever the config holds (#784).
+			for (const config of [undefined, position]) {
+				const failure = launchConfig({
+					os: "linux",
+					geoip: "203.0.113.7",
+					config,
+				});
+				await expect(failure).rejects.toThrow(UnknownTerritory);
+				await expect(failure).rejects.toThrow(
+					/No language of FO has a Firefox build\. Leave geoip unset and set geolocation:latitude and geolocation:longitude in config, or pass geoip: false\./,
+				);
+			}
+		});
+
 		it("a caller user agent alone still fixes the drawn platform", async () => {
 			// A Linux draw can carry another OS's platform beside its Linux oscpu.
 			// The caller set only the user agent, so platform and oscpu follow it.

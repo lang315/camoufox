@@ -26,6 +26,7 @@ from .exceptions import (
     NonFirefoxFingerprint,
     NotWritableError,
     UnknownIPLocation,
+    UnknownTerritory,
 )
 from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
 from . import coherence
@@ -1334,7 +1335,10 @@ def place_at_exit(
     """Place a proxied context at the exit, keeping caller-provided values."""
     context_kwargs.setdefault('timezone_id', geo.timezone)
     if 'locale' not in context_kwargs:
-        context_kwargs['locale'] = SELECTOR.from_region(geo.country).as_string
+        try:
+            context_kwargs['locale'] = SELECTOR.from_region(geo.country).as_string
+        except UnknownTerritory as e:
+            raise UnknownTerritory(f"{e} Pass locale to NewContext.") from e
     return (
         webrtc_ip or geo.ip,
         geolocation or {'latitude': geo.latitude, 'longitude': geo.longitude},
@@ -2125,9 +2129,16 @@ def launch_options(
             elif valid_ipv6(geoip):
                 set_into(config, 'webrtc:ipv6', geoip)
 
-        geolocation = get_geolocation(
-            geoip, geoip_db=geoip_db, seed=locale_seed(config, _identity_salt)
-        )
+        try:
+            geolocation = get_geolocation(
+                geoip, geoip_db=geoip_db, seed=locale_seed(config, _identity_salt)
+            )
+        except UnknownTerritory as e:
+            # Only an unset geoip skips the lookup for a position in config (#783).
+            raise UnknownTerritory(
+                f"{e} Leave geoip unset and set geolocation:latitude and geolocation:longitude "
+                "in config, or pass geoip=False."
+            ) from e
         geo_config = geolocation.as_config()
         # The locale is one unit: a caller who set any of it gets none of geoip's.
         # A locale= is drawn once, after this: geoip adds no locale of its own to replace.
