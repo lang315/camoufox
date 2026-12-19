@@ -56,11 +56,12 @@ class Geolocation:
     Stores geolocation information.
     """
 
-    locale: Locale
+    locale: Optional[Locale]
     longitude: float
     latitude: float
     timezone: str
     accuracy: Optional[float] = None
+    territory: Optional[str] = None
 
     def as_config(self) -> Dict[str, Any]:
         """
@@ -70,7 +71,7 @@ class Geolocation:
             'geolocation:longitude': self.longitude,
             'geolocation:latitude': self.latitude,
             'timezone': self.timezone,
-            **self.locale.as_config(),
+            **(self.locale.as_config() if self.locale else {}),
         }
         if self.accuracy:
             data['geolocation:accuracy'] = self.accuracy

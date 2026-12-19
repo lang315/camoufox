@@ -1414,22 +1414,20 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 // with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
 // from them before the locale:* keys. With WebRTC blocked it gets no IP. A WithLocale
-// (localeSet) is written after this and replaces the whole locale, so geoip still draws, to fail
-// for a country with no data as Python does, but writes none.
+// (localeSet) is written after this and replaces the whole locale, so it draws none: a country
+// with no locale data fails nothing when the caller chose a locale (#784).
 func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC, localeSet bool) error {
 	// A key the caller set counts even empty, as utils.py's is_domain_set and setdefault read it (#728).
 	ownLocale, err := fingerprint.DomainSet(cfg, "navigator.language", "headers.Accept-Language", "locale:")
 	if err != nil {
 		return err
 	}
-	if !ownLocale {
+	if !ownLocale && !localeSet {
 		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
-			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config; or leave WithGeoIP unset and set geolocation:latitude and geolocation:longitude; or pass WithGeoIP(false)", err)
+			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; pass WithLocale or set locale:language and locale:region in the config; or leave WithGeoIP unset and set geolocation:latitude and geolocation:longitude; or pass WithGeoIP(false)", err)
 		}
-		if !localeSet {
-			setLocale(cfg, locale)
-		}
+		setLocale(cfg, locale)
 	}
 	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone

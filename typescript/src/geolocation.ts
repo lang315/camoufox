@@ -371,12 +371,15 @@ function pyFloat(value: any): number {
 
 /**
  * Gets the geolocation for an IP address. The same `seed` draws the same
- * locale for the country; undefined draws a new one each time.
+ * locale for the country; undefined draws a new one each time. With
+ * `drawLocale` false the result has no locale, so a country with no locale
+ * data raises nothing (#784).
  */
 export async function getGeolocation(
 	ip: string,
 	geoipDb?: string,
 	seed?: number,
+	drawLocale = true,
 ): Promise<Geolocation> {
 	validateIP(ip);
 	const ipVersion = ip.includes(":") ? "ipv6" : "ipv4";
@@ -404,13 +407,17 @@ export async function getGeolocation(
 		const timezone = findIn(resp, paths.timezone);
 
 		const iso = String(isoCode ?? "None").toUpperCase();
-		const locale = await SELECTOR.fromRegion(iso, seed);
+		const locale = drawLocale
+			? await SELECTOR.fromRegion(iso, seed)
+			: undefined;
 
 		return new Geolocation(
 			locale,
 			pyFloat(longitude),
 			pyFloat(latitude),
 			String(timezone ?? "None"),
+			undefined,
+			iso,
 		);
 	} finally {
 		reader.close?.();

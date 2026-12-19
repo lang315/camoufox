@@ -1875,19 +1875,45 @@ rules:
       nb, and those territories keep their other languages. XK keeps sq 92 and
       sr 10. A territory with no shipped language raises UnknownTerritory,
       which a geoip launch from an exit IP there raises as a hard failure.
-      The ways out that work today: leave geoip unset and set
-      geolocation:latitude and geolocation:longitude in config (a proxied
-      launch then skips the lookup), or pass geoip=False with its LeakWarning.
-      An explicit geoip=True or IP looks the exit up whatever config holds, and
-      a locale does not skip the draw, because get_geolocation draws the
-      locale before it reads a caller's own (#784). Known cost: FO and LA,
-      which are inhabited, fail this way. A NewContext behind a proxy that
-      exits there takes a locale, which skips the draw (goapi's takes none, so
-      its proxy goes on the launch). from_language and normalize_locale are
+      The ways out: pass a locale, which skips the draw (rule
+      geoip-caller-locale-skips-the-territory-draw, #784); leave geoip unset
+      and set geolocation:latitude and geolocation:longitude in config (a
+      proxied launch then skips the lookup); or pass geoip=False with its
+      LeakWarning. An explicit geoip=True or IP looks the exit up whatever
+      config holds. Known cost: FO and LA, which are inhabited, fail this way
+      without a locale. A NewContext behind a proxy that exits there takes a
+      locale, which skips the draw (goapi's takes none, so its proxy goes on
+      the launch). from_language and normalize_locale are
       unchanged. An explicit locale that names such a territory ("FO") raises
       the same UnknownTerritory, "No language of FO has a Firefox build.",
       instead of drawing a locale.
       The red-to-green evidence is in docs/bug-fixes.md, "#783".
+
+  - id: geoip-caller-locale-skips-the-territory-draw
+    title: A locale the caller sets skips the geoip territory draw, so a territory with no shipped language fails only a launch that set none (#784)
+    check: manual   # python/tests/test_geoip_locale_seed.py, typescript/tests/launch.test.ts, goapi/geo_locale_test.go
+    evidence:
+      - "issue #784, maintainer decision 2026-12-19: when the caller sets a locale (locale=, any locale:* key, navigator.language or headers.Accept-Language), Python, TypeScript and goapi skip the geoip territory draw; the timezone, geolocation and WebRTC IP still come from the exit; without a caller locale UnknownTerritory still raises and now names locale= among the ways out"
+      - "measured on 6373a98e: launch_options(geoip=<FO exit>, locale='fr-FR') raised UnknownTerritory, because get_geolocation drew the locale before launch_options read the caller's own; the config-key forms already skipped it in goapi, only WithLocale still drew, 'to fail as Python does'"
+      - "python/tests/test_geoip_locale_seed.py, typescript/tests/launch.test.ts and goapi/geo_locale_test.go launch past an FO exit with each of the four forms, and compare the launch with the same one without geoip, key for key outside the exit's place, so a skipped draw is shown to move no other draw"
+    rationale: >-
+      A caller's locale is one unit (rule caller-locale-is-one-unit): geoip
+      writes none of its own over it, and a locale= is drawn once after
+      geoip. The draw therefore had no output to keep, and its failure for a
+      territory with no shipped language (rule
+      geoip-locale-draw-keeps-the-languages-firefox-ships) refused a launch
+      the caller had already settled the locale of. get_geolocation and
+      getGeolocation take draw_locale/drawLocale, and launch_options asks for
+      no locale when the caller set one; the Geolocation then has no locale
+      and carries its territory. The draw has its own seed stream (rule
+      geoip-locale-is-seeded-by-the-identity), so skipping it moves no other
+      draw. The IPv6 check asks only where the address is, so it never draws a
+      locale at all: it compares timezone and territory, as goapi's does. A
+      bare territory given as the caller's own locale ("FO") still raises
+      "No language of FO has a Firefox build.", as handle_locales does.
+      NewContext's place_at_exit and placeAtExit already skipped the draw when
+      a locale is given; goapi's takes none. The red-to-green evidence is in
+      docs/bug-fixes.md, "#784".
 
   - id: random-preset-is-a-random-draw
     title: A drawn preset is a random draw by design, so goapi's need not match Python's (#628)

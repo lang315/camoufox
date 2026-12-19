@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import warnings
+from types import SimpleNamespace
 
 import pytest
 
@@ -268,25 +269,18 @@ class TestGeoipIPv6:
 
     UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
     IPV4 = "203.0.113.7"
-    HERE = {"timezone": "America/Chicago", "locale:region": "US"}
+    HERE = {"timezone": "America/Chicago", "territory": "US"}
     PLACES = {
         IPV4: HERE,
         "2001:db8::1": HERE,
-        "2001:db8::2": {"timezone": "Europe/Berlin", "locale:region": "DE"},
+        "2001:db8::2": {"timezone": "Europe/Berlin", "territory": "DE"},
     }
 
     def _launch(self, monkeypatch, host_ipv6, **kwargs):
-        class Location:
-            def __init__(self, config):
-                self.config = config
-
-            def as_config(self):
-                return dict(self.config)
-
         def geolocate(ip, **kwargs):
             if ip not in self.PLACES:
                 raise utils.UnknownIPLocation(ip)
-            return Location(self.PLACES[ip])
+            return SimpleNamespace(as_config=dict, **self.PLACES[ip])
 
         sent = {}
         monkeypatch.setattr(utils, "get_geolocation", geolocate)

@@ -105,18 +105,77 @@ def test_a_geoip_launch_in_germany_claims_a_language_firefox_ships_a_build_for(g
 def test_a_geoip_launch_in_a_territory_with_no_shipped_language_fails(faroese_ip):
     with pytest.raises(UnknownTerritory, match="No language of FO has a Firefox build") as raised:
         launch(geoip=IP)
-    assert "geolocation:latitude" in str(raised.value) and "geoip=False" in str(raised.value)
+    for way_out in ("locale=", "geolocation:latitude", "geoip=False"):
+        assert way_out in str(raised.value)
 
 
 def test_the_ways_out_of_that_failure_are_the_ones_the_error_names(faroese_ip):
     position = {"geolocation:latitude": 62.0, "geolocation:longitude": -6.8}
-    # An explicit geoip looks the exit up whatever the config holds (#784).
+    # An explicit geoip looks the exit up whatever the config holds.
     with pytest.raises(UnknownTerritory):
         launch(geoip=IP, config=dict(position))
     # An unset geoip behind a proxy skips the lookup when the config places the launch.
     proxy = {"server": "http://proxy.example:8080"}
     assert launch(proxy=proxy, config=dict(position))["geolocation:latitude"] == 62.0
     launch(geoip=False)
+    # A locale of the caller's skips the territory draw (#784).
+    assert launch(geoip=IP, locale="fr-FR")["locale:language"] == "fr"
+
+
+CALLER_LOCALES = {
+    "locale=": ({"locale": "fr-FR"}, "locale:language", "fr"),
+    "locale:language": ({"config": {"locale:language": "fr"}}, "locale:language", "fr"),
+    "navigator.language": ({"config": {"navigator.language": "fr-FR"}}, "navigator.language", "fr-FR"),
+    "headers.Accept-Language": (
+        {"config": {"headers.Accept-Language": "fr-FR"}},
+        "headers.Accept-Language",
+        "fr-FR",
+    ),
+}
+
+
+@pytest.mark.parametrize("form", CALLER_LOCALES)
+def test_a_callers_locale_gets_a_launch_past_an_exit_with_no_shipped_language(faroese_ip, form):
+    # #784: the draw ran before the caller's locale was read, and raised for FO whatever it held.
+    kwargs, key, value = CALLER_LOCALES[form]
+    config = launch(fingerprint=fp.generate_fingerprint(os="linux"), geoip=IP, **kwargs)
+    assert config[key] == value
+    assert config["timezone"] == "Atlantic/Faroe"
+    assert (config["geolocation:latitude"], config["geolocation:longitude"]) == (62.01, -6.77)
+    assert config["webrtc:ipv4"] == IP
+
+
+def test_a_bare_territory_with_no_shipped_language_still_raises_as_the_callers_locale(faroese_ip):
+    with pytest.raises(UnknownTerritory, match="^No language of FO has a Firefox build.$"):
+        launch(geoip=IP, locale="FO")
+
+
+GEO_KEYS = (
+    "timezone",
+    "geolocation:latitude",
+    "geolocation:longitude",
+    "webrtc:ipv4",
+    "network:ipv4Only",
+)
+
+
+def test_skipping_the_draw_moves_no_other_draw(faroese_ip):
+    # The draw has its own seed stream (locale_seed), so a launch that skips it is the launch
+    # without geoip plus the exit's position, key for key.
+    fingerprint = fp.generate_fingerprint(os="linux")
+    placed = launch(fingerprint=fingerprint, geoip=IP, locale="fr-FR")
+    plain = launch(fingerprint=fingerprint, locale="fr-FR")
+    assert {k: v for k, v in placed.items() if k not in GEO_KEYS} == {
+        k: v for k, v in plain.items() if k not in GEO_KEYS
+    }
+    assert placed["timezone"] == "Atlantic/Faroe" and "timezone" not in plain
+
+
+def test_a_callers_locale_decides_the_launch_whatever_territory_the_exit_is_in(swiss_ip):
+    # Control: an exit that has a locale to draw gives the caller's locale the same way.
+    config = launch(fingerprint=fp.generate_fingerprint(os="linux"), geoip=IP, locale="fr-FR")
+    assert (config["locale:language"], config["locale:region"]) == ("fr", "FR")
+    assert config["timezone"] == "Europe/Zurich"
 
 
 def test_a_bare_language_draws_the_same_region_from_one_seed():

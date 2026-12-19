@@ -1,8 +1,13 @@
 package camoufox
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"maps"
 	"math/rand/v2"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -67,12 +72,69 @@ func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 			t.Errorf("%q: got %v, want an error naming the country", country, err)
 			continue
 		}
-		// Every way out that works: the config's locale, its position with WithGeoIP unset, or no geoip.
-		for _, way := range []string{"locale:language", "geolocation:latitude", "WithGeoIP(false)"} {
+		// Every way out that works: a locale, the position with WithGeoIP unset, or no geoip.
+		for _, way := range []string{"WithLocale", "locale:language", "geolocation:latitude", "WithGeoIP(false)"} {
 			if !strings.Contains(err.Error(), way) {
 				t.Errorf("%q: %v does not name %s", country, err, way)
 			}
 		}
+	}
+}
+
+// #784: a caller's locale is read before the draw, so an exit in a country with no locale data
+// fails nothing when the caller chose one. WithLocale was the case that still drew, to fail as
+// Python did; the config keys already skipped it, and stay as the control.
+func TestPlanLaunchCallersLocaleGetsPastAnExitWithNoShippedLanguage(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "FO", Timezone: "Atlantic/Faroe", Latitude: 62.01, Longitude: -6.77})
+	exit := WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"})
+	for name, opt := range map[string]Option{
+		"WithLocale":              WithLocale("fr-FR"),
+		"locale:language":         WithConfig(&config.Config{LocaleLanguage: "fr"}),
+		"navigator.language":      WithConfig(&config.Config{NavigatorLanguage: "fr-FR"}),
+		"headers.Accept-Language": WithConfig(&config.Config{HeadersAcceptLanguage: "fr-FR"}),
+	} {
+		plan, _ := planWith(t, exit, opt)
+		c := plan.cfg
+		if c.Timezone != "Atlantic/Faroe" || c.GeolocationLatitude == nil || *c.GeolocationLatitude != 62.01 || c.WebRTCIPv4 != "203.0.113.7" {
+			t.Errorf("%s: the exit's place was not applied: %+v", name, c)
+		}
+		if name == "WithLocale" && (c.LocaleLanguage != "fr" || c.LocaleRegion != "FR") {
+			t.Errorf("%s: locale %q-%q", name, c.LocaleLanguage, c.LocaleRegion)
+		}
+	}
+
+	// A bare territory with no shipped language is still an error, as the caller's own locale.
+	lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithEnv("PATH=/usr/bin"),
+		WithRand(rand.New(rand.NewPCG(1, 2))), exit, WithLocale("FO"))
+	if _, err := planLaunch(context.Background(), lc, "linux", &bytes.Buffer{}); !errors.Is(err, ErrUnknownTerritory) ||
+		!strings.Contains(err.Error(), "No language of FO has a Firefox build") {
+		t.Errorf("WithLocale(FO): %v", err)
+	}
+}
+
+// Skipping the draw moves no other draw: the draw has its own seed stream (LocaleSeed), so the
+// launch behind the exit is the launch without one plus the exit's place, key for key.
+func TestPlanLaunchSkippingTheLocaleDrawMovesNoOtherDraw(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "FO", Timezone: "Atlantic/Faroe", Latitude: 62.01, Longitude: -6.77})
+	exe := plannedBuild(t)
+	keys := func(opts ...Option) map[string]any {
+		plan, _ := planWith(t, append([]Option{WithExecutablePath(exe), WithCanvasPlaceholder(false), WithLocale("fr-FR")}, opts...)...)
+		raw, err := plan.cfg.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out map[string]any
+		if err := json.Unmarshal(raw, &out); err != nil {
+			t.Fatal(err)
+		}
+		maps.DeleteFunc(out, func(k string, _ any) bool {
+			return k == "timezone" || strings.HasPrefix(k, "geolocation:") || strings.HasPrefix(k, "webrtc:ip")
+		})
+		return out
+	}
+	placed := keys(WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+	if plain := keys(); !reflect.DeepEqual(placed, plain) {
+		t.Errorf("the exit moved a draw: %v against %v", placed, plain)
 	}
 }
 
