@@ -1425,7 +1425,7 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC,
 	if !ownLocale {
 		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
-			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
+			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config; or leave WithGeoIP unset and set geolocation:latitude and geolocation:longitude; or pass WithGeoIP(false)", err)
 		}
 		if !localeSet {
 			setLocale(cfg, locale)

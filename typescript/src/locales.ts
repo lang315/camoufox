@@ -13,7 +13,7 @@ import {
 	UnknownLanguage,
 	UnknownTerritory,
 } from "./exceptions.js";
-import { LOCAL_DATA } from "./paths.js";
+import { LOCAL_DATA, loadDataFile } from "./paths.js";
 import { LeakWarning } from "./warnings.js";
 
 /*
@@ -174,6 +174,8 @@ export async function handleLocale(
 		return await SELECTOR.fromRegion(locale, seed);
 	} catch (e) {
 		if (!(e instanceof UnknownTerritory)) throw e;
+		// A territory none of whose languages Firefox ships is a valid input with no draw.
+		if (await SELECTOR.knowsTerritory(locale)) throw e;
 	}
 
 	// Case: caller passed a `language`, and doesn't care about the region
@@ -277,6 +279,16 @@ function getUnicodeInfo(): Promise<TerritoryElement[]> {
 	return unicodeInfo;
 }
 
+/**
+ * The base languages of the locales Firefox ships a build for (#783), which
+ * CLDR's zh_Hant and Firefox's pt-BR both reduce to.
+ */
+export const SHIPPED_LANGUAGES: ReadonlySet<string> = new Set(
+	loadDataFile<{ locales: string[] }>("shipped-locales.json").locales.map(
+		(locale) => locale.split("-")[0],
+	),
+);
+
 /** float(element.get(attr, 0)) */
 function asFloat(attrs: Record<string, string>, attr: string): number {
 	const raw = attrs[attr];
@@ -334,6 +346,11 @@ export function weightedChoice<T>(
  * code or a language code, and generates a Locale.
  */
 export class StatisticalLocaleSelector {
+	async knowsTerritory(isoCode: string): Promise<boolean> {
+		const territories = await getUnicodeInfo();
+		return territories.some((t) => t.$?.type === isoCode);
+	}
+
 	/**
 	 * Calculates a random language based on the territory code, based on the
 	 * probability that a person speaks the language in the territory.
@@ -347,9 +364,18 @@ export class StatisticalLocaleSelector {
 			throw new UnknownTerritory(`Unknown territory: ${isoCode}`);
 		}
 
-		const langPopulations = territory.languagePopulation;
-		if (!langPopulations?.length) {
+		const allPopulations = territory.languagePopulation;
+		if (!allPopulations?.length) {
 			throw new Error(`No language data found for region: ${isoCode}`);
+		}
+		// A browser claims a language only if Firefox ships a build for it (#783).
+		const langPopulations = allPopulations.filter((lang) =>
+			SHIPPED_LANGUAGES.has((lang.$.type ?? "").split("_")[0]),
+		);
+		if (!langPopulations.length) {
+			throw new UnknownTerritory(
+				`No language of ${isoCode} has a Firefox build.`,
+			);
 		}
 
 		const languages = langPopulations.map((lang) => lang.$.type);
