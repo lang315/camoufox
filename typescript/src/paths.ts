@@ -76,6 +76,7 @@ export const DATA_FILES: readonly string[] = [
 	"launcher-constants.json",
 	"media-devices.json",
 	"repos.yml",
+	"shipped-locales.json",
 	"territoryInfo.xml",
 	"voice-manifests.json",
 	"voice-uris.json",

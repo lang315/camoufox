@@ -32,37 +32,19 @@
    "language": "ar",
    "region": "AE",
    "script": "Arab",
-   "weight": 0.5489092188599577
+   "weight": 0.6004618937644342
   },
   {
    "language": "en",
    "region": "AE",
    "script": "Latn",
-   "weight": 0.35186488388458825
-  },
-  {
-   "language": "ml",
-   "region": "AE",
-   "script": "Mlym",
-   "weight": 0.04926108374384236
-  },
-  {
-   "language": "ps",
-   "region": "AE",
-   "script": "Arab",
-   "weight": 0.020408163265306117
-  },
-  {
-   "language": "bal",
-   "region": "AE",
-   "script": "",
-   "weight": 0.016185784658691058
+   "weight": 0.3849114703618168
   },
   {
    "language": "fa",
    "region": "AE",
    "script": "Arab",
-   "weight": 0.013370865587614354
+   "weight": 0.014626635873749036
   }
  ],
  "AF": [
@@ -70,61 +52,19 @@
    "language": "fa",
    "region": "AF",
    "script": "Arab",
-   "weight": 0.466631638185027
-  },
-  {
-   "language": "ps",
-   "region": "AF",
-   "script": "Arab",
-   "weight": 0.40130320883912324
-  },
-  {
-   "language": "haz",
-   "region": "AF",
-   "script": "",
-   "weight": 0.05506253330583319
+   "weight": 0.9139932364500502
   },
   {
    "language": "uz",
    "region": "AF",
    "script": "",
-   "weight": 0.04386337398939254
-  },
-  {
-   "language": "tk",
-   "region": "AF",
-   "script": "",
-   "weight": 0.01586547569829092
-  },
-  {
-   "language": "prd",
-   "region": "AF",
-   "script": "",
-   "weight": 0.011199159316440648
-  },
-  {
-   "language": "bgn",
-   "region": "AF",
-   "script": "",
-   "weight": 0.00587955864113134
-  },
-  {
-   "language": "kaa",
-   "region": "AF",
-   "script": "",
-   "weight": 7.839411521508454e-05
-  },
-  {
-   "language": "ug",
-   "region": "AF",
-   "script": "",
-   "weight": 6.999474572775405e-05
+   "weight": 0.08591536422630472
   },
   {
    "language": "kk",
    "region": "AF",
    "script": "Cyrl",
-   "weight": 4.66631638185027e-05
+   "weight": 9.139932364500503e-05
   }
  ],
  "AG": [
@@ -174,13 +114,7 @@
    "language": "hy",
    "region": "AM",
    "script": "Armn",
-   "weight": 0.9674234945705824
-  },
-  {
-   "language": "ku",
-   "region": "AM",
-   "script": "",
-   "weight": 0.03257650542941757
+   "weight": 1.0
   }
  ],
  "AO": [
@@ -188,32 +122,6 @@
    "language": "pt",
    "region": "AO",
    "script": "Latn",
-   "weight": 0.55066984466179
-  },
-  {
-   "language": "umb",
-   "region": "AO",
-   "script": "",
-   "weight": 0.2383496342565957
-  },
-  {
-   "language": "kmb",
-   "region": "AO",
-   "script": "",
-   "weight": 0.2054738226349963
-  },
-  {
-   "language": "ln",
-   "region": "AO",
-   "script": "Latn",
-   "weight": 0.0055066984466179015
-  }
- ],
- "AQ": [
-  {
-   "language": "und",
-   "region": "AQ",
-   "script": "",
    "weight": 1.0
   }
  ],
@@ -245,16 +153,10 @@
  ],
  "AS": [
   {
-   "language": "sm",
-   "region": "AS",
-   "script": "Latn",
-   "weight": 0.5051020408163265
-  },
-  {
    "language": "en",
    "region": "AS",
    "script": "Latn",
-   "weight": 0.49489795918367346
+   "weight": 1.0
   }
  ],
  "AT": [
@@ -262,49 +164,43 @@
    "language": "de",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.33817940940626856
-  },
-  {
-   "language": "bar",
-   "region": "AT",
-   "script": "",
-   "weight": 0.33120663807830425
+   "weight": 0.5056560496272742
   },
   {
    "language": "en",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.25450615347069694
+   "weight": 0.38054527446176306
   },
   {
    "language": "fr",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.03835024230380365
+   "weight": 0.05734243861752594
   },
   {
    "language": "it",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.03137747097583935
+   "weight": 0.04691654068706668
   },
   {
    "language": "hr",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.00418366279677858
+   "weight": 0.006255538758275557
   },
   {
    "language": "sl",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.0012899626956733954
+   "weight": 0.0019287911171349634
   },
   {
    "language": "hu",
    "region": "AT",
    "script": "Latn",
-   "weight": 0.000906460272635359
+   "weight": 0.001355366730959704
   }
  ],
  "AU": [
@@ -312,31 +208,19 @@
    "language": "en",
    "region": "AU",
    "script": "Latn",
-   "weight": 0.9598320293948559
+   "weight": 0.96
   },
   {
    "language": "zh",
    "region": "AU",
    "script": "",
-   "weight": 0.020996325643012473
+   "weight": 0.021
   },
   {
    "language": "it",
    "region": "AU",
    "script": "Latn",
-   "weight": 0.01899667558177319
-  },
-  {
-   "language": "wbp",
-   "region": "AU",
-   "script": "",
-   "weight": 9.298372784762667e-05
-  },
-  {
-   "language": "hnj",
-   "region": "AU",
-   "script": "",
-   "weight": 8.198565251081061e-05
+   "weight": 0.019
   }
  ],
  "AW": [
@@ -344,19 +228,13 @@
    "language": "nl",
    "region": "AW",
    "script": "Latn",
-   "weight": 0.6047381546134664
-  },
-  {
-   "language": "pap",
-   "region": "AW",
-   "script": "",
-   "weight": 0.38029925187032415
+   "weight": 0.9758551307847082
   },
   {
    "language": "en",
    "region": "AW",
    "script": "Latn",
-   "weight": 0.014962593516209476
+   "weight": 0.02414486921529175
   }
  ],
  "AX": [
@@ -372,37 +250,13 @@
    "language": "az",
    "region": "AZ",
    "script": "",
-   "weight": 0.8141236736187341
+   "weight": 0.8998988877654196
   },
   {
    "language": "az",
    "region": "AZ",
    "script": "",
-   "weight": 0.09055982436882548
-  },
-  {
-   "language": "tly",
-   "region": "AZ",
-   "script": "",
-   "weight": 0.08964507866813028
-  },
-  {
-   "language": "ku",
-   "region": "AZ",
-   "script": "",
-   "weight": 0.0021953896816684962
-  },
-  {
-   "language": "ttt",
-   "region": "AZ",
-   "script": "",
-   "weight": 0.002012440541529455
-  },
-  {
-   "language": "tkr",
-   "region": "AZ",
-   "script": "",
-   "weight": 0.001463593121112331
+   "weight": 0.10010111223458039
   }
  ],
  "BA": [
@@ -456,61 +310,19 @@
    "language": "bn",
    "region": "BD",
    "script": "Beng",
-   "weight": 0.762278122617881
+   "weight": 0.8433009207469238
   },
   {
    "language": "en",
    "region": "BD",
    "script": "Latn",
-   "weight": 0.14001026741961078
-  },
-  {
-   "language": "rkt",
-   "region": "BD",
-   "script": "",
-   "weight": 0.05055926323485945
-  },
-  {
-   "language": "syl",
-   "region": "BD",
-   "script": "",
-   "weight": 0.03889174094989189
-  },
-  {
-   "language": "rhg",
-   "region": "BD",
-   "script": "",
-   "weight": 0.00412252454068854
-  },
-  {
-   "language": "ccp",
-   "region": "BD",
-   "script": "",
-   "weight": 0.001711236601795243
+   "weight": 0.15489200585147578
   },
   {
    "language": "my",
    "region": "BD",
    "script": "Mymr",
-   "weight": 0.0016334531198954592
-  },
-  {
-   "language": "grt",
-   "region": "BD",
-   "script": "",
-   "weight": 0.0005678194178684215
-  },
-  {
-   "language": "mro",
-   "region": "BD",
-   "script": "",
-   "weight": 0.00014001026741961077
-  },
-  {
-   "language": "mni",
-   "region": "BD",
-   "script": "",
-   "weight": 8.556183008976215e-05
+   "weight": 0.0018070734016005507
   }
  ],
  "BE": [
@@ -518,57 +330,33 @@
    "language": "en",
    "region": "BE",
    "script": "Latn",
-   "weight": 0.3108535300316122
+   "weight": 0.3390804597701149
   },
   {
    "language": "nl",
    "region": "BE",
    "script": "Latn",
-   "weight": 0.28977871443624864
+   "weight": 0.3160919540229885
   },
   {
    "language": "fr",
    "region": "BE",
    "script": "Latn",
-   "weight": 0.20021074815595363
+   "weight": 0.21839080459770116
   },
   {
    "language": "de",
    "region": "BE",
    "script": "Latn",
-   "weight": 0.11591148577449947
-  },
-  {
-   "language": "vls",
-   "region": "BE",
-   "script": "",
-   "weight": 0.052687038988408846
-  },
-  {
-   "language": "wa",
-   "region": "BE",
-   "script": "",
-   "weight": 0.030558482613277132
+   "weight": 0.12643678160919541
   }
  ],
  "BF": [
   {
-   "language": "mos",
-   "region": "BF",
-   "script": "",
-   "weight": 0.425531914893617
-  },
-  {
-   "language": "dyu",
-   "region": "BF",
-   "script": "",
-   "weight": 0.3404255319148936
-  },
-  {
    "language": "fr",
    "region": "BF",
    "script": "Latn",
-   "weight": 0.23404255319148937
+   "weight": 1.0
   }
  ],
  "BG": [
@@ -608,39 +396,21 @@
    "language": "ar",
    "region": "BH",
    "script": "Arab",
-   "weight": 0.9634551495016611
-  },
-  {
-   "language": "ml",
-   "region": "BH",
-   "script": "Mlym",
-   "weight": 0.03654485049833887
+   "weight": 1.0
   }
  ],
  "BI": [
   {
-   "language": "rn",
-   "region": "BI",
-   "script": "Latn",
-   "weight": 0.516000098285733
-  },
-  {
    "language": "fr",
    "region": "BI",
    "script": "Latn",
-   "weight": 0.48323818728346424
-  },
-  {
-   "language": "sw",
-   "region": "BI",
-   "script": "Latn",
-   "weight": 0.00038495245427665794
+   "weight": 0.9992209463807878
   },
   {
    "language": "en",
    "region": "BI",
    "script": "Latn",
-   "weight": 0.00037676197652609076
+   "weight": 0.0007790536192121397
   }
  ],
  "BJ": [
@@ -648,25 +418,7 @@
    "language": "fr",
    "region": "BJ",
    "script": "Latn",
-   "weight": 0.5223880597014925
-  },
-  {
-   "language": "fon",
-   "region": "BJ",
-   "script": "",
-   "weight": 0.373134328358209
-  },
-  {
-   "language": "yo",
-   "region": "BJ",
-   "script": "",
-   "weight": 0.1
-  },
-  {
-   "language": "blo",
-   "region": "BJ",
-   "script": "",
-   "weight": 0.004477611940298508
+   "weight": 1.0
   }
  ],
  "BL": [
@@ -716,45 +468,21 @@
    "language": "es",
    "region": "BO",
    "script": "Latn",
-   "weight": 0.5376775327476467
-  },
-  {
-   "language": "qu",
-   "region": "BO",
-   "script": "Latn",
-   "weight": 0.28206034504794586
-  },
-  {
-   "language": "ay",
-   "region": "BO",
-   "script": "Latn",
-   "weight": 0.17628771565496615
+   "weight": 0.9926769731489015
   },
   {
    "language": "gn",
    "region": "BO",
    "script": "Latn",
-   "weight": 0.003966473602236739
-  },
-  {
-   "language": "aro",
-   "region": "BO",
-   "script": "",
-   "weight": 7.932947204473476e-06
+   "weight": 0.007323026851098454
   }
  ],
  "BQ": [
   {
-   "language": "pap",
-   "region": "BQ",
-   "script": "",
-   "weight": 0.9101123595505618
-  },
-  {
    "language": "nl",
    "region": "BQ",
    "script": "Latn",
-   "weight": 0.0898876404494382
+   "weight": 1.0
   }
  ],
  "BR": [
@@ -762,73 +490,43 @@
    "language": "pt",
    "region": "BR",
    "script": "Latn",
-   "weight": 0.9039085602127264
+   "weight": 0.9064918764381842
   },
   {
    "language": "en",
    "region": "BR",
    "script": "Latn",
-   "weight": 0.07946448880991001
+   "weight": 0.07969159353302718
   },
   {
    "language": "de",
    "region": "BR",
    "script": "Latn",
-   "weight": 0.008343771325040552
+   "weight": 0.008367617320967854
   },
   {
    "language": "it",
    "region": "BR",
    "script": "Latn",
-   "weight": 0.0027812571083468507
-  },
-  {
-   "language": "vec",
-   "region": "BR",
-   "script": "",
-   "weight": 0.0023839346642973
+   "weight": 0.0027892057736559517
   },
   {
    "language": "ja",
    "region": "BR",
    "script": "Jpan",
-   "weight": 0.002085942831260138
+   "weight": 0.0020919043302419634
   },
   {
    "language": "es",
    "region": "BR",
    "script": "Latn",
-   "weight": 0.00035759019964459504
-  },
-  {
-   "language": "kgp",
-   "region": "BR",
-   "script": "",
-   "weight": 0.00023839346642973004
+   "weight": 0.0003586121708986223
   },
   {
    "language": "ko",
    "region": "BR",
    "script": "Kore",
-   "weight": 0.0002085942831260138
-  },
-  {
-   "language": "yrl",
-   "region": "BR",
-   "script": "",
-   "weight": 9.933061101238752e-05
-  },
-  {
-   "language": "gub",
-   "region": "BR",
-   "script": "",
-   "weight": 8.343771325040551e-05
-  },
-  {
-   "language": "xav",
-   "region": "BR",
-   "script": "",
-   "weight": 4.469877495557438e-05
+   "weight": 0.00020919043302419638
   }
  ],
  "BS": [
@@ -841,42 +539,16 @@
  ],
  "BT": [
   {
-   "language": "dz",
-   "region": "BT",
-   "script": "Tibt",
-   "weight": 0.5005324813631522
-  },
-  {
    "language": "ne",
    "region": "BT",
    "script": "Deva",
-   "weight": 0.18104366347177847
-  },
-  {
-   "language": "tsj",
-   "region": "BT",
-   "script": "",
-   "weight": 0.1597444089456869
+   "weight": 0.6071428571428571
   },
   {
    "language": "en",
    "region": "BT",
    "script": "Latn",
-   "weight": 0.11714589989350373
-  },
-  {
-   "language": "lep",
-   "region": "BT",
-   "script": "",
-   "weight": 0.04153354632587859
-  }
- ],
- "BV": [
-  {
-   "language": "und",
-   "region": "BV",
-   "script": "",
-   "weight": 1.0
+   "weight": 0.39285714285714285
   }
  ],
  "BW": [
@@ -884,19 +556,13 @@
    "language": "en",
    "region": "BW",
    "script": "Latn",
-   "weight": 0.5654845015358838
-  },
-  {
-   "language": "tn",
-   "region": "BW",
-   "script": "Latn",
-   "weight": 0.43283998882993574
+   "weight": 0.9970457902511078
   },
   {
    "language": "af",
    "region": "BW",
    "script": "Latn",
-   "weight": 0.0016755096341803963
+   "weight": 0.0029542097488921715
   }
  ],
  "BY": [
@@ -932,355 +598,169 @@
    "language": "en",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.6348058121639127
+   "weight": 0.6546395676334019
   },
   {
    "language": "fr",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.2214438879641556
+   "weight": 0.22836263987211697
   },
   {
    "language": "zh",
    "region": "CA",
    "script": "",
-   "weight": 0.013286633277849336
-  },
-  {
-   "language": "yue",
-   "region": "CA",
-   "script": "",
-   "weight": 0.012548486984635484
+   "weight": 0.013701758392327018
   },
   {
    "language": "es",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.011810340691421633
+   "weight": 0.012179340793179573
   },
   {
    "language": "pa",
    "region": "CA",
    "script": "Guru",
-   "weight": 0.011810340691421633
+   "weight": 0.012179340793179573
   },
   {
    "language": "ar",
    "region": "CA",
    "script": "Arab",
-   "weight": 0.01107219439820778
-  },
-  {
-   "language": "fil",
-   "region": "CA",
-   "script": "",
-   "weight": 0.01107219439820778
+   "weight": 0.011418131993605848
   },
   {
    "language": "it",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.006717131268246053
+   "weight": 0.006927000076120881
   },
   {
    "language": "de",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.005757541087068046
+   "weight": 0.0059374286366750415
   },
   {
    "language": "ur",
    "region": "CA",
    "script": "Arab",
-   "weight": 0.005609911828425276
+   "weight": 0.005785186876760297
   },
   {
    "language": "fa",
    "region": "CA",
    "script": "Arab",
-   "weight": 0.004797950905890038
+   "weight": 0.004947857197229201
   },
   {
    "language": "pt",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0045026923886044975
+   "weight": 0.004643373677399711
   },
   {
    "language": "ru",
    "region": "CA",
    "script": "Cyrl",
-   "weight": 0.004133619241997572
+   "weight": 0.004262769277612851
   },
   {
    "language": "hi",
    "region": "CA",
    "script": "Deva",
-   "weight": 0.00369073146606926
+   "weight": 0.003806043997868616
   },
   {
    "language": "ta",
    "region": "CA",
    "script": "Taml",
-   "weight": 0.003616916836747875
+   "weight": 0.0037299231179112437
   },
   {
    "language": "vi",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.003616916836747875
+   "weight": 0.0037299231179112437
   },
   {
    "language": "pl",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0033954729487837196
+   "weight": 0.003501560478039127
   },
   {
    "language": "ko",
    "region": "CA",
    "script": "Kore",
-   "weight": 0.003321658319462334
+   "weight": 0.0034254395980817544
   },
   {
    "language": "gu",
    "region": "CA",
    "script": "Gujr",
-   "weight": 0.0026573266555698673
+   "weight": 0.0027403516784654035
   },
   {
    "language": "el",
    "region": "CA",
    "script": "Grek",
-   "weight": 0.002435882767605712
+   "weight": 0.0025119890385932866
   },
   {
    "language": "ro",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0019929949916774005
+   "weight": 0.002055263758849053
   },
   {
    "language": "bn",
    "region": "CA",
    "script": "Beng",
-   "weight": 0.0017715511037132447
-  },
-  {
-   "language": "pdt",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0017715511037132447
+   "weight": 0.0018269011189769356
   },
   {
    "language": "uk",
    "region": "CA",
    "script": "Cyrl",
-   "weight": 0.001476292586427704
+   "weight": 0.0015224175991474466
   },
   {
    "language": "sr",
    "region": "CA",
    "script": "",
-   "weight": 0.0012548486984635485
+   "weight": 0.0012940549592753295
   },
   {
    "language": "nl",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0011072194398207779
+   "weight": 0.0011418131993605847
   },
   {
    "language": "ja",
    "region": "CA",
    "script": "Jpan",
-   "weight": 0.001033404810499393
+   "weight": 0.0010656923194032127
   },
   {
    "language": "hu",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0009595901811780077
-  },
-  {
-   "language": "so",
-   "region": "CA",
-   "script": "Latn",
-   "weight": 0.0009595901811780077
+   "weight": 0.0009895714394458402
   },
   {
    "language": "hr",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.0008857755518566224
-  },
-  {
-   "language": "iu",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0008857755518566224
-  },
-  {
-   "language": "iu",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0008857755518566224
+   "weight": 0.0009134505594884678
   },
   {
    "language": "tr",
    "region": "CA",
    "script": "Latn",
-   "weight": 0.000738146293213852
-  },
-  {
-   "language": "oj",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0004650321647247268
-  },
-  {
-   "language": "ojs",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0002952585172855408
-  },
-  {
-   "language": "chp",
-   "region": "CA",
-   "script": "",
-   "weight": 0.00025096973969270973
-  },
-  {
-   "language": "moe",
-   "region": "CA",
-   "script": "",
-   "weight": 0.00023620681382843266
-  },
-  {
-   "language": "cr",
-   "region": "CA",
-   "script": "",
-   "weight": 0.00016977364743918597
-  },
-  {
-   "language": "mic",
-   "region": "CA",
-   "script": "",
-   "weight": 0.0001476292586427704
-  },
-  {
-   "language": "atj",
-   "region": "CA",
-   "script": "",
-   "weight": 0.00012548486984635486
-  },
-  {
-   "language": "bla",
-   "region": "CA",
-   "script": "",
-   "weight": 9.595901811780076e-05
-  },
-  {
-   "language": "crk",
-   "region": "CA",
-   "script": "",
-   "weight": 8.119609225352372e-05
-  },
-  {
-   "language": "den",
-   "region": "CA",
-   "script": "",
-   "weight": 4.3550631299617265e-05
-  },
-  {
-   "language": "dgr",
-   "region": "CA",
-   "script": "",
-   "weight": 4.059804612676186e-05
-  },
-  {
-   "language": "csw",
-   "region": "CA",
-   "script": "",
-   "weight": 3.395472948783719e-05
-  },
-  {
-   "language": "moh",
-   "region": "CA",
-   "script": "",
-   "weight": 3.321658319462334e-05
-  },
-  {
-   "language": "nsk",
-   "region": "CA",
-   "script": "",
-   "weight": 2.657326655569867e-05
-  },
-  {
-   "language": "dak",
-   "region": "CA",
-   "script": "",
-   "weight": 2.288253508962941e-05
-  },
-  {
-   "language": "clc",
-   "region": "CA",
-   "script": "",
-   "weight": 1.6239218450704745e-05
-  },
-  {
-   "language": "hur",
-   "region": "CA",
-   "script": "",
-   "weight": 1.3286633277849335e-05
-  },
-  {
-   "language": "crg",
-   "region": "CA",
-   "script": "",
-   "weight": 1.3286633277849335e-05
-  },
-  {
-   "language": "war",
-   "region": "CA",
-   "script": "",
-   "weight": 1.3286633277849335e-05
-  },
-  {
-   "language": "lil",
-   "region": "CA",
-   "script": "",
-   "weight": 1.0334048104993928e-05
-  },
-  {
-   "language": "oka",
-   "region": "CA",
-   "script": "",
-   "weight": 9.595901811780076e-06
-  },
-  {
-   "language": "pqm",
-   "region": "CA",
-   "script": "",
-   "weight": 9.595901811780076e-06
-  },
-  {
-   "language": "crl",
-   "region": "CA",
-   "script": "",
-   "weight": 7.3814629321385206e-06
-  },
-  {
-   "language": "kwk",
-   "region": "CA",
-   "script": "",
-   "weight": 7.3814629321385206e-06
-  },
-  {
-   "language": "gwi",
-   "region": "CA",
-   "script": "",
-   "weight": 5.167024052496964e-06
+   "weight": 0.0007612087995737233
   }
  ],
  "CC": [
@@ -1299,52 +779,10 @@
  ],
  "CD": [
   {
-   "language": "sw",
-   "region": "CD",
-   "script": "Latn",
-   "weight": 0.7013606396409033
-  },
-  {
-   "language": "lua",
-   "region": "CD",
-   "script": "",
-   "weight": 0.13466124281105343
-  },
-  {
    "language": "fr",
    "region": "CD",
    "script": "Latn",
-   "weight": 0.053303408612708644
-  },
-  {
-   "language": "ln",
-   "region": "CD",
-   "script": "Latn",
-   "weight": 0.043484359657736005
-  },
-  {
-   "language": "lu",
-   "region": "CD",
-   "script": "",
-   "weight": 0.03226258942348155
-  },
-  {
-   "language": "kg",
-   "region": "CD",
-   "script": "",
-   "weight": 0.021040819189227098
-  },
-  {
-   "language": "lol",
-   "region": "CD",
-   "script": "",
-   "weight": 0.00855659980361902
-  },
-  {
-   "language": "rw",
-   "region": "CD",
-   "script": "Latn",
-   "weight": 0.005330340861270865
+   "weight": 1.0
   }
  ],
  "CF": [
@@ -1352,19 +790,7 @@
    "language": "fr",
    "region": "CF",
    "script": "Latn",
-   "weight": 0.4987785016286645
-  },
-  {
-   "language": "sg",
-   "region": "CF",
-   "script": "Latn",
-   "weight": 0.4987785016286645
-  },
-  {
-   "language": "ln",
-   "region": "CF",
-   "script": "Latn",
-   "weight": 0.00244299674267101
+   "weight": 1.0
   }
  ],
  "CG": [
@@ -1372,13 +798,7 @@
    "language": "fr",
    "region": "CG",
    "script": "Latn",
-   "weight": 0.9722222222222222
-  },
-  {
-   "language": "ln",
-   "region": "CG",
-   "script": "Latn",
-   "weight": 0.027777777777777776
+   "weight": 1.0
   }
  ],
  "CH": [
@@ -1386,61 +806,37 @@
    "language": "de",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.31370863773098406
-  },
-  {
-   "language": "gsw",
-   "region": "CH",
-   "script": "Latn",
-   "weight": 0.27932960893854747
+   "weight": 0.4473039215686274
   },
   {
    "language": "en",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.26214009454232917
+   "weight": 0.3737745098039215
   },
   {
    "language": "fr",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.0902449505801461
+   "weight": 0.12867647058823528
   },
   {
    "language": "it",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.018478727975934677
-  },
-  {
-   "language": "lmo",
-   "region": "CH",
-   "script": "",
-   "weight": 0.017619252256123763
+   "weight": 0.02634803921568627
   },
   {
    "language": "pt",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.01461108723678556
+   "weight": 0.020833333333333332
   },
   {
    "language": "rm",
    "region": "CH",
    "script": "Latn",
-   "weight": 0.002148689299527288
-  },
-  {
-   "language": "rmo",
-   "region": "CH",
-   "script": "",
-   "weight": 0.0012462397937258271
-  },
-  {
-   "language": "wae",
-   "region": "CH",
-   "script": "",
-   "weight": 0.0004727116458960034
+   "weight": 0.003063725490196078
   }
  ],
  "CI": [
@@ -1448,37 +844,7 @@
    "language": "fr",
    "region": "CI",
    "script": "Latn",
-   "weight": 0.7132459970887918
-  },
-  {
-   "language": "bci",
-   "region": "CI",
-   "script": "",
-   "weight": 0.16011644832605532
-  },
-  {
-   "language": "sef",
-   "region": "CI",
-   "script": "",
-   "weight": 0.0625909752547307
-  },
-  {
-   "language": "dnj",
-   "region": "CI",
-   "script": "",
-   "weight": 0.05822416302765648
-  },
-  {
-   "language": "kfo",
-   "region": "CI",
-   "script": "",
-   "weight": 0.0033478893740902477
-  },
-  {
-   "language": "bqv",
-   "region": "CI",
-   "script": "",
-   "weight": 0.0024745269286754004
+   "weight": 1.0
   }
  ],
  "CK": [
@@ -1494,19 +860,13 @@
    "language": "es",
    "region": "CL",
    "script": "Latn",
-   "weight": 0.8990825688073395
+   "weight": 0.9116279069767442
   },
   {
    "language": "en",
    "region": "CL",
    "script": "Latn",
-   "weight": 0.0871559633027523
-  },
-  {
-   "language": "arn",
-   "region": "CL",
-   "script": "",
-   "weight": 0.013761467889908258
+   "weight": 0.08837209302325581
   }
  ],
  "CM": [
@@ -1514,163 +874,25 @@
    "language": "fr",
    "region": "CM",
    "script": "Latn",
-   "weight": 0.5133764770898198
+   "weight": 0.6182380216383307
   },
   {
    "language": "en",
    "region": "CM",
    "script": "Latn",
-   "weight": 0.2868868548443111
-  },
-  {
-   "language": "bum",
-   "region": "CM",
-   "script": "",
-   "weight": 0.03472840874431134
+   "weight": 0.345485953268479
   },
   {
    "language": "ff",
    "region": "CM",
    "script": "",
-   "weight": 0.027178754669461052
-  },
-  {
-   "language": "ewo",
-   "region": "CM",
-   "script": "",
-   "weight": 0.023403927632035904
-  },
-  {
-   "language": "ybb",
-   "region": "CM",
-   "script": "",
-   "weight": 0.012079446519760468
-  },
-  {
-   "language": "bbj",
-   "region": "CM",
-   "script": "",
-   "weight": 0.010569515704790408
-  },
-  {
-   "language": "nnh",
-   "region": "CM",
-   "script": "",
-   "weight": 0.010569515704790408
-  },
-  {
-   "language": "bkm",
-   "region": "CM",
-   "script": "",
-   "weight": 0.00981455029730538
-  },
-  {
-   "language": "bas",
-   "region": "CM",
-   "script": "",
-   "weight": 0.00905958488982035
-  },
-  {
-   "language": "bax",
-   "region": "CM",
-   "script": "",
-   "weight": 0.00905958488982035
-  },
-  {
-   "language": "byv",
-   "region": "CM",
-   "script": "",
-   "weight": 0.008304619482335322
-  },
-  {
-   "language": "mua",
-   "region": "CM",
-   "script": "",
-   "weight": 0.007549654074850292
-  },
-  {
-   "language": "maf",
-   "region": "CM",
-   "script": "",
-   "weight": 0.005586744015389216
-  },
-  {
-   "language": "bfd",
-   "region": "CM",
-   "script": "",
-   "weight": 0.004303302822664666
-  },
-  {
-   "language": "bss",
-   "region": "CM",
-   "script": "",
-   "weight": 0.004076813200419158
-  },
-  {
-   "language": "kkj",
-   "region": "CM",
-   "script": "",
-   "weight": 0.004076813200419158
-  },
-  {
-   "language": "dua",
-   "region": "CM",
-   "script": "",
-   "weight": 0.00362383395592814
-  },
-  {
-   "language": "mgo",
-   "region": "CM",
-   "script": "",
-   "weight": 0.003548337415179637
+   "weight": 0.032730248204382216
   },
   {
    "language": "ar",
    "region": "CM",
    "script": "Arab",
-   "weight": 0.0029443650891916137
-  },
-  {
-   "language": "jgo",
-   "region": "CM",
-   "script": "",
-   "weight": 0.0025668823854490992
-  },
-  {
-   "language": "ksf",
-   "region": "CM",
-   "script": "",
-   "weight": 0.0024158893039520936
-  },
-  {
-   "language": "ken",
-   "region": "CM",
-   "script": "",
-   "weight": 0.001887413518712573
-  },
-  {
-   "language": "agq",
-   "region": "CM",
-   "script": "",
-   "weight": 0.001056951570479041
-  },
-  {
-   "language": "ha",
-   "region": "CM",
-   "script": "",
-   "weight": 0.001056951570479041
-  },
-  {
-   "language": "nmg",
-   "region": "CM",
-   "script": "",
-   "weight": 0.00021893996817065847
-  },
-  {
-   "language": "yav",
-   "region": "CM",
-   "script": "",
-   "weight": 5.586744015389216e-05
+   "weight": 0.0035457768888080736
   }
  ],
  "CN": [
@@ -1678,157 +900,43 @@
    "language": "zh",
    "region": "CN",
    "script": "",
-   "weight": 0.7658779258664207
-  },
-  {
-   "language": "wuu",
-   "region": "CN",
-   "script": "",
-   "weight": 0.05105852839109472
-  },
-  {
-   "language": "yue",
-   "region": "CN",
-   "script": "",
-   "weight": 0.044250724605615424
-  },
-  {
-   "language": "yue",
-   "region": "CN",
-   "script": "",
-   "weight": 0.044250724605615424
-  },
-  {
-   "language": "hsn",
-   "region": "CN",
-   "script": "",
-   "weight": 0.024678288722362444
-  },
-  {
-   "language": "hak",
-   "region": "CN",
-   "script": "",
-   "weight": 0.019572435883252973
-  },
-  {
-   "language": "nan",
-   "region": "CN",
-   "script": "",
-   "weight": 0.016168533990513326
-  },
-  {
-   "language": "gan",
-   "region": "CN",
-   "script": "",
-   "weight": 0.014466583044143503
-  },
-  {
-   "language": "ii",
-   "region": "CN",
-   "script": "",
-   "weight": 0.005105852839109471
-  },
-  {
-   "language": "ug",
-   "region": "CN",
-   "script": "",
-   "weight": 0.004680365102517016
-  },
-  {
-   "language": "za",
-   "region": "CN",
-   "script": "",
-   "weight": 0.002638023966873227
-  },
-  {
-   "language": "mn",
-   "region": "CN",
-   "script": "",
-   "weight": 0.002212536230280771
-  },
-  {
-   "language": "bo",
-   "region": "CN",
-   "script": "",
-   "weight": 0.001701950946369824
+   "weight": 0.9973249528486925
   },
   {
    "language": "ko",
    "region": "CN",
    "script": "Kore",
-   "weight": 0.0012764632097773678
+   "weight": 0.0016622082547478208
   },
   {
    "language": "kk",
    "region": "CN",
    "script": "Cyrl",
-   "weight": 0.0007233291522071751
-  },
-  {
-   "language": "lis",
-   "region": "CN",
-   "script": "",
-   "weight": 0.00038293896293321037
-  },
-  {
-   "language": "ky",
-   "region": "CN",
-   "script": "",
-   "weight": 0.00028933166088287006
-  },
-  {
-   "language": "nxq",
-   "region": "CN",
-   "script": "",
-   "weight": 0.00020423411356437887
-  },
-  {
-   "language": "khb",
-   "region": "CN",
-   "script": "",
-   "weight": 0.00016168533990513326
-  },
-  {
-   "language": "tdd",
-   "region": "CN",
-   "script": "",
-   "weight": 0.00016168533990513326
-  },
-  {
-   "language": "lcp",
-   "region": "CN",
-   "script": "",
-   "weight": 4.935657744472489e-05
+   "weight": 0.0009419180110237653
   },
   {
    "language": "en",
    "region": "CN",
    "script": "Latn",
-   "weight": 3.829389629332103e-05
-  },
-  {
-   "language": "hnj",
-   "region": "CN",
-   "script": "",
-   "weight": 3.403901892739648e-05
+   "weight": 4.986624764243462e-05
   },
   {
    "language": "ru",
    "region": "CN",
    "script": "Cyrl",
-   "weight": 8.50975473184912e-06
+   "weight": 1.1081388364985473e-05
   },
   {
    "language": "vi",
    "region": "CN",
    "script": "Latn",
-   "weight": 4.25487736592456e-06
+   "weight": 5.5406941824927365e-06
   },
   {
    "language": "uz",
    "region": "CN",
    "script": "",
-   "weight": 3.403901892739648e-06
+   "weight": 4.4325553459941895e-06
   }
  ],
  "CO": [
@@ -1836,26 +944,6 @@
    "language": "es",
    "region": "CO",
    "script": "Latn",
-   "weight": 0.9970410394956902
-  },
-  {
-   "language": "guc",
-   "region": "CO",
-   "script": "",
-   "weight": 0.00289463527595523
-  },
-  {
-   "language": "yrl",
-   "region": "CO",
-   "script": "",
-   "weight": 6.432522835456066e-05
-  }
- ],
- "CP": [
-  {
-   "language": "und",
-   "region": "CP",
-   "script": "",
    "weight": 1.0
   }
  ],
@@ -1885,36 +973,24 @@
  ],
  "CV": [
   {
-   "language": "kea",
-   "region": "CV",
-   "script": "",
-   "weight": 0.5449101796407185
-  },
-  {
    "language": "pt",
    "region": "CV",
    "script": "Latn",
-   "weight": 0.4550898203592814
+   "weight": 1.0
   }
  ],
  "CW": [
   {
-   "language": "pap",
-   "region": "CW",
-   "script": "",
-   "weight": 0.8737864077669902
-  },
-  {
    "language": "nl",
    "region": "CW",
    "script": "Latn",
-   "weight": 0.08629989212513484
+   "weight": 0.6837606837606838
   },
   {
    "language": "es",
    "region": "CW",
    "script": "Latn",
-   "weight": 0.039913700107874865
+   "weight": 0.3162393162393163
   }
  ],
  "CX": [
@@ -2000,145 +1076,85 @@
    "language": "de",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.3695282910453549
+   "weight": 0.43964687176756895
   },
   {
    "language": "en",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.2598880288670628
+   "weight": 0.3092021955288397
   },
   {
    "language": "fr",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.07309350811886141
-  },
-  {
-   "language": "bar",
-   "region": "DE",
-   "script": "",
-   "weight": 0.06903275766781355
-  },
-  {
-   "language": "nds",
-   "region": "DE",
-   "script": "Latn",
-   "weight": 0.04872900541257427
+   "weight": 0.08696311749248616
   },
   {
    "language": "nl",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.036546754059430704
+   "weight": 0.04348155874624308
   },
   {
    "language": "it",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.028425253157334993
+   "weight": 0.03381899013596684
   },
   {
    "language": "es",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.024364502706287136
+   "weight": 0.02898770583082872
   },
   {
    "language": "ru",
    "region": "DE",
    "script": "Cyrl",
-   "weight": 0.024364502706287136
-  },
-  {
-   "language": "vmf",
-   "region": "DE",
-   "script": "",
-   "weight": 0.024364502706287136
+   "weight": 0.02898770583082872
   },
   {
    "language": "tr",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.01015187612761964
-  },
-  {
-   "language": "gsw",
-   "region": "DE",
-   "script": "Latn",
-   "weight": 0.009339726037410068
+   "weight": 0.0120782107628453
   },
   {
    "language": "da",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.008121500902095713
-  },
-  {
-   "language": "swg",
-   "region": "DE",
-   "script": "",
-   "weight": 0.004060750451047856
+   "weight": 0.00966256861027624
   },
   {
    "language": "hr",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.0032079928563278066
-  },
-  {
-   "language": "ku",
-   "region": "DE",
-   "script": "",
-   "weight": 0.0026800952976915853
+   "weight": 0.003816714601059115
   },
   {
    "language": "el",
    "region": "DE",
    "script": "Grek",
-   "weight": 0.0015430851713981854
-  },
-  {
-   "language": "ksh",
-   "region": "DE",
-   "script": "",
-   "weight": 0.0012182251353143568
+   "weight": 0.0018358880359524857
   },
   {
    "language": "pl",
    "region": "DE",
    "script": "Latn",
-   "weight": 0.0011776176308038783
+   "weight": 0.0014010724484900547
   },
   {
    "language": "hsb",
    "region": "DE",
    "script": "Latn",
-   "weight": 6.497200721676569e-05
-  },
-  {
-   "language": "frr",
-   "region": "DE",
-   "script": "Latn",
-   "weight": 4.872900541257427e-05
+   "weight": 7.730054888220993e-05
   },
   {
    "language": "dsb",
    "region": "DE",
    "script": "Latn",
-   "weight": 3.37042287436972e-05
-  },
-  {
-   "language": "frs",
-   "region": "DE",
-   "script": "Latn",
-   "weight": 9.745801082514853e-06
-  },
-  {
-   "language": "stq",
-   "region": "DE",
-   "script": "",
-   "weight": 4.8729005412574266e-06
+   "weight": 4.00996597326464e-05
   }
  ],
  "DG": [
@@ -2151,28 +1167,16 @@
  ],
  "DJ": [
   {
-   "language": "aa",
-   "region": "DJ",
-   "script": "",
-   "weight": 0.4545454545454546
-  },
-  {
-   "language": "so",
-   "region": "DJ",
-   "script": "Latn",
-   "weight": 0.44372294372294374
-  },
-  {
    "language": "ar",
    "region": "DJ",
    "script": "Arab",
-   "weight": 0.07900432900432901
+   "weight": 0.776595744680851
   },
   {
    "language": "fr",
    "region": "DJ",
    "script": "Latn",
-   "weight": 0.02272727272727273
+   "weight": 0.22340425531914893
   }
  ],
  "DK": [
@@ -2180,37 +1184,25 @@
    "language": "da",
    "region": "DK",
    "script": "Latn",
-   "weight": 0.3883089770354906
+   "weight": 0.3891213389121339
   },
   {
    "language": "en",
    "region": "DK",
    "script": "Latn",
-   "weight": 0.35908141962421714
+   "weight": 0.3598326359832636
   },
   {
    "language": "de",
    "region": "DK",
    "script": "Latn",
-   "weight": 0.19624217118997914
+   "weight": 0.19665271966527198
   },
   {
    "language": "sv",
    "region": "DK",
    "script": "Latn",
-   "weight": 0.054279749478079335
-  },
-  {
-   "language": "fo",
-   "region": "DK",
-   "script": "Latn",
-   "weight": 0.0015866388308977035
-  },
-  {
-   "language": "kl",
-   "region": "DK",
-   "script": "Latn",
-   "weight": 0.0005010438413361169
+   "weight": 0.05439330543933055
   }
  ],
  "DM": [
@@ -2237,34 +1229,28 @@
  ],
  "DZ": [
   {
-   "language": "arq",
-   "region": "DZ",
-   "script": "",
-   "weight": 0.4327424400417101
-  },
-  {
    "language": "ar",
    "region": "DZ",
    "script": "Arab",
-   "weight": 0.3858185610010427
+   "weight": 0.6801470588235294
   },
   {
    "language": "fr",
    "region": "DZ",
    "script": "Latn",
-   "weight": 0.10427528675703858
+   "weight": 0.18382352941176472
   },
   {
    "language": "kab",
    "region": "DZ",
    "script": "",
-   "weight": 0.040667361835245046
+   "weight": 0.07169117647058823
   },
   {
    "language": "en",
    "region": "DZ",
    "script": "Latn",
-   "weight": 0.0364963503649635
+   "weight": 0.06433823529411765
   }
  ],
  "EA": [
@@ -2280,19 +1266,7 @@
    "language": "es",
    "region": "EC",
    "script": "Latn",
-   "weight": 0.8087615838247683
-  },
-  {
-   "language": "qu",
-   "region": "EC",
-   "script": "Latn",
-   "weight": 0.14321819713563605
-  },
-  {
-   "language": "qug",
-   "region": "EC",
-   "script": "",
-   "weight": 0.04802021903959562
+   "weight": 1.0
   }
  ],
  "EE": [
@@ -2300,37 +1274,25 @@
    "language": "et",
    "region": "EE",
    "script": "Latn",
-   "weight": 0.34855162074049056
+   "weight": 0.35858585858585856
   },
   {
    "language": "ru",
    "region": "EE",
    "script": "Cyrl",
-   "weight": 0.2749139543868658
+   "weight": 0.2828282828282828
   },
   {
    "language": "en",
    "region": "EE",
    "script": "Latn",
-   "weight": 0.2454588878454159
+   "weight": 0.25252525252525254
   },
   {
    "language": "fi",
    "region": "EE",
    "script": "Latn",
-   "weight": 0.10309273289507467
-  },
-  {
-   "language": "vro",
-   "region": "EE",
-   "script": "",
-   "weight": 0.027982313214377413
-  },
-  {
-   "language": "ie",
-   "region": "EE",
-   "script": "",
-   "weight": 4.909177756908318e-07
+   "weight": 0.10606060606060606
   }
  ],
  "EG": [
@@ -2338,25 +1300,19 @@
    "language": "ar",
    "region": "EG",
    "script": "Arab",
-   "weight": 0.48689274374420516
-  },
-  {
-   "language": "arz",
-   "region": "EG",
-   "script": "",
-   "weight": 0.3315014425492461
+   "weight": 0.7283377627633444
   },
   {
    "language": "en",
    "region": "EG",
    "script": "Latn",
-   "weight": 0.18128985139411896
+   "weight": 0.2711895925182665
   },
   {
    "language": "el",
    "region": "EG",
    "script": "Grek",
-   "weight": 0.0003159623124297502
+   "weight": 0.0004726447183889788
   }
  ],
  "EH": [
@@ -2369,46 +1325,16 @@
  ],
  "ER": [
   {
-   "language": "ti",
-   "region": "ER",
-   "script": "Ethi",
-   "weight": 0.39893617021276595
-  },
-  {
    "language": "en",
    "region": "ER",
    "script": "Latn",
-   "weight": 0.39228723404255317
-  },
-  {
-   "language": "tig",
-   "region": "ER",
-   "script": "",
-   "weight": 0.11968085106382978
+   "weight": 0.9233176838810642
   },
   {
    "language": "ar",
    "region": "ER",
    "script": "Arab",
-   "weight": 0.032579787234042555
-  },
-  {
-   "language": "aa",
-   "region": "ER",
-   "script": "",
-   "weight": 0.023936170212765957
-  },
-  {
-   "language": "ssy",
-   "region": "ER",
-   "script": "",
-   "weight": 0.023936170212765957
-  },
-  {
-   "language": "byn",
-   "region": "ER",
-   "script": "",
-   "weight": 0.008643617021276596
+   "weight": 0.07668231611893585
   }
  ],
  "ES": [
@@ -2416,55 +1342,49 @@
    "language": "es",
    "region": "ES",
    "script": "Latn",
-   "weight": 0.6562723729218042
+   "weight": 0.658411034702917
   },
   {
    "language": "en",
    "region": "ES",
    "script": "Latn",
-   "weight": 0.1590963328295283
+   "weight": 0.15961479629161623
   },
   {
    "language": "ca",
    "region": "ES",
    "script": "Latn",
-   "weight": 0.1126932357542492
+   "weight": 0.11306048070656151
   },
   {
    "language": "gl",
    "region": "ES",
    "script": "Latn",
-   "weight": 0.04640309707527908
+   "weight": 0.04655431558505474
   },
   {
    "language": "eu",
    "region": "ES",
    "script": "Latn",
-   "weight": 0.013258027735794023
+   "weight": 0.013301233024301353
   },
   {
    "language": "ast",
    "region": "ES",
    "script": "",
-   "weight": 0.008617718028266115
-  },
-  {
-   "language": "ext",
-   "region": "ES",
-   "script": "",
-   "weight": 0.0032482167952695355
+   "weight": 0.008645801465795879
   },
   {
    "language": "an",
    "region": "ES",
    "script": "",
-   "weight": 0.00034470872113064456
+   "weight": 0.0003458320586318352
   },
   {
    "language": "oc",
    "region": "ES",
    "script": "",
-   "weight": 6.629013867897011e-05
+   "weight": 6.650616512150676e-05
   }
  ],
  "ET": [
@@ -2472,49 +1392,7 @@
    "language": "en",
    "region": "ET",
    "script": "Latn",
-   "weight": 0.3393843725335438
-  },
-  {
-   "language": "am",
-   "region": "ET",
-   "script": "Ethi",
-   "weight": 0.26045777426992894
-  },
-  {
-   "language": "om",
-   "region": "ET",
-   "script": "Latn",
-   "weight": 0.2525651144435675
-  },
-  {
-   "language": "so",
-   "region": "ET",
-   "script": "Latn",
-   "weight": 0.0473559589581689
-  },
-  {
-   "language": "ti",
-   "region": "ET",
-   "script": "Ethi",
-   "weight": 0.0473559589581689
-  },
-  {
-   "language": "sid",
-   "region": "ET",
-   "script": "",
-   "weight": 0.027624309392265192
-  },
-  {
-   "language": "wal",
-   "region": "ET",
-   "script": "",
-   "weight": 0.014206787687450671
-  },
-  {
-   "language": "aa",
-   "region": "ET",
-   "script": "",
-   "weight": 0.011049723756906077
+   "weight": 1.0
   }
  ],
  "FI": [
@@ -2522,61 +1400,37 @@
    "language": "fi",
    "region": "FI",
    "script": "Latn",
-   "weight": 0.41397472992552864
+   "weight": 0.4142429049885422
   },
   {
    "language": "en",
    "region": "FI",
    "script": "Latn",
-   "weight": 0.30827905419986174
+   "weight": 0.3084787590340208
   },
   {
    "language": "sv",
    "region": "FI",
    "script": "Latn",
-   "weight": 0.19377540549705596
+   "weight": 0.19390093424995591
   },
   {
    "language": "de",
    "region": "FI",
    "script": "Latn",
-   "weight": 0.07927175679425016
+   "weight": 0.07932310946589105
   },
   {
    "language": "ru",
    "region": "FI",
    "script": "Cyrl",
-   "weight": 0.0035672290557412574
+   "weight": 0.0035695399259650976
   },
   {
    "language": "et",
    "region": "FI",
    "script": "Latn",
-   "weight": 0.00048443851374263986
-  },
-  {
-   "language": "rmf",
-   "region": "FI",
-   "script": "",
-   "weight": 0.00039195479748268137
-  },
-  {
-   "language": "se",
-   "region": "FI",
-   "script": "",
-   "weight": 0.00015854351358850032
-  },
-  {
-   "language": "smn",
-   "region": "FI",
-   "script": "",
-   "weight": 4.8443851374263986e-05
-  },
-  {
-   "language": "sms",
-   "region": "FI",
-   "script": "",
-   "weight": 4.8443851374263986e-05
+   "weight": 0.0004847523356248898
   }
  ],
  "FJ": [
@@ -2584,31 +1438,13 @@
    "language": "en",
    "region": "FJ",
    "script": "Latn",
-   "weight": 0.43067900668926967
+   "weight": 0.6811594202898551
   },
   {
    "language": "hi",
    "region": "FJ",
    "script": "Deva",
-   "weight": 0.2015944286630624
-  },
-  {
-   "language": "hif",
-   "region": "FJ",
-   "script": "",
-   "weight": 0.18784935398148997
-  },
-  {
-   "language": "fj",
-   "region": "FJ",
-   "script": "Latn",
-   "weight": 0.1786859708604417
-  },
-  {
-   "language": "rtm",
-   "region": "FJ",
-   "script": "",
-   "weight": 0.001191239805736278
+   "weight": 0.3188405797101449
   }
  ],
  "FK": [
@@ -2624,44 +1460,6 @@
    "language": "en",
    "region": "FM",
    "script": "Latn",
-   "weight": 0.44670846394984326
-  },
-  {
-   "language": "chk",
-   "region": "FM",
-   "script": "",
-   "weight": 0.23510971786833856
-  },
-  {
-   "language": "pon",
-   "region": "FM",
-   "script": "",
-   "weight": 0.18025078369905956
-  },
-  {
-   "language": "kos",
-   "region": "FM",
-   "script": "",
-   "weight": 0.06269592476489029
-  },
-  {
-   "language": "yap",
-   "region": "FM",
-   "script": "",
-   "weight": 0.05172413793103448
-  },
-  {
-   "language": "uli",
-   "region": "FM",
-   "script": "",
-   "weight": 0.023510971786833857
-  }
- ],
- "FO": [
-  {
-   "language": "fo",
-   "region": "FO",
-   "script": "Latn",
    "weight": 1.0
   }
  ],
@@ -2670,103 +1468,73 @@
    "language": "fr",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.5971258343174851
+   "weight": 0.6063939649712545
   },
   {
    "language": "en",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.23523138927658505
+   "weight": 0.23888247104928206
   },
   {
    "language": "es",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.07841046309219502
+   "weight": 0.07962749034976069
   },
   {
    "language": "de",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.030157870420075006
+   "weight": 0.030625957826831033
   },
   {
    "language": "oc",
    "region": "FR",
    "script": "",
-   "weight": 0.018094722252045004
+   "weight": 0.018375574696098622
   },
   {
    "language": "it",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.010253675942825502
+   "weight": 0.010412825661122551
   },
   {
    "language": "pt",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.007841046309219502
-  },
-  {
-   "language": "pcd",
-   "region": "FR",
-   "script": "",
-   "weight": 0.006634731492416502
-  },
-  {
-   "language": "gsw",
-   "region": "FR",
-   "script": "Latn",
-   "weight": 0.005488732416453652
+   "weight": 0.007962749034976069
   },
   {
    "language": "br",
    "region": "FR",
    "script": "",
-   "weight": 0.005006206489732451
-  },
-  {
-   "language": "co",
-   "region": "FR",
-   "script": "",
-   "weight": 0.0014475777801636002
-  },
-  {
-   "language": "hnj",
-   "region": "FR",
-   "script": "",
-   "weight": 0.0011459990759628501
+   "weight": 0.005083908999253951
   },
   {
    "language": "ca",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.0010253675942825502
+   "weight": 0.0010412825661122553
   },
   {
    "language": "nl",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.0007841046309219502
+   "weight": 0.0007962749034976069
   },
   {
    "language": "eu",
    "region": "FR",
    "script": "Latn",
-   "weight": 0.0007841046309219502
-  },
-  {
-   "language": "frp",
-   "region": "FR",
-   "script": "",
-   "weight": 0.0005669679638974101
+   "weight": 0.0007962749034976069
   },
   {
    "language": "ia",
    "region": "FR",
    "script": "",
-   "weight": 1.2063148168030003e-06
+   "weight": 1.2250383130732415e-06
   }
  ],
  "GA": [
@@ -2774,13 +1542,7 @@
    "language": "fr",
    "region": "GA",
    "script": "Latn",
-   "weight": 0.875
-  },
-  {
-   "language": "puu",
-   "region": "GA",
-   "script": "",
-   "weight": 0.125
+   "weight": 1.0
   }
  ],
  "GB": [
@@ -2788,139 +1550,127 @@
    "language": "en",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.6047034824133098
+   "weight": 0.6054615099468678
   },
   {
    "language": "fr",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.14192020505618497
+   "weight": 0.1420981094773261
   },
   {
    "language": "de",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.055533993282854986
+   "weight": 0.055603608056345
   },
   {
    "language": "es",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.04936354958475999
+   "weight": 0.04942542938341777
   },
   {
    "language": "pl",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.024681774792379995
+   "weight": 0.024712714691708885
   },
   {
    "language": "pa",
    "region": "GB",
    "script": "Guru",
-   "weight": 0.022213597313141993
+   "weight": 0.022241443222537998
   },
   {
    "language": "ur",
    "region": "GB",
    "script": "Arab",
-   "weight": 0.021596552943332493
+   "weight": 0.021623625355245275
   },
   {
    "language": "ta",
    "region": "GB",
    "script": "Taml",
-   "weight": 0.019745419833903995
+   "weight": 0.01977017175336711
   },
   {
    "language": "gu",
    "region": "GB",
    "script": "Gujr",
-   "weight": 0.017894286724475496
+   "weight": 0.01791671815148894
   },
   {
    "language": "sco",
    "region": "GB",
    "script": "",
-   "weight": 0.015426109245237496
+   "weight": 0.015445446682318054
   },
   {
    "language": "cy",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.008021576807523498
+   "weight": 0.008031632274805389
   },
   {
    "language": "ro",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.004936354958475999
+   "weight": 0.004942542938341778
   },
   {
    "language": "bn",
    "region": "GB",
    "script": "Beng",
-   "weight": 0.0024681774792379993
+   "weight": 0.002471271469170889
   },
   {
    "language": "ar",
    "region": "GB",
    "script": "Arab",
-   "weight": 0.0018511331094284995
+   "weight": 0.0018534536018781664
   },
   {
    "language": "zh",
    "region": "GB",
    "script": "",
-   "weight": 0.0018511331094284995
+   "weight": 0.0018534536018781664
   },
   {
    "language": "it",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.0012340887396189997
+   "weight": 0.0012356357345854445
   },
   {
    "language": "lt",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.0012340887396189997
+   "weight": 0.0012356357345854445
   },
   {
    "language": "pt",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.0012340887396189997
-  },
-  {
-   "language": "so",
-   "region": "GB",
-   "script": "Latn",
-   "weight": 0.0012340887396189997
+   "weight": 0.0012356357345854445
   },
   {
    "language": "tr",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.0012340887396189997
+   "weight": 0.0012356357345854445
   },
   {
    "language": "ga",
    "region": "GB",
    "script": "Latn",
-   "weight": 0.0009255665547142497
+   "weight": 0.0009267268009390832
   },
   {
    "language": "gd",
    "region": "GB",
    "script": "",
-   "weight": 0.0006787488067904498
-  },
-  {
-   "language": "kw",
-   "region": "GB",
-   "script": "",
-   "weight": 1.7894286724475493e-05
+   "weight": 0.0006795996540219944
   }
  ],
  "GD": [
@@ -2936,43 +1686,19 @@
    "language": "ka",
    "region": "GE",
    "script": "Geor",
-   "weight": 0.7270267985459463
-  },
-  {
-   "language": "xmf",
-   "region": "GE",
-   "script": "",
-   "weight": 0.0929917998140164
+   "weight": 0.8431372549019608
   },
   {
    "language": "ru",
    "region": "GE",
    "script": "Cyrl",
-   "weight": 0.0760841998478316
+   "weight": 0.08823529411764706
   },
   {
    "language": "hy",
    "region": "GE",
    "script": "Armn",
-   "weight": 0.0591765998816468
-  },
-  {
-   "language": "ab",
-   "region": "GE",
-   "script": "Cyrl",
-   "weight": 0.01859835996280328
-  },
-  {
-   "language": "os",
-   "region": "GE",
-   "script": "",
-   "weight": 0.01859835996280328
-  },
-  {
-   "language": "ku",
-   "region": "GE",
-   "script": "",
-   "weight": 0.007523881984952236
+   "weight": 0.06862745098039216
   }
  ],
  "GF": [
@@ -2980,25 +1706,13 @@
    "language": "fr",
    "region": "GF",
    "script": "Latn",
-   "weight": 0.7136237256719185
-  },
-  {
-   "language": "gcr",
-   "region": "GF",
-   "script": "",
-   "weight": 0.24096385542168675
+   "weight": 0.9685534591194969
   },
   {
    "language": "zh",
    "region": "GF",
    "script": "",
-   "weight": 0.023169601482854494
-  },
-  {
-   "language": "hnj",
-   "region": "GF",
-   "script": "",
-   "weight": 0.022242817423540312
+   "weight": 0.031446540880503145
   }
  ],
  "GG": [
@@ -3011,64 +1725,10 @@
  ],
  "GH": [
   {
-   "language": "ak",
-   "region": "GH",
-   "script": "",
-   "weight": 0.44739136419951364
-  },
-  {
    "language": "en",
    "region": "GH",
    "script": "Latn",
-   "weight": 0.24090304226127657
-  },
-  {
-   "language": "ee",
-   "region": "GH",
-   "script": "",
-   "weight": 0.12618730785114488
-  },
-  {
-   "language": "abr",
-   "region": "GH",
-   "script": "",
-   "weight": 0.057357867205065846
-  },
-  {
-   "language": "gur",
-   "region": "GH",
-   "script": "",
-   "weight": 0.04015050704354609
-  },
-  {
-   "language": "ada",
-   "region": "GH",
-   "script": "",
-   "weight": 0.03441472032303951
-  },
-  {
-   "language": "gaa",
-   "region": "GH",
-   "script": "",
-   "weight": 0.032120405634836875
-  },
-  {
-   "language": "nzi",
-   "region": "GH",
-   "script": "",
-   "weight": 0.01147157344101317
-  },
-  {
-   "language": "ha",
-   "region": "GH",
-   "script": "",
-   "weight": 0.009865553159271326
-  },
-  {
-   "language": "saf",
-   "region": "GH",
-   "script": "",
-   "weight": 0.00013765888129215804
+   "weight": 1.0
   }
  ],
  "GI": [
@@ -3087,16 +1747,10 @@
  ],
  "GL": [
   {
-   "language": "kl",
-   "region": "GL",
-   "script": "Latn",
-   "weight": 0.8571428571428571
-  },
-  {
    "language": "da",
    "region": "GL",
    "script": "Latn",
-   "weight": 0.14285714285714285
+   "weight": 1.0
   }
  ],
  "GM": [
@@ -3104,13 +1758,7 @@
    "language": "en",
    "region": "GM",
    "script": "Latn",
-   "weight": 0.5797101449275363
-  },
-  {
-   "language": "man",
-   "region": "GM",
-   "script": "",
-   "weight": 0.42028985507246375
+   "weight": 1.0
   }
  ],
  "GN": [
@@ -3118,37 +1766,13 @@
    "language": "fr",
    "region": "GN",
    "script": "Latn",
-   "weight": 0.2965235173824131
+   "weight": 0.5272727272727272
   },
   {
    "language": "ff",
    "region": "GN",
    "script": "",
-   "weight": 0.2658486707566462
-  },
-  {
-   "language": "man",
-   "region": "GN",
-   "script": "",
-   "weight": 0.23517382413087934
-  },
-  {
-   "language": "sus",
-   "region": "GN",
-   "script": "",
-   "weight": 0.11247443762781187
-  },
-  {
-   "language": "nqo",
-   "region": "GN",
-   "script": "Nkoo",
-   "weight": 0.05112474437627812
-  },
-  {
-   "language": "kpe",
-   "region": "GN",
-   "script": "",
-   "weight": 0.03885480572597137
+   "weight": 0.4727272727272727
   }
  ],
  "GP": [
@@ -3164,31 +1788,19 @@
    "language": "es",
    "region": "GQ",
    "script": "Latn",
-   "weight": 0.5623784341445157
-  },
-  {
-   "language": "fan",
-   "region": "GQ",
-   "script": "",
-   "weight": 0.3296701165674747
+   "weight": 0.908141014466582
   },
   {
    "language": "fr",
    "region": "GQ",
    "script": "Latn",
-   "weight": 0.05688425540772113
-  },
-  {
-   "language": "bvb",
-   "region": "GQ",
-   "script": "",
-   "weight": 0.0510665474682951
+   "weight": 0.09185794169317152
   },
   {
    "language": "pt",
    "region": "GQ",
    "script": "Latn",
-   "weight": 6.464119932695582e-07
+   "weight": 1.0438402465133127e-06
   }
  ],
  "GR": [
@@ -3196,69 +1808,49 @@
    "language": "el",
    "region": "GR",
    "script": "Grek",
-   "weight": 0.5793949594979513
+   "weight": 0.5922256918272855
   },
   {
    "language": "en",
    "region": "GR",
    "script": "Latn",
-   "weight": 0.29847619125652036
+   "weight": 0.3050859624564804
   },
   {
    "language": "fr",
    "region": "GR",
    "script": "Latn",
-   "weight": 0.0526722690452683
+   "weight": 0.05383869925702595
   },
   {
    "language": "de",
    "region": "GR",
    "script": "Latn",
-   "weight": 0.02926237169181572
-  },
-  {
-   "language": "pnt",
-   "region": "GR",
-   "script": "",
-   "weight": 0.021654155051943635
+   "weight": 0.029910388476125527
   },
   {
    "language": "mk",
    "region": "GR",
    "script": "Cyrl",
-   "weight": 0.00936395894138103
+   "weight": 0.00957132431236017
   },
   {
    "language": "tr",
    "region": "GR",
    "script": "Latn",
-   "weight": 0.007022969206035773
+   "weight": 0.007178493234270127
   },
   {
    "language": "bg",
    "region": "GR",
    "script": "Cyrl",
-   "weight": 0.001580168071358049
+   "weight": 0.0016151609777107787
   },
   {
    "language": "sq",
    "region": "GR",
    "script": "Latn",
-   "weight": 0.0005618375364828619
-  },
-  {
-   "language": "tsd",
-   "region": "GR",
-   "script": "",
-   "weight": 1.1119701242889975e-05
-  }
- ],
- "GS": [
-  {
-   "language": "und",
-   "region": "GS",
-   "script": "",
-   "weight": 1.0
+   "weight": 0.0005742794587416102
   }
  ],
  "GT": [
@@ -3266,13 +1858,7 @@
    "language": "es",
    "region": "GT",
    "script": "Latn",
-   "weight": 0.93
-  },
-  {
-   "language": "quc",
-   "region": "GT",
-   "script": "",
-   "weight": 0.07
+   "weight": 1.0
   }
  ],
  "GU": [
@@ -3280,13 +1866,7 @@
    "language": "en",
    "region": "GU",
    "script": "Latn",
-   "weight": 0.8053097345132744
-  },
-  {
-   "language": "ch",
-   "region": "GU",
-   "script": "Latn",
-   "weight": 0.19469026548672566
+   "weight": 1.0
   }
  ],
  "GW": [
@@ -3294,13 +1874,7 @@
    "language": "pt",
    "region": "GW",
    "script": "Latn",
-   "weight": 0.9746588693957116
-  },
-  {
-   "language": "knf",
-   "region": "GW",
-   "script": "",
-   "weight": 0.0253411306042885
+   "weight": 1.0
   }
  ],
  "GY": [
@@ -3316,33 +1890,19 @@
    "language": "zh",
    "region": "HK",
    "script": "",
-   "weight": 0.3941908713692946
-  },
-  {
-   "language": "yue",
-   "region": "HK",
-   "script": "",
-   "weight": 0.37344398340248963
+   "weight": 0.6291390728476821
   },
   {
    "language": "en",
    "region": "HK",
    "script": "Latn",
-   "weight": 0.21161825726141079
+   "weight": 0.33774834437086093
   },
   {
    "language": "zh",
    "region": "HK",
    "script": "",
-   "weight": 0.02074688796680498
-  }
- ],
- "HM": [
-  {
-   "language": "und",
-   "region": "HM",
-   "script": "",
-   "weight": 1.0
+   "weight": 0.033112582781456956
   }
  ],
  "HN": [
@@ -3364,39 +1924,27 @@
    "language": "hr",
    "region": "HR",
    "script": "Latn",
-   "weight": 0.658682634730539
+   "weight": 0.6617647058823529
   },
   {
    "language": "en",
    "region": "HR",
    "script": "Latn",
-   "weight": 0.3260146373918829
+   "weight": 0.3275401069518717
   },
   {
    "language": "it",
    "region": "HR",
    "script": "Latn",
-   "weight": 0.010645375914836995
-  },
-  {
-   "language": "vec",
-   "region": "HR",
-   "script": "",
-   "weight": 0.004657351962741184
+   "weight": 0.010695187165775402
   }
  ],
  "HT": [
   {
-   "language": "ht",
-   "region": "HT",
-   "script": "Latn",
-   "weight": 0.9451575262543757
-  },
-  {
    "language": "fr",
    "region": "HT",
    "script": "Latn",
-   "weight": 0.05484247374562427
+   "weight": 1.0
   }
  ],
  "HU": [
@@ -3462,181 +2010,25 @@
    "language": "id",
    "region": "ID",
    "script": "Latn",
-   "weight": 0.460027889190782
-  },
-  {
-   "language": "jv",
-   "region": "ID",
-   "script": "",
-   "weight": 0.24438981613260297
-  },
-  {
-   "language": "su",
-   "region": "ID",
-   "script": "",
-   "weight": 0.08625522922327164
-  },
-  {
-   "language": "mad",
-   "region": "ID",
-   "script": "",
-   "weight": 0.04528399534221761
+   "weight": 0.9205983889528192
   },
   {
    "language": "ms",
    "region": "ID",
    "script": "Latn",
-   "weight": 0.024438981613260295
-  },
-  {
-   "language": "min",
-   "region": "ID",
-   "script": "",
-   "weight": 0.02156380730581791
-  },
-  {
-   "language": "bew",
-   "region": "ID",
-   "script": "",
-   "weight": 0.015094665114072536
-  },
-  {
-   "language": "ban",
-   "region": "ID",
-   "script": "",
-   "weight": 0.012938284383490746
-  },
-  {
-   "language": "bug",
-   "region": "ID",
-   "script": "",
-   "weight": 0.011500697229769551
-  },
-  {
-   "language": "bjn",
-   "region": "ID",
-   "script": "",
-   "weight": 0.010781903652908955
-  },
-  {
-   "language": "ace",
-   "region": "ID",
-   "script": "",
-   "weight": 0.010063110076048357
+   "weight": 0.04890678941311852
   },
   {
    "language": "ms",
    "region": "ID",
    "script": "Latn",
-   "weight": 0.008625522922327163
-  },
-  {
-   "language": "sas",
-   "region": "ID",
-   "script": "",
-   "weight": 0.00697229769554779
-  },
-  {
-   "language": "bbc",
-   "region": "ID",
-   "script": "",
-   "weight": 0.006612900907117492
+   "weight": 0.017261219792865358
   },
   {
    "language": "zh",
    "region": "ID",
    "script": "",
-   "weight": 0.006612900907117492
-  },
-  {
-   "language": "mak",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0052471931110823575
-  },
-  {
-   "language": "ljp",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0049596756803381185
-  },
-  {
-   "language": "rej",
-   "region": "ID",
-   "script": "",
-   "weight": 0.003306450453558746
-  },
-  {
-   "language": "gor",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0029470536651284474
-  },
-  {
-   "language": "nij",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0026595362343842088
-  },
-  {
-   "language": "kge",
-   "region": "ID",
-   "script": "",
-   "weight": 0.00230013944595391
-  },
-  {
-   "language": "aoz",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0019407426575236118
-  },
-  {
-   "language": "kvr",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0010063110076048358
-  },
-  {
-   "language": "lbw",
-   "region": "ID",
-   "script": "",
-   "weight": 0.000934431649918776
-  },
-  {
-   "language": "gay",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0008625522922327163
-  },
-  {
-   "language": "rob",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0007906729345466566
-  },
-  {
-   "language": "mdr",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0006612900907117492
-  },
-  {
-   "language": "sxn",
-   "region": "ID",
-   "script": "",
-   "weight": 0.0006612900907117492
-  },
-  {
-   "language": "sly",
-   "region": "ID",
-   "script": "",
-   "weight": 0.00038814853150472234
-  },
-  {
-   "language": "mwv",
-   "region": "ID",
-   "script": "",
-   "weight": 0.00017251045844654327
+   "weight": 0.013233601841196777
   }
  ],
  "IE": [
@@ -3664,79 +2056,43 @@
    "language": "he",
    "region": "IL",
    "script": "Hebr",
-   "weight": 0.40935792209918737
+   "weight": 0.45004500450045004
   },
   {
    "language": "en",
    "region": "IL",
    "script": "Latn",
-   "weight": 0.3479542337843093
+   "weight": 0.38253825382538253
   },
   {
    "language": "ar",
    "region": "IL",
    "script": "Arab",
-   "weight": 0.08187158441983748
-  },
-  {
-   "language": "apc",
-   "region": "IL",
-   "script": "",
-   "weight": 0.06959084675686185
+   "weight": 0.09000900090009001
   },
   {
    "language": "ru",
    "region": "IL",
    "script": "Cyrl",
-   "weight": 0.04502937143091061
+   "weight": 0.04950495049504951
   },
   {
    "language": "ro",
    "region": "IL",
    "script": "Latn",
-   "weight": 0.015146243117669933
-  },
-  {
-   "language": "yi",
-   "region": "IL",
-   "script": "Hebr",
-   "weight": 0.012280737662975622
+   "weight": 0.016651665166516654
   },
   {
    "language": "pl",
    "region": "IL",
    "script": "Latn",
-   "weight": 0.006140368831487811
-  },
-  {
-   "language": "lad",
-   "region": "IL",
-   "script": "",
-   "weight": 0.0053216529872894365
+   "weight": 0.006750675067506751
   },
   {
    "language": "hu",
    "region": "IL",
    "script": "Latn",
-   "weight": 0.004093579220991874
-  },
-  {
-   "language": "am",
-   "region": "IL",
-   "script": "Ethi",
-   "weight": 0.0024152117403852054
-  },
-  {
-   "language": "ti",
-   "region": "IL",
-   "script": "Ethi",
-   "weight": 0.0004502937143091061
-  },
-  {
-   "language": "ml",
-   "region": "IL",
-   "script": "Mlym",
-   "weight": 0.0003479542337843093
+   "weight": 0.004500450045004501
   }
  ],
  "IM": [
@@ -3744,13 +2100,7 @@
    "language": "en",
    "region": "IM",
    "script": "Latn",
-   "weight": 0.9823182711198428
-  },
-  {
-   "language": "gv",
-   "region": "IM",
-   "script": "Latn",
-   "weight": 0.017681728880157174
+   "weight": 1.0
   }
  ],
  "IN": [
@@ -3758,475 +2108,79 @@
    "language": "hi",
    "region": "IN",
    "script": "Deva",
-   "weight": 0.31216095323295956
+   "weight": 0.388957404420833
   },
   {
    "language": "en",
    "region": "IN",
    "script": "Latn",
-   "weight": 0.14465995393722517
+   "weight": 0.1802485532681909
   },
   {
    "language": "bn",
    "region": "IN",
    "script": "Beng",
-   "weight": 0.06167082246797494
+   "weight": 0.07684280428801822
   },
   {
    "language": "te",
    "region": "IN",
    "script": "Telu",
-   "weight": 0.054818508860422166
+   "weight": 0.06830471492268288
   },
   {
    "language": "mr",
    "region": "IN",
    "script": "Deva",
-   "weight": 0.05329577250318822
+   "weight": 0.06640736173038612
   },
   {
    "language": "ta",
    "region": "IN",
    "script": "Taml",
-   "weight": 0.0449207225384015
+   "weight": 0.05597191917275402
   },
   {
    "language": "ur",
    "region": "IN",
    "script": "Arab",
-   "weight": 0.03806840893084873
+   "weight": 0.047433829807418657
   },
   {
    "language": "gu",
    "region": "IN",
    "script": "Gujr",
-   "weight": 0.034261568037763854
+   "weight": 0.042690446826676796
   },
   {
    "language": "kn",
    "region": "IN",
    "script": "Knda",
-   "weight": 0.02817062260882806
-  },
-  {
-   "language": "ml",
-   "region": "IN",
-   "script": "Mlym",
-   "weight": 0.024363781715743188
-  },
-  {
-   "language": "or",
-   "region": "IN",
-   "script": "Orya",
-   "weight": 0.024363781715743188
+   "weight": 0.03510103405748981
   },
   {
    "language": "pa",
    "region": "IN",
    "script": "Guru",
-   "weight": 0.021318309001275286
-  },
-  {
-   "language": "bho",
-   "region": "IN",
-   "script": "",
-   "weight": 0.017511468108190414
-  },
-  {
-   "language": "awa",
-   "region": "IN",
-   "script": "",
-   "weight": 0.014465995393722515
-  },
-  {
-   "language": "as",
-   "region": "IN",
-   "script": "Beng",
-   "weight": 0.00989778632202067
-  },
-  {
-   "language": "bgc",
-   "region": "IN",
-   "script": "",
-   "weight": 0.009136418143403694
-  },
-  {
-   "language": "mag",
-   "region": "IN",
-   "script": "",
-   "weight": 0.009136418143403694
-  },
-  {
-   "language": "mwr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.009136418143403694
-  },
-  {
-   "language": "mai",
-   "region": "IN",
-   "script": "Deva",
-   "weight": 0.009136418143403694
-  },
-  {
-   "language": "hne",
-   "region": "IN",
-   "script": "",
-   "weight": 0.00837504996478672
-  },
-  {
-   "language": "dcc",
-   "region": "IN",
-   "script": "",
-   "weight": 0.007537544968308048
-  },
-  {
-   "language": "bjj",
-   "region": "IN",
-   "script": "",
-   "weight": 0.004263661800255058
+   "weight": 0.026562944692154446
   },
   {
    "language": "ne",
    "region": "IN",
    "script": "Deva",
-   "weight": 0.004263661800255058
+   "weight": 0.00531258893843089
   },
   {
    "language": "sat",
    "region": "IN",
    "script": "",
-   "weight": 0.00418752498239336
-  },
-  {
-   "language": "wtm",
-   "region": "IN",
-   "script": "",
-   "weight": 0.003502293621638083
-  },
-  {
-   "language": "rkt",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0032738831680529904
-  },
-  {
-   "language": "ks",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0031216095323295954
-  },
-  {
-   "language": "knn",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0028170622608828058
-  },
-  {
-   "language": "kok",
-   "region": "IN",
-   "script": "Deva",
-   "weight": 0.0024363781715743184
-  },
-  {
-   "language": "swv",
-   "region": "IN",
-   "script": "",
-   "weight": 0.002131830900127529
-  },
-  {
-   "language": "gbm",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0020556940822658316
-  },
-  {
-   "language": "lmn",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0020556940822658316
-  },
-  {
-   "language": "sd",
-   "region": "IN",
-   "script": "",
-   "weight": 0.001979557264404134
-  },
-  {
-   "language": "gon",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0018272836286807388
-  },
-  {
-   "language": "kfy",
-   "region": "IN",
-   "script": "",
-   "weight": 0.001675009992957344
-  },
-  {
-   "language": "doi",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0015227363572339492
-  },
-  {
-   "language": "kru",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0014465995393722515
-  },
-  {
-   "language": "sck",
-   "region": "IN",
-   "script": "",
-   "weight": 0.001370462721510554
-  },
-  {
-   "language": "wbq",
-   "region": "IN",
-   "script": "",
-   "weight": 0.001370462721510554
-  },
-  {
-   "language": "xnr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0012181890857871592
-  },
-  {
-   "language": "tcy",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0011420522679254617
-  },
-  {
-   "language": "wbr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0011420522679254617
-  },
-  {
-   "language": "khn",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0011420522679254617
-  },
-  {
-   "language": "sd",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0010659154500637644
-  },
-  {
-   "language": "brx",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0010659154500637644
-  },
-  {
-   "language": "noe",
-   "region": "IN",
-   "script": "",
-   "weight": 0.000989778632202067
-  },
-  {
-   "language": "bhb",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0009136418143403694
-  },
-  {
-   "language": "mni",
-   "region": "IN",
-   "script": "",
-   "weight": 0.000837504996478672
-  },
-  {
-   "language": "raj",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0007613681786169746
+   "weight": 0.0052177212788160525
   },
   {
    "language": "hi",
    "region": "IN",
    "script": "Deva",
-   "weight": 0.0007613681786169746
-  },
-  {
-   "language": "hoc",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0007537544968308048
-  },
-  {
-   "language": "mtr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0007385271332584654
-  },
-  {
-   "language": "unr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0007156860878999561
-  },
-  {
-   "language": "bhi",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0007004587243276166
-  },
-  {
-   "language": "hoj",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0006243219064659191
-  },
-  {
-   "language": "kha",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0006090945428935796
-  },
-  {
-   "language": "kfr",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0005710261339627309
-  },
-  {
-   "language": "grt",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0004035251346669965
-  },
-  {
-   "language": "unx",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0003654567257361478
-  },
-  {
-   "language": "bfy",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0002817062260882806
-  },
-  {
-   "language": "srx",
-   "region": "IN",
-   "script": "",
-   "weight": 0.0002664788625159411
-  },
-  {
-   "language": "saz",
-   "region": "IN",
-   "script": "",
-   "weight": 0.00022079677179892261
-  },
-  {
-   "language": "ccp",
-   "region": "IN",
-   "script": "",
-   "weight": 0.00021318309001275288
-  },
-  {
-   "language": "bfq",
-   "region": "IN",
-   "script": "",
-   "weight": 0.00017511468108190415
-  },
-  {
-   "language": "njo",
-   "region": "IN",
-   "script": "",
-   "weight": 0.00017511468108190415
-  },
-  {
-   "language": "ria",
-   "region": "IN",
-   "script": "",
-   "weight": 9.897786322020668e-05
-  },
-  {
-   "language": "bo",
-   "region": "IN",
-   "script": "",
-   "weight": 8.375049964786719e-05
-  },
-  {
-   "language": "bpy",
-   "region": "IN",
-   "script": "",
-   "weight": 5.1773036145954265e-05
-  },
-  {
-   "language": "bft",
-   "region": "IN",
-   "script": "",
-   "weight": 4.720482707425242e-05
-  },
-  {
-   "language": "bra",
-   "region": "IN",
-   "script": "",
-   "weight": 3.1216095323295956e-05
-  },
-  {
-   "language": "lep",
-   "region": "IN",
-   "script": "",
-   "weight": 2.664788625159411e-05
-  },
-  {
-   "language": "kxv",
-   "region": "IN",
-   "script": "",
-   "weight": 2.207967717989226e-05
-  },
-  {
-   "language": "btv",
-   "region": "IN",
-   "script": "",
-   "weight": 1.9795572644041336e-05
-  },
-  {
-   "language": "lif",
-   "region": "IN",
-   "script": "",
-   "weight": 1.9795572644041336e-05
-  },
-  {
-   "language": "lah",
-   "region": "IN",
-   "script": "",
-   "weight": 1.9034204465424363e-05
-  },
-  {
-   "language": "sa",
-   "region": "IN",
-   "script": "",
-   "weight": 9.136418143403693e-06
-  },
-  {
-   "language": "kht",
-   "region": "IN",
-   "script": "",
-   "weight": 4.5682090717018466e-06
-  },
-  {
-   "language": "dv",
-   "region": "IN",
-   "script": "Thaa",
-   "weight": 2.2841045358509233e-06
-  },
-  {
-   "language": "dz",
-   "region": "IN",
-   "script": "Tibt",
-   "weight": 1.5227363572339491e-06
+   "weight": 0.0009486765961483733
   }
  ],
  "IO": [
@@ -4242,43 +2196,25 @@
    "language": "ar",
    "region": "IQ",
    "script": "Arab",
-   "weight": 0.536362202240101
+   "weight": 0.6435128229393394
   },
   {
    "language": "en",
    "region": "IQ",
    "script": "Latn",
-   "weight": 0.27606878056475787
-  },
-  {
-   "language": "ckb",
-   "region": "IQ",
-   "script": "",
-   "weight": 0.15775358889414734
+   "weight": 0.33121983533642474
   },
   {
    "language": "az",
    "region": "IQ",
    "script": "",
-   "weight": 0.01419782300047326
+   "weight": 0.017034162960158986
   },
   {
    "language": "fa",
    "region": "IQ",
    "script": "Arab",
-   "weight": 0.00686228111689541
-  },
-  {
-   "language": "lrc",
-   "region": "IQ",
-   "script": "",
-   "weight": 0.004811484461271494
-  },
-  {
-   "language": "syr",
-   "region": "IQ",
-   "script": "",
-   "weight": 0.003943839722353683
+   "weight": 0.008233178764076842
   }
  ],
  "IR": [
@@ -4286,133 +2222,37 @@
    "language": "fa",
    "region": "IR",
    "script": "Arab",
-   "weight": 0.5657239191844524
+   "weight": 0.7402698925325522
   },
   {
    "language": "az",
    "region": "IR",
    "script": "",
-   "weight": 0.18103165413902478
-  },
-  {
-   "language": "mzn",
-   "region": "IR",
-   "script": "",
-   "weight": 0.03771492794563016
-  },
-  {
-   "language": "glk",
-   "region": "IR",
-   "script": "",
-   "weight": 0.03469773370997974
-  },
-  {
-   "language": "ckb",
-   "region": "IR",
-   "script": "",
-   "weight": 0.029417643797591524
-  },
-  {
-   "language": "sdh",
-   "region": "IR",
-   "script": "",
-   "weight": 0.02790904667976632
-  },
-  {
-   "language": "tk",
-   "region": "IR",
-   "script": "",
-   "weight": 0.02112035964955289
-  },
-  {
-   "language": "lrc",
-   "region": "IR",
-   "script": "",
-   "weight": 0.015840269737164667
+   "weight": 0.2368863656104167
   },
   {
    "language": "ar",
    "region": "IR",
    "script": "Arab",
-   "weight": 0.015085971178252064
-  },
-  {
-   "language": "bal",
-   "region": "IR",
-   "script": "",
-   "weight": 0.015085971178252064
-  },
-  {
-   "language": "rmt",
-   "region": "IR",
-   "script": "",
-   "weight": 0.01433167261933946
-  },
-  {
-   "language": "bqi",
-   "region": "IR",
-   "script": "",
-   "weight": 0.010560179824776444
-  },
-  {
-   "language": "luz",
-   "region": "IR",
-   "script": "",
-   "weight": 0.009051582706951238
-  },
-  {
-   "language": "lki",
-   "region": "IR",
-   "script": "",
-   "weight": 0.005732669047735784
-  },
-  {
-   "language": "kaa",
-   "region": "IR",
-   "script": "",
-   "weight": 0.005053800344714442
-  },
-  {
-   "language": "bgn",
-   "region": "IR",
-   "script": "",
-   "weight": 0.0042240719299105785
-  },
-  {
-   "language": "prd",
-   "region": "IR",
-   "script": "",
-   "weight": 0.003771492794563016
+   "weight": 0.019740530467534725
   },
   {
    "language": "hy",
    "region": "IR",
    "script": "Armn",
-   "weight": 0.0018103165413902477
-  },
-  {
-   "language": "ps",
-   "region": "IR",
-   "script": "Arab",
-   "weight": 0.0012068776942601653
+   "weight": 0.002368863656104167
   },
   {
    "language": "ka",
    "region": "IR",
    "script": "Geor",
-   "weight": 0.0005355519768279483
-  },
-  {
-   "language": "gbz",
-   "region": "IR",
-   "script": "",
-   "weight": 6.86411688610469e-05
+   "weight": 0.0007007888315974826
   },
   {
    "language": "kk",
    "region": "IR",
    "script": "Cyrl",
-   "weight": 2.5646151003028506e-05
+   "weight": 3.3558901794809034e-05
   }
  ],
  "IS": [
@@ -4434,121 +2274,67 @@
    "language": "it",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.6382864360772932
+   "weight": 0.6797089700835042
   },
   {
    "language": "en",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.2284393560697681
+   "weight": 0.24326426297725412
   },
   {
    "language": "fr",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.04232846891880997
-  },
-  {
-   "language": "lmo",
-   "region": "IT",
-   "script": "",
-   "weight": 0.03829718616463759
+   "weight": 0.04507543696343238
   },
   {
    "language": "sc",
    "region": "IT",
    "script": "",
-   "weight": 0.011421967803488404
+   "weight": 0.012163213148862704
   },
   {
    "language": "de",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.010750087344459676
-  },
-  {
-   "language": "vec",
-   "region": "IT",
-   "script": "",
-   "weight": 0.008734445967373486
-  },
-  {
-   "language": "nap",
-   "region": "IT",
-   "script": "",
-   "weight": 0.006517240452578677
+   "weight": 0.011447730022459017
   },
   {
    "language": "lij",
    "region": "IT",
    "script": "",
-   "weight": 0.005778171947647075
-  },
-  {
-   "language": "scn",
-   "region": "IT",
-   "script": "",
-   "weight": 0.005509419764035583
+   "weight": 0.006153154887071722
   },
   {
    "language": "sl",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.0011421967803488405
-  },
-  {
-   "language": "sdc",
-   "region": "IT",
-   "script": "",
-   "weight": 0.0011421967803488405
+   "weight": 0.0012163213148862707
   },
   {
    "language": "fur",
    "region": "IT",
    "script": "",
-   "weight": 0.0004031282754172378
-  },
-  {
-   "language": "egl",
-   "region": "IT",
-   "script": "",
-   "weight": 0.0003359402295143649
-  },
-  {
-   "language": "lld",
-   "region": "IT",
-   "script": "",
-   "weight": 0.00032250262033379026
+   "weight": 0.0004292898758422131
   },
   {
    "language": "ca",
    "region": "IT",
    "script": "Latn",
-   "weight": 0.00023515816066005542
+   "weight": 0.00025041909424129103
   },
   {
    "language": "el",
    "region": "IT",
    "script": "Grek",
-   "weight": 0.00023515816066005542
-  },
-  {
-   "language": "pms",
-   "region": "IT",
-   "script": "",
-   "weight": 6.718804590287297e-05
+   "weight": 0.00025041909424129103
   },
   {
    "language": "hr",
    "region": "IT",
    "script": "Latn",
-   "weight": 3.8297186164637596e-05
-  },
-  {
-   "language": "mhn",
-   "region": "IT",
-   "script": "",
-   "weight": 1.5453250557660783e-05
+   "weight": 4.0782538205010246e-05
   }
  ],
  "JE": [
@@ -4564,13 +2350,7 @@
    "language": "en",
    "region": "JM",
    "script": "Latn",
-   "weight": 0.5077720207253886
-  },
-  {
-   "language": "jam",
-   "region": "JM",
-   "script": "",
-   "weight": 0.49222797927461137
+   "weight": 1.0
   }
  ],
  "JO": [
@@ -4578,19 +2358,13 @@
    "language": "ar",
    "region": "JO",
    "script": "Arab",
-   "weight": 0.47393364928909953
-  },
-  {
-   "language": "apc",
-   "region": "JO",
-   "script": "",
-   "weight": 0.3127962085308057
+   "weight": 0.6896551724137931
   },
   {
    "language": "en",
    "region": "JO",
    "script": "Latn",
-   "weight": 0.2132701421800948
+   "weight": 0.3103448275862069
   }
  ],
  "JP": [
@@ -4598,161 +2372,47 @@
    "language": "ja",
    "region": "JP",
    "script": "Jpan",
-   "weight": 0.9866029701942051
-  },
-  {
-   "language": "ryu",
-   "region": "JP",
-   "script": "",
-   "weight": 0.007996676705784609
+   "weight": 0.9945561139028476
   },
   {
    "language": "ko",
    "region": "JP",
    "script": "Kore",
-   "weight": 0.005400353100010386
+   "weight": 0.0054438860971524295
   }
  ],
  "KE": [
   {
-   "language": "sw",
-   "region": "KE",
-   "script": "Latn",
-   "weight": 0.4270418423361519
-  },
-  {
    "language": "en",
    "region": "KE",
    "script": "Latn",
-   "weight": 0.12293628794525584
-  },
-  {
-   "language": "ki",
-   "region": "KE",
-   "script": "",
-   "weight": 0.10999562605628155
-  },
-  {
-   "language": "luy",
-   "region": "KE",
-   "script": "",
-   "weight": 0.07117364038935864
-  },
-  {
-   "language": "luo",
-   "region": "KE",
-   "script": "",
-   "weight": 0.06340924325597407
-  },
-  {
-   "language": "kam",
-   "region": "KE",
-   "script": "",
-   "weight": 0.04917451517810233
-  },
-  {
-   "language": "kln",
-   "region": "KE",
-   "script": "",
-   "weight": 0.04917451517810233
-  },
-  {
-   "language": "guz",
-   "region": "KE",
-   "script": "",
-   "weight": 0.03170462162798703
-  },
-  {
-   "language": "mer",
-   "region": "KE",
-   "script": "",
-   "weight": 0.0258813237779486
-  },
-  {
-   "language": "mas",
-   "region": "KE",
-   "script": "",
-   "weight": 0.01035252951117944
-  },
-  {
-   "language": "ebu",
-   "region": "KE",
-   "script": "",
-   "weight": 0.009705496416730724
-  },
-  {
-   "language": "so",
-   "region": "KE",
-   "script": "Latn",
-   "weight": 0.008411430227833295
-  },
-  {
-   "language": "dav",
-   "region": "KE",
-   "script": "",
-   "weight": 0.005305671374479462
-  },
-  {
-   "language": "teo",
-   "region": "KE",
-   "script": "",
-   "weight": 0.004788044898920491
-  },
-  {
-   "language": "pko",
-   "region": "KE",
-   "script": "",
-   "weight": 0.004464528351696133
-  },
-  {
-   "language": "om",
-   "region": "KE",
-   "script": "Latn",
-   "weight": 0.00304105554390896
-  },
-  {
-   "language": "saq",
-   "region": "KE",
-   "script": "",
-   "weight": 0.002976352234464089
+   "weight": 0.9962457266301726
   },
   {
    "language": "ar",
    "region": "KE",
    "script": "Arab",
-   "weight": 0.00029763522344640887
+   "weight": 0.00241196333815726
   },
   {
    "language": "pa",
    "region": "KE",
    "script": "Guru",
-   "weight": 0.00010999562605628154
+   "weight": 0.000891377755405944
   },
   {
    "language": "gu",
    "region": "KE",
    "script": "Gujr",
-   "weight": 5.5644846122589485e-05
+   "weight": 0.0004509322762641834
   }
  ],
  "KG": [
   {
-   "language": "ky",
-   "region": "KG",
-   "script": "",
-   "weight": 0.5712993489567836
-  },
-  {
    "language": "ru",
    "region": "KG",
    "script": "Cyrl",
-   "weight": 0.42847451171758766
-  },
-  {
-   "language": "kaa",
-   "region": "KG",
-   "script": "",
-   "weight": 0.00022613932562872682
+   "weight": 1.0
   }
  ],
  "KH": [
@@ -4760,19 +2420,7 @@
    "language": "km",
    "region": "KH",
    "script": "Khmr",
-   "weight": 0.9811487156873554
-  },
-  {
-   "language": "cja",
-   "region": "KH",
-   "script": "",
-   "weight": 0.017638628596626616
-  },
-  {
-   "language": "kdt",
-   "region": "KH",
-   "script": "",
-   "weight": 0.0012126557160180797
+   "weight": 1.0
   }
  ],
  "KI": [
@@ -4780,13 +2428,7 @@
    "language": "en",
    "region": "KI",
    "script": "Latn",
-   "weight": 0.625
-  },
-  {
-   "language": "gil",
-   "region": "KI",
-   "script": "",
-   "weight": 0.375
+   "weight": 1.0
   }
  ],
  "KM": [
@@ -4794,25 +2436,13 @@
    "language": "ar",
    "region": "KM",
    "script": "Arab",
-   "weight": 0.34196891191709844
+   "weight": 0.5409836065573771
   },
   {
    "language": "fr",
    "region": "KM",
    "script": "Latn",
-   "weight": 0.29015544041450775
-  },
-  {
-   "language": "zdj",
-   "region": "KM",
-   "script": "",
-   "weight": 0.19170984455958548
-  },
-  {
-   "language": "wni",
-   "region": "KM",
-   "script": "",
-   "weight": 0.17616580310880828
+   "weight": 0.45901639344262296
   }
  ],
  "KN": [
@@ -4860,101 +2490,51 @@
    "language": "ru",
    "region": "KZ",
    "script": "Cyrl",
-   "weight": 0.45164285087003975
+   "weight": 0.45743329097839897
   },
   {
    "language": "kk",
    "region": "KZ",
    "script": "Cyrl",
-   "weight": 0.4014603118844798
+   "weight": 0.40660736975857686
   },
   {
    "language": "en",
    "region": "KZ",
    "script": "Latn",
-   "weight": 0.09409226059792494
+   "weight": 0.09529860228716645
   },
   {
    "language": "de",
    "region": "KZ",
    "script": "Latn",
-   "weight": 0.04014603118844798
-  },
-  {
-   "language": "ug",
-   "region": "KZ",
-   "script": "",
-   "weight": 0.012545634746389993
-  },
-  {
-   "language": "kaa",
-   "region": "KZ",
-   "script": "",
-   "weight": 0.00011291071271750993
-  }
- ],
- "LA": [
-  {
-   "language": "lo",
-   "region": "LA",
-   "script": "Laoo",
-   "weight": 0.8760792280345354
-  },
-  {
-   "language": "kjg",
-   "region": "LA",
-   "script": "",
-   "weight": 0.07364144235652616
-  },
-  {
-   "language": "hnj",
-   "region": "LA",
-   "script": "",
-   "weight": 0.038090401218892844
-  },
-  {
-   "language": "kdt",
-   "region": "LA",
-   "script": "",
-   "weight": 0.01218892839004571
+   "weight": 0.04066073697585769
   }
  ],
  "LB": [
   {
-   "language": "apc",
-   "region": "LB",
-   "script": "",
-   "weight": 0.4286877866849574
-  },
-  {
    "language": "ar",
    "region": "LB",
    "script": "Arab",
-   "weight": 0.36867149654906334
+   "weight": 0.653644447822452
   },
   {
    "language": "en",
    "region": "LB",
    "script": "Latn",
-   "weight": 0.17147511467398296
+   "weight": 0.3040206734057916
   },
   {
    "language": "hy",
    "region": "LB",
    "script": "Armn",
-   "weight": 0.022291764907617785
-  },
-  {
-   "language": "ku",
-   "region": "LB",
-   "script": "",
-   "weight": 0.007287692373644275
+   "weight": 0.03952268754275291
   },
   {
    "language": "fr",
    "region": "LB",
    "script": "Latn",
-   "weight": 0.0015861448107343423
+   "weight": 0.0028121912290035725
   }
  ],
  "LC": [
@@ -4970,19 +2550,7 @@
    "language": "de",
    "region": "LI",
    "script": "Latn",
-   "weight": 0.5313496280552604
-  },
-  {
-   "language": "gsw",
-   "region": "LI",
-   "script": "Latn",
-   "weight": 0.45164718384697133
-  },
-  {
-   "language": "wae",
-   "region": "LI",
-   "script": "",
-   "weight": 0.017003188097768334
+   "weight": 1.0
   }
  ],
  "LK": [
@@ -5010,57 +2578,21 @@
    "language": "en",
    "region": "LR",
    "script": "Latn",
-   "weight": 0.8293365307753797
-  },
-  {
-   "language": "kpe",
-   "region": "LR",
-   "script": "",
-   "weight": 0.1398880895283773
-  },
-  {
-   "language": "vai",
-   "region": "LR",
-   "script": "",
-   "weight": 0.025979216626698644
-  },
-  {
-   "language": "men",
-   "region": "LR",
-   "script": "Latn",
-   "weight": 0.004796163069544364
+   "weight": 1.0
   }
  ],
  "LS": [
   {
-   "language": "st",
-   "region": "LS",
-   "script": "Latn",
-   "weight": 0.6882505793946203
-  },
-  {
    "language": "en",
    "region": "LS",
    "script": "Latn",
-   "weight": 0.18962005758831377
-  },
-  {
-   "language": "zu",
-   "region": "LS",
-   "script": "Latn",
-   "weight": 0.09832151134208862
-  },
-  {
-   "language": "ss",
-   "region": "LS",
-   "script": "Latn",
-   "weight": 0.016855116230072333
+   "weight": 0.9646302250803859
   },
   {
    "language": "xh",
    "region": "LS",
    "script": "Latn",
-   "weight": 0.006952735444904838
+   "weight": 0.03536977491961415
   }
  ],
  "LT": [
@@ -5094,31 +2626,25 @@
    "language": "fr",
    "region": "LU",
    "script": "Latn",
-   "weight": 0.30103806228373703
-  },
-  {
-   "language": "lb",
-   "region": "LU",
-   "script": "Latn",
-   "weight": 0.23183391003460208
+   "weight": 0.3918918918918919
   },
   {
    "language": "de",
    "region": "LU",
    "script": "Latn",
-   "weight": 0.2179930795847751
+   "weight": 0.28378378378378377
   },
   {
    "language": "en",
    "region": "LU",
    "script": "Latn",
-   "weight": 0.19377162629757785
+   "weight": 0.25225225225225223
   },
   {
    "language": "pt",
    "region": "LU",
    "script": "Latn",
-   "weight": 0.05536332179930796
+   "weight": 0.07207207207207207
   }
  ],
  "LV": [
@@ -5126,25 +2652,19 @@
    "language": "lv",
    "region": "LV",
    "script": "Latn",
-   "weight": 0.396361273554256
+   "weight": 0.4206896551724138
   },
   {
    "language": "en",
    "region": "LV",
    "script": "Latn",
-   "weight": 0.29889538661468484
+   "weight": 0.31724137931034485
   },
   {
    "language": "ru",
    "region": "LV",
    "script": "Cyrl",
-   "weight": 0.24691358024691357
-  },
-  {
-   "language": "ltg",
-   "region": "LV",
-   "script": "",
-   "weight": 0.057829759584145546
+   "weight": 0.2620689655172414
   }
  ],
  "LY": [
@@ -5157,70 +2677,28 @@
  ],
  "MA": [
   {
-   "language": "ary",
-   "region": "MA",
-   "script": "",
-   "weight": 0.35940759713300147
-  },
-  {
    "language": "ar",
    "region": "MA",
    "script": "Arab",
-   "weight": 0.2561295519798401
-  },
-  {
-   "language": "zgh",
-   "region": "MA",
-   "script": "",
-   "weight": 0.09088467973478198
+   "weight": 0.645396346223911
   },
   {
    "language": "fr",
    "region": "MA",
    "script": "Latn",
-   "weight": 0.08262243612252908
+   "weight": 0.2081923697496487
   },
   {
    "language": "en",
    "region": "MA",
    "script": "Latn",
-   "weight": 0.05783570528577035
-  },
-  {
-   "language": "tzm",
-   "region": "MA",
-   "script": "",
-   "weight": 0.040484993700039246
-  },
-  {
-   "language": "shi",
-   "region": "MA",
-   "script": "",
-   "weight": 0.035940759713300144
-  },
-  {
-   "language": "shi",
-   "region": "MA",
-   "script": "",
-   "weight": 0.035940759713300144
-  },
-  {
-   "language": "rif",
-   "region": "MA",
-   "script": "",
-   "weight": 0.020242496850019623
-  },
-  {
-   "language": "rif",
-   "region": "MA",
-   "script": "",
-   "weight": 0.020242496850019623
+   "weight": 0.1457346588247541
   },
   {
    "language": "es",
    "region": "MA",
    "script": "Latn",
-   "weight": 0.0002685229173982195
+   "weight": 0.0006766252016863582
   }
  ],
  "MC": [
@@ -5236,31 +2714,25 @@
    "language": "ro",
    "region": "MD",
    "script": "Latn",
-   "weight": 0.6796116504854369
+   "weight": 0.7046979865771812
   },
   {
    "language": "uk",
    "region": "MD",
    "script": "Cyrl",
-   "weight": 0.15102481121898598
+   "weight": 0.1565995525727069
   },
   {
    "language": "bg",
    "region": "MD",
    "script": "Cyrl",
-   "weight": 0.10140237324703344
-  },
-  {
-   "language": "gag",
-   "region": "MD",
-   "script": "",
-   "weight": 0.03559870550161812
+   "weight": 0.10514541387024608
   },
   {
    "language": "ru",
    "region": "MD",
    "script": "Cyrl",
-   "weight": 0.032362459546925564
+   "weight": 0.03355704697986577
   }
  ],
  "ME": [
@@ -5293,22 +2765,16 @@
  ],
  "MG": [
   {
-   "language": "mg",
-   "region": "MG",
-   "script": "Latn",
-   "weight": 0.5084745762711864
-  },
-  {
    "language": "fr",
    "region": "MG",
    "script": "Latn",
-   "weight": 0.3898305084745763
+   "weight": 0.7931034482758621
   },
   {
    "language": "en",
    "region": "MG",
    "script": "Latn",
-   "weight": 0.1016949152542373
+   "weight": 0.20689655172413793
   }
  ],
  "MH": [
@@ -5316,13 +2782,7 @@
    "language": "en",
    "region": "MH",
    "script": "Latn",
-   "weight": 0.5602409638554217
-  },
-  {
-   "language": "mh",
-   "region": "MH",
-   "script": "Latn",
-   "weight": 0.4397590361445783
+   "weight": 1.0
   }
  ],
  "MK": [
@@ -5347,88 +2807,16 @@
  ],
  "ML": [
   {
-   "language": "bm",
-   "region": "ML",
-   "script": "",
-   "weight": 0.36944823708939045
-  },
-  {
    "language": "fr",
    "region": "ML",
    "script": "Latn",
-   "weight": 0.36944823708939045
-  },
-  {
-   "language": "ffm",
-   "region": "ML",
-   "script": "",
-   "weight": 0.061842422295397964
-  },
-  {
-   "language": "snk",
-   "region": "ML",
-   "script": "",
-   "weight": 0.04738575214842182
-  },
-  {
-   "language": "mwk",
-   "region": "ML",
-   "script": "",
-   "weight": 0.04015741707493374
-  },
-  {
-   "language": "ses",
-   "region": "ML",
-   "script": "",
-   "weight": 0.027307043610954946
-  },
-  {
-   "language": "tmh",
-   "region": "ML",
-   "script": "Latn",
-   "weight": 0.016866115171472174
-  },
-  {
-   "language": "bm",
-   "region": "ML",
-   "script": "",
-   "weight": 0.016062966829973498
-  },
-  {
-   "language": "khq",
-   "region": "ML",
-   "script": "",
-   "weight": 0.013653521805477473
-  },
-  {
-   "language": "dtm",
-   "region": "ML",
-   "script": "",
-   "weight": 0.008834631756485424
-  },
-  {
-   "language": "kao",
-   "region": "ML",
-   "script": "",
-   "weight": 0.008031483414986749
+   "weight": 0.9808102345415779
   },
   {
    "language": "ar",
    "region": "ML",
    "script": "Arab",
-   "weight": 0.007228335073488074
-  },
-  {
-   "language": "bmq",
-   "region": "ML",
-   "script": "",
-   "weight": 0.0069070757368886035
-  },
-  {
-   "language": "bze",
-   "region": "ML",
-   "script": "",
-   "weight": 0.0068267609027387365
+   "weight": 0.019189765458422176
   }
  ],
  "MM": [
@@ -5436,75 +2824,27 @@
    "language": "my",
    "region": "MM",
    "script": "Mymr",
-   "weight": 0.8496018818681681
-  },
-  {
-   "language": "shn",
-   "region": "MM",
-   "script": "",
-   "weight": 0.08496018818681682
-  },
-  {
-   "language": "kac",
-   "region": "MM",
-   "script": "",
-   "weight": 0.022567549987123216
-  },
-  {
-   "language": "rhg",
-   "region": "MM",
-   "script": "",
-   "weight": 0.022567549987123216
-  },
-  {
-   "language": "mnw",
-   "region": "MM",
-   "script": "",
-   "weight": 0.01991254410628519
-  },
-  {
-   "language": "hnj",
-   "region": "MM",
-   "script": "",
-   "weight": 0.00029205064689218275
-  },
-  {
-   "language": "kht",
-   "region": "MM",
-   "script": "",
-   "weight": 9.823521759100694e-05
+   "weight": 1.0
   }
  ],
  "MN": [
   {
-   "language": "mn",
-   "region": "MN",
-   "script": "",
-   "weight": 0.9140049140049139
-  },
-  {
    "language": "kk",
    "region": "MN",
    "script": "Cyrl",
-   "weight": 0.07076167076167075
+   "weight": 0.8256880733944956
   },
   {
    "language": "zh",
    "region": "MN",
    "script": "",
-   "weight": 0.013759213759213757
+   "weight": 0.16055045871559634
   },
   {
    "language": "ru",
    "region": "MN",
    "script": "Cyrl",
-   "weight": 0.0011793611793611792
-  },
-  {
-   "language": "ug",
-   "region": "MN",
-   "script": "",
-   "weight": 0.0002948402948402948
+   "weight": 0.013761467889908258
   }
  ],
  "MO": [
@@ -5538,13 +2878,7 @@
    "language": "en",
    "region": "MP",
    "script": "Latn",
-   "weight": 0.8434782608695652
-  },
-  {
-   "language": "ch",
-   "region": "MP",
-   "script": "Latn",
-   "weight": 0.1565217391304348
+   "weight": 1.0
   }
  ],
  "MQ": [
@@ -5560,25 +2894,19 @@
    "language": "ar",
    "region": "MR",
    "script": "Arab",
-   "weight": 0.7875474844806819
+   "weight": 0.7892293407613742
   },
   {
    "language": "fr",
    "region": "MR",
    "script": "Latn",
-   "weight": 0.1575094968961364
+   "weight": 0.15784586815227483
   },
   {
    "language": "ff",
    "region": "MR",
    "script": "",
-   "weight": 0.0528120077828222
-  },
-  {
-   "language": "wo",
-   "region": "MR",
-   "script": "",
-   "weight": 0.002131010840359492
+   "weight": 0.052924791086350974
   }
  ],
  "MS": [
@@ -5591,80 +2919,56 @@
  ],
  "MT": [
   {
-   "language": "mt",
-   "region": "MT",
-   "script": "Latn",
-   "weight": 0.39215686274509803
-  },
-  {
    "language": "en",
    "region": "MT",
    "script": "Latn",
-   "weight": 0.34509803921568627
+   "weight": 0.567741935483871
   },
   {
    "language": "it",
    "region": "MT",
    "script": "Latn",
-   "weight": 0.2196078431372549
+   "weight": 0.36129032258064514
   },
   {
    "language": "fr",
    "region": "MT",
    "script": "Latn",
-   "weight": 0.043137254901960784
+   "weight": 0.07096774193548387
   }
  ],
  "MU": [
   {
-   "language": "mfe",
-   "region": "MU",
-   "script": "",
-   "weight": 0.4506760140210316
-  },
-  {
    "language": "en",
    "region": "MU",
    "script": "Latn",
-   "weight": 0.36054081121682524
-  },
-  {
-   "language": "bho",
-   "region": "MU",
-   "script": "",
-   "weight": 0.13520280420630948
+   "weight": 0.8706166868198307
   },
   {
    "language": "ur",
    "region": "MU",
    "script": "Arab",
-   "weight": 0.026039058587881823
+   "weight": 0.06287787182587666
   },
   {
    "language": "fr",
    "region": "MU",
    "script": "Latn",
-   "weight": 0.015022533800701052
+   "weight": 0.03627569528415961
   },
   {
    "language": "ta",
    "region": "MU",
    "script": "Taml",
-   "weight": 0.012518778167250878
+   "weight": 0.03022974607013301
   }
  ],
  "MV": [
   {
-   "language": "dv",
-   "region": "MV",
-   "script": "Thaa",
-   "weight": 0.5664739884393064
-  },
-  {
    "language": "en",
    "region": "MV",
    "script": "Latn",
-   "weight": 0.43352601156069365
+   "weight": 1.0
   }
  ],
  "MW": [
@@ -5672,31 +2976,7 @@
    "language": "en",
    "region": "MW",
    "script": "Latn",
-   "weight": 0.4642251860585071
-  },
-  {
-   "language": "ny",
-   "region": "MW",
-   "script": "Latn",
-   "weight": 0.4642251860585071
-  },
-  {
-   "language": "tum",
-   "region": "MW",
-   "script": "",
-   "weight": 0.061896691474467615
-  },
-  {
-   "language": "tog",
-   "region": "MW",
-   "script": "",
-   "weight": 0.007221280672021221
-  },
-  {
-   "language": "zu",
-   "region": "MW",
-   "script": "Latn",
-   "weight": 0.002431655736496942
+   "weight": 1.0
   }
  ],
  "MX": [
@@ -5704,55 +2984,13 @@
    "language": "es",
    "region": "MX",
    "script": "Latn",
-   "weight": 0.8470891770579675
+   "weight": 0.8645833333333334
   },
   {
    "language": "en",
    "region": "MX",
    "script": "Latn",
-   "weight": 0.1326766180934166
-  },
-  {
-   "language": "yua",
-   "region": "MX",
-   "script": "",
-   "weight": 0.006837948778660702
-  },
-  {
-   "language": "nhe",
-   "region": "MX",
-   "script": "",
-   "weight": 0.003980298542802498
-  },
-  {
-   "language": "nhw",
-   "region": "MX",
-   "script": "",
-   "weight": 0.003980298542802498
-  },
-  {
-   "language": "maz",
-   "region": "MX",
-   "script": "",
-   "weight": 0.003470003857827819
-  },
-  {
-   "language": "nch",
-   "region": "MX",
-   "script": "",
-   "weight": 0.001939119802903781
-  },
-  {
-   "language": "vec",
-   "region": "MX",
-   "script": "",
-   "weight": 1.939119802903781e-05
-  },
-  {
-   "language": "sei",
-   "region": "MX",
-   "script": "",
-   "weight": 7.144125589645509e-06
+   "weight": 0.13541666666666666
   }
  ],
  "MY": [
@@ -5760,67 +2998,25 @@
    "language": "ms",
    "region": "MY",
    "script": "Latn",
-   "weight": 0.6102373416434099
+   "weight": 0.6399317406143344
   },
   {
    "language": "en",
    "region": "MY",
    "script": "Latn",
-   "weight": 0.17086645566015476
+   "weight": 0.17918088737201365
   },
   {
    "language": "zh",
    "region": "MY",
    "script": "",
-   "weight": 0.13832046410583956
+   "weight": 0.14505119453924914
   },
   {
    "language": "ta",
    "region": "MY",
    "script": "Taml",
-   "weight": 0.03417329113203096
-  },
-  {
-   "language": "iba",
-   "region": "MY",
-   "script": "",
-   "weight": 0.020341244721446997
-  },
-  {
-   "language": "jv",
-   "region": "MY",
-   "script": "",
-   "weight": 0.009763797466294558
-  },
-  {
-   "language": "zmi",
-   "region": "MY",
-   "script": "",
-   "weight": 0.009763797466294558
-  },
-  {
-   "language": "dtp",
-   "region": "MY",
-   "script": "",
-   "weight": 0.004556438817604128
-  },
-  {
-   "language": "ml",
-   "region": "MY",
-   "script": "Mlym",
-   "weight": 0.0012204746832868197
-  },
-  {
-   "language": "bug",
-   "region": "MY",
-   "script": "",
-   "weight": 0.0006427833331977251
-  },
-  {
-   "language": "bjn",
-   "region": "MY",
-   "script": "",
-   "weight": 0.00011391097044010318
+   "weight": 0.03583617747440273
   }
  ],
  "MZ": [
@@ -5828,73 +3024,7 @@
    "language": "pt",
    "region": "MZ",
    "script": "Latn",
-   "weight": 0.32873349940462715
-  },
-  {
-   "language": "vmw",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.15827909230593157
-  },
-  {
-   "language": "ndc",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.12053561644836329
-  },
-  {
-   "language": "ts",
-   "region": "MZ",
-   "script": "Latn",
-   "weight": 0.09618498686283534
-  },
-  {
-   "language": "ngl",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.08279214059079498
-  },
-  {
-   "language": "seh",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.056006448046714244
-  },
-  {
-   "language": "mgh",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.054788916567437854
-  },
-  {
-   "language": "rng",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.04139607029539749
-  },
-  {
-   "language": "ny",
-   "region": "MZ",
-   "script": "Latn",
-   "weight": 0.03165581846118632
-  },
-  {
-   "language": "yao",
-   "region": "MZ",
-   "script": "",
-   "weight": 0.029220755502633523
-  },
-  {
-   "language": "sw",
-   "region": "MZ",
-   "script": "Latn",
-   "weight": 0.0003409088141973911
-  },
-  {
-   "language": "zu",
-   "region": "MZ",
-   "script": "Latn",
-   "weight": 6.574669988092543e-05
+   "weight": 1.0
   }
  ],
  "NA": [
@@ -5902,49 +3032,19 @@
    "language": "af",
    "region": "NA",
    "script": "Latn",
-   "weight": 0.47004261719729257
-  },
-  {
-   "language": "kj",
-   "region": "NA",
-   "script": "",
-   "weight": 0.21935322135873653
-  },
-  {
-   "language": "ng",
-   "region": "NA",
-   "script": "",
-   "weight": 0.13161193281524192
-  },
-  {
-   "language": "naq",
-   "region": "NA",
-   "script": "",
-   "weight": 0.0689395838556029
-  },
-  {
-   "language": "hz",
-   "region": "NA",
-   "script": "",
-   "weight": 0.05703183755327149
+   "weight": 0.9047044632086851
   },
   {
    "language": "en",
    "region": "NA",
    "script": "Latn",
-   "weight": 0.043870644271747306
+   "weight": 0.08443908323281062
   },
   {
    "language": "de",
    "region": "NA",
    "script": "Latn",
-   "weight": 0.005640511406367511
-  },
-  {
-   "language": "tn",
-   "region": "NA",
-   "script": "Latn",
-   "weight": 0.003509651541739785
+   "weight": 0.010856453558504222
   }
  ],
  "NC": [
@@ -5957,46 +3057,16 @@
  ],
  "NE": [
   {
-   "language": "ha",
-   "region": "NE",
-   "script": "",
-   "weight": 0.40901835594573027
-  },
-  {
    "language": "fr",
    "region": "NE",
    "script": "Latn",
-   "weight": 0.2893056664006385
-  },
-  {
-   "language": "dje",
-   "region": "NE",
-   "script": "",
-   "weight": 0.1695929768555467
-  },
-  {
-   "language": "fuq",
-   "region": "NE",
-   "script": "",
-   "weight": 0.06983240223463688
-  },
-  {
-   "language": "tmh",
-   "region": "NE",
-   "script": "Latn",
-   "weight": 0.059856344772545894
+   "weight": 0.9928106812735364
   },
   {
    "language": "ar",
    "region": "NE",
    "script": "Arab",
-   "weight": 0.002094972067039106
-  },
-  {
-   "language": "twq",
-   "region": "NE",
-   "script": "",
-   "weight": 0.00029928172386272945
+   "weight": 0.00718931872646354
   }
  ],
  "NF": [
@@ -6012,97 +3082,13 @@
    "language": "en",
    "region": "NG",
    "script": "Latn",
-   "weight": 0.4199227183736789
-  },
-  {
-   "language": "pcm",
-   "region": "NG",
-   "script": "",
-   "weight": 0.16638447331787276
-  },
-  {
-   "language": "ha",
-   "region": "NG",
-   "script": "",
-   "weight": 0.10299991205392123
-  },
-  {
-   "language": "ig",
-   "region": "NG",
-   "script": "",
-   "weight": 0.10299991205392123
-  },
-  {
-   "language": "yo",
-   "region": "NG",
-   "script": "",
-   "weight": 0.10299991205392123
-  },
-  {
-   "language": "fuv",
-   "region": "NG",
-   "script": "",
-   "weight": 0.053084570058559405
-  },
-  {
-   "language": "tiv",
-   "region": "NG",
-   "script": "",
-   "weight": 0.012676912252790306
-  },
-  {
-   "language": "efi",
-   "region": "NG",
-   "script": "",
-   "weight": 0.011092298221191517
-  },
-  {
-   "language": "ibb",
-   "region": "NG",
-   "script": "",
-   "weight": 0.011092298221191517
-  },
-  {
-   "language": "ha",
-   "region": "NG",
-   "script": "",
-   "weight": 0.007923070157993942
-  },
-  {
-   "language": "bin",
-   "region": "NG",
-   "script": "",
-   "weight": 0.005625379812175698
-  },
-  {
-   "language": "kaj",
-   "region": "NG",
-   "script": "",
-   "weight": 0.0016638447331787276
-  },
-  {
-   "language": "kcg",
-   "region": "NG",
-   "script": "",
-   "weight": 0.0007368455246934365
+   "weight": 0.9986621695464567
   },
   {
    "language": "ar",
    "region": "NG",
    "script": "Arab",
-   "weight": 0.0005625379812175698
-  },
-  {
-   "language": "cch",
-   "region": "NG",
-   "script": "",
-   "weight": 0.00016638447331787277
-  },
-  {
-   "language": "amo",
-   "region": "NG",
-   "script": "",
-   "weight": 6.893071037454728e-05
+   "weight": 0.0013378304535433664
   }
  ],
  "NI": [
@@ -6118,73 +3104,43 @@
    "language": "nl",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.31250000000000006
+   "weight": 0.3363605785401951
   },
   {
    "language": "en",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.28125000000000006
+   "weight": 0.30272452068617556
   },
   {
    "language": "de",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.22187500000000004
+   "weight": 0.2388160107635385
   },
   {
    "language": "fr",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.09062500000000001
-  },
-  {
-   "language": "nds",
-   "region": "NL",
-   "script": "Latn",
-   "weight": 0.034375
-  },
-  {
-   "language": "li",
-   "region": "NL",
-   "script": "",
-   "weight": 0.0171875
+   "weight": 0.09754456777665657
   },
   {
    "language": "fy",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.013437500000000002
-  },
-  {
-   "language": "gos",
-   "region": "NL",
-   "script": "",
-   "weight": 0.011250000000000003
+   "weight": 0.014463504877228387
   },
   {
    "language": "id",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.0056250000000000015
-  },
-  {
-   "language": "zea",
-   "region": "NL",
-   "script": "",
-   "weight": 0.004375
-  },
-  {
-   "language": "rif",
-   "region": "NL",
-   "script": "",
-   "weight": 0.0037500000000000007
+   "weight": 0.006054490413723511
   },
   {
    "language": "tr",
    "region": "NL",
    "script": "Latn",
-   "weight": 0.0037500000000000007
+   "weight": 0.004036326942482341
   }
  ],
  "NO": [
@@ -6192,25 +3148,13 @@
    "language": "nb",
    "region": "NO",
    "script": "Latn",
-   "weight": 0.4438723423143504
-  },
-  {
-   "language": "no",
-   "region": "NO",
-   "script": "Latn",
-   "weight": 0.4438723423143504
+   "weight": 0.8
   },
   {
    "language": "nn",
    "region": "NO",
    "script": "Latn",
-   "weight": 0.1109680855785876
-  },
-  {
-   "language": "se",
-   "region": "NO",
-   "script": "",
-   "weight": 0.0012872297927116162
+   "weight": 0.2
   }
  ],
  "NP": [
@@ -6218,169 +3162,25 @@
    "language": "ne",
    "region": "NP",
    "script": "Deva",
-   "weight": 0.4922190240415432
-  },
-  {
-   "language": "mai",
-   "region": "NP",
-   "script": "Deva",
-   "weight": 0.1230547560103858
-  },
-  {
-   "language": "bho",
-   "region": "NP",
-   "script": "",
-   "weight": 0.07607021280642032
-  },
-  {
-   "language": "new",
-   "region": "NP",
-   "script": "",
-   "weight": 0.03691642680311574
-  },
-  {
-   "language": "jml",
-   "region": "NP",
-   "script": "",
-   "weight": 0.03579774720302133
+   "weight": 0.9260428505282653
   },
   {
    "language": "en",
    "region": "NP",
    "script": "Latn",
-   "weight": 0.033560388002832495
-  },
-  {
-   "language": "dty",
-   "region": "NP",
-   "script": "",
-   "weight": 0.02796699000236041
-  },
-  {
-   "language": "awa",
-   "region": "NP",
-   "script": "",
-   "weight": 0.024610951202077163
-  },
-  {
-   "language": "thl",
-   "region": "NP",
-   "script": "",
-   "weight": 0.022373592001888327
-  },
-  {
-   "language": "bap",
-   "region": "NP",
-   "script": "",
-   "weight": 0.016780194001416247
-  },
-  {
-   "language": "tdg",
-   "region": "NP",
-   "script": "",
-   "weight": 0.014542834801227414
-  },
-  {
-   "language": "thr",
-   "region": "NP",
-   "script": "",
-   "weight": 0.013424155201132998
-  },
-  {
-   "language": "mgp",
-   "region": "NP",
-   "script": "",
-   "weight": 0.012305475601038581
-  },
-  {
-   "language": "lif",
-   "region": "NP",
-   "script": "",
-   "weight": 0.012305475601038581
-  },
-  {
-   "language": "thq",
-   "region": "NP",
-   "script": "",
-   "weight": 0.011186796000944164
-  },
-  {
-   "language": "mrd",
-   "region": "NP",
-   "script": "",
-   "weight": 0.009285040680783656
-  },
-  {
-   "language": "bfy",
-   "region": "NP",
-   "script": "",
-   "weight": 0.006040869840509849
-  },
-  {
-   "language": "xsr",
-   "region": "NP",
-   "script": "",
-   "weight": 0.005817133920490966
-  },
-  {
-   "language": "rjs",
-   "region": "NP",
-   "script": "",
-   "weight": 0.004922190240415432
-  },
-  {
-   "language": "taj",
-   "region": "NP",
-   "script": "",
-   "weight": 0.004810322280405991
+   "weight": 0.06313928526329081
   },
   {
    "language": "hi",
    "region": "NP",
    "script": "Deva",
-   "weight": 0.004698454320396549
-  },
-  {
-   "language": "gvr",
-   "region": "NP",
-   "script": "",
-   "weight": 0.0032441708402738073
-  },
-  {
-   "language": "bo",
-   "region": "NP",
-   "script": "",
-   "weight": 0.0026848310402265993
-  },
-  {
-   "language": "tkt",
-   "region": "NP",
-   "script": "",
-   "weight": 0.0026848310402265993
-  },
-  {
-   "language": "tdh",
-   "region": "NP",
-   "script": "",
-   "weight": 0.0013424155201132997
+   "weight": 0.008839499936860715
   },
   {
    "language": "bn",
    "region": "NP",
    "script": "Beng",
-   "weight": 0.0010515588240887514
-  },
-  {
-   "language": "unr",
-   "region": "NP",
-   "script": "",
-   "weight": 0.00020136232801699496
-  },
-  {
-   "language": "lep",
-   "region": "NP",
-   "script": "",
-   "weight": 0.0001017998436085919
+   "weight": 0.001978364271583112
   }
  ],
  "NR": [
@@ -6388,13 +3188,7 @@
    "language": "en",
    "region": "NR",
    "script": "Latn",
-   "weight": 0.5757575757575758
-  },
-  {
-   "language": "na",
-   "region": "NR",
-   "script": "Latn",
-   "weight": 0.42424242424242425
+   "weight": 1.0
   }
  ],
  "NU": [
@@ -6402,13 +3196,7 @@
    "language": "en",
    "region": "NU",
    "script": "Latn",
-   "weight": 0.5
-  },
-  {
-   "language": "niu",
-   "region": "NU",
-   "script": "Latn",
-   "weight": 0.5
+   "weight": 1.0
   }
  ],
  "NZ": [
@@ -6416,13 +3204,7 @@
    "language": "en",
    "region": "NZ",
    "script": "Latn",
-   "weight": 0.9722222222222222
-  },
-  {
-   "language": "mi",
-   "region": "NZ",
-   "script": "",
-   "weight": 0.027777777777777776
+   "weight": 1.0
   }
  ],
  "OM": [
@@ -6430,19 +3212,13 @@
    "language": "ar",
    "region": "OM",
    "script": "Arab",
-   "weight": 0.9327498848456932
-  },
-  {
-   "language": "bal",
-   "region": "OM",
-   "script": "",
-   "weight": 0.05642561031782589
+   "weight": 0.9885281913595314
   },
   {
    "language": "fa",
    "region": "OM",
    "script": "Arab",
-   "weight": 0.010824504836480883
+   "weight": 0.011471808640468635
   }
  ],
  "PA": [
@@ -6470,19 +3246,7 @@
    "language": "es",
    "region": "PE",
    "script": "Latn",
-   "weight": 0.8147321428571429
-  },
-  {
-   "language": "qu",
-   "region": "PE",
-   "script": "Latn",
-   "weight": 0.1674107142857143
-  },
-  {
-   "language": "ay",
-   "region": "PE",
-   "script": "Latn",
-   "weight": 0.01785714285714286
+   "weight": 1.0
   }
  ],
  "PF": [
@@ -6490,39 +3254,21 @@
    "language": "fr",
    "region": "PF",
    "script": "Latn",
-   "weight": 0.6112224448897796
-  },
-  {
-   "language": "ty",
-   "region": "PF",
-   "script": "",
-   "weight": 0.31062124248497
+   "weight": 0.8866279069767442
   },
   {
    "language": "zh",
    "region": "PF",
    "script": "",
-   "weight": 0.0781563126252505
+   "weight": 0.11337209302325582
   }
  ],
  "PG": [
   {
-   "language": "tpi",
-   "region": "PG",
-   "script": "Latn",
-   "weight": 0.5767668562144598
-  },
-  {
    "language": "en",
    "region": "PG",
    "script": "Latn",
-   "weight": 0.4061738424045492
-  },
-  {
-   "language": "ho",
-   "region": "PG",
-   "script": "",
-   "weight": 0.017059301380991064
+   "weight": 1.0
   }
  ],
  "PH": [
@@ -6530,121 +3276,19 @@
    "language": "en",
    "region": "PH",
    "script": "Latn",
-   "weight": 0.3000591210236892
-  },
-  {
-   "language": "fil",
-   "region": "PH",
-   "script": "",
-   "weight": 0.28130542595970864
+   "weight": 0.668546954977541
   },
   {
    "language": "es",
    "region": "PH",
    "script": "Latn",
-   "weight": 0.14534113674584948
-  },
-  {
-   "language": "ceb",
-   "region": "PH",
-   "script": "",
-   "weight": 0.11252217038388346
-  },
-  {
-   "language": "ilo",
-   "region": "PH",
-   "script": "",
-   "weight": 0.045008868153553386
-  },
-  {
-   "language": "hil",
-   "region": "PH",
-   "script": "",
-   "weight": 0.039382759634359214
-  },
-  {
-   "language": "bik",
-   "region": "PH",
-   "script": "",
-   "weight": 0.014065271297985432
-  },
-  {
-   "language": "war",
-   "region": "PH",
-   "script": "",
-   "weight": 0.013596428921385918
-  },
-  {
-   "language": "fbl",
-   "region": "PH",
-   "script": "",
-   "weight": 0.01078337466178883
-  },
-  {
-   "language": "pam",
-   "region": "PH",
-   "script": "",
-   "weight": 0.01078337466178883
-  },
-  {
-   "language": "pag",
-   "region": "PH",
-   "script": "",
-   "weight": 0.006563793272393202
-  },
-  {
-   "language": "mdh",
-   "region": "PH",
-   "script": "",
-   "weight": 0.005626108519194173
-  },
-  {
-   "language": "tsg",
-   "region": "PH",
-   "script": "",
-   "weight": 0.005157266142594659
+   "weight": 0.3238274313172464
   },
   {
    "language": "zh",
    "region": "PH",
    "script": "",
-   "weight": 0.003422549349176455
-  },
-  {
-   "language": "cps",
-   "region": "PH",
-   "script": "",
-   "weight": 0.0030943596855567954
-  },
-  {
-   "language": "krj",
-   "region": "PH",
-   "script": "",
-   "weight": 0.0018284852687381063
-  },
-  {
-   "language": "bto",
-   "region": "PH",
-   "script": "",
-   "weight": 0.0013127586544786406
-  },
-  {
-   "language": "hnn",
-   "region": "PH",
-   "script": "",
-   "weight": 7.501478025592232e-05
-  },
-  {
-   "language": "tbw",
-   "region": "PH",
-   "script": "",
-   "weight": 3.985160201095873e-05
-  },
-  {
-   "language": "bku",
-   "region": "PH",
-   "script": "",
-   "weight": 3.188128160876698e-05
+   "weight": 0.0076256137052125765
   }
  ],
  "PK": [
@@ -6652,145 +3296,37 @@
    "language": "ur",
    "region": "PK",
    "script": "Arab",
-   "weight": 0.3096873461750353
+   "weight": 0.4166849423220316
   },
   {
    "language": "pa",
    "region": "PK",
    "script": "Guru",
-   "weight": 0.2281906761289734
+   "weight": 0.30703101013202333
   },
   {
    "language": "en",
    "region": "PK",
    "script": "Latn",
-   "weight": 0.16299334009212385
-  },
-  {
-   "language": "lah",
-   "region": "PK",
-   "script": "",
-   "weight": 0.1303946720736991
-  },
-  {
-   "language": "ps",
-   "region": "PK",
-   "script": "Arab",
-   "weight": 0.052157868829479634
-  },
-  {
-   "language": "sd",
-   "region": "PK",
-   "script": "",
-   "weight": 0.04889800202763716
+   "weight": 0.21930786438001665
   },
   {
    "language": "skr",
    "region": "PK",
    "script": "",
-   "weight": 0.03911840162210972
-  },
-  {
-   "language": "bal",
-   "region": "PK",
-   "script": "",
-   "weight": 0.008475653684790441
-  },
-  {
-   "language": "hno",
-   "region": "PK",
-   "script": "",
-   "weight": 0.005541773563132211
-  },
-  {
-   "language": "brh",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0042378268423952205
+   "weight": 0.052633887451203995
   },
   {
    "language": "fa",
    "region": "PK",
    "script": "Arab",
-   "weight": 0.002151512089216035
-  },
-  {
-   "language": "bgn",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0018581240770502118
-  },
-  {
-   "language": "hnd",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0013365453887554154
+   "weight": 0.00289486380981622
   },
   {
    "language": "tg",
    "region": "PK",
    "script": "",
-   "weight": 0.0010757560446080176
-  },
-  {
-   "language": "gju",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0006519733603684955
-  },
-  {
-   "language": "bft",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0005867760243316459
-  },
-  {
-   "language": "kvx",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0005215786882947963
-  },
-  {
-   "language": "khw",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0004889800202763716
-  },
-  {
-   "language": "mvy",
-   "region": "PK",
-   "script": "",
-   "weight": 0.00045638135225794683
-  },
-  {
-   "language": "kxp",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0003585853482026725
-  },
-  {
-   "language": "gjk",
-   "region": "PK",
-   "script": "",
-   "weight": 0.0003585853482026725
-  },
-  {
-   "language": "ks",
-   "region": "PK",
-   "script": "",
-   "weight": 0.00022493080932713092
-  },
-  {
-   "language": "trw",
-   "region": "PK",
-   "script": "",
-   "weight": 0.00017277294049765127
-  },
-  {
-   "language": "btv",
-   "region": "PK",
-   "script": "",
-   "weight": 6.193746923500706e-05
+   "weight": 0.00144743190490811
   }
  ],
  "PL": [
@@ -6798,67 +3334,49 @@
    "language": "pl",
    "region": "PL",
    "script": "Latn",
-   "weight": 0.5698949434290222
+   "weight": 0.5704404870135658
   },
   {
    "language": "en",
    "region": "PL",
    "script": "Latn",
-   "weight": 0.1959013868037264
+   "weight": 0.19608891741091325
   },
   {
    "language": "de",
    "region": "PL",
    "script": "Latn",
-   "weight": 0.11279170755366065
+   "weight": 0.1128996797214349
   },
   {
    "language": "ru",
    "region": "PL",
    "script": "Cyrl",
-   "weight": 0.10685530189294168
+   "weight": 0.1069575913150436
   },
   {
    "language": "szl",
    "region": "PL",
    "script": "",
-   "weight": 0.007717327358934677
+   "weight": 0.007724714928308704
   },
   {
    "language": "be",
    "region": "PL",
    "script": "Cyrl",
-   "weight": 0.0034431152832170094
+   "weight": 0.00344641127570696
   },
   {
    "language": "uk",
    "region": "PL",
    "script": "Cyrl",
-   "weight": 0.002315198207680403
-  },
-  {
-   "language": "csb",
-   "region": "PL",
-   "script": "",
-   "weight": 0.0007717327358934677
-  },
-  {
-   "language": "sli",
-   "region": "PL",
-   "script": "",
-   "weight": 0.00018402857548228843
+   "weight": 0.0023174144784926113
   },
   {
    "language": "lt",
    "region": "PL",
    "script": "Latn",
-   "weight": 0.00012466451887509862
-  },
-  {
-   "language": "prg",
-   "region": "PL",
-   "script": "",
-   "weight": 5.936405660718982e-07
+   "weight": 0.00012478385653421752
   }
  ],
  "PM": [
@@ -6902,13 +3420,7 @@
    "language": "ar",
    "region": "PS",
    "script": "Arab",
-   "weight": 0.5347593582887701
-  },
-  {
-   "language": "apc",
-   "region": "PS",
-   "script": "",
-   "weight": 0.46524064171123
+   "weight": 1.0
   }
  ],
  "PT": [
@@ -6945,16 +3457,10 @@
  ],
  "PW": [
   {
-   "language": "pau",
-   "region": "PW",
-   "script": "",
-   "weight": 0.8958837772397095
-  },
-  {
    "language": "en",
    "region": "PW",
    "script": "Latn",
-   "weight": 0.10411622276029056
+   "weight": 1.0
   }
  ],
  "PY": [
@@ -6982,19 +3488,13 @@
    "language": "ar",
    "region": "QA",
    "script": "Arab",
-   "weight": 0.8877805486284289
+   "weight": 0.89
   },
   {
    "language": "fa",
    "region": "QA",
    "script": "Arab",
-   "weight": 0.10972568578553615
-  },
-  {
-   "language": "ml",
-   "region": "QA",
-   "script": "Mlym",
-   "weight": 0.0024937655860349127
+   "weight": 0.11
   }
  ],
  "RE": [
@@ -7002,19 +3502,13 @@
    "language": "fr",
    "region": "RE",
    "script": "Latn",
-   "weight": 0.5085714285714286
-  },
-  {
-   "language": "rcf",
-   "region": "RE",
-   "script": "",
-   "weight": 0.4057142857142857
+   "weight": 0.8557692307692307
   },
   {
    "language": "ta",
    "region": "RE",
    "script": "Taml",
-   "weight": 0.08571428571428572
+   "weight": 0.14423076923076922
   }
  ],
  "RO": [
@@ -7134,231 +3628,45 @@
    "language": "ru",
    "region": "RU",
    "script": "Cyrl",
-   "weight": 0.9033996659343363
-  },
-  {
-   "language": "tt",
-   "region": "RU",
-   "script": "",
-   "weight": 0.01345488864157522
-  },
-  {
-   "language": "ba",
-   "region": "RU",
-   "script": "",
-   "weight": 0.012493825167176991
-  },
-  {
-   "language": "cv",
-   "region": "RU",
-   "script": "",
-   "weight": 0.012493825167176991
+   "weight": 0.9900093313645487
   },
   {
    "language": "hy",
    "region": "RU",
    "script": "Armn",
-   "weight": 0.008072933184945133
-  },
-  {
-   "language": "ce",
-   "region": "RU",
-   "script": "",
-   "weight": 0.006343018931028319
-  },
-  {
-   "language": "av",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0037481475501530974
-  },
-  {
-   "language": "udm",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0036520412027132745
-  },
-  {
-   "language": "chm",
-   "region": "RU",
-   "script": "",
-   "weight": 0.003555934855273451
-  },
-  {
-   "language": "sah",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0030754031180743363
-  },
-  {
-   "language": "os",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0030754031180743363
-  },
-  {
-   "language": "kbd",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0029792967706345134
-  },
-  {
-   "language": "myv",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0029792967706345134
-  },
-  {
-   "language": "dar",
-   "region": "RU",
-   "script": "",
-   "weight": 0.002498765033435398
-  },
-  {
-   "language": "bua",
-   "region": "RU",
-   "script": "",
-   "weight": 0.002114339643676106
-  },
-  {
-   "language": "mdf",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0020182332962362833
-  },
-  {
-   "language": "kum",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0019221269487964604
-  },
-  {
-   "language": "kv",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0017299142539168142
-  },
-  {
-   "language": "lez",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0017299142539168142
-  },
-  {
-   "language": "krc",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0016338079064769913
-  },
-  {
-   "language": "inh",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0015377015590371682
-  },
-  {
-   "language": "tyv",
-   "region": "RU",
-   "script": "",
-   "weight": 0.001249382516717699
+   "weight": 0.008846891897300223
   },
   {
    "language": "az",
    "region": "RU",
    "script": "",
-   "weight": 0.000893789031190354
-  },
-  {
-   "language": "ady",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0008457358574704424
-  },
-  {
-   "language": "krl",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0007880720490065487
-  },
-  {
-   "language": "lbe",
-   "region": "RU",
-   "script": "",
-   "weight": 0.0007496295100306194
-  },
-  {
-   "language": "koi",
-   "region": "RU",
-   "script": "",
-   "weight": 0.00043247856347920354
-  },
-  {
-   "language": "mrj",
-   "region": "RU",
-   "script": "",
-   "weight": 0.00020182332962362834
-  },
-  {
-   "language": "alt",
-   "region": "RU",
-   "script": "",
-   "weight": 0.00013454888641575223
+   "weight": 0.000979477317201096
   },
   {
    "language": "fi",
    "region": "RU",
    "script": "Latn",
-   "weight": 0.00011532761692778761
+   "weight": 0.00012638416996143176
   },
   {
    "language": "sr",
    "region": "RU",
    "script": "",
-   "weight": 3.459828507833628e-05
-  },
-  {
-   "language": "vep",
-   "region": "RU",
-   "script": "",
-   "weight": 2.4987650334353982e-05
-  },
-  {
-   "language": "mn",
-   "region": "RU",
-   "script": "",
-   "weight": 1.4415952115973452e-05
-  },
-  {
-   "language": "kaa",
-   "region": "RU",
-   "script": "",
-   "weight": 5.76638084638938e-06
-  },
-  {
-   "language": "izh",
-   "region": "RU",
-   "script": "",
-   "weight": 9.6106347439823e-07
+   "weight": 3.791525098842952e-05
   }
  ],
  "RW": [
   {
-   "language": "rw",
-   "region": "RW",
-   "script": "Latn",
-   "weight": 0.8368018953019551
-  },
-  {
    "language": "en",
    "region": "RW",
    "script": "Latn",
-   "weight": 0.1630133562276536
+   "weight": 0.9988679496570554
   },
   {
    "language": "fr",
    "region": "RW",
    "script": "Latn",
-   "weight": 0.00018474847039134075
+   "weight": 0.0011320503429446628
   }
  ],
  "SA": [
@@ -7366,13 +3674,7 @@
    "language": "ar",
    "region": "SA",
    "script": "Arab",
-   "weight": 0.970873786407767
-  },
-  {
-   "language": "ars",
-   "region": "SA",
-   "script": "",
-   "weight": 0.02912621359223301
+   "weight": 1.0
   }
  ],
  "SB": [
@@ -7380,39 +3682,21 @@
    "language": "en",
    "region": "SB",
    "script": "Latn",
-   "weight": 0.5452562704471101
-  },
-  {
-   "language": "pis",
-   "region": "SB",
-   "script": "",
-   "weight": 0.4471101417666303
-  },
-  {
-   "language": "rug",
-   "region": "SB",
-   "script": "",
-   "weight": 0.007633587786259542
+   "weight": 1.0
   }
  ],
  "SC": [
   {
-   "language": "crs",
-   "region": "SC",
-   "script": "",
-   "weight": 0.5
-  },
-  {
    "language": "fr",
    "region": "SC",
    "script": "Latn",
-   "weight": 0.30612244897959184
+   "weight": 0.6122448979591837
   },
   {
    "language": "en",
    "region": "SC",
    "script": "Latn",
-   "weight": 0.19387755102040816
+   "weight": 0.3877551020408163
   }
  ],
  "SD": [
@@ -7420,49 +3704,13 @@
    "language": "ar",
    "region": "SD",
    "script": "Arab",
-   "weight": 0.4544438650078224
+   "weight": 0.5
   },
   {
    "language": "en",
    "region": "SD",
    "script": "Latn",
-   "weight": 0.4544438650078224
-  },
-  {
-   "language": "bej",
-   "region": "SD",
-   "script": "",
-   "weight": 0.040229456902331824
-  },
-  {
-   "language": "fvr",
-   "region": "SD",
-   "script": "",
-   "weight": 0.020114728451165912
-  },
-  {
-   "language": "ha",
-   "region": "SD",
-   "script": "",
-   "weight": 0.013409818967443941
-  },
-  {
-   "language": "mls",
-   "region": "SD",
-   "script": "",
-   "weight": 0.007375400432094168
-  },
-  {
-   "language": "fia",
-   "region": "SD",
-   "script": "",
-   "weight": 0.006183416523876928
-  },
-  {
-   "language": "zag",
-   "region": "SD",
-   "script": "",
-   "weight": 0.00379944870744245
+   "weight": 0.5
   }
  ],
  "SE": [
@@ -7470,55 +3718,19 @@
    "language": "sv",
    "region": "SE",
    "script": "Latn",
-   "weight": 0.5157023214204288
+   "weight": 0.5185589519650655
   },
   {
    "language": "en",
    "region": "SE",
    "script": "Latn",
-   "weight": 0.46684631202270394
+   "weight": 0.4694323144104804
   },
   {
    "language": "fi",
    "region": "SE",
    "script": "Latn",
-   "weight": 0.011942580074999404
-  },
-  {
-   "language": "fit",
-   "region": "SE",
-   "script": "",
-   "weight": 0.002985645018749851
-  },
-  {
-   "language": "se",
-   "region": "SE",
-   "script": "",
-   "weight": 0.0017913870112499105
-  },
-  {
-   "language": "rmu",
-   "region": "SE",
-   "script": "",
-   "weight": 0.0004885600939772483
-  },
-  {
-   "language": "yi",
-   "region": "SE",
-   "script": "Hebr",
-   "weight": 0.0001519964736818106
-  },
-  {
-   "language": "smj",
-   "region": "SE",
-   "script": "",
-   "weight": 7.59982368409053e-05
-  },
-  {
-   "language": "sma",
-   "region": "SE",
-   "script": "",
-   "weight": 1.5199647368181058e-05
+   "weight": 0.01200873362445415
   }
  ],
  "SG": [
@@ -7526,37 +3738,31 @@
    "language": "en",
    "region": "SG",
    "script": "Latn",
-   "weight": 0.4988467521321676
+   "weight": 0.4993020508965962
   },
   {
    "language": "zh",
    "region": "SG",
    "script": "",
-   "weight": 0.4130236549911495
+   "weight": 0.41340062278535383
   },
   {
    "language": "ms",
    "region": "SG",
    "script": "Latn",
-   "weight": 0.07509520999839082
+   "weight": 0.07516374959733706
   },
   {
    "language": "ta",
    "region": "SG",
    "script": "Taml",
-   "weight": 0.011264281499758624
-  },
-  {
-   "language": "ml",
-   "region": "SG",
-   "script": "Mlym",
-   "weight": 0.0009118704071233172
+   "weight": 0.01127456243960056
   },
   {
    "language": "pa",
    "region": "SG",
    "script": "Guru",
-   "weight": 0.0008582309714101809
+   "weight": 0.0008590142811124236
   }
  ],
  "SH": [
@@ -7572,43 +3778,37 @@
    "language": "sl",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.34657212285384215
+   "weight": 0.3485158033890158
   },
   {
    "language": "hr",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.2429988447595905
+   "weight": 0.24436165524976966
   },
   {
    "language": "en",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.23503166952157112
+   "weight": 0.2363497977005969
   },
   {
    "language": "de",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.16731067999840657
-  },
-  {
-   "language": "vec",
-   "region": "SI",
-   "script": "",
-   "weight": 0.005577022666613552
+   "weight": 0.16824900853262828
   },
   {
    "language": "hu",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.0017527785523642593
+   "weight": 0.0017626086608180107
   },
   {
    "language": "it",
    "region": "SI",
    "script": "Latn",
-   "weight": 0.0007568816476118392
+   "weight": 0.0007611264671714137
   }
  ],
  "SJ": [
@@ -7671,28 +3871,10 @@
  ],
  "SL": [
   {
-   "language": "kri",
-   "region": "SL",
-   "script": "",
-   "weight": 0.5191256830601093
-  },
-  {
    "language": "en",
    "region": "SL",
    "script": "Latn",
-   "weight": 0.1912568306010929
-  },
-  {
-   "language": "men",
-   "region": "SL",
-   "script": "Latn",
-   "weight": 0.14754098360655737
-  },
-  {
-   "language": "tem",
-   "region": "SL",
-   "script": "Latn",
-   "weight": 0.14207650273224043
+   "weight": 1.0
   }
  ],
  "SM": [
@@ -7711,108 +3893,24 @@
  ],
  "SN": [
   {
-   "language": "wo",
-   "region": "SN",
-   "script": "",
-   "weight": 0.47592175846290863
-  },
-  {
    "language": "fr",
    "region": "SN",
    "script": "Latn",
-   "weight": 0.26515640828647763
+   "weight": 0.65
   },
   {
    "language": "ff",
    "region": "SN",
    "script": "",
-   "weight": 0.14277652753887257
-  },
-  {
-   "language": "srr",
-   "region": "SN",
-   "script": "",
-   "weight": 0.07478770490131421
-  },
-  {
-   "language": "dyo",
-   "region": "SN",
-   "script": "",
-   "weight": 0.017677093885765178
-  },
-  {
-   "language": "sav",
-   "region": "SN",
-   "script": "",
-   "weight": 0.010198323395633755
-  },
-  {
-   "language": "mfv",
-   "region": "SN",
-   "script": "",
-   "weight": 0.005235139343091995
-  },
-  {
-   "language": "bjt",
-   "region": "SN",
-   "script": "",
-   "weight": 0.0041473181808910605
-  },
-  {
-   "language": "snf",
-   "region": "SN",
-   "script": "",
-   "weight": 0.0016317317433014009
-  },
-  {
-   "language": "knf",
-   "region": "SN",
-   "script": "",
-   "weight": 0.0014277652753887258
-  },
-  {
-   "language": "bsc",
-   "region": "SN",
-   "script": "",
-   "weight": 0.0006594915795843162
-  },
-  {
-   "language": "mey",
-   "region": "SN",
-   "script": "",
-   "weight": 0.0002583575260227218
-  },
-  {
-   "language": "tnr",
-   "region": "SN",
-   "script": "",
-   "weight": 0.00012237988074760507
+   "weight": 0.35
   }
  ],
  "SO": [
   {
-   "language": "so",
-   "region": "SO",
-   "script": "Latn",
-   "weight": 0.6816990036706869
-  },
-  {
    "language": "ar",
    "region": "SO",
    "script": "Arab",
-   "weight": 0.29715084775388917
-  },
-  {
-   "language": "sw",
-   "region": "SO",
-   "script": "Latn",
-   "weight": 0.017479461632581718
-  },
-  {
-   "language": "om",
-   "region": "SO",
-   "script": "Latn",
-   "weight": 0.00367068694284216
+   "weight": 1.0
   }
  ],
  "SR": [
@@ -7820,25 +3918,13 @@
    "language": "nl",
    "region": "SR",
    "script": "Latn",
-   "weight": 0.5644048664241816
-  },
-  {
-   "language": "srn",
-   "region": "SR",
-   "script": "",
-   "weight": 0.42643923240938164
+   "weight": 0.9879253567508234
   },
   {
    "language": "zh",
    "region": "SR",
    "script": "",
-   "weight": 0.006898281700739997
-  },
-  {
-   "language": "hnj",
-   "region": "SR",
-   "script": "",
-   "weight": 0.002257619465696726
+   "weight": 0.01207464324917673
   }
  ],
  "SS": [
@@ -7846,19 +3932,13 @@
    "language": "ar",
    "region": "SS",
    "script": "Arab",
-   "weight": 0.45302013422818793
+   "weight": 0.5
   },
   {
    "language": "en",
    "region": "SS",
    "script": "Latn",
-   "weight": 0.45302013422818793
-  },
-  {
-   "language": "nus",
-   "region": "SS",
-   "script": "",
-   "weight": 0.09395973154362415
+   "weight": 0.5
   }
  ],
  "ST": [
@@ -7882,63 +3962,39 @@
    "language": "en",
    "region": "SX",
    "script": "Latn",
-   "weight": 0.7631874298540965
+   "weight": 0.8252427184466019
   },
   {
    "language": "es",
    "region": "SX",
    "script": "Latn",
-   "weight": 0.12345679012345678
-  },
-  {
-   "language": "vic",
-   "region": "SX",
-   "script": "",
-   "weight": 0.07519640852974185
+   "weight": 0.13349514563106796
   },
   {
    "language": "nl",
    "region": "SX",
    "script": "Latn",
-   "weight": 0.03815937149270482
+   "weight": 0.04126213592233009
   }
  ],
  "SY": [
   {
-   "language": "apc",
-   "region": "SY",
-   "script": "",
-   "weight": 0.4701743517125409
-  },
-  {
    "language": "ar",
    "region": "SY",
    "script": "Arab",
-   "weight": 0.4425170369059208
-  },
-  {
-   "language": "ku",
-   "region": "SY",
-   "script": "",
-   "weight": 0.04425170369059208
+   "weight": 0.912200684150513
   },
   {
    "language": "fr",
    "region": "SY",
    "script": "Latn",
-   "weight": 0.032635631471811664
+   "weight": 0.06727480045610035
   },
   {
    "language": "hy",
    "region": "SY",
    "script": "Armn",
-   "weight": 0.009956633330383219
-  },
-  {
-   "language": "syr",
-   "region": "SY",
-   "script": "",
-   "weight": 0.0004646428887512169
+   "weight": 0.020524515393386546
   }
  ],
  "SZ": [
@@ -7946,25 +4002,7 @@
    "language": "en",
    "region": "SZ",
    "script": "Latn",
-   "weight": 0.5460750853242321
-  },
-  {
-   "language": "ss",
-   "region": "SZ",
-   "script": "Latn",
-   "weight": 0.39590443686006827
-  },
-  {
-   "language": "zu",
-   "region": "SZ",
-   "script": "Latn",
-   "weight": 0.04641638225255973
-  },
-  {
-   "language": "ts",
-   "region": "SZ",
-   "script": "Latn",
-   "weight": 0.011604095563139932
+   "weight": 1.0
   }
  ],
  "TA": [
@@ -8010,25 +4048,7 @@
    "language": "fr",
    "region": "TG",
    "script": "Latn",
-   "weight": 0.7677784770295784
-  },
-  {
-   "language": "ee",
-   "region": "TG",
-   "script": "",
-   "weight": 0.21397105097545627
-  },
-  {
-   "language": "ife",
-   "region": "TG",
-   "script": "",
-   "weight": 0.016362492133417242
-  },
-  {
-   "language": "blo",
-   "region": "TG",
-   "script": "",
-   "weight": 0.0018879798615481433
+   "weight": 1.0
   }
  ],
  "TH": [
@@ -8036,85 +4056,19 @@
    "language": "th",
    "region": "TH",
    "script": "Thai",
-   "weight": 0.5064445063432176
+   "weight": 0.7352941176470589
   },
   {
    "language": "en",
    "region": "TH",
    "script": "Latn",
-   "weight": 0.17092502089083592
-  },
-  {
-   "language": "tts",
-   "region": "TH",
-   "script": "",
-   "weight": 0.15193335190296525
-  },
-  {
-   "language": "nod",
-   "region": "TH",
-   "script": "",
-   "weight": 0.0607733407611861
-  },
-  {
-   "language": "sou",
-   "region": "TH",
-   "script": "",
-   "weight": 0.050644450634321755
-  },
-  {
-   "language": "mfa",
-   "region": "TH",
-   "script": "",
-   "weight": 0.0316527816464511
+   "weight": 0.24816176470588236
   },
   {
    "language": "zh",
    "region": "TH",
    "script": "",
-   "weight": 0.011395001392722395
-  },
-  {
-   "language": "kxm",
-   "region": "TH",
-   "script": "",
-   "weight": 0.010761945759793373
-  },
-  {
-   "language": "kdt",
-   "region": "TH",
-   "script": "",
-   "weight": 0.003038667038059305
-  },
-  {
-   "language": "mnw",
-   "region": "TH",
-   "script": "",
-   "weight": 0.0010761945759793373
-  },
-  {
-   "language": "hnj",
-   "region": "TH",
-   "script": "",
-   "weight": 0.0006203945202704416
-  },
-  {
-   "language": "shn",
-   "region": "TH",
-   "script": "",
-   "weight": 0.0006077334076118611
-  },
-  {
-   "language": "lcp",
-   "region": "TH",
-   "script": "",
-   "weight": 6.33055632929022e-05
-  },
-  {
-   "language": "lwl",
-   "region": "TH",
-   "script": "",
-   "weight": 6.33055632929022e-05
+   "weight": 0.016544117647058824
   }
  ],
  "TJ": [
@@ -8148,13 +4102,7 @@
    "language": "en",
    "region": "TK",
    "script": "Latn",
-   "weight": 0.5
-  },
-  {
-   "language": "tkl",
-   "region": "TK",
-   "script": "Latn",
-   "weight": 0.5
+   "weight": 1.0
   }
  ],
  "TL": [
@@ -8162,79 +4110,43 @@
    "language": "pt",
    "region": "TL",
    "script": "Latn",
-   "weight": 0.5
-  },
-  {
-   "language": "tet",
-   "region": "TL",
-   "script": "",
-   "weight": 0.5
+   "weight": 1.0
   }
  ],
  "TM": [
   {
-   "language": "tk",
-   "region": "TM",
-   "script": "",
-   "weight": 0.7650273224043715
-  },
-  {
    "language": "ru",
    "region": "TM",
    "script": "Cyrl",
-   "weight": 0.13114754098360656
+   "weight": 0.5714285714285714
   },
   {
    "language": "uz",
    "region": "TM",
    "script": "",
-   "weight": 0.09836065573770492
-  },
-  {
-   "language": "ku",
-   "region": "TM",
-   "script": "",
-   "weight": 0.004371584699453552
-  },
-  {
-   "language": "kaa",
-   "region": "TM",
-   "script": "",
-   "weight": 0.001092896174863388
+   "weight": 0.42857142857142855
   }
  ],
  "TN": [
   {
-   "language": "aeb",
-   "region": "TN",
-   "script": "",
-   "weight": 0.3543307086614173
-  },
-  {
    "language": "ar",
    "region": "TN",
    "script": "Arab",
-   "weight": 0.3543307086614173
+   "weight": 0.5487804878048781
   },
   {
    "language": "fr",
    "region": "TN",
    "script": "Latn",
-   "weight": 0.29133858267716534
+   "weight": 0.45121951219512196
   }
  ],
  "TO": [
   {
-   "language": "to",
-   "region": "TO",
-   "script": "Latn",
-   "weight": 0.7723577235772358
-  },
-  {
    "language": "en",
    "region": "TO",
    "script": "Latn",
-   "weight": 0.22764227642276422
+   "weight": 1.0
   }
  ],
  "TR": [
@@ -8242,151 +4154,79 @@
    "language": "tr",
    "region": "TR",
    "script": "Latn",
-   "weight": 0.7346743378253797
+   "weight": 0.826380922507684
   },
   {
    "language": "en",
    "region": "TR",
    "script": "Latn",
-   "weight": 0.13429530906485435
-  },
-  {
-   "language": "ku",
-   "region": "TR",
-   "script": "",
-   "weight": 0.0434484823445117
-  },
-  {
-   "language": "apc",
-   "region": "TR",
-   "script": "",
-   "weight": 0.04107856512572016
-  },
-  {
-   "language": "zza",
-   "region": "TR",
-   "script": "",
-   "weight": 0.011059613687693887
-  },
-  {
-   "language": "kaa",
-   "region": "TR",
-   "script": "",
-   "weight": 0.0007899724062638492
-  },
-  {
-   "language": "kbd",
-   "region": "TR",
-   "script": "",
-   "weight": 0.006082787528231639
+   "weight": 0.15105887830785622
   },
   {
    "language": "az",
    "region": "TR",
    "script": "",
-   "weight": 0.005845795806352484
+   "weight": 0.006575504114577271
   },
   {
    "language": "az",
    "region": "TR",
    "script": "",
-   "weight": 0.00513482064071502
+   "weight": 0.005775780641182738
   },
   {
    "language": "ar",
    "region": "TR",
    "script": "Arab",
-   "weight": 0.0044238454750775555
-  },
-  {
-   "language": "bgx",
-   "region": "TR",
-   "script": "",
-   "weight": 0.003633873068813706
+   "weight": 0.004976057167788205
   },
   {
    "language": "bg",
    "region": "TR",
    "script": "Cyrl",
-   "weight": 0.0033178841063081664
-  },
-  {
-   "language": "ady",
-   "region": "TR",
-   "script": "",
-   "weight": 0.0030808923844290116
-  },
-  {
-   "language": "kiu",
-   "region": "TR",
-   "script": "",
-   "weight": 0.0015009475719013135
+   "weight": 0.0037320428758411536
   },
   {
    "language": "hy",
    "region": "TR",
    "script": "Armn",
-   "weight": 0.00044238454750775553
+   "weight": 0.0004976057167788205
   },
   {
    "language": "ka",
    "region": "TR",
    "script": "Geor",
-   "weight": 0.00044238454750775553
+   "weight": 0.0004976057167788205
   },
   {
    "language": "sr",
    "region": "TR",
    "script": "",
-   "weight": 0.00022119227375387777
-  },
-  {
-   "language": "lzz",
-   "region": "TR",
-   "script": "",
-   "weight": 0.00022119227375387777
+   "weight": 0.00024880285838941023
   },
   {
    "language": "sq",
    "region": "TR",
    "script": "Latn",
-   "weight": 0.00016589420531540835
-  },
-  {
-   "language": "ab",
-   "region": "TR",
-   "script": "Cyrl",
-   "weight": 3.7918675500664754e-05
+   "weight": 0.0001866021437920577
   },
   {
    "language": "el",
    "region": "TR",
    "script": "Grek",
-   "weight": 3.7918675500664754e-05
-  },
-  {
-   "language": "tru",
-   "region": "TR",
-   "script": "",
-   "weight": 2.8439006625498568e-05
+   "weight": 4.265191858104175e-05
   },
   {
    "language": "uz",
    "region": "TR",
    "script": "",
-   "weight": 1.8959337750332377e-05
-  },
-  {
-   "language": "ky",
-   "region": "TR",
-   "script": "",
-   "weight": 1.1059613687693889e-05
+   "weight": 2.1325959290520876e-05
   },
   {
    "language": "kk",
    "region": "TR",
    "script": "Cyrl",
-   "weight": 5.529806843846944e-06
+   "weight": 6.220071459735256e-06
   }
  ],
  "TT": [
@@ -8405,16 +4245,10 @@
  ],
  "TV": [
   {
-   "language": "tvl",
-   "region": "TV",
-   "script": "Latn",
-   "weight": 0.9032943676939427
-  },
-  {
    "language": "en",
    "region": "TV",
    "script": "Latn",
-   "weight": 0.09670563230605739
+   "weight": 1.0
   }
  ],
  "TW": [
@@ -8422,111 +4256,15 @@
    "language": "zh",
    "region": "TW",
    "script": "",
-   "weight": 0.9997895179962114
-  },
-  {
-   "language": "trv",
-   "region": "TW",
-   "script": "",
-   "weight": 0.0002104820037886761
+   "weight": 1.0
   }
  ],
  "TZ": [
   {
-   "language": "sw",
-   "region": "TZ",
-   "script": "Latn",
-   "weight": 0.48777844019294336
-  },
-  {
    "language": "en",
    "region": "TZ",
    "script": "Latn",
-   "weight": 0.3739634708145899
-  },
-  {
-   "language": "suk",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.047151915885317856
-  },
-  {
-   "language": "nym",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.017885209473741254
-  },
-  {
-   "language": "kde",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.013549401116470648
-  },
-  {
-   "language": "bez",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.009213592759200041
-  },
-  {
-   "language": "ksb",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.009213592759200041
-  },
-  {
-   "language": "mas",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.00812964066988239
-  },
-  {
-   "language": "mgy",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.007587664625223563
-  },
-  {
-   "language": "asa",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.006503712535905911
-  },
-  {
-   "language": "lag",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.0047151915885317855
-  },
-  {
-   "language": "jmc",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.004010622730475312
-  },
-  {
-   "language": "rof",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.004010622730475312
-  },
-  {
-   "language": "vun",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.004010622730475312
-  },
-  {
-   "language": "rwk",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.001192347298249417
-  },
-  {
-   "language": "sbp",
-   "region": "TZ",
-   "script": "",
-   "weight": 0.001083952089317652
+   "weight": 1.0
   }
  ],
  "UA": [
@@ -8534,153 +4272,75 @@
    "language": "uk",
    "region": "UA",
    "script": "Cyrl",
-   "weight": 0.5457140458399798
+   "weight": 0.5601034037052994
   },
   {
    "language": "ru",
    "region": "UA",
    "script": "Cyrl",
-   "weight": 0.3861976324406011
+   "weight": 0.39638087031451963
   },
   {
    "language": "pl",
    "region": "UA",
    "script": "Latn",
-   "weight": 0.020149441692553102
-  },
-  {
-   "language": "yi",
-   "region": "UA",
-   "script": "Hebr",
-   "weight": 0.010914280916799598
-  },
-  {
-   "language": "rue",
-   "region": "UA",
-   "script": "",
-   "weight": 0.010074720846276551
+   "weight": 0.02068074105988798
   },
   {
    "language": "be",
    "region": "UA",
    "script": "Cyrl",
-   "weight": 0.006968348585341281
-  },
-  {
-   "language": "crh",
-   "region": "UA",
-   "script": "",
-   "weight": 0.004701536394929057
+   "weight": 0.007152089616544593
   },
   {
    "language": "ro",
    "region": "UA",
    "script": "Latn",
-   "weight": 0.004365712366719839
+   "weight": 0.004480827229642396
   },
   {
    "language": "bg",
    "region": "UA",
    "script": "Cyrl",
-   "weight": 0.004113844345562925
+   "weight": 0.0042223179663937955
   },
   {
    "language": "tr",
    "region": "UA",
    "script": "Latn",
-   "weight": 0.0035261522961967926
+   "weight": 0.0036191296854803964
   },
   {
    "language": "hu",
    "region": "UA",
    "script": "Latn",
-   "weight": 0.00310637226093527
+   "weight": 0.003188280913399397
   },
   {
    "language": "el",
    "region": "UA",
    "script": "Grek",
-   "weight": 0.00016791201410460918
+   "weight": 0.00017233950883239983
   }
  ],
  "UG": [
   {
-   "language": "sw",
-   "region": "UG",
-   "script": "Latn",
-   "weight": 0.5896017829557917
-  },
-  {
-   "language": "lg",
-   "region": "UG",
-   "script": "",
-   "weight": 0.10219764237900389
-  },
-  {
-   "language": "nyn",
-   "region": "UG",
-   "script": "",
-   "weight": 0.0495265497682865
-  },
-  {
-   "language": "cgg",
-   "region": "UG",
-   "script": "",
-   "weight": 0.042451328372817
-  },
-  {
-   "language": "xog",
-   "region": "UG",
-   "script": "",
-   "weight": 0.04166519266220928
-  },
-  {
    "language": "en",
    "region": "UG",
    "script": "Latn",
-   "weight": 0.030659292713701165
-  },
-  {
-   "language": "teo",
-   "region": "UG",
-   "script": "",
-   "weight": 0.030659292713701165
-  },
-  {
-   "language": "laj",
-   "region": "UG",
-   "script": "",
-   "weight": 0.029873157003093443
+   "weight": 0.5128542310474061
   },
   {
    "language": "ach",
    "region": "UG",
    "script": "",
-   "weight": 0.029087021292485724
-  },
-  {
-   "language": "myx",
-   "region": "UG",
-   "script": "",
-   "weight": 0.022797935607623943
-  },
-  {
-   "language": "rw",
-   "region": "UG",
-   "script": "Latn",
-   "weight": 0.016508849922762168
-  },
-  {
-   "language": "ttj",
-   "region": "UG",
-   "script": "",
-   "weight": 0.014936578501546722
+   "weight": 0.4865540140706161
   },
   {
    "language": "hi",
    "region": "UG",
    "script": "Deva",
-   "weight": 3.53761069773475e-05
+   "weight": 0.0005917548819777763
   }
  ],
  "UM": [
@@ -8696,139 +4356,55 @@
    "language": "en",
    "region": "US",
    "script": "Latn",
-   "weight": 0.8792867518964201
+   "weight": 0.8844665561083472
   },
   {
    "language": "es",
    "region": "US",
    "script": "Latn",
-   "weight": 0.08792867518964201
+   "weight": 0.08844665561083472
   },
   {
    "language": "zh",
    "region": "US",
    "script": "",
-   "weight": 0.006319873529255519
+   "weight": 0.006357103372028745
   },
   {
    "language": "fr",
    "region": "US",
    "script": "Latn",
-   "weight": 0.005129172719395785
+   "weight": 0.005159388243965359
   },
   {
    "language": "de",
    "region": "US",
    "script": "Latn",
-   "weight": 0.0043048413894928896
-  },
-  {
-   "language": "fil",
-   "region": "US",
-   "script": "",
-   "weight": 0.003846879539546838
+   "weight": 0.004330200847613783
   },
   {
    "language": "it",
    "region": "US",
    "script": "Latn",
-   "weight": 0.003114140579633155
+   "weight": 0.0031324857195503967
   },
   {
    "language": "vi",
    "region": "US",
    "script": "Latn",
-   "weight": 0.003114140579633155
+   "weight": 0.0031324857195503967
   },
   {
    "language": "ko",
    "region": "US",
    "script": "Kore",
-   "weight": 0.0027477710996763128
+   "weight": 0.002763957987838585
   },
   {
    "language": "ru",
    "region": "US",
    "script": "Cyrl",
-   "weight": 0.00219821687974105
-  },
-  {
-   "language": "nv",
-   "region": "US",
-   "script": "",
-   "weight": 0.0004579618499460522
-  },
-  {
-   "language": "yi",
-   "region": "US",
-   "script": "Hebr",
-   "weight": 0.00044880261294713114
-  },
-  {
-   "language": "pdc",
-   "region": "US",
-   "script": "",
-   "weight": 0.00035721024295792066
-  },
-  {
-   "language": "hnj",
-   "region": "US",
-   "script": "",
-   "weight": 0.00032057329496223654
-  },
-  {
-   "language": "haw",
-   "region": "US",
-   "script": "",
-   "weight": 8.151720929039728e-05
-  },
-  {
-   "language": "frc",
-   "region": "US",
-   "script": "",
-   "weight": 7.693759079093676e-05
-  },
-  {
-   "language": "chr",
-   "region": "US",
-   "script": "",
-   "weight": 7.052612489169204e-05
-  },
-  {
-   "language": "esu",
-   "region": "US",
-   "script": "",
-   "weight": 5.770319309320257e-05
-  },
-  {
-   "language": "dak",
-   "region": "US",
-   "script": "",
-   "weight": 5.4039498293634154e-05
-  },
-  {
-   "language": "cho",
-   "region": "US",
-   "script": "",
-   "weight": 3.0225482096439442e-05
-  },
-  {
-   "language": "lkt",
-   "region": "US",
-   "script": "",
-   "weight": 2.19821687974105e-05
-  },
-  {
-   "language": "ik",
-   "region": "US",
-   "script": "",
-   "weight": 2.10662450975184e-05
-  },
-  {
-   "language": "mus",
-   "region": "US",
-   "script": "",
-   "weight": 1.099108439870525e-05
+   "weight": 0.002211166390270868
   }
  ],
  "UY": [
@@ -8844,31 +4420,25 @@
    "language": "uz",
    "region": "UZ",
    "script": "",
-   "weight": 0.7282385195339274
+   "weight": 0.7415808759378817
   },
   {
    "language": "uz",
    "region": "UZ",
    "script": "",
-   "weight": 0.1285126799177519
+   "weight": 0.13086721340080265
   },
   {
    "language": "ru",
    "region": "UZ",
    "script": "Cyrl",
-   "weight": 0.11994516792323509
-  },
-  {
-   "language": "kaa",
-   "region": "UZ",
-   "script": "",
-   "weight": 0.017991775188485264
+   "weight": 0.12214273250741581
   },
   {
    "language": "tr",
    "region": "UZ",
    "script": "Latn",
-   "weight": 0.005311857436600411
+   "weight": 0.005409178153899843
   }
  ],
  "VA": [
@@ -8876,13 +4446,7 @@
    "language": "it",
    "region": "VA",
    "script": "Latn",
-   "weight": 0.5
-  },
-  {
-   "language": "la",
-   "region": "VA",
-   "script": "Latn",
-   "weight": 0.5
+   "weight": 1.0
   }
  ],
  "VC": [
@@ -8898,13 +4462,7 @@
    "language": "es",
    "region": "VE",
    "script": "Latn",
-   "weight": 0.9999219573106489
-  },
-  {
-   "language": "yrl",
-   "region": "VE",
-   "script": "",
-   "weight": 7.804268935107504e-05
+   "weight": 1.0
   }
  ],
  "VG": [
@@ -8928,85 +4486,43 @@
    "language": "vi",
    "region": "VN",
    "script": "Latn",
-   "weight": 0.9767288668809414
+   "weight": 0.9873708381171068
   },
   {
    "language": "zh",
    "region": "VN",
    "script": "",
-   "weight": 0.012493043646151577
-  },
-  {
-   "language": "blt",
-   "region": "VN",
-   "script": "",
-   "weight": 0.007836545559858715
-  },
-  {
-   "language": "hnj",
-   "region": "VN",
-   "script": "",
-   "weight": 0.0019307431089506982
-  },
-  {
-   "language": "cjm",
-   "region": "VN",
-   "script": "",
-   "weight": 0.0010108008040977184
+   "weight": 0.012629161882893229
   }
  ],
  "VU": [
   {
-   "language": "bi",
-   "region": "VU",
-   "script": "",
-   "weight": 0.40358744394618834
-  },
-  {
    "language": "en",
    "region": "VU",
    "script": "Latn",
-   "weight": 0.3721973094170404
+   "weight": 0.6240601503759399
   },
   {
    "language": "fr",
    "region": "VU",
    "script": "Latn",
-   "weight": 0.2242152466367713
+   "weight": 0.37593984962406013
   }
  ],
  "WF": [
   {
-   "language": "wls",
-   "region": "WF",
-   "script": "",
-   "weight": 0.4306569343065693
-  },
-  {
    "language": "fr",
    "region": "WF",
    "script": "Latn",
-   "weight": 0.35036496350364965
-  },
-  {
-   "language": "fud",
-   "region": "WF",
-   "script": "",
-   "weight": 0.21897810218978103
+   "weight": 1.0
   }
  ],
  "WS": [
   {
-   "language": "sm",
-   "region": "WS",
-   "script": "Latn",
-   "weight": 0.9794319294809012
-  },
-  {
    "language": "en",
    "region": "WS",
    "script": "Latn",
-   "weight": 0.020568070519098924
+   "weight": 1.0
   }
  ],
  "XK": [
@@ -9014,25 +4530,19 @@
    "language": "sq",
    "region": "",
    "script": "Latn",
-   "weight": 0.5227272727272727
-  },
-  {
-   "language": "aln",
-   "region": "",
-   "script": "",
-   "weight": 0.42045454545454547
+   "weight": 0.9019607843137255
   },
   {
    "language": "sr",
    "region": "",
    "script": "",
-   "weight": 0.028409090909090908
+   "weight": 0.049019607843137254
   },
   {
    "language": "sr",
    "region": "",
    "script": "",
-   "weight": 0.028409090909090908
+   "weight": 0.049019607843137254
   }
  ],
  "YE": [
@@ -9051,28 +4561,10 @@
  ],
  "YT": [
   {
-   "language": "swb",
-   "region": "YT",
-   "script": "",
-   "weight": 0.5194805194805194
-  },
-  {
    "language": "fr",
    "region": "YT",
    "script": "Latn",
-   "weight": 0.3364817001180637
-  },
-  {
-   "language": "buc",
-   "region": "YT",
-   "script": "",
-   "weight": 0.1357733175914994
-  },
-  {
-   "language": "sw",
-   "region": "YT",
-   "script": "Latn",
-   "weight": 0.008264462809917354
+   "weight": 1.0
   }
  ],
  "ZA": [
@@ -9080,161 +4572,41 @@
    "language": "en",
    "region": "ZA",
    "script": "Latn",
-   "weight": 0.2489925840370051
-  },
-  {
-   "language": "zu",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.19276845215768137
+   "weight": 0.484375
   },
   {
    "language": "xh",
    "region": "ZA",
    "script": "Latn",
-   "weight": 0.14457633911826104
+   "weight": 0.28125
   },
   {
    "language": "af",
    "region": "ZA",
    "script": "Latn",
-   "weight": 0.10441624491874409
-  },
-  {
-   "language": "nso",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.07550097709509188
-  },
-  {
-   "language": "tn",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.0658625544872078
-  },
-  {
-   "language": "st",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.06345294883523679
-  },
-  {
-   "language": "ts",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.035340882895574924
-  },
-  {
-   "language": "ss",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.021686450867739158
-  },
-  {
-   "language": "ve",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.018473643331777798
+   "weight": 0.203125
   },
   {
    "language": "hi",
    "region": "ZA",
    "script": "Deva",
-   "weight": 0.01606403767980678
-  },
-  {
-   "language": "nr",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 0.012851230143845427
-  },
-  {
-   "language": "sw",
-   "region": "ZA",
-   "script": "Latn",
-   "weight": 1.3654432027835764e-05
+   "weight": 0.03125
   }
  ],
  "ZM": [
   {
-   "language": "bem",
-   "region": "ZM",
-   "script": "",
-   "weight": 0.45588235294117646
-  },
-  {
    "language": "en",
    "region": "ZM",
    "script": "Latn",
-   "weight": 0.23529411764705882
-  },
-  {
-   "language": "ny",
-   "region": "ZM",
-   "script": "Latn",
-   "weight": 0.22058823529411764
-  },
-  {
-   "language": "loz",
-   "region": "ZM",
-   "script": "",
-   "weight": 0.08823529411764706
+   "weight": 1.0
   }
  ],
  "ZW": [
   {
-   "language": "sn",
-   "region": "ZW",
-   "script": "",
-   "weight": 0.5203648978542978
-  },
-  {
    "language": "en",
    "region": "ZW",
    "script": "Latn",
-   "weight": 0.2698188359244507
-  },
-  {
-   "language": "nd",
-   "region": "ZW",
-   "script": "Latn",
-   "weight": 0.0770910959784145
-  },
-  {
-   "language": "mxc",
-   "region": "ZW",
-   "script": "",
-   "weight": 0.04175767698830785
-  },
-  {
-   "language": "ndc",
-   "region": "ZW",
-   "script": "",
-   "weight": 0.039187973789027365
-  },
-  {
-   "language": "kck",
-   "region": "ZW",
-   "script": "",
-   "weight": 0.034048567390466404
-  },
-  {
-   "language": "ny",
-   "region": "ZW",
-   "script": "Latn",
-   "weight": 0.012206090196582295
-  },
-  {
-   "language": "ve",
-   "region": "ZW",
-   "script": "Latn",
-   "weight": 0.004111525118848773
-  },
-  {
-   "language": "tn",
-   "region": "ZW",
-   "script": "Latn",
-   "weight": 0.0014133367596042658
+   "weight": 1.0
   }
  ]
 }

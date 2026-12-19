@@ -61,11 +61,27 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 // Python's from_region fails for a country it cannot draw a locale for; so does
 // the launch, naming the country and the way out.
 func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
-	for _, country := range []string{"ZZ", ""} {
+	for _, country := range []string{"ZZ", "", "FO", "AQ"} {
 		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, 0, false, false)
 		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
 			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
 		}
+	}
+}
+
+// #783: a geoip launch claims only a language Firefox ships a build for. German CLDR lists bar
+// and nds for Germany, and Firefox has no build for either.
+func TestPlanLaunchGeoIPGermanyClaimsAShippedLanguage(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "DE", Timezone: "Europe/Berlin", Latitude: 52.52, Longitude: 13.4})
+	exe := plannedBuild(t)
+	seen := map[string]bool{}
+	for seed := uint64(0); seed < 80; seed++ {
+		plan, _ := planWith(t, WithExecutablePath(exe), WithRand(rand.New(rand.NewPCG(seed, 2))),
+			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+		seen[plan.cfg.LocaleLanguage] = true
+	}
+	if seen["bar"] || seen["nds"] || !seen["de"] {
+		t.Errorf("languages claimed from a German exit: %v", seen)
 	}
 }
 
@@ -80,7 +96,7 @@ func TestPlanLaunchGeoIPKosovoClaimsItsLanguageWithNoRegion(t *testing.T) {
 		plan, _ := planWith(t, WithExecutablePath(exe), WithRand(rand.New(rand.NewPCG(seed, 2))),
 			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 		c := plan.cfg
-		if !slices.Contains([]string{"sq", "aln", "sr"}, c.LocaleLanguage) || c.LocaleRegion != "" || c.NavigatorLanguage != c.LocaleLanguage {
+		if !slices.Contains([]string{"sq", "sr"}, c.LocaleLanguage) || c.LocaleRegion != "" || c.NavigatorLanguage != c.LocaleLanguage {
 			t.Fatalf("seed %d: language %q, region %q, navigator.language %q", seed, c.LocaleLanguage, c.LocaleRegion, c.NavigatorLanguage)
 		}
 		if _, set := plan.prefs["browser.search.region"]; set {
@@ -230,7 +246,7 @@ func TestPlanContextAtAKosovoExitClaimsItsLanguageWithNoRegion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains([]string{"sq", "aln", "sr"}, plan.locale) {
+	if !slices.Contains([]string{"sq", "sr"}, plan.locale) {
 		t.Errorf("the context claims locale %q", plan.locale)
 	}
 }

@@ -131,7 +131,7 @@ describe("NewContext proxy lookup", () => {
 			os: "linux",
 			proxy: { server: "http://proxy.example.com:8080" },
 		});
-		expect(["sq", "aln", "sr"]).toContain(calls.options.locale);
+		expect(["sq", "sr"]).toContain(calls.options.locale);
 	});
 
 	it("moves the locale and position with the clock", async () => {

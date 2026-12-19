@@ -43,11 +43,12 @@ func TestTerritoryLocaleIsAFunctionOfTheSeed(t *testing.T) {
 	}
 }
 
-// Python's from_region fails for these, so goapi must too: ZZ lists no language and an empty
-// country is no territory. The table is keyed in upper case, as from_region is; its caller
+// Python's from_region fails for these, so goapi must too: ZZ lists no language, an empty
+// country is no territory, and AQ, BV (only und), FO (Faroese) and LA (Lao, Hmong, ...) have no
+// language Firefox ships a build for (#783). The table is keyed in upper case, as from_region is; its caller
 // upper-cases the code.
 func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
-	for _, country := range []string{"ZZ", "", "fr"} {
+	for _, country := range []string{"ZZ", "", "fr", "AQ", "BV", "FO", "LA"} {
 		if _, err := TerritoryLocale(country, 0); err == nil || !strings.Contains(err.Error(), `"`+country+`"`) {
 			t.Errorf("%q: got %v, want an error naming it", country, err)
 		}
@@ -55,7 +56,8 @@ func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
 }
 
 // #562: the language-tags registry has no region for XK, so from_region gives one of its
-// languages with no region, weighted as territoryInfo.xml gives them.
+// languages with no region. Firefox ships no Albanian-Gheg build (aln, #783), so the draw is
+// sq 92 against sr 10 (sr and sr_Latn), as territoryInfo.xml weighs them.
 func TestTerritoryLocaleOfKosovoHasNoRegion(t *testing.T) {
 	counts := map[string]int{}
 	for seed := uint64(0); seed < 4000; seed++ {
@@ -65,7 +67,30 @@ func TestTerritoryLocaleOfKosovoHasNoRegion(t *testing.T) {
 		}
 		counts[l.Language]++
 	}
-	if len(counts) != 3 || counts["sq"] <= counts["aln"] || counts["aln"] <= counts["sr"] || counts["sq"] < 2000 || counts["sq"] > 2200 {
-		t.Errorf("XK drew %v, want sq 52%%, aln 42%%, sr 6%%", counts)
+	if len(counts) != 2 || counts["sq"] < 3520 || counts["sq"] > 3700 {
+		t.Errorf("XK drew %v, want sq 90%%, sr 10%%", counts)
+	}
+}
+
+// #783: a territory draws only languages Firefox ships a build for. Germany loses bar and nds,
+// Kenya loses Swahili and its other languages and keeps en.
+func TestTerritoryLocaleDrawsOnlyShippedLanguages(t *testing.T) {
+	for country, banned := range map[string][]string{"DE": {"bar", "nds"}, "KE": {"sw", "ki", "luy"}} {
+		seen := map[string]bool{}
+		for seed := uint64(0); seed < 2000; seed++ {
+			l, err := TerritoryLocale(country, seed)
+			if err != nil {
+				t.Fatal(err)
+			}
+			seen[l.Language] = true
+		}
+		for _, language := range banned {
+			if seen[language] {
+				t.Errorf("%s drew %s, which Firefox ships no build for", country, language)
+			}
+		}
+		if !seen["en"] {
+			t.Errorf("%s never drew en: %v", country, seen)
+		}
 	}
 }

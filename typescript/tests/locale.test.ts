@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { InvalidLocale } from "../src/exceptions.js";
+import { InvalidLocale, UnknownTerritory } from "../src/exceptions.js";
 import { localeSeed } from "../src/fingerprints.js";
 import {
 	handleLocale,
@@ -9,6 +9,7 @@ import {
 	Locale,
 	normalizeLocale,
 	SELECTOR,
+	SHIPPED_LANGUAGES,
 } from "../src/locales.js";
 
 describe("normalizeLocale", () => {
@@ -59,6 +60,46 @@ describe("Locale.asConfig", () => {
 	});
 });
 
+describe("the languages Firefox ships a build for (#783)", () => {
+	const drawn = async (territory: string) => {
+		const languages = new Set<string>();
+		for (let seed = 0; seed < 2000; seed++) {
+			languages.add((await SELECTOR.fromRegion(territory, seed)).language);
+		}
+		return languages;
+	};
+
+	it("keeps Germany to its shipped languages and Kenya to English", async () => {
+		const de = await drawn("DE");
+		expect(de.has("bar") || de.has("nds")).toBe(false);
+		expect(de.has("de") && de.has("en")).toBe(true);
+		const ke = await drawn("KE");
+		expect(ke.has("en")).toBe(true);
+		for (const language of ke)
+			expect(["en", "ar", "pa", "gu"]).toContain(language);
+	});
+
+	it("matches on the base language", async () => {
+		for (const language of ["zh", "pt", "hi", "sr"]) {
+			expect(SHIPPED_LANGUAGES.has(language)).toBe(true);
+		}
+		expect(SHIPPED_LANGUAGES.has("yue")).toBe(false);
+		expect((await SELECTOR.fromRegion("TW", 1)).language).toBe("zh");
+	});
+
+	it("refuses a territory none of whose languages is shipped", async () => {
+		for (const territory of ["AQ", "BV", "FO", "LA"]) {
+			await expect(SELECTOR.fromRegion(territory)).rejects.toThrow(
+				UnknownTerritory,
+			);
+		}
+	});
+
+	it("still draws a language Firefox ships no build for when the caller chose it", async () => {
+		expect((await SELECTOR.fromLanguage("sw", 1)).language).toBe("sw");
+	});
+});
+
 describe("a region the registry lacks (#562)", () => {
 	it("gives a Kosovo locale one of its languages, with no region", async () => {
 		const shares: Record<string, number> = {};
@@ -68,11 +109,10 @@ describe("a region the registry lacks (#562)", () => {
 			shares[locale.language] = (shares[locale.language] ?? 0) + 1;
 		}
 		// territoryInfo.xml: sq 92, aln 74, sr 5, sr_Latn 5 (percent of the population).
-		expect(Object.keys(shares).sort()).toEqual(["aln", "sq", "sr"]);
-		expect(shares.sq).toBeGreaterThan(shares.aln);
-		expect(shares.aln).toBeGreaterThan(shares.sr);
-		expect(shares.sq / 4000).toBeGreaterThan(0.5);
-		expect(shares.sq / 4000).toBeLessThan(0.55);
+		// Firefox ships no Albanian-Gheg build (#783): the draw is sq 92 against sr 10.
+		expect(Object.keys(shares).sort()).toEqual(["sq", "sr"]);
+		expect(shares.sq / 4000).toBeGreaterThan(0.88);
+		expect(shares.sq / 4000).toBeLessThan(0.92);
 	});
 
 	it("keeps the language's suppress-script, as sq-AL does", async () => {
@@ -187,11 +227,11 @@ describe("StatisticalLocaleSelector", () => {
 			SEEDS.map(async (s) => (await SELECTOR.fromRegion("CH", s)).asString),
 		);
 		expect(drawn).toEqual([
-			"en-CH",
+			"fr-CH",
 			"de-CH",
 			"it-CH",
 			"de-CH",
-			"gsw-CH",
+			"de-CH",
 			"en-CH",
 		]);
 	});
@@ -215,9 +255,9 @@ describe("StatisticalLocaleSelector", () => {
 		await handleLocales(["CH", "de"], config, 7);
 		expect(config).toEqual({
 			"locale:region": "CH",
-			"locale:language": "gsw",
+			"locale:language": "de",
 			"locale:script": "Latn",
-			"locale:all": "gsw-CH, de",
+			"locale:all": "de-CH, de",
 		});
 	});
 

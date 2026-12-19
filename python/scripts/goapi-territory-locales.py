@@ -11,7 +11,7 @@ goapi validates a locale= tag with (#615).
 goapi draws a geoip locale from the territory table (#551) rather than porting
 from_region with territoryInfo.xml and the language-tags registry it
 normalizes against. A territory from_region cannot draw for (no languages,
-or weights that sum to zero) is left out, so goapi refuses it as Python does. A region
+none that Firefox ships a build for (#783), or weights that sum to zero) is left out, so goapi refuses it as Python does. A region
 the registry lacks (Kosovo's XK, #562) has entries with an empty region, as from_region
 gives the language alone.
 
@@ -29,7 +29,7 @@ import sys
 
 from language_tags import data
 
-from camoufox.exceptions import InvalidLocale
+from camoufox.exceptions import InvalidLocale, UnknownTerritory
 from camoufox.locales import SELECTOR, locale_in_region
 
 
@@ -52,7 +52,7 @@ def territory_locales() -> dict:
     for territory in sorted(t.get('type') for t in SELECTOR.root.findall('territory')):
         try:
             languages, probabilities = SELECTOR._load_territory_data(territory)
-        except ValueError:  # no languages: from_region raises the same
+        except (ValueError, UnknownTerritory):  # no language, or none Firefox ships (#783): from_region raises the same
             continue
         entries = []
         for language, probability in zip(languages, probabilities):

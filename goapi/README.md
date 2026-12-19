@@ -48,7 +48,7 @@ nothing pins is salted from the launch's random source, so `WithRand` reproduces
 fonts, media devices, WebGL values or canvas seed. The locale geoip draws for the exit's country, and a bare `WithLocale`
 draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
-population. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn.
+population, among the languages Firefox ships a build for; a country with none (`AQ`, `BV`, `CP`, `GS`, `HM`, `FO`, `LA`) is `ErrUnknownTerritory`. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 `WithMainWorldEval` writes `allowMainWorld` after the salt and the caller's keys are taken, where Python writes `main_world_eval`; `WithCanvasNoise` and `WithWebRTCLocalIP`, which have no Python option, write theirs there too, so none of them moves a pinned identity's draws.
 
@@ -544,7 +544,7 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrLocale` | `LocaleError` | any of the three below |
 | `ErrUnknownIPLocation` | `UnknownIPLocation` (a `LocaleError`) | the GeoIP database has no entry for an IP; `geoip.ErrUnknownLocation` matches it too |
 | `ErrInvalidLocale` | `InvalidLocale` (a `LocaleError`) | a locale is invalid, or one has no data to draw from, where `locale=` raises a plain `ValueError` (`ann`, a territory that lists no language); `ErrUnknownTerritory` is one |
-| `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data |
+| `ErrUnknownTerritory` | `UnknownTerritory` (an `InvalidLocale`) | geoip names a country with no locale data, or none in a language Firefox ships a build for |
 | `ErrCannotFindXvfb` | `CannotFindXvfb` | `WithManagedDisplay` finds no `Xvfb`, or no `setpriv`, on `PATH` |
 | `ErrCannotExecuteXvfb` | `CannotExecuteXvfb` | Xvfb does not start, or does not report a display within 30 s |
 | `ErrVirtualDisplayNotSupported` | `VirtualDisplayNotSupported` | `WithManagedDisplay` on a host other than Linux, or a malformed `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` |

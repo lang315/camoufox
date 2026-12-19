@@ -71,7 +71,7 @@ def test_a_territory_with_no_registry_region_claims_its_language_alone(drv, site
     navigator.language and navigator.languages, and the server in Accept-Language."""
     fp, req = measure(drv, site, os="windows", locale="XK")
     language = fp["main"]["language"]
-    check(language in ("sq", "aln", "sr"), f"navigator.language={language!r}")
+    check(language in ("sq", "sr"), f"navigator.language={language!r}")
     check(fp["main"]["languages"] == [language], f"navigator.languages={fp['main']['languages']!r}")
     wire = coherence._header(req, "Accept-Language")
     check(wire is not None and wire.split(",")[0].split(";")[0].strip() == language, f"Accept-Language={wire!r}")
