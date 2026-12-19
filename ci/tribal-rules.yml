@@ -437,6 +437,29 @@ rules:
       a missing rel=prefetch request and rel=preconnect connection.
       ubo-speculative-loading.py guards it.
 
+  - id: ubo-drops-page-csp-reports
+    title: A default launch drops a page's CSP violation reports, as uBlock Origin does on Firefox
+    check: manual   # browser/tests/playwright/patches/context-http-user-agent.py launches without uBO for this reason
+    evidence:
+      - "issue #443; e2e probe run 50334257550 (job 155269808099) on the macOS arm64 build of main, run 47866286980: 50 launches, 25 with uBO and 25 without; the report reached the server in 21 of 25 with uBO (2 of those after 10 s, at 10.7 s and 11.0 s) and in 25 of 25 without"
+      - "uBO 1.75.4 src/js/background.js:144: hostnameSwitchesDefault.push('no-csp-reports: * true') on Firefox"
+      - "uBO 1.75.4 src/js/pagestore.js filterCSPReport() returns 1 for it, and src/js/traffic.js onBeforeRequest() answers { cancel: true }"
+      - "uBO 1.75.4 src/js/traffic.js onBeforeBehindTheSceneRequest(): returns undefined, so the request goes out, while pageStoreFromTabId() is null"
+    rationale: >-
+      uBO sets no-csp-reports for every host on Firefox, so it cancels a
+      page's CSP violation report once it has a page store for the tab. A
+      report sent before that, or held by uBO's start-up suspension and then
+      released, still goes out. A default launch therefore delivers a page's
+      reports only when they win a race against uBO, which is what
+      context-http-user-agent.py saw on hosted macOS arm64: the report's
+      channel was created, never got a transaction, and the other six paths
+      arrived. The page's securitypolicyviolation event fires either way. This
+      is uBO behaving as designed, and users of uBO on Firefox share it, so
+      Camoufox does not change it: no patch and no uBO setting. The guard
+      is about the report's User-Agent, so it launches with
+      exclude_addons=[DefaultAddons.UBO] and still checks all seven paths.
+      Users who need their pages' reports to arrive pass the same option.
+
   - id: ubo-release-pinned
     title: The bundled uBlock Origin is a committed pin, never AMO's newest, and Tests runs load the same one
     check: manual   # ci/tests/test_fetch_ubo.py::test_tests_run_with_the_uBO_pinned_in_the_repo, browser/tests/playwright/patches/main-world-eval-globals.py

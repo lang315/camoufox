@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #443: the CSP report of `context-http-user-agent` never reached the server on macOS
+
+**Resolved by:** #443.
+
+**Symptom.** On hosted macOS arm64 the guard failed in about 10% of runs (2 of 19 jobs, runs 43397049876 and 44018867092): the server saw the other six paths with the context's user agent, and `/csp-report` was `None` (`FAIL: /csp-report: never requested`). Windows passed 27 of 27 and Linux 151 of 151.
+
+**Root cause.** uBlock Origin, which every default launch loads, cancels CSP reports on Firefox: `src/js/background.js:144` of 1.75.4 sets `no-csp-reports: * true`, `pagestore.js` `filterCSPReport()` returns 1 for it and `traffic.js` answers `{ cancel: true }`. A report sent while `pageStoreFromTabId()` is still null takes the `onBeforeBehindTheSceneRequest` path (`if (pageStore === null) { return; }`) and goes out, so the guard passed only when its report beat uBO. The page's `securitypolicyviolation` event fired every time. Firefox sends the report from `nsCSPContext::SendReportsToURIs` (`dom/security/nsCSPContext.cpp`, v159.0), which creates a channel and calls `AsyncOpen`; nothing in that path throttles or defers it (`ShouldThrottleReport` is off for one report), so the cancel is not Firefox's.
+
+**Fix.** The guard launches with `exclude_addons=[DefaultAddons.UBO]`, as five other guards do. It still checks all seven paths; no wait was lengthened and nothing retries. The browser is unchanged: the user decided to accept uBO's behaviour and record it as `ubo-drops-page-csp-reports` in `ci/tribal-rules.yml`, with a line in `AGENTS.md`.
+
+**Evidence.** `e2e/probes/csp_report.py` runs the guard's page in a fresh browser per launch and records the page's marks (`securitypolicyviolation`, `<img>` appended and errored) and the server's arrival time of each path. On the macOS arm64 build of main (e2e run 50334257550), 25 launches with uBO: 21 delivered the report, 2 delivered it after 10.7 and 11.0 s (with every other request held), 2 never within 20 s; 25 of 25 without uBO delivered it. In both misses the violation event fired and the image errored, and `MOZ_LOG=nsHttp` shows the report's `nsHttpChannel::Init` with no transaction after it; a delivered report created one. A control page with no CSP header showed no violation and no report. The proof of the fixed guard on macOS (50 runs) is pending: no `macos-26` runner was available for four dispatches in a row, one of them this fix's (run 50340703544).
+
+**What misled the investigation.** The issue's hypothesis was the keepalive promise: the `<img>` is appended after it settles. The page marks show it settled and the image was appended in every miss. The late reports (10.7 and 11.0 s) looked like a slow runner, but every request of those launches was held the same time, which fits uBO's start-up suspension (`ubo-lists-pinned-to-bundled`) and not the report path. Rule: [`ubo-drops-page-csp-reports`](../ci/tribal-rules.yml).
+
 ## #777: the goapi CLI vectors held rich-click's abort text
 
 **Resolved by:** #777. Refs #594.
