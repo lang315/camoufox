@@ -500,6 +500,7 @@ grep -r "class Navigator" . --include="*.h"
 ## Checklist
 
 - [ ] Bump `browser/upstream.sh`, run `python3 scripts/remote_settings.py pin`, and run `make dir` to list the failing patches
+- [ ] Refresh `python/src/camoufox/shipped-locales.json` from `browser/locales/shipped-locales` at the new tag, and regenerate the goapi locale tables ([`geoip-locale-draw-keeps-the-languages-firefox-ships`](../ci/tribal-rules.yml)); `ci/tests/test_shipped_locales.py` fails until you do
 - [ ] Delete the [backports](../browser/patches/patch-dependencies.md#backports) the new Firefox ships
 - [ ] For each: `make clean`, apply its dependencies, `make first-checkpoint`, `make patch` it
 - [ ] Port each reject to the new Firefox code

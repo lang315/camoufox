@@ -1879,8 +1879,10 @@ rules:
       geolocation:longitude in config, or geoip=False with its LeakWarning,
       because get_geolocation draws the locale before it reads a caller's own
       (#784). Known cost: FO and LA, which are inhabited, fail this way.
-      from_language, normalize_locale and handle_locales on an explicit locale
-      are unchanged.
+      from_language and normalize_locale are unchanged. An explicit locale
+      that names one of the seven territories ("FO") is no longer a territory,
+      so it raises InvalidLocale instead of drawing a locale.
+      The red-to-green evidence is in docs/bug-fixes.md, "#783".
 
   - id: random-preset-is-a-random-draw
     title: A drawn preset is a random draw by design, so goapi's need not match Python's (#628)

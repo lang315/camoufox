@@ -76,7 +76,7 @@ func TerritoryLocale(country string, seed uint64) (Locale, error) {
 		}
 	}
 	if e.Language == "" {
-		return Locale{}, errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
+		return Locale{}, errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q, or no language of it has a Firefox build", country))
 	}
 	return Locale{e.Language, e.Script, e.Region}, nil
 }

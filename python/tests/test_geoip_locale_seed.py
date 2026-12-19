@@ -183,6 +183,13 @@ def test_a_territory_with_no_shipped_language_is_unknown():
             locales.SELECTOR.from_region(territory)
 
 
+def test_an_explicit_territory_with_no_shipped_language_is_an_invalid_locale():
+    # handle_locale falls through from the territory draw to the language path, which refuses "FO".
+    for territory in ("FO", "AQ"):
+        with pytest.raises(InvalidLocale):
+            locales.handle_locale(territory, seed=1)
+
+
 def test_from_language_still_draws_a_language_firefox_ships_no_build_for():
     # The caller chose the language.
     assert locales.SELECTOR.from_language("sw", 1).language == "sw"
