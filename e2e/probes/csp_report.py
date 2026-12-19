@@ -198,8 +198,16 @@ def main() -> int:
             if logs and v == "ok" and i >= 2:
                 for f in Path(logs).glob(f"csp-{i}-{arm}.log*"):
                     f.unlink()
+        passed = 0
+        for i in range(args.guard_runs):
+            done = subprocess.run([sys.executable, str(GUARD), "--binary", str(binary)], capture_output=True, text=True)
+            passed += done.returncode == 0
+            if done.returncode:
+                print(f"guard run {i} failed:\n{done.stdout}{done.stderr}", flush=True)
+        print(f"guard: {passed} of {args.guard_runs} runs passed")
         print("control: the page without a CSP header", flush=True)
-        run = launch(binary, [], dict(os.environ), 5.0, with_csp=False)
+        # Without uBO, which would hold the page past this wait: the control must reach the <img>.
+        run = launch(binary, [DefaultAddons.UBO], dict(os.environ), 5.0, with_csp=False)
         control_ok = "img" in run["marks"] and "violation" not in run["marks"] and "/csp-report" not in run["arrivals"]
         show(-1, "control", run, "control-ok" if control_ok else "CONTROL-INVALID")
     for (arm, v), n in sorted(counts.items()):
@@ -207,17 +215,10 @@ def main() -> int:
     misses = sum(n for (_, v), n in counts.items() if v != "ok")
     print(f"{misses} of {args.launches} launches did not deliver the report within {GUARD_WAIT:.0f} s"
           + ("" if misses else f" (95% upper bound on the rate: {3 / args.launches:.1%})"))
-    passed = 0
-    for i in range(args.guard_runs):
-        done = subprocess.run([sys.executable, str(GUARD), "--binary", str(binary)], capture_output=True, text=True)
-        passed += done.returncode == 0
-        if done.returncode:
-            print(f"guard run {i} failed:\n{done.stdout}{done.stderr}", flush=True)
-    print(f"guard: {passed} of {args.guard_runs} runs passed")
     if not control_ok:
         print("INVALID: with no CSP header the page still showed a violation or a report")
         return 2
-    return 0
+    return int(passed != args.guard_runs)
 
 
 if __name__ == "__main__":
