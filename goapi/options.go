@@ -240,7 +240,8 @@ func WithProxy(p proxy.Proxy) Option {
 // identity's values, with a leak warning. Fields the
 // caller set are kept; a locale field the caller set keeps the whole locale.
 // Launch fails when the lookup fails, or for a country with no locale data
-// (Kosovo, an unassigned code) unless the caller sets the locale.
+// (an unassigned code) unless the caller sets the locale. Kosovo, which the
+// language-tags registry has no region for, claims its language with no region.
 //
 // With no proxy and an IPv4 address, the browser runs IPv4-only unless the
 // host's public IPv6 address (asked once per process of api6.ipify.org, then

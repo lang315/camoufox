@@ -2503,7 +2503,12 @@ export async function launchOptions({
 		for (const [key, value] of Object.entries(geoConfig)) {
 			if (key === "timezone") {
 				setInto(config, key, value);
-			} else if (!(ownLocale && key.startsWith("locale:"))) {
+			} else if (
+				!(
+					ownLocale &&
+					(key.startsWith("locale:") || key === "navigator.language")
+				)
+			) {
 				config[key] = value;
 			}
 		}

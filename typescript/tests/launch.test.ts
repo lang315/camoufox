@@ -495,6 +495,34 @@ describe("test_launch_environment: prefs", () => {
 		});
 	});
 
+	describe("a geoip locale with no region (#562)", () => {
+		const geoLocale = {
+			"locale:language": "sq",
+			"locale:script": "Latn",
+			"navigator.language": "sq",
+		};
+		const sentFor = async (config: Record<string, any>) => {
+			let sent: Record<string, any> = {};
+			deps.getGeolocation = async () => ({ asConfig: () => geoLocale }) as any;
+			deps.publicIpv6 = async () => null;
+			deps.getEnvVars = (cfg) => {
+				sent = cfg;
+				return {};
+			};
+			await prefsFor({ ...ua(LINUX_UA, config), geoip: "203.0.113.7" });
+			return sent;
+		};
+
+		it("reaches the browser as navigator.language, when no step before geoip wrote one", async () => {
+			expect((await sentFor({}))["navigator.language"]).toBe("sq");
+		});
+		it("keeps a navigator.language the caller set", async () => {
+			const sent = await sentFor({ "navigator.language": "de-DE" });
+			expect(sent["navigator.language"]).toBe("de-DE");
+			expect(sent["locale:language"]).toBeUndefined();
+		});
+	});
+
 	describe("UI locale follows the Intl locale", () => {
 		const PREF = "intl.locale.requested";
 		it("a default identity pins en-US", async () => {

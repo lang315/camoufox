@@ -44,7 +44,7 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 		"headers.Accept-Language": {HeadersAcceptLanguage: "fr-FR,fr;q=0.5"},
 	} {
 		want := *cfg
-		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "XK"}, 0, false); err != nil {
+		if err := applyGeo(cfg, &proxy.GeoInfo{CountryISO: "ZZ"}, 0, false); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		locale := func(c *config.Config) [6]string {
@@ -59,11 +59,51 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 // Python's from_region fails for a country it cannot draw a locale for; so does
 // the launch, naming the country and the way out.
 func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
-	for _, country := range []string{"XK", ""} {
+	for _, country := range []string{"ZZ", ""} {
 		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, 0, false)
 		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
 			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
 		}
+	}
+}
+
+// #562: the language-tags registry has no region for Kosovo, so a browser built for it
+// reports its language alone. The identity claims one of territoryInfo.xml's languages for XK
+// with no region, and says it through navigator.language, which the browser reads when the
+// language and region pair is not complete (locale-spoofing.patch, CamoufoxWindow.sys.mjs).
+func TestPlanLaunchGeoIPKosovoClaimsItsLanguageWithNoRegion(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "XK", Timezone: "Europe/Belgrade", Latitude: 42.66, Longitude: 21.17})
+	exe := plannedBuild(t)
+	for seed := uint64(0); seed < 40; seed++ {
+		plan, _ := planWith(t, WithExecutablePath(exe), WithRand(rand.New(rand.NewPCG(seed, 2))),
+			WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+		c := plan.cfg
+		if !slices.Contains([]string{"sq", "aln", "sr"}, c.LocaleLanguage) || c.LocaleRegion != "" || c.NavigatorLanguage != c.LocaleLanguage {
+			t.Fatalf("seed %d: language %q, region %q, navigator.language %q", seed, c.LocaleLanguage, c.LocaleRegion, c.NavigatorLanguage)
+		}
+		if _, set := plan.prefs["browser.search.region"]; set {
+			t.Errorf("seed %d: a region-less locale set browser.search.region", seed)
+		}
+	}
+}
+
+// A caller's navigator.language keeps the whole locale theirs: geoip's region-less one is not
+// written over it.
+func TestPlanLaunchGeoIPKosovoKeepsTheCallersNavigatorLanguage(t *testing.T) {
+	stubExit(t, proxy.GeoInfo{IP: "203.0.113.7", CountryISO: "XK", Timezone: "Europe/Belgrade", Latitude: 42.66, Longitude: 21.17})
+	plan, _ := planWith(t, WithConfig(&config.Config{NavigatorLanguage: "de-DE"}),
+		WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+	if c := plan.cfg; c.NavigatorLanguage != "de-DE" || c.LocaleLanguage != "" {
+		t.Errorf("navigator.language %q, locale:language %q", c.NavigatorLanguage, c.LocaleLanguage)
+	}
+}
+
+// WithLocale("XK") replaces a region an earlier locale left, as handle_locales does.
+func TestPlanLaunchLocaleKosovoReplacesAnEarlierRegion(t *testing.T) {
+	plan, _ := planWith(t, WithConfig(&config.Config{LocaleLanguage: "fr", LocaleRegion: "FR", NavigatorLanguage: "fr-FR"}),
+		WithLocale("XK"))
+	if c := plan.cfg; c.LocaleRegion != "" || c.NavigatorLanguage != c.LocaleLanguage || c.LocaleLanguage == "fr" {
+		t.Errorf("language %q, region %q, navigator.language %q", c.LocaleLanguage, c.LocaleRegion, c.NavigatorLanguage)
 	}
 }
 

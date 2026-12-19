@@ -125,7 +125,9 @@
  ],
  "aln": [
   {
-   "invalid": "aln-XK",
+   "language": "aln",
+   "region": "",
+   "script": "",
    "weight": 1.0
   }
  ],
@@ -8143,7 +8145,9 @@
    "weight": 0.0025530419045440593
   },
   {
-   "invalid": "sq-XK",
+   "language": "sq",
+   "region": "",
+   "script": "Latn",
    "weight": 0.2567332511991623
   }
  ],
@@ -8173,7 +8177,9 @@
    "weight": 0.9204282513937169
   },
   {
-   "invalid": "sr-XK",
+   "language": "sr",
+   "region": "",
+   "script": "",
    "weight": 0.012956111427914483
   }
  ],

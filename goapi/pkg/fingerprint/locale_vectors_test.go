@@ -58,6 +58,7 @@ func TestHandleLocalesMatchesPythonlib(t *testing.T) {
 		for k, v := range map[string]string{
 			"locale:language": got.Language, "locale:script": got.Script,
 			"locale:region": got.Region, "locale:all": got.All,
+			"navigator.language": fingerprint.NavigatorLanguage(got.Language, got.Region),
 		} {
 			if v != "" {
 				config[k] = v

@@ -10,6 +10,7 @@ import pytest
 
 from camoufox import fingerprints as fp
 from camoufox import geolocation, locales, utils
+from camoufox.exceptions import InvalidLocale
 
 from test_identity_salt import launch
 
@@ -22,14 +23,13 @@ PATHS = {
 }
 
 
-@pytest.fixture
-def swiss_ip(tmp_path, monkeypatch):
-    """An exit IP in Switzerland, which has four languages."""
+def fake_geoip(tmp_path, monkeypatch, country, time_zone):
+    """An exit IP in `country`, answered by a database that holds one record."""
     database = tmp_path / "geo.mmdb"
     database.write_bytes(b"")
     record = {
-        "country": {"iso_code": "CH"},
-        "location": {"longitude": 8.54, "latitude": 47.37, "time_zone": "Europe/Zurich"},
+        "country": {"iso_code": country},
+        "location": {"longitude": 8.54, "latitude": 47.37, "time_zone": time_zone},
     }
 
     class Reader:
@@ -47,6 +47,18 @@ def swiss_ip(tmp_path, monkeypatch):
     monkeypatch.setattr(geolocation, "needs_update", lambda config=None: False)
     monkeypatch.setattr(maxminddb, "open_database", lambda path: Reader())
     monkeypatch.setattr(utils, "public_ipv6", lambda: None)
+
+
+@pytest.fixture
+def swiss_ip(tmp_path, monkeypatch):
+    """An exit IP in Switzerland, which has four languages."""
+    fake_geoip(tmp_path, monkeypatch, "CH", "Europe/Zurich")
+
+
+@pytest.fixture
+def kosovo_ip(tmp_path, monkeypatch):
+    """An exit IP in Kosovo, a territory the language-tags registry has no region for."""
+    fake_geoip(tmp_path, monkeypatch, "XK", "Europe/Belgrade")
 
 
 def language_of(config):
@@ -91,3 +103,69 @@ def test_the_locale_draw_moves_no_other_draw(swiss_ip):
     plain = launch(fingerprint=fingerprint)
     placed = launch(fingerprint=fingerprint, geoip=IP)
     assert {k: placed[k] for k in keys} == {k: plain[k] for k in keys}
+
+
+def test_a_geoip_launch_in_kosovo_claims_its_language_with_no_region(kosovo_ip):
+    # #562: the registry has no XK, so a language-region tag never normalized.
+    config = launch(fingerprint=fp.generate_fingerprint(os="linux"), geoip=IP)
+    assert config["locale:language"] in {"sq", "aln", "sr"}
+    assert "locale:region" not in config
+    # The browser builds its Intl and Accept-Language locale from navigator.language
+    # when there is no region (locale-spoofing.patch, CamoufoxWindow.sys.mjs).
+    assert config["navigator.language"] == config["locale:language"]
+
+
+def test_a_geoip_launch_in_kosovo_keeps_a_navigator_language_the_caller_set(kosovo_ip):
+    config = launch(
+        fingerprint=fp.generate_fingerprint(os="linux"), geoip=IP, config={"navigator.language": "de-DE"}
+    )
+    assert config["navigator.language"] == "de-DE"
+    assert "locale:language" not in config
+
+
+def test_the_locale_of_kosovo_follows_the_territory_info_weights():
+    shares = {}
+    for seed in range(4000):
+        locale = locales.SELECTOR.from_region("XK", seed)
+        assert locale.region is None
+        shares[locale.language] = shares.get(locale.language, 0) + 1
+    # territoryInfo.xml: sq 92, aln 74, sr 5, sr_Latn 5 (percent of the population).
+    assert set(shares) == {"sq", "aln", "sr"}
+    assert shares["sq"] > shares["aln"] > shares["sr"]
+    assert 0.50 < shares["sq"] / 4000 < 0.55
+
+
+def test_a_region_the_registry_lacks_keeps_the_language_script():
+    # sq's Suppress-Script, as normalize_locale reads it for sq-AL.
+    assert locales.SELECTOR.territory_locale("sq", "XK").script == locales.normalize_locale("sq-AL").script
+    assert locales.SELECTOR.territory_locale("sr_Latn", "XK") == locales.Locale(language="sr")
+
+
+def test_a_language_the_registry_refuses_is_still_an_error():
+    with pytest.raises(InvalidLocale):
+        locales.SELECTOR.territory_locale("xx", "XK")
+    with pytest.raises(InvalidLocale):
+        locales.SELECTOR.territory_locale("xx", "AL")
+
+
+def test_a_locale_with_no_region_is_spoken_by_the_browser_through_navigator_language():
+    assert locales.Locale(language="sq", script="Latn").as_config() == {
+        "locale:language": "sq",
+        "locale:script": "Latn",
+        "navigator.language": "sq",
+    }
+
+
+def test_locale_kosovo_replaces_a_region_an_earlier_draw_left():
+    config = {"locale:region": "FR", "navigator.language": "fr-FR"}
+    locales.handle_locales("XK", config, seed=1)
+    assert "locale:region" not in config
+    assert config["navigator.language"] == config["locale:language"]
+
+
+def test_no_launch_step_but_the_locale_writes_navigator_language(kosovo_ip):
+    # Control for the skip above: the identity draws no navigator.language, so one in
+    # the config is the caller's or the geoip locale's, and the skip reads only the caller's.
+    fingerprint = fp.generate_fingerprint(os="linux")
+    assert "navigator.language" not in launch(fingerprint=fingerprint)
+    assert "navigator.language" in launch(fingerprint=fingerprint, geoip=IP)

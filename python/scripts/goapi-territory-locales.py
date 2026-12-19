@@ -11,8 +11,9 @@ goapi validates a locale= tag with (#615).
 goapi draws a geoip locale from the territory table (#551) rather than porting
 from_region with territoryInfo.xml and the language-tags registry it
 normalizes against. A territory from_region cannot draw for (no languages,
-weights that sum to zero, or no language that normalizes, as Kosovo's) is left
-out, so goapi refuses it as Python does.
+or weights that sum to zero) is left out, so goapi refuses it as Python does. A region
+the registry lacks (Kosovo's XK, #562) has entries with an empty region, as from_region
+gives the language alone.
 
 Usage:
     python3 python/scripts/goapi-territory-locales.py > goapi/pkg/fingerprint/data/territory-locales.json
@@ -29,7 +30,7 @@ import sys
 from language_tags import data
 
 from camoufox.exceptions import InvalidLocale
-from camoufox.locales import SELECTOR, normalize_locale
+from camoufox.locales import SELECTOR, locale_in_region
 
 
 def entry(tag: str, probability: float, normalize) -> dict:
@@ -41,7 +42,7 @@ def entry(tag: str, probability: float, normalize) -> dict:
     return {
         'language': locale.language,
         'script': locale.script or '',
-        'region': locale.region,
+        'region': locale.region or '',
         'weight': float(probability),
     }
 
@@ -76,7 +77,7 @@ def language_locales() -> dict:
             if not probability > 0:
                 continue
             tag = f'{code}-{region}'
-            entries.append(entry(tag, probability, lambda: normalize_locale(tag)))
+            entries.append(entry(tag, probability, lambda: locale_in_region(code, region)))
         if entries:
             table[code] = entries
     return table

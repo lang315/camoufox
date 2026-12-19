@@ -95,6 +95,17 @@ func drawLocale(entries []territoryLocale, seed uint64) (territoryLocale, error)
 	return entries[i], nil
 }
 
+// NavigatorLanguage is the navigator.language pythonlib's Locale.as_config writes for a locale:
+// the language of one with no region (#562), empty for one with a region. The browser builds its
+// Intl and Accept-Language locale from locale:language and locale:region together, or from
+// navigator.language (Locale::GetCamouLocale, CamoufoxWindow's applyAcceptLanguages).
+func NavigatorLanguage(language, region string) string {
+	if region == "" {
+		return language
+	}
+	return ""
+}
+
 // Locales are the locale:* values pythonlib's handle_locales writes for a
 // locale= input. Script and All are empty where it writes none.
 type Locales struct {

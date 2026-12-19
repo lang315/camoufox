@@ -6,6 +6,7 @@ import { localeSeed } from "../src/fingerprints.js";
 import {
 	handleLocale,
 	handleLocales,
+	Locale,
 	normalizeLocale,
 	SELECTOR,
 } from "../src/locales.js";
@@ -55,6 +56,54 @@ describe("Locale.asConfig", () => {
 			"locale:language": "zh",
 			"locale:region": "TW",
 		});
+	});
+});
+
+describe("a region the registry lacks (#562)", () => {
+	it("gives a Kosovo locale one of its languages, with no region", async () => {
+		const shares: Record<string, number> = {};
+		for (let seed = 0; seed < 4000; seed++) {
+			const locale = await SELECTOR.fromRegion("XK", seed);
+			expect(locale.region).toBeUndefined();
+			shares[locale.language] = (shares[locale.language] ?? 0) + 1;
+		}
+		// territoryInfo.xml: sq 92, aln 74, sr 5, sr_Latn 5 (percent of the population).
+		expect(Object.keys(shares).sort()).toEqual(["aln", "sq", "sr"]);
+		expect(shares.sq).toBeGreaterThan(shares.aln);
+		expect(shares.aln).toBeGreaterThan(shares.sr);
+		expect(shares.sq / 4000).toBeGreaterThan(0.5);
+		expect(shares.sq / 4000).toBeLessThan(0.55);
+	});
+
+	it("keeps the language's suppress-script, as sq-AL does", async () => {
+		let sq: Locale | undefined;
+		for (let seed = 0; !sq; seed++) {
+			const locale = await SELECTOR.fromRegion("XK", seed);
+			if (locale.language === "sq") sq = locale;
+		}
+		expect(sq.script).toBe(normalizeLocale("sq-AL").script);
+	});
+
+	it("stays strict for a caller's tag", () => {
+		expect(() => normalizeLocale("sq-XK")).toThrow(InvalidLocale);
+	});
+
+	it("is spoken to the browser through navigator.language", () => {
+		expect(new Locale("sq", undefined, "Latn").asConfig()).toEqual({
+			"locale:language": "sq",
+			"locale:script": "Latn",
+			"navigator.language": "sq",
+		});
+	});
+
+	it("replaces a region an earlier draw left", async () => {
+		const config: Record<string, any> = {
+			"locale:region": "FR",
+			"navigator.language": "fr-FR",
+		};
+		await handleLocales("XK", config, 1);
+		expect(config["locale:region"]).toBeUndefined();
+		expect(config["navigator.language"]).toBe(config["locale:language"]);
 	});
 });
 

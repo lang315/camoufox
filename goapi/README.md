@@ -199,7 +199,7 @@ carries stays over the exit's, as in Python.
 `locale:region` and `locale:script` as one unit, and the launch asks for that UI language and search region. A language
 with no default script (`zh`) leaves no `locale:script`, so `zh-TW` is asked for as `zh-TW`. Likewise geoip adds none of
 the three to a config that sets any `locale:*` key, `navigator.language` or `headers.Accept-Language`. A territory (`"CA"`, upper case)
-draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning, each from the identity's seed. Several tags
+draws a language of it, and a language (`"de"`, lower case) draws a region, with a leak warning, each from the identity's seed. A country the language-tags registry has no region for (Kosovo, `"XK"`) draws its language alone, written as `locale:language` and `navigator.language` with no `locale:region`, as Python does (#562). Several tags
 (`WithLocale("en-US", "fr-FR", "de")`) make the first the Intl locale and write the list to `locale:all`. One
 argument is treated as Python's `str` and split on commas; several as its list, whose elements are not split. An invalid tag fails the launch with `ErrInvalidLocale`.
 

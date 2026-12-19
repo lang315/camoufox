@@ -2134,7 +2134,7 @@ def launch_options(
         for key, value in geo_config.items():
             if key == 'timezone':
                 config.setdefault(key, value)
-            elif not (own_locale and key.startswith('locale:')):
+            elif not (own_locale and (key.startswith('locale:') or key == 'navigator.language')):
                 config[key] = value
 
         # Without a proxy, a site that has an IPv6 address sees this host's,

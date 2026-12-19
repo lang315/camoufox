@@ -1379,6 +1379,14 @@ func freshSaltFrom(rng *rand.Rand) *uint64 {
 	return &s
 }
 
+// setLocale writes a drawn locale as one unit, replacing any older one. The browser builds its
+// Intl and Accept-Language locale from locale:language and locale:region together, or from
+// navigator.language (see fingerprint.NavigatorLanguage), so a locale with no region (#562) reaches it that way.
+func setLocale(cfg *config.Config, language, script, region string) {
+	cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
+	cfg.NavigatorLanguage = fingerprint.NavigatorLanguage(language, region)
+}
+
 // applyLocale writes WithLocale's keys onto cfg. Language, region and script are
 // replaced as one unit, so a tag with no default script (zh-CN) clears an older
 // one; locale:all is written only for several locales.
@@ -1390,7 +1398,7 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 	for range l.NoRegion {
 		emitLeakWarnings(warn, leakWarning("no_region"))
 	}
-	cfg.LocaleLanguage, cfg.LocaleRegion, cfg.LocaleScript = l.Language, l.Region, l.Script
+	setLocale(cfg, l.Language, l.Script, l.Region)
 	delete(cfg.Extra, "locale:script") // handle_locales pops it; a caller's empty one stays in Extra (#728)
 	if l.All != "" {
 		cfg.LocaleAll = l.All
@@ -1416,7 +1424,7 @@ func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC 
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}
-		cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
+		setLocale(cfg, language, script, region)
 	}
 	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone
