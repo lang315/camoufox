@@ -501,7 +501,10 @@ describe("test_launch_environment: prefs", () => {
 			"locale:script": "Latn",
 			"navigator.language": "sq",
 		};
-		const sentFor = async (config: Record<string, any>) => {
+		const sentFor = async (
+			config: Record<string, any>,
+			extra: Record<string, any> = {},
+		) => {
 			let sent: Record<string, any> = {};
 			deps.getGeolocation = async () => ({ asConfig: () => geoLocale }) as any;
 			deps.publicIpv6 = async () => null;
@@ -509,7 +512,11 @@ describe("test_launch_environment: prefs", () => {
 				sent = cfg;
 				return {};
 			};
-			await prefsFor({ ...ua(LINUX_UA, config), geoip: "203.0.113.7" });
+			await prefsFor({
+				...ua(LINUX_UA, config),
+				geoip: "203.0.113.7",
+				...extra,
+			});
 			return sent;
 		};
 
@@ -520,6 +527,21 @@ describe("test_launch_environment: prefs", () => {
 			const sent = await sentFor({ "navigator.language": "de-DE" });
 			expect(sent["navigator.language"]).toBe("de-DE");
 			expect(sent["locale:language"]).toBeUndefined();
+		});
+		it("leaves nothing of itself behind a locale=", async () => {
+			const sent = await sentFor({}, { locale: "fr-FR" });
+			expect(sent["locale:language"]).toBe("fr");
+			expect(sent["locale:region"]).toBe("FR");
+			expect(sent["navigator.language"]).toBeUndefined();
+		});
+		it("keeps a navigator.language the caller set, whatever it equals", async () => {
+			for (const extra of [{ locale: "fr-FR" }, {}]) {
+				const sent = await sentFor(
+					{ "navigator.language": "sq", "locale:language": "sq" },
+					extra,
+				);
+				expect(sent["navigator.language"]).toBe("sq");
+			}
 		});
 	});
 

@@ -2494,12 +2494,15 @@ export async function launchOptions({
 		);
 		const geoConfig = geolocation.asConfig();
 		// The locale is one unit: a caller who set any of it gets none of geoip's.
-		const ownLocale = isDomainSet(
-			config,
-			"navigator.language",
-			"headers.Accept-Language",
-			"locale:",
-		);
+		// A locale= is drawn once, after this: geoip adds no locale of its own to replace.
+		const ownLocale =
+			pyTruthy(locale) ||
+			isDomainSet(
+				config,
+				"navigator.language",
+				"headers.Accept-Language",
+				"locale:",
+			);
 		for (const [key, value] of Object.entries(geoConfig)) {
 			if (key === "timezone") {
 				setInto(config, key, value);

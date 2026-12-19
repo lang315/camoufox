@@ -96,27 +96,30 @@ describe("a region the registry lacks (#562)", () => {
 		});
 	});
 
-	it("replaces a region an earlier draw left", async () => {
-		const config: Record<string, any> = {
-			"locale:region": "FR",
-			"navigator.language": "fr-FR",
-		};
+	it("replaces a region the caller set", async () => {
+		const config: Record<string, any> = { "locale:region": "FR" };
 		await handleLocales("XK", config, 1);
 		expect(config["locale:region"]).toBeUndefined();
 		expect(config["navigator.language"]).toBe(config["locale:language"]);
 	});
-});
 
-describe("a region locale after a region-less one (#562)", () => {
-	it("clears the carrier of the region-less locale but keeps a caller's navigator.language", async () => {
-		const config: Record<string, any> = {};
+	it("keeps a navigator.language the caller set, over the carrier of the drawn one", async () => {
+		const config: Record<string, any> = { "navigator.language": "de-DE" };
 		await handleLocales("XK", config, 1);
-		await handleLocales("fr-FR", config);
-		expect(config["navigator.language"]).toBeUndefined();
-		expect(config["locale:region"]).toBe("FR");
-		const own: Record<string, any> = { "navigator.language": "de-DE" };
-		await handleLocales("fr-FR", own);
-		expect(own["navigator.language"]).toBe("de-DE");
+		expect(config["navigator.language"]).toBe("de-DE");
+	});
+
+	it("keeps a navigator.language the caller set, whatever it equals", async () => {
+		// It equals locale:language here, so a launcher that decided where the key came from
+		// by comparing values would clear it.
+		for (const locale of ["fr-FR", "XK"]) {
+			const config: Record<string, any> = {
+				"navigator.language": "sq",
+				"locale:language": "sq",
+			};
+			await handleLocales(locale, config, 1);
+			expect(config["navigator.language"], locale).toBe("sq");
+		}
 	});
 });
 

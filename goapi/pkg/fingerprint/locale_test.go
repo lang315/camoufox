@@ -20,11 +20,11 @@ func TestTerritoryLocaleDrawsEachEntry(t *testing.T) {
 		}
 		drawn := map[[3]string]bool{}
 		for seed := uint64(0); seed < 50000; seed++ {
-			language, script, region, err := TerritoryLocale(country, seed)
+			l, err := TerritoryLocale(country, seed)
 			if err != nil {
 				t.Fatal(err)
 			}
-			drawn[[3]string{language, script, region}] = true
+			drawn[[3]string{l.Language, l.Script, l.Region}] = true
 		}
 		if !maps.Equal(drawn, listed) {
 			t.Errorf("%s: drew %v, lists %v", country, drawn, listed)
@@ -35,10 +35,10 @@ func TestTerritoryLocaleDrawsEachEntry(t *testing.T) {
 // A seed is a draw: the same one gives the same locale, and two draws share no generator.
 func TestTerritoryLocaleIsAFunctionOfTheSeed(t *testing.T) {
 	for seed := uint64(0); seed < 200; seed++ {
-		l1, s1, r1, err := TerritoryLocale("CH", seed)
-		l2, s2, r2, err2 := TerritoryLocale("CH", seed)
-		if err != nil || err2 != nil || l1 != l2 || s1 != s2 || r1 != r2 {
-			t.Fatalf("seed %d: %s-%s-%s then %s-%s-%s (%v, %v)", seed, l1, s1, r1, l2, s2, r2, err, err2)
+		l1, err := TerritoryLocale("CH", seed)
+		l2, err2 := TerritoryLocale("CH", seed)
+		if err != nil || err2 != nil || l1 != l2 {
+			t.Fatalf("seed %d: %v then %v (%v, %v)", seed, l1, l2, err, err2)
 		}
 	}
 }
@@ -48,7 +48,7 @@ func TestTerritoryLocaleIsAFunctionOfTheSeed(t *testing.T) {
 // upper-cases the code.
 func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
 	for _, country := range []string{"ZZ", "", "fr"} {
-		if _, _, _, err := TerritoryLocale(country, 0); err == nil || !strings.Contains(err.Error(), `"`+country+`"`) {
+		if _, err := TerritoryLocale(country, 0); err == nil || !strings.Contains(err.Error(), `"`+country+`"`) {
 			t.Errorf("%q: got %v, want an error naming it", country, err)
 		}
 	}
@@ -59,11 +59,11 @@ func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
 func TestTerritoryLocaleOfKosovoHasNoRegion(t *testing.T) {
 	counts := map[string]int{}
 	for seed := uint64(0); seed < 4000; seed++ {
-		language, _, region, err := TerritoryLocale("XK", seed)
-		if err != nil || region != "" {
-			t.Fatalf("seed %d: %q, region %q, %v", seed, language, region, err)
+		l, err := TerritoryLocale("XK", seed)
+		if err != nil || l.Region != "" {
+			t.Fatalf("seed %d: %+v, %v", seed, l, err)
 		}
-		counts[language]++
+		counts[l.Language]++
 	}
 	if len(counts) != 3 || counts["sq"] <= counts["aln"] || counts["aln"] <= counts["sr"] || counts["sq"] < 2000 || counts["sq"] > 2200 {
 		t.Errorf("XK drew %v, want sq 52%%, aln 42%%, sr 6%%", counts)

@@ -215,17 +215,15 @@ export async function handleLocales(
 	// First, handle the first locale. This will be used for the intl api.
 	const intlLocale = await handleLocale(list[0], false, seed);
 	// One unit: a language with no default script, or no region, must not keep an older one.
-	// navigator.language goes only when it is the carrier of an earlier region-less
-	// locale; a caller's own stays.
-	if (
-		!("locale:region" in config) &&
-		config["navigator.language"] === config["locale:language"]
-	) {
-		delete config["navigator.language"];
-	}
 	delete config["locale:script"];
 	delete config["locale:region"];
-	Object.assign(config, intlLocale.asConfig());
+	const { "navigator.language": carrier, ...intlConfig } =
+		intlLocale.asConfig();
+	// A navigator.language the caller set keeps answering, as it does for a locale with a region.
+	if (carrier !== undefined && !("navigator.language" in config)) {
+		config["navigator.language"] = carrier;
+	}
+	Object.assign(config, intlConfig);
 
 	if (list.length < 2) {
 		return;

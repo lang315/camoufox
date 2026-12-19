@@ -661,7 +661,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		// A country with no locale data fails here, before the IPv6 check, as
 		// in Python: on a copy, so nothing is written.
 		probe := *cfg
-		if err := applyGeo(&probe, geo, localeSeed, lc.blockWebRTC); err != nil {
+		if err := applyGeo(&probe, geo, localeSeed, lc.blockWebRTC, len(lc.locale) > 0); err != nil {
 			return nil, err
 		}
 		// Without a proxy, a site that has an IPv6 address sees this host's, not
@@ -798,7 +798,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// The locale is drawn from the identity's seed, as Python draws it, so it
 	// moves no draw of the identity and a pinned identity keeps its language.
 	if geo != nil {
-		if err := applyGeo(cfg, geo, localeSeed, lc.blockWebRTC); err != nil {
+		if err := applyGeo(cfg, geo, localeSeed, lc.blockWebRTC, len(lc.locale) > 0); err != nil {
 			return nil, err
 		}
 	}
@@ -1379,14 +1379,11 @@ func freshSaltFrom(rng *rand.Rand) *uint64 {
 	return &s
 }
 
-// setLocale writes a drawn locale as one unit, replacing any older one.
-func setLocale(cfg *config.Config, language, script, region string) {
-	// Only the carrier of an earlier region-less locale goes; a caller's own navigator.language stays.
-	if cfg.LocaleRegion == "" && cfg.NavigatorLanguage == cfg.LocaleLanguage {
-		cfg.NavigatorLanguage = ""
-	}
-	cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = language, script, region
-	if carrier := fingerprint.NavigatorLanguage(language, region); carrier != "" {
+// setLocale writes a drawn locale as one unit, replacing any older one. A navigator.language the
+// caller set keeps answering, as it does for a locale with a region.
+func setLocale(cfg *config.Config, l fingerprint.Locale) {
+	cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion = l.Language, l.Script, l.Region
+	if carrier := l.NavigatorLanguage(); carrier != "" && cfg.NavigatorLanguage == "" && !cfg.Has("navigator.language") {
 		cfg.NavigatorLanguage = carrier
 	}
 }
@@ -1402,7 +1399,7 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 	for range l.NoRegion {
 		emitLeakWarnings(warn, leakWarning("no_region"))
 	}
-	setLocale(cfg, l.Language, l.Script, l.Region)
+	setLocale(cfg, l.Locale)
 	delete(cfg.Extra, "locale:script") // handle_locales pops it; a caller's empty one stays in Extra (#728)
 	if l.All != "" {
 		cfg.LocaleAll = l.All
@@ -1416,19 +1413,23 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 // caller who set any locale field keeps theirs, so a drawn language never pairs
 // with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
-// from them before the locale:* keys. With WebRTC blocked it gets no IP.
-func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC bool) error {
+// from them before the locale:* keys. With WebRTC blocked it gets no IP. A WithLocale
+// (localeSet) is written after this and replaces the whole locale, so geoip still draws, to fail
+// for a country with no data as Python does, but writes none.
+func applyGeo(cfg *config.Config, info *proxy.GeoInfo, seed uint64, blockWebRTC, localeSet bool) error {
 	// A key the caller set counts even empty, as utils.py's is_domain_set and setdefault read it (#728).
 	ownLocale, err := fingerprint.DomainSet(cfg, "navigator.language", "headers.Accept-Language", "locale:")
 	if err != nil {
 		return err
 	}
 	if !ownLocale {
-		language, script, region, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
+		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), seed)
 		if err != nil {
 			return fmt.Errorf("camoufox: geoip locale for the exit IP's country: %w; set locale:language and locale:region in the config", err)
 		}
-		setLocale(cfg, language, script, region)
+		if !localeSet {
+			setLocale(cfg, locale)
+		}
 	}
 	if info.Timezone != "" && cfg.Timezone == "" && !cfg.Has("timezone") {
 		cfg.Timezone = info.Timezone

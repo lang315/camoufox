@@ -173,13 +173,13 @@ def handle_locales(
     # First, handle the first locale. This will be used for the intl api.
     intl_locale = handle_locale(locales[0], seed=seed)
     # One unit: a language with no default script, or no region, must not keep an older one.
-    # navigator.language goes only when it is the carrier of an earlier region-less locale;
-    # a caller's own stays.
-    if 'locale:region' not in config and config.get('navigator.language') == config.get('locale:language'):
-        config.pop('navigator.language', None)
     for key in ('locale:script', 'locale:region'):
         config.pop(key, None)
-    config.update(intl_locale.as_config())
+    intl_config = intl_locale.as_config()
+    # A navigator.language the caller set keeps answering, as it does for a locale with a region.
+    if 'navigator.language' in intl_config:
+        config.setdefault('navigator.language', intl_config.pop('navigator.language'))
+    config.update(intl_config)
 
     if len(locales) < 2:
         return
