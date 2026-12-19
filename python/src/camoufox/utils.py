@@ -2134,7 +2134,7 @@ def launch_options(
                 geoip, geoip_db=geoip_db, seed=locale_seed(config, _identity_salt)
             )
         except UnknownTerritory as e:
-            # Only an unset geoip skips the lookup for a position in config (#784).
+            # Only an unset geoip skips the lookup for a position in config (#783).
             raise UnknownTerritory(
                 f"{e} Leave geoip unset and set geolocation:latitude and geolocation:longitude "
                 "in config, or pass geoip=False."

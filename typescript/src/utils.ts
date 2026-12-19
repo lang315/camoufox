@@ -980,16 +980,6 @@ const CPU_OS_NAMES: Record<string, string> = {
 };
 
 /**
- * The OSes a machine with this CPU can run, among those asked for, as
- * utils._os_for_cpu. Throws ValueError when the CPU is malformed or none of
- * them can. With no OS asked for, only OSes with a GPU fpgen recorded beside
- * such a CPU are drawn: an ARM identity is a Mac, or Linux rendering with
- * llvmpipe, until Windows-on-ARM or Linux-on-ARM GPUs are recorded.
- * `cores` is the count the identity reports whatever it draws
- * (reportedCoreCount): an x86 Mac is one of Intel's, so a count none of those
- * has rules macOS out, with `coresNote`.
- */
-/**
  * Place a proxied context at the exit, keeping caller-provided values: fills
  * `contextOptions` with the exit's timezone and locale, and returns the WebRTC
  * IP and position.
@@ -1020,6 +1010,16 @@ export async function placeAtExit<
 	];
 }
 
+/**
+ * The OSes a machine with this CPU can run, among those asked for, as
+ * utils._os_for_cpu. Throws ValueError when the CPU is malformed or none of
+ * them can. With no OS asked for, only OSes with a GPU fpgen recorded beside
+ * such a CPU are drawn: an ARM identity is a Mac, or Linux rendering with
+ * llvmpipe, until Windows-on-ARM or Linux-on-ARM GPUs are recorded.
+ * `cores` is the count the identity reports whatever it draws
+ * (reportedCoreCount): an x86 Mac is one of Intel's, so a count none of those
+ * has rules macOS out, with `coresNote`.
+ */
 export async function osForCpu(
 	cpu: unknown,
 	osValue: ListOrString | null | undefined,
@@ -2529,7 +2529,7 @@ export async function launchOptions({
 			);
 		} catch (e) {
 			if (!(e instanceof UnknownTerritory)) throw e;
-			// Only an unset geoip skips the lookup for a position in config (#784).
+			// Only an unset geoip skips the lookup for a position in config (#783).
 			throw new UnknownTerritory(
 				`${e.message} Leave geoip unset and set geolocation:latitude and ` +
 					"geolocation:longitude in config, or pass geoip: false.",
