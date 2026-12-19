@@ -114,6 +114,7 @@ jobs:
       - name: Set up LLVM (Linux)
         if: matrix.target != 'macos'
         run: |
+          python3 ci/apt_install.py --drop-third-party
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 18
@@ -129,8 +130,7 @@ jobs:
       - name: Install dependencies (Linux)
         if: matrix.target != 'macos'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y msitools p7zip-full aria2 ccache
+          python3 ci/apt_install.py msitools p7zip-full aria2 ccache
 
       - name: Install dependencies (macOS)
         if: matrix.target == 'macos'

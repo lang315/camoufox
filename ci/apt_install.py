@@ -1,6 +1,7 @@
 """Install apt packages on a CI runner, failing fast and loudly (#275).
 
     python3 ci/apt_install.py PACKAGE...
+    python3 ci/apt_install.py --drop-third-party
 
 It reads Ubuntu's sources alone. The hosted image lists third-party ones too,
 and a 403 from packages.microsoft.com failed jobs that install nothing from it
@@ -38,6 +39,12 @@ def main(packages: list[str]) -> int:
     if not Path(SOURCES).is_file():
         print(f"::error::{SOURCES} is missing: this image lists Ubuntu's sources elsewhere")
         return 1
+    if packages == ["--drop-third-party"]:
+        # For a tool that runs its own apt-get update and takes no apt options
+        # (`playwright install --with-deps`, `llvm.sh`): it then finds Ubuntu's
+        # sources alone, plus whatever it adds itself (#716). The runner is not reused.
+        others = [str(f) for f in Path(SOURCES).parent.iterdir() if f != Path(SOURCES)]
+        return subprocess.run(["sudo", "rm", "-f", *others]).returncode
     for args in (["update"], ["install", "-y", "--no-install-recommends", *packages]):
         code = apt(*args)
         if code:
