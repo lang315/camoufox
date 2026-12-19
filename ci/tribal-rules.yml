@@ -1841,8 +1841,8 @@ rules:
       navigator.language for a locale with no region, and the launch writes no
       locale:region and no browser.search.region for it, or the browser would
       answer with the host's locale, which is a leak. The
-      geoip merge skips navigator.language together with locale:* when the
-      caller set a locale, and when a locale= is given, which draws the locale
+      geoip draw is skipped when the caller set a locale of any form
+      (geoip-caller-locale-skips-the-territory-draw), and a locale= is drawn
       once, so nothing written earlier has to be cleared. handle_locales
       replaces locale:script and locale:region and never overwrites a
       navigator.language the caller set. Which key is the caller's is never

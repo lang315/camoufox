@@ -274,12 +274,15 @@ class TestGeoipIPv6:
         IPV4: HERE,
         "2001:db8::1": HERE,
         "2001:db8::2": {"timezone": "Europe/Berlin", "territory": "DE"},
+        "2001:db8::4": {"timezone": "Atlantic/Faroe", "territory": "FO"},
     }
 
     def _launch(self, monkeypatch, host_ipv6, **kwargs):
         def geolocate(ip, **kwargs):
             if ip not in self.PLACES:
                 raise utils.UnknownIPLocation(ip)
+            if kwargs.get("draw_locale", True) and self.PLACES[ip]["territory"] == "FO":
+                raise utils.UnknownTerritory("No language of FO has a Firefox build.")
             return SimpleNamespace(as_config=dict, **self.PLACES[ip])
 
         sent = {}
@@ -307,6 +310,13 @@ class TestGeoipIPv6:
     ):
         with pytest.warns(utils.LeakWarning, match="IPv6 address geolocates somewhere other"):
             sent = self._launch(monkeypatch, host_ipv6, geoip=self.IPV4)
+        assert sent["network:ipv4Only"] is True
+
+    def test_ipv6_in_a_country_with_no_shipped_language_is_only_a_place(
+        self, monkeypatch, isolated_launch_dependencies
+    ):
+        with pytest.warns(utils.LeakWarning, match="IPv6 address geolocates somewhere other"):
+            sent = self._launch(monkeypatch, "2001:db8::4", geoip=self.IPV4)
         assert sent["network:ipv4Only"] is True
 
     def test_proxy_leaves_ipv6_alone(self, monkeypatch, isolated_launch_dependencies):

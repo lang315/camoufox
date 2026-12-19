@@ -658,8 +658,8 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if err != nil {
 			return nil, fmt.Errorf("camoufox: resolve geo: %w", err)
 		}
-		// A country with no locale data fails here, before the IPv6 check, as
-		// in Python: on a copy, so nothing is written.
+		// A country with no locale data fails here, when the caller set no
+		// locale, before the IPv6 check, as in Python: on a copy, so nothing is written.
 		probe := *cfg
 		if err := applyGeo(&probe, geo, localeSeed, lc.blockWebRTC, len(lc.locale) > 0); err != nil {
 			return nil, err
@@ -1409,9 +1409,9 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 
 // applyGeo writes IP-resolved geolocation onto cfg without
 // overriding caller-provided values. The locale is drawn from the country, with
-// the identity's locale seed, as pythonlib's geoip does, and written whole: a
-// caller who set any locale field keeps theirs, so a drawn language never pairs
-// with the caller's region.
+// the identity's locale seed, as pythonlib's geoip does, and written whole. A
+// caller who set any locale field keeps theirs and gets no draw, so a drawn
+// language never pairs with the caller's region.
 // navigator.language and the Accept-Language header count: the browser answers
 // from them before the locale:* keys. With WebRTC blocked it gets no IP. A WithLocale
 // (localeSet) is written after this and replaces the whole locale, so it draws none: a country

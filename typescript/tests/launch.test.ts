@@ -30,9 +30,8 @@ import {
 const { OSError } = await import("../src/pycompat.js");
 const { Version } = await import("../src/pkgman.js");
 const { cursory, myuri, normalize, raw } = await import("../src/humanize.js");
-const { InvalidIP, InvalidPropertyType, UnknownIPLocation } = await import(
-	"../src/exceptions.js"
-);
+const { InvalidIP, InvalidPropertyType, UnknownIPLocation, UnknownTerritory } =
+	await import("../src/exceptions.js");
 const cpuAffinity = await import("../src/cpu_affinity.js");
 const { attachDriverDefaults } = await import("../src/driver_defaults.js");
 
@@ -294,6 +293,7 @@ describe("test_launch_environment: prefs", () => {
 			[IPV4]: HERE,
 			"2001:db8::1": HERE,
 			"2001:db8::2": { timezone: "Europe/Berlin", territory: "DE" },
+			"2001:db8::4": { timezone: "Atlantic/Faroe", territory: "FO" },
 		};
 
 		async function launchWith(
@@ -301,9 +301,17 @@ describe("test_launch_environment: prefs", () => {
 			opts: Record<string, any>,
 		) {
 			let sent: Record<string, any> = {};
-			deps.getGeolocation = async (ip: string) => {
+			deps.getGeolocation = async (
+				ip: string,
+				_db?: string,
+				_seed?: number,
+				drawLocale = true,
+			) => {
 				if (!(ip in PLACES)) {
 					throw new UnknownIPLocation(ip);
+				}
+				if (drawLocale && PLACES[ip].territory === "FO") {
+					throw new UnknownTerritory("No language of FO has a Firefox build.");
 				}
 				return { asConfig: () => ({}), ...PLACES[ip] } as any;
 			};
@@ -354,6 +362,12 @@ describe("test_launch_environment: prefs", () => {
 				expect(warned).toBe(true);
 			});
 		}
+
+		it("takes only the place of an IPv6 address in a country with no shipped language", async () => {
+			const { sent, warned } = await launchWith("2001:db8::4", { geoip: IPV4 });
+			expect(sent["network:ipv4Only"]).toBe(true);
+			expect(warned).toBe(true);
+		});
 
 		it("leaves IPv6 alone behind a proxy", async () => {
 			const { sent } = await launchWith(
@@ -1747,7 +1761,6 @@ describe.skipIf(!MODEL.ok)(
 			});
 
 			it("names the ways out", async () => {
-				const { UnknownTerritory } = await import("../src/exceptions.js");
 				// An explicit geoip looks the exit up whatever the config holds.
 				for (const config of [undefined, POSITION]) {
 					const failure = launchConfig({ os: "linux", geoip: EXIT, config });
@@ -1792,7 +1805,6 @@ describe.skipIf(!MODEL.ok)(
 			});
 
 			it("a bare territory as the caller's locale still raises", async () => {
-				const { UnknownTerritory } = await import("../src/exceptions.js");
 				const failure = launchConfig({
 					os: "linux",
 					geoip: EXIT,
