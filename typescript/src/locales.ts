@@ -174,6 +174,8 @@ export async function handleLocale(
 		return await SELECTOR.fromRegion(locale, seed);
 	} catch (e) {
 		if (!(e instanceof UnknownTerritory)) throw e;
+		// A territory none of whose languages Firefox ships is a valid input with no draw.
+		if (await SELECTOR.knowsTerritory(locale)) throw e;
 	}
 
 	// Case: caller passed a `language`, and doesn't care about the region
@@ -344,6 +346,11 @@ export function weightedChoice<T>(
  * code or a language code, and generates a Locale.
  */
 export class StatisticalLocaleSelector {
+	async knowsTerritory(isoCode: string): Promise<boolean> {
+		const territories = await getUnicodeInfo();
+		return territories.some((t) => t.$?.type === isoCode);
+	}
+
 	/**
 	 * Calculates a random language based on the territory code, based on the
 	 * probability that a person speaks the language in the territory.
@@ -367,8 +374,7 @@ export class StatisticalLocaleSelector {
 		);
 		if (!langPopulations.length) {
 			throw new UnknownTerritory(
-				`No language of ${isoCode} has a Firefox build. Set geolocation:latitude and ` +
-					"geolocation:longitude in config, or pass geoip: false.",
+				`No language of ${isoCode} has a Firefox build.`,
 			);
 		}
 

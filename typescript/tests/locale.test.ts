@@ -177,6 +177,19 @@ describe("handleLocale", () => {
 	it("keeps a bare language when the region is not required", async () => {
 		expect((await handleLocale("de", true)).asString).toBe("de");
 	});
+
+	it("says that no language of a territory has a Firefox build, rather than that it is no region (#783)", async () => {
+		for (const territory of ["FO", "AQ"]) {
+			await expect(handleLocale(territory, false, 1)).rejects.toThrow(
+				new UnknownTerritory(
+					`No language of ${territory} has a Firefox build.`,
+				),
+			);
+		}
+		await expect(handleLocale("QQ", false, 1)).rejects.toThrow(
+			/Must be either a region/,
+		);
+	});
 });
 
 describe("handleLocales", () => {

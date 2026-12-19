@@ -2,9 +2,12 @@ package fingerprint
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"strings"
 	"testing"
+
+	"github.com/lang315/camoufox/goapi/internal/errs"
 )
 
 // Every locale a territory lists is reachable by some seed, and no other is.
@@ -48,9 +51,15 @@ func TestTerritoryLocaleIsAFunctionOfTheSeed(t *testing.T) {
 // language Firefox ships a build for (#783). The table is keyed in upper case, as from_region is; its caller
 // upper-cases the code.
 func TestTerritoryLocaleRefusesWhatFromRegionCannotDraw(t *testing.T) {
-	for _, country := range []string{"ZZ", "", "fr", "AQ", "BV", "FO", "LA"} {
+	for _, country := range []string{"ZZ", "", "fr"} {
 		if _, err := TerritoryLocale(country, 0); err == nil || !strings.Contains(err.Error(), `"`+country+`"`) {
 			t.Errorf("%q: got %v, want an error naming it", country, err)
+		}
+	}
+	for _, country := range []string{"AQ", "BV", "FO", "LA"} {
+		_, err := TerritoryLocale(country, 0)
+		if !errors.Is(err, errs.UnknownTerritory) || !strings.Contains(err.Error(), "No language of "+country+" has a Firefox build") {
+			t.Errorf("%q: got %v, want an UnknownTerritory saying no language has a Firefox build", country, err)
 		}
 	}
 }

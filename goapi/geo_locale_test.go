@@ -63,8 +63,15 @@ func TestGeoIPKeepsTheCallersLocale(t *testing.T) {
 func TestGeoIPRefusesACountryWithNoLocale(t *testing.T) {
 	for _, country := range []string{"ZZ", "", "FO", "AQ"} {
 		err := applyGeo(&config.Config{}, &proxy.GeoInfo{CountryISO: country}, 0, false, false)
-		if err == nil || !strings.Contains(err.Error(), `"`+country+`"`) || !strings.Contains(err.Error(), "locale:language") {
-			t.Errorf("%q: got %v, want an error naming the country and locale:language", country, err)
+		if err == nil || !strings.Contains(err.Error(), country) {
+			t.Errorf("%q: got %v, want an error naming the country", country, err)
+			continue
+		}
+		// Every way out that works: the config's locale, its position with WithGeoIP unset, or no geoip.
+		for _, way := range []string{"locale:language", "geolocation:latitude", "WithGeoIP(false)"} {
+			if !strings.Contains(err.Error(), way) {
+				t.Errorf("%q: %v does not name %s", country, err, way)
+			}
 		}
 	}
 }

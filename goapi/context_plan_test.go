@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"context"
+	"errors"
 	"math/rand/v2"
 	"slices"
 	"strings"
@@ -63,6 +64,19 @@ func TestAProxiedContextIsPlacedAtTheExit(t *testing.T) {
 	plan = planOf(t, b, WithContextProxy(proxy.Proxy{Server: "http://127.0.0.1:1"}), WithContextWebRTCIP("2001:db8::2"), WithContextGeolocation(1, 2))
 	if !strings.Contains(plan.initScript, `w.setWebRTCIPv6("2001:db8::2")`) || plan.geolocation.Latitude != 1 {
 		t.Errorf("init script:\n%s\ngeolocation %v: want the caller's WebRTC IP and position", plan.initScript, plan.geolocation)
+	}
+}
+
+// #783: no language of the exit's country has a Firefox build, so the placement fails, and the
+// error names what works: NewContext takes no locale, but a launch's proxy can be placed by its config.
+func TestAContextAtAnExitWithNoShippedLanguageNamesTheWayOut(t *testing.T) {
+	t.Cleanup(SetProxyExitGeo(func(context.Context, *proxy.Proxy, time.Duration) (*proxy.GeoInfo, error) {
+		return &proxy.GeoInfo{IP: "203.0.113.9", Timezone: "Atlantic/Faroe", CountryISO: "FO", Latitude: 62, Longitude: -6.8}, nil
+	}))
+	b := &Browser{info: juggler.BrowserGetInfoResult{Version: "Firefox/152.0"}, window: launchWindow{outer: [2]uint32{1280, 1040}}}
+	_, err := b.planContext(context.Background(), contextConfig{proxy: &proxy.Proxy{Server: "http://127.0.0.1:1"}})
+	if !errors.Is(err, ErrUnknownTerritory) || !strings.Contains(err.Error(), "No language of FO has a Firefox build") || !strings.Contains(err.Error(), "WithProxy") {
+		t.Errorf("got %v, want an ErrUnknownTerritory naming FO and the way out through WithProxy", err)
 	}
 }
 

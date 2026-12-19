@@ -103,8 +103,20 @@ def test_a_geoip_launch_in_germany_claims_a_language_firefox_ships_a_build_for(g
 
 
 def test_a_geoip_launch_in_a_territory_with_no_shipped_language_fails(faroese_ip):
-    with pytest.raises(UnknownTerritory, match="geoip=False"):
+    with pytest.raises(UnknownTerritory, match="No language of FO has a Firefox build") as raised:
         launch(geoip=IP)
+    assert "geolocation:latitude" in str(raised.value) and "geoip=False" in str(raised.value)
+
+
+def test_the_ways_out_of_that_failure_are_the_ones_the_error_names(faroese_ip):
+    position = {"geolocation:latitude": 62.0, "geolocation:longitude": -6.8}
+    # An explicit geoip looks the exit up whatever the config holds (#784).
+    with pytest.raises(UnknownTerritory):
+        launch(geoip=IP, config=dict(position))
+    # An unset geoip behind a proxy skips the lookup when the config places the launch.
+    proxy = {"server": "http://proxy.example:8080"}
+    assert launch(proxy=proxy, config=dict(position))["geolocation:latitude"] == 62.0
+    launch(geoip=False)
 
 
 def test_a_bare_language_draws_the_same_region_from_one_seed():
@@ -183,11 +195,22 @@ def test_a_territory_with_no_shipped_language_is_unknown():
             locales.SELECTOR.from_region(territory)
 
 
-def test_an_explicit_territory_with_no_shipped_language_is_an_invalid_locale():
-    # handle_locale falls through from the territory draw to the language path, which refuses "FO".
+def test_an_explicit_territory_with_no_shipped_language_says_so():
+    # FO is a region: the error is not "must be either a region, language, ...".
     for territory in ("FO", "AQ"):
-        with pytest.raises(InvalidLocale):
+        with pytest.raises(UnknownTerritory, match=f"^No language of {territory} has a Firefox build.$"):
             locales.handle_locale(territory, seed=1)
+    with pytest.raises(InvalidLocale, match="Must be either a region"):
+        locales.handle_locale("QQ", seed=1)
+
+
+def test_a_context_placed_at_an_exit_with_no_shipped_language_names_the_way_out():
+    geo = ExitGeo(ip="203.0.113.7", country="FO", timezone="Atlantic/Faroe", latitude=62.01, longitude=-6.77)
+    with pytest.raises(UnknownTerritory, match="No language of FO has a Firefox build. Pass locale to NewContext."):
+        utils.place_at_exit(geo, None, None, {})
+    kwargs = {"locale": "fo-FO"}
+    utils.place_at_exit(geo, None, None, kwargs)
+    assert kwargs["locale"] == "fo-FO"
 
 
 def test_from_language_still_draws_a_language_firefox_ships_no_build_for():

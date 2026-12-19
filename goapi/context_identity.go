@@ -110,7 +110,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		}
 		locale, err := fingerprint.TerritoryLocale(strings.ToUpper(info.CountryISO), rand.Uint64())
 		if err != nil {
-			return nil, fmt.Errorf("camoufox: locale for the context proxy's exit country: %w", err)
+			return nil, fmt.Errorf("camoufox: locale for the context proxy's exit country: %w; NewContext takes no locale, so set the proxy on the launch with WithProxy, and locale:language and locale:region (or geolocation:latitude and geolocation:longitude) in the config", err)
 		}
 		plan.timezone, plan.locale = info.Timezone, locale.Language
 		if locale.Region != "" {

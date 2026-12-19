@@ -68,7 +68,10 @@ func TerritoryLocale(country string, seed uint64) (Locale, error) {
 	if err != nil {
 		return Locale{}, err
 	}
-	entries := table[country]
+	entries, known := table[country]
+	if known && len(entries) == 0 {
+		return Locale{}, noShippedLanguage("fingerprint", country)
+	}
 	var e territoryLocale
 	if len(entries) > 0 {
 		if e, err = drawLocale(entries, seed); err != nil {
@@ -76,7 +79,7 @@ func TerritoryLocale(country string, seed uint64) (Locale, error) {
 		}
 	}
 	if e.Language == "" {
-		return Locale{}, errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q, or no language of it has a Firefox build", country))
+		return Locale{}, errs.Tag(errs.UnknownTerritory, fmt.Errorf("fingerprint: no locale data for country %q", country))
 	}
 	return Locale{e.Language, e.Script, e.Region}, nil
 }
@@ -172,7 +175,11 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, seed uint64) 
 	if err != nil {
 		return territoryLocale{}, err
 	}
-	if entries := territories[locale]; len(entries) > 0 {
+	entries, known := territories[locale]
+	if known && len(entries) == 0 {
+		return territoryLocale{}, noShippedLanguage("camoufox", locale)
+	}
+	if len(entries) > 0 {
 		e, err := drawLocale(entries, seed)
 		if err != nil {
 			return territoryLocale{}, err
@@ -192,7 +199,7 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, seed uint64) 
 	if err != nil {
 		return territoryLocale{}, err
 	}
-	entries := languages[locale]
+	entries = languages[locale]
 	if len(entries) == 0 {
 		return territoryLocale{}, invalidLocale(locale)
 	}
@@ -205,6 +212,12 @@ func (out *Locales) handleLocale(locale string, ignoreRegion bool, seed uint64) 
 	}
 	out.NoRegion++
 	return e, nil
+}
+
+// noShippedLanguage is from_region's UnknownTerritory for a territory none of whose
+// languages Firefox ships a build for (#783).
+func noShippedLanguage(prefix, country string) error {
+	return errs.Tag(errs.UnknownTerritory, fmt.Errorf("%s: No language of %s has a Firefox build.", prefix, country))
 }
 
 func invalidLocale(locale string) error {
