@@ -35,12 +35,15 @@ class Locale:
     def as_config(self) -> Dict[str, str]:
         """
         Converts the locale to a intl config dictionary.
+
+        A locale with no region reaches the browser through navigator.language
+        (tribal rule region-the-registry-lacks-gives-a-region-less-locale).
         """
-        assert self.region
-        data = {
-            'locale:region': self.region,
-            'locale:language': self.language,
-        }
+        data = {'locale:language': self.language}
+        if self.region:
+            data['locale:region'] = self.region
+        else:
+            data['navigator.language'] = self.language
         if self.script:
             data['locale:script'] = self.script
         return data
@@ -109,6 +112,21 @@ def normalize_locale(locale: str) -> Locale:
     )
 
 
+def locale_in_region(language: str, region: str) -> Locale:
+    """
+    The locale of `language` in `region`, for a language and region CLDR names.
+    A region the registry lacks (Kosovo's XK, a user-assigned ISO 3166 code) gives the
+    language alone, as a browser built for it reports it (#562). A language the
+    registry refuses is still InvalidLocale.
+    """
+    language = language.replace('_', '-')
+    if tags.region(region):
+        return normalize_locale(f"{language}-{region}")
+    verify_locale(language)
+    record = tags.tag(language).language.data['record']
+    return Locale(language=record['Subtag'], script=record.get('Suppress-Script'))
+
+
 def handle_locale(locale: str, ignore_region: bool = False, seed: Optional[int] = None) -> Locale:
     """
     Handles a locale input, normalizing it if necessary. A territory or a bare
@@ -154,9 +172,14 @@ def handle_locales(
 
     # First, handle the first locale. This will be used for the intl api.
     intl_locale = handle_locale(locales[0], seed=seed)
-    # One unit: a language with no default script must not keep an older one.
-    config.pop('locale:script', None)
-    config.update(intl_locale.as_config())
+    # One unit: a language with no default script, or no region, must not keep an older one.
+    for key in ('locale:script', 'locale:region'):
+        config.pop(key, None)
+    intl_config = intl_locale.as_config()
+    # A navigator.language the caller set keeps answering, as it does for a locale with a region.
+    if 'navigator.language' in intl_config:
+        config.setdefault('navigator.language', intl_config.pop('navigator.language'))
+    config.update(intl_config)
 
     if len(locales) < 2:
         return
@@ -296,7 +319,7 @@ class StatisticalLocaleSelector:
         The locale from_region gives for one of a territory's languages.
         python/scripts/goapi-territory-locales.py tabulates it for goapi.
         """
-        return normalize_locale(f"{language.replace('_', '-')}-{region}")
+        return locale_in_region(language, region)
 
     def from_language(self, language: str, seed: Optional[int] = None) -> Locale:
         """
@@ -306,7 +329,7 @@ class StatisticalLocaleSelector:
         """
         regions, probabilities = self._load_language_data(language)
         region = self._choose(regions, probabilities, seed)
-        return normalize_locale(f"{language}-{region}")
+        return locale_in_region(language, region)
 
 
 SELECTOR = StatisticalLocaleSelector()

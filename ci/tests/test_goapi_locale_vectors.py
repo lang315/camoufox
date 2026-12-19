@@ -94,7 +94,9 @@ IDENTITIES = [
     ("Mozilla/5.0 (X11; Linux x86_64; rv:158.0) Gecko/20100101 Firefox/158.0", "Linux x86_64", 2560, 1440, 12,
      18446744073709551615),
 ]
-SEED_INPUTS = ["CH", "GB", "IN", "US", "DE", "TW", "CA", "BE", "en", "de", "fr", "es"]
+# XK has no region in the registry (#562): its draws carry no locale:region and add navigator.language;
+# sq is a language whose draw can land on XK.
+SEED_INPUTS = ["CH", "GB", "IN", "US", "DE", "TW", "CA", "BE", "XK", "en", "de", "fr", "es", "sq"]
 
 
 def locale_seed_vectors() -> str:

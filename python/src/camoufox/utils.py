@@ -2130,11 +2130,14 @@ def launch_options(
         )
         geo_config = geolocation.as_config()
         # The locale is one unit: a caller who set any of it gets none of geoip's.
-        own_locale = is_domain_set(config, 'navigator.language', 'headers.Accept-Language', 'locale:')
+        # A locale= is drawn once, after this: geoip adds no locale of its own to replace.
+        own_locale = bool(locale) or is_domain_set(
+            config, 'navigator.language', 'headers.Accept-Language', 'locale:'
+        )
         for key, value in geo_config.items():
             if key == 'timezone':
                 config.setdefault(key, value)
-            elif not (own_locale and key.startswith('locale:')):
+            elif not (own_locale and (key.startswith('locale:') or key == 'navigator.language')):
                 config[key] = value
 
         # Without a proxy, a site that has an IPv6 address sees this host's,

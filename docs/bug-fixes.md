@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #562: a geoip launch from a Kosovo exit IP failed in all three launchers
+
+**Resolved by:** #562. Refs #551, #783.
+
+**Symptom.** A geoip launch whose exit IP is in Kosovo raised `InvalidLocale: Invalid locale: 'aln-XK'. Must be either a region, language, language-region, or language-script-region.` TypeScript raised the same; goapi refused the country on purpose since #551, to match Python.
+
+**Root cause.** `StatisticalLocaleSelector.from_region` drew one of XK's four languages in `territoryInfo.xml` (`sq` 92, `aln` 74, `sr` 5, `sr_Latn` 5) and passed `<language>-XK` to `normalize_locale`. XK is a user-assigned ISO 3166 code, so the language-tags registry has no such region and `tags.check` refuses every tag with it. Measured over the 258 territories, with both the Python registry and the npm one: XK is the only region affected. `from_language` had the same hole: `locale="sq"` drew the region XK with weight 0.26 and failed.
+
+**Fix.** `locale_in_region` (`localeInRegion`, goapi's `setLocale`) gives the language alone when the registry has no such region, and `from_region` and `from_language` both use it. `normalize_locale` stays strict. A region-less locale reaches the browser as `navigator.language`, and the geoip merge skips its locale when `locale=` is given. The rule `region-the-registry-lacks-gives-a-region-less-locale` holds the reasoning, the browser-side readers and the known limit (#783).
+
+Tried and dropped: a nearby registry region (`sq-AL`) claims Albania under a Kosovo geolocation; an error asking the caller to pass `locale` was not chosen by the maintainer.
+
+**Evidence.** Red on `main`: `test_a_geoip_launch_in_kosovo_claims_its_language_with_no_region` raised `InvalidLocale ... 'aln-XK'`; four of the new TypeScript tests failed with the same error and `Locale.asConfig() needs a region`; `TestPlanLaunchGeoIPKosovoClaimsItsLanguageWithNoRegion` failed with `no locale data for country "XK"`. Green with the fix, and red again with the registry check, the `navigator.language` write, the skip or goapi's `setLocale` removed, one at a time.
+
+**What misled the investigation.** The issue said Kosovo was the only territory that fails, which held; but the first reading was that dropping the region was enough. It is not: with `locale:language` alone the browser ignores the locale.
+
 ## #716: apt calls outside `ci/apt_install.py` still read third-party sources
 
 **Resolved by:** #716. Refs #712, #275.
