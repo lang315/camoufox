@@ -397,7 +397,8 @@ async function refresh(
 		warn(
 			loadWarnings()
 				.geoip_refresh_failed.replace("{name}", config.name)
-				.replace("{error}", String((error as Error)?.message ?? error))
+				// A function, so a "$" in the message stays itself
+				.replace("{error}", () => String((error as Error)?.message ?? error))
 				.replace("{days}", String(Math.trunc(age))),
 			"RuntimeWarning",
 		);

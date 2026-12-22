@@ -123,7 +123,10 @@ async function request(
 		const last = attempt >= NETWORK_RETRY_DELAYS_MS.length;
 		try {
 			stall?.wait();
-			const response = await fetch(url, { ...init, signal: stall?.signal });
+			const response = await fetch(url, {
+				...init,
+				signal: stall?.signal ?? init.signal,
+			});
 			if (last || (response.status !== 429 && response.status < 500)) {
 				return response;
 			}

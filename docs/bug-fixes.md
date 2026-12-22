@@ -26,11 +26,11 @@ later change should read first.
 - `python = "^3.11"` admits 3.15, where fpgen 1.3.0 raises `binascii.Error: Incomplete Base85 group`.
 - The asset pattern was anchored at the start only.
 
-**Fix.** A failed refresh keeps a database that still reads, warns how old its data is (`geoip_refresh_failed`) and tries again in a day; with none it raises. A download replaces the database only when it opens as one, in one step. A download fails after 30 s without the response or its next piece; the whole download has no limit. The probe's browser launch gets the probe's bound (`host-gpu-probe-timeout`). Python is `>=3.11,<3.15`. The pattern matches whole names.
+**Fix.** A failed refresh keeps a database that still reads, warns how old its data is (`geoip_refresh_failed`) and tries again in a day; with none it raises. A download replaces the database only when it opens as one, in one step. A download fails after 30 s without the response or its next piece (in goapi, the GeoIP download; its browser download is bounded by the caller's context, as before); the whole download has no limit. Python's `write_atomic` names its temporary file per thread, so two launches refreshing at once cannot install each other's half-written file. The probe's browser launch gets the probe's bound (`host-gpu-probe-timeout`). Python is `>=3.11,<3.15`. The pattern matches whole names.
 
 **Evidence.** New tests in each launcher, red on `ff17e056` and green with the fix; each key line was then broken again and its test turned red. No browser was launched: the probe's test replaces Playwright.
 
-**What misled the investigation.** `python/tests` refuses every download in `conftest.py`, so a first version of the stall test was red for that refusal and not for the stall. A mutation that removed the database check left the test green, because the default source is a zip and the served junk already failed to unzip.
+**What misled the investigation.** `python/tests` refuses every download in `conftest.py`, so a first version of the stall test was red for that refusal and not for the stall. A mutation that removed the database check left the test green, because the default source is a zip and the served junk already failed to unzip. The stall signal first replaced the 20 s bound of the release requests, which pass their own; the review caught it.
 
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 

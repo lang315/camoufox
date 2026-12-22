@@ -427,15 +427,15 @@ func TestAStalledDownloadFails(t *testing.T) {
 	}
 }
 
-// Six parts 300ms apart take longer than the bound, which is per wait.
+// Twelve parts 200ms apart take longer than the bound, which is per wait.
 func TestASlowDownloadThatKeepsArrivingIsNotCut(t *testing.T) {
 	db := mmdb(now())
 	var parts [][]byte
-	for i := 0; i < 6; i++ {
-		parts = append(parts, db[i*len(db)/6:(i+1)*len(db)/6])
+	for i := 0; i < 12; i++ {
+		parts = append(parts, db[i*len(db)/12:(i+1)*len(db)/12])
 	}
-	use(t, "Src", source(pausing(t, 300*time.Millisecond, false, parts...)))
-	boundReads(t, time.Second)
+	use(t, "Src", source(pausing(t, 200*time.Millisecond, false, parts...)))
+	boundReads(t, 2*time.Second)
 	if _, _, err := Locate(context.Background(), "1.2.3.4"); err != nil {
 		t.Error(err)
 	}

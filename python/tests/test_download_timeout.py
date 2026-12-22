@@ -65,7 +65,7 @@ def test_a_stalled_download_fails(server, monkeypatch, parts):
 
 
 def test_a_slow_download_that_keeps_arriving_is_not_cut(server, monkeypatch):
-    monkeypatch.setattr(pkgman, "READ_TIMEOUT_S", 1.0, raising=False)
-    # Six parts 0.3 s apart take longer than the bound, which is per wait.
-    url = server(_headers(5), *[b"x"] * 5, pause=0.3)
-    assert _WEBDL(url, bar=False).getvalue() == b"xxxxx"
+    monkeypatch.setattr(pkgman, "READ_TIMEOUT_S", 2.0, raising=False)
+    # Thirteen parts 0.2 s apart take longer than the bound, which is per wait.
+    url = server(_headers(12), *[b"x"] * 12, pause=0.2)
+    assert _WEBDL(url, bar=False).getvalue() == b"x" * 12

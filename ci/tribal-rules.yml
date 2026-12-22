@@ -2232,3 +2232,23 @@ rules:
       where llvm.sh adds it. llvm.sh stays because dropping it for Ubuntu's
       clang-18 would change the compiler that builds the browser from 18.1.8
       to 18.1.3, and only a cold build could verify that.
+
+  - id: geoip-failed-refresh-keeps-the-local-database
+    title: A GeoIP refresh that fails keeps a database that still reads, with a warning (#797)
+    check: manual   # python/tests/test_geoip_config.py, typescript/tests/geoip-config.test.ts, goapi/pkg/geoip/geoip_test.go
+    evidence:
+      - "#797: a launch behind a proxy raised on a failed weekly refresh with last week's database on disk"
+    rationale: >-
+      A database a week or two old still places an exit, and a source's outage
+      is not the caller's to fix. The warning says how old its data is and the
+      source is tried again in a day. With no readable database, and on a first
+      download, the launch still fails.
+
+  - id: python-below-3-15-until-fpgen-draws-there
+    title: The Python package claims no Python 3.15 (#797)
+    check: manual   # python/tests/test_supported_pythons.py
+    evidence:
+      - "#797: fpgen 1.3.0, the latest release, raises binascii.Error: Incomplete Base85 group on Python 3.15.3"
+    rationale: >-
+      Every generated launch fails there, so installing is worse than refusing.
+      The ceiling moves with the fpgen release that works on 3.15.

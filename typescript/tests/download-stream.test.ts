@@ -186,3 +186,14 @@ it("does not cut a slow download that keeps arriving", async () => {
 	await vi.advanceTimersByTimeAsync(120_000);
 	expect((await done).length).toBe(5);
 });
+
+it("keeps the caller's own bound on a request that is not a download", async () => {
+	const { RepoConfig, taggedVersions } = await import("../src/pkgman.js");
+	let signal: AbortSignal | null | undefined;
+	vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+		signal = init.signal;
+		return new Response("", { status: 404 });
+	});
+	await taggedVersions(RepoConfig.getDefault(), "v1-beta.1");
+	expect(signal).toBeInstanceOf(AbortSignal);
+});

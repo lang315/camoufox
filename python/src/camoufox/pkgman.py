@@ -4,6 +4,7 @@ import platform
 import re
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from functools import total_ordering
@@ -1136,7 +1137,7 @@ def write_atomic(dest: Path, data: bytes, mtime: Optional[float] = None) -> None
     Python 3.13 that directory is private on Windows, and a file moved out of it
     keeps an owner-only ACL, so another account or elevation level cannot read it.
     """
-    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
+    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.{threading.get_ident()}.tmp")
     try:
         tmp.write_bytes(data)
         if mtime is not None:
