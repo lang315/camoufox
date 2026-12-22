@@ -432,7 +432,7 @@ func tabPages() *httptest.Server {
 		case "/opener":
 			fmt.Fprint(w, `<title>Opener</title><button onclick="window.open('/closing')">Open</button>`)
 		case "/closing":
-			fmt.Fprint(w, `<title>Closing</title><button onclick="setTimeout(() => close(), 300)">Close me</button>`)
+			fmt.Fprint(w, `<title>Closing</title><button onclick="setTimeout(() => window.close(), 300)">Close me</button>`)
 		case "/b":
 			fmt.Fprint(w, `<title>B</title><button>B button</button><div style="height: 3000px"></div>`)
 		default:
