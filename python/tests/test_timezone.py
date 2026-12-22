@@ -10,7 +10,7 @@ import pytest
 from conftest import SETTINGS
 
 from camoufox.exceptions import InvalidPropertyType
-from camoufox.fingerprints import generate_context_fingerprint, get_random_preset
+from camoufox.fingerprints import from_preset, generate_context_fingerprint, get_random_preset
 from camoufox.utils import validate_config
 
 # validate_config reads properties.json from beside the executable.
@@ -60,3 +60,15 @@ def test_a_context_takes_a_known_zone(context, zone):
     fingerprint = context(zone)
     assert fingerprint['context_options']['timezone_id'] == zone
     assert f'w.setTimezone("{zone}")' in fingerprint['init_script']
+
+
+@pytest.mark.parametrize('context', [_by_argument, _by_override, _by_preset])
+def test_an_empty_zone_in_a_context_claims_none(context):
+    """The browser would crash on it, so it must not reach the browser."""
+    fingerprint = context('')
+    assert 'timezone_id' not in fingerprint['context_options']
+    assert 'w.setTimezone(' not in fingerprint['init_script']
+
+
+def test_an_empty_zone_in_a_launch_preset_claims_none():
+    assert 'timezone' not in from_preset({**get_random_preset(os='linux'), 'timezone': ''})

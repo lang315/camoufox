@@ -1,6 +1,7 @@
 {
-  "source": "https://github.com/unicode-org/icu/blob/main/icu4c/source/data/misc/zoneinfo64.txt (Names, less the placeholders Factory and Etc/Unknown)",
-  "tzdata": "2026a",
+  "firefox": "159.0",
+  "source": "intl/tzdata/source/zoneinfo64.txt (Names, less the placeholders Factory and Etc/Unknown)",
+  "tzdata": "2026e",
   "zones": [
     "ACT",
     "AET",
