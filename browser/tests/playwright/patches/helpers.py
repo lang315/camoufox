@@ -51,7 +51,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
 
 def stock_gpu_parity():
@@ -91,6 +91,16 @@ def resolve_binary() -> Path:
 def launch_kwargs(**overrides: Any) -> Dict[str, Any]:
     """Camoufox() kwargs for a guard: headless, on the binary under test."""
     return {"headless": True, "executable_path": str(resolve_binary()), **overrides}
+
+
+def wait_until(page: Any, ready: Callable[[], Any], timeout: float = 15) -> bool:
+    """Handle a sync page's events until `ready` answers true; False when `timeout` seconds pass first."""
+    deadline = time.monotonic() + timeout
+    while not ready():
+        if time.monotonic() > deadline:
+            return False
+        page.wait_for_timeout(50)
+    return True
 
 
 def check(failures: List[str], label: str, got: Any, want: Any) -> None:

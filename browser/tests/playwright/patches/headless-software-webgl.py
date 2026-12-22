@@ -215,7 +215,8 @@ def main() -> int:
         print(f"FAIL: {f}")
     if failures:
         return 1
-    print("PASS: headless WebGL (and WebRTC H264) equal a headed launch on Xvfb, and a named GPU draws it")
+    print("PASS: headless WebGL (and WebRTC H264) equal a headed launch on Xvfb, "
+          + ("and a named GPU draws it" if on_gpu else "this host has no GPU to name"))
     return 0
 
 

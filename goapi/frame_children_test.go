@@ -38,6 +38,14 @@ func TestACommittedDocumentDropsTheFramesOfTheLast(t *testing.T) {
 		t.Fatalf("after the sibling's navigation: frames %v", got)
 	}
 
+	// A frame taken out of the page takes what was in it along.
+	send("Page.frameDetached", `"frameId":"child"`)
+	attached("marker3", "sibling")
+	waitFor(t, func() bool { return ids()["marker3"] }, "marker3")
+	if got := ids(); got["child"] || got["grandchild"] || len(got) != 4 {
+		t.Fatalf("after child was removed: frames %v", got)
+	}
+
 	send("Page.navigationCommitted", `"frameId":"f-s1","navigationId":"n2","url":"https://a.test/","name":""`)
 	attached("marker2", "f-s1")
 	waitFor(t, func() bool { return ids()["marker2"] }, "marker2")

@@ -19,7 +19,7 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import resolve_binary  # noqa: E402
+from helpers import resolve_binary, wait_until  # noqa: E402
 
 # The document counts its own loads and returns where a driver's world reads them.
 COUNTS = """<script>document.documentElement.dataset.loads = Math.random();
@@ -92,8 +92,12 @@ def checks(page, port):
     yield "and its fields", page.input_value("#i") == "text", None
     page.evaluate("report('called')")
     page.evaluate("console.log('logged')")
-    page.wait_for_timeout(200)
-    yield "a binding and the console are heard once", calls == ["called"] and logs == ["logged"], (calls, logs)
+    # A second of either would come before the last.
+    page.evaluate("report('last')")
+    page.evaluate("console.log('last')")
+    wait_until(page, lambda: "last" in calls and "last" in logs)
+    yield "a binding and the console are heard once", (
+        calls == ["called", "last"] and logs == ["logged", "last"]), (calls, logs)
     yield "its worker is there", len(page.workers) == 1 and page.workers[0].evaluate("() => 2 + 3") == 5, len(page.workers)
     page.go_forward()
     yield "go_forward() too", page.title() == "two" and state(page)["persisted"] == "true", state(page)
@@ -117,7 +121,7 @@ def checks(page, port):
     page.goto(base + "/two")
     yield "a page's frames leave with it", len(page.frames) == 1, len(page.frames)
     page.go_back()
-    page.wait_for_timeout(500)
+    wait_until(page, lambda: page.frame(name="f"))
     frame = page.frame(name="f")
     yield "and return with it", frame is not None and state(frame)["loads"] == inside["loads"], page.frames
     yield "a frame of another site is usable again", bool(frame) and hears_click(frame), None
@@ -126,9 +130,9 @@ def checks(page, port):
     page.wait_for_selector("html[data-worker]")
     page.goto(base + "/pong")
     page.evaluate("setTimeout(() => history.back(), 0)")
-    page.wait_for_timeout(4000)
-    returns = page.evaluate("document.documentElement.dataset.returns")
-    yield "attaching to its worker never keeps a page out of the cache", returns == "20", returns
+    # The page stops at the first return that is not from the cache.
+    returned = page.wait_for_function("() => document.documentElement.dataset.returns === '20'", timeout=60_000)
+    yield "attaching to its worker never keeps a page out of the cache", bool(returned), None
     page.goto(base + "/one")
     yield "the page moves on", page.title() == "one", page.url
 

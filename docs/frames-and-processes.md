@@ -27,6 +27,9 @@ command to the process that has the execution context or the frame it names.
   something in a frame it does not know.
 - A frame that moves back into its embedder's process has no channel there. The
   embedder's commit for it is what ends its `FrameHost`.
+- When a frame commits its next document or is removed, the frames that were in it
+  go without a `Page.frameDetached` of their own (`_forgetFramesIn`). A client
+  drops them itself, as Playwright and goapi do.
 - Boxes are in the page's viewport. An iframe's process answers in its own, and
   each embedder maps the answer outwards (`mapQuadsFromFrame`).
 - Mouse and wheel events go through Firefox's own hit test. A touch or a drag

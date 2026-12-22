@@ -141,9 +141,9 @@ func (p *Page) findFrame(id string) *Frame {
 	return p.frames[id]
 }
 
-// dropChildFramesLocked forgets the frames in the document a frame just left.
-// Juggler reports no detach for them when that document's process went with it,
-// or when it is in the bfcache (docs/frames-and-processes.md).
+// dropChildFramesLocked forgets the frames in a frame that was removed or whose
+// next document committed. Juggler reports no detach for them
+// (docs/frames-and-processes.md).
 func (p *Page) dropChildFramesLocked(id string) {
 	for childID, fr := range p.frames {
 		if fr.parentID == id {
@@ -190,6 +190,7 @@ func (p *Page) registerFrameEvents() {
 		}
 		p.framesMu.Lock()
 		delete(p.frames, fd.FrameID)
+		p.dropChildFramesLocked(fd.FrameID)
 		p.framesMu.Unlock()
 	}))
 

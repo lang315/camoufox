@@ -20,11 +20,11 @@ later change should read first.
 
 **Root cause.** Since the sync, `PageHandler._forgetFramesIn` drops a frame's children when its next document commits and sends the client no `Page.frameDetached` for them, because Playwright drops them itself at that event. goapi removed a frame only on `Page.frameDetached`.
 
-**Fix.** goapi's `Page.navigationCommitted` handler forgets the frame's descendants (`dropChildFramesLocked`), as Playwright does.
+**Fix.** goapi's `Page.navigationCommitted` and `Page.frameDetached` handlers forget the frame's descendants (`dropChildFramesLocked`), as Playwright does.
 
-**Evidence.** `TestACommittedDocumentDropsTheFramesOfTheLast`, red without the change: after a frame's own navigation the list still held the frame that was inside it. Green with it.
+**Evidence.** `TestACommittedDocumentDropsTheFramesOfTheLast`, red without the change: after a frame's own navigation, and after a frame was removed, the list still held the frame that was inside it. Green with it.
 
-**What misled the investigation.** goapi's page-level state looked complete: it handles every execution context that is destroyed, which Juggler still reports one by one. Only the frame list depends on what the client does by itself.
+**What misled the investigation.** goapi's page-level state looked complete: it handles every execution context that is destroyed, which Juggler still reports one by one. Only the frame list depends on what the client does by itself. The first fix covered the commit alone; a removed cross-site iframe leaves its inner frames in the same way.
 
 ## #788: the GPU probe dropped the render node a caller names
 
@@ -1921,7 +1921,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 - A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
 - A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
 - A service or shared worker without an ancestor window reads the OS permission as before.
-- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state. Since #788 the pref keeps Firefox's value and `content/main.js` runs for every local root, so the iframe's own process sets the override too (`TestContextPositionReachesACrossSiteIframe`, [frames-and-processes.md](frames-and-processes.md)).
+- The override lives in the top document's process. Juggler kept cross-site iframes in that process until #788 (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state. Since #788 the pref keeps Firefox's value and `content/main.js` runs for every local root, so the iframe's own process sets the override too (`TestContextPositionReachesACrossSiteIframe`, [frames-and-processes.md](frames-and-processes.md)).
 
 ## #571: a headful goapi window was not bounded by the host's monitor
 

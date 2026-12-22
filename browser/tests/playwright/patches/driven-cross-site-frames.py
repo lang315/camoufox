@@ -22,7 +22,7 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import resolve_binary  # noqa: E402
+from helpers import resolve_binary, wait_until  # noqa: E402
 
 TOP = """<!doctype html><title>top</title><style>body{margin:0}</style>
 <div style="height:120px">top</div><input id="own">
@@ -90,8 +90,7 @@ def checks(page, port):
         frame.evaluate("report(document.title)")
     yield "bindings call back from every frame", calls == [("outer", "middle"), ("inner", "inner")], calls
     outer.evaluate("console.log('from middle')")
-    page.wait_for_timeout(200)
-    yield "the console is heard from every frame", "from middle" in logs, logs
+    yield "the console is heard from every frame", wait_until(page, lambda: "from middle" in logs), logs
 
     element = page.query_selector("#outer")
     yield "an element gives its content frame", element.content_frame() == outer, None
@@ -137,8 +136,7 @@ def checks(page, port):
     outer.drag_and_drop("#from", "#to")
     yield "a drag works inside a frame", outer.evaluate("window.dropped") == "x", None
     outer.evaluate("setTimeout(() => alert('hello'), 0)")
-    page.wait_for_timeout(500)
-    yield "a frame's dialog is handled", dialogs == ["hello"], dialogs
+    yield "a frame's dialog is handled", wait_until(page, lambda: dialogs == ["hello"]), dialogs
     yield "its worker is reported", [w.url for w in page.workers] == ["/worker.js"], [w.url for w in page.workers]
     sum_ = page.workers[0].evaluate("() => 2 + 3") if page.workers else None
     yield "and evaluates", sum_ == 5, sum_
@@ -153,8 +151,8 @@ def checks(page, port):
     again = page.frame(name="inner")
     yield "and out once more", outer.title() == "middle" and again.title() == "inner", None
     page.evaluate("document.querySelector('#outer').remove()")
-    page.wait_for_timeout(300)
-    yield "a frame taken away is gone", outer.is_detached() and len(page.frames) == 1, len(page.frames)
+    yield "a frame taken away is gone", wait_until(
+        page, lambda: outer.is_detached() and len(page.frames) == 1), len(page.frames)
     page.goto(other + "next")
     yield "the page moves on", page.title() == "next", page.url
 
@@ -277,12 +275,15 @@ def main() -> int:
                       config={"disableWorldIsolation": True}, i_know_what_im_doing=True) as browser:
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{port}/next")
+            attached = []
+            page.on("frameattached", attached.append)
             page.evaluate("""async url => { const frame = document.createElement('iframe'); frame.src = url;
                 document.body.appendChild(frame); await new Promise(done => frame.onload = done); frame.remove() }""",
                           f"http://localhost:{port}/inner")
-            page.wait_for_timeout(300)
-            print(f"{'ok' if len(page.frames) == 1 else 'FAIL'}  a frame leaves without world isolation too: {len(page.frames)}")
-            if len(page.frames) != 1:
+            left = wait_until(page, lambda: attached and len(page.frames) == 1)
+            print(f"{'ok' if left else 'FAIL'}  a frame leaves without world isolation too: {len(attached)} attached, "
+                  f"{len(page.frames)} left")
+            if not left:
                 failed.append("no isolation")
     finally:
         server.shutdown()
