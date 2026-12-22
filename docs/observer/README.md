@@ -80,6 +80,11 @@ global random seeded alike before both launches, and Marionette (`--marionette`,
 `remote.prefs.recommended=false`), whose session opens after the page settled
 (8 seconds).
 
+The surfaces of an add-on's own pages (the bundled uBlock Origin) are left out:
+they are not the page's code, and their origin is drawn per profile. The browser
+says which hosts are add-ons (`WebExtensionPolicy`), and the output lists their
+ids. Hosts an add-on contacts stay in the host list.
+
 The two launch configs are compared key by key. The launcher's own headless
 differences are the display variables (`DISPLAY`, `GDK_BACKEND`,
 `WAYLAND_DISPLAY`, `MOZ_ENABLE_WAYLAND`) and, when a headful window must fit a

@@ -121,6 +121,19 @@ def _record_launch(opts):
     }
 
 
+def sets_of(rows, addons):
+    """compare()'s surfaces and hosts from the observer's rows. An add-on's own pages are
+    not the page's code, and their origin differs per profile: `addons` ({host: add-on id})
+    are left out of the surfaces. Their requests stay, reported like any host."""
+    surfaces = {(row["key"]["site"], harness.SURFACE_NAMES.get(int(k), k))
+                for row in rows if row["key"]["site"] not in addons for k in row["surfaces"]}
+    return surfaces, {r["host"] for row in rows for r in row["requests"]}
+
+
+_ADDONS_JS = ("return Object.fromEntries(arguments[0]"
+              ".map(h => [h, WebExtensionPolicy.getByHostname(h)?.id]).filter(([, id]) => id));")
+
+
 def _free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -128,7 +141,7 @@ def _free_port():
 
 
 def _read_observer(port):
-    """The Collector's rows, from chrome context. about:observer loads in the parent
+    """The Collector's rows and which of their sites are add-ons, from chrome context. about:observer loads in the parent
     process, which Juggler cannot drive."""
     from marionette_driver.marionette import Marionette
 
@@ -137,11 +150,13 @@ def _read_observer(port):
     try:
         with marionette.using_context("chrome"):
             raw = marionette.execute_script(harness.SNAPSHOT_JS)
+            if raw.startswith("ERR:"):
+                raise RuntimeError(raw)
+            rows = json.loads(raw)
+            addons = marionette.execute_script(_ADDONS_JS, script_args=[[r["key"]["site"] for r in rows]])
     finally:
         marionette.delete_session()
-    if raw.startswith("ERR:"):
-        raise RuntimeError(raw)
-    return json.loads(raw)
+    return rows, addons
 
 
 def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact=False):
@@ -150,7 +165,7 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
     from camoufox import sync_api
     from camoufox.utils import get_screen_cons
 
-    record = {"reason": None, "surfaces": set(), "hosts": set(), "rows": [], "launch": {}}
+    record = {"reason": None, "surfaces": set(), "hosts": set(), "rows": [], "addons": {}, "launch": {}}
 
     def why(stage, e):
         detail = "" if redact else ": " + str(e).split("\n")[0]
@@ -188,17 +203,14 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
                 return record
             time.sleep(settle)
             stage = "could not read the observer"
-            record["rows"] = _read_observer(port)
+            record["rows"], record["addons"] = _read_observer(port)
     except Exception as e:  # any failure is UNMEASURED, never a pass
         record["reason"] = why(stage, e)
         return record
     finally:
         sync_api.launch_options = launch_options
 
-    for row in record["rows"]:
-        site = row["key"]["site"]
-        record["surfaces"] |= {(site, harness.SURFACE_NAMES.get(int(k), k)) for k in row["surfaces"]}
-        record["hosts"] |= {r["host"] for r in row["requests"]}
+    record["surfaces"], record["hosts"] = sets_of(record["rows"], record["addons"])
     return record
 
 
@@ -220,6 +232,7 @@ def report(result, headful, headless):
         "surfaces_headless": sorted(headless["surfaces"]),
         "hosts_headful": sorted(headful["hosts"]),
         "hosts_headless": sorted(headless["hosts"]),
+        "addons_left_out": sorted({*headful["addons"].values(), *headless["addons"].values()}),
         "added_to_the_shipped_launch": ADDED_TO_THE_SHIPPED_LAUNCH,
     }
 

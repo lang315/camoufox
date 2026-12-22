@@ -93,6 +93,20 @@ def test_each_side_launches_from_the_identity_as_drawn():
     assert seen == [{"width": 1920}, {"width": 1920}], seen
 
 
+def test_an_add_ons_own_reads_are_left_out_and_a_web_host_that_looks_alike_is_not():
+    # An extension page's origin is drawn per profile; the browser says which hosts are add-ons.
+    def row(site, *ids):
+        return {"key": {"site": site, "userContextId": 0}, "surfaces": {str(i): 1 for i in ids},
+                "requests": [{"host": site}]}
+
+    uuid = "44cb01cd-6d5f-4bc4-9be1-a0fd0c47b041"
+    surfaces, hosts = hp.sets_of([row("a.test", 5), row(uuid, 4)], {uuid: "addon@test"})
+    assert surfaces == {("a.test", "screen")}
+    assert hosts == {"a.test", uuid}
+    surfaces, _ = hp.sets_of([row("a.test", 5), row(uuid, 4)], {})
+    assert (uuid, "navigator") in surfaces
+
+
 def refused(argv, ci=""):
     before = os.environ.get("CI")
     os.environ["CI"] = ci
