@@ -103,7 +103,7 @@ def merge(repo: Path, upstream: str) -> List[str]:
         die(f"git merge-recursive failed with exit code {result.returncode}")
 
     merge_head = git(repo, "rev-parse", "--path-format=absolute", "--git-path", "MERGE_HEAD").decode().strip()
-    Path(merge_head).write_text(theirs + "\n")
+    Path(merge_head).write_text(theirs + "\n", encoding="utf-8")
     conflicts = git(repo, "diff", "--name-only", "--diff-filter=U", "-z").decode()
     return conflicts.split("\0")[:-1]
 

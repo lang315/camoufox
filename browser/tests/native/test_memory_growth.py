@@ -42,11 +42,16 @@ is not evidence that #762 is fixed, and this file should not be cited as such.
 from __future__ import annotations
 
 import asyncio
+import sys
+from pathlib import Path
 
 import pytest
 
 from _chaos import BROWSER, WEB_CONTENT, wait_for_process
 from _churn import BODIES, ChurnServer
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "playwright" / "patches"))
+from helpers import Marionette, free_port, marionette_args, marionette_env  # noqa: E402
 
 pytestmark = pytest.mark.asyncio
 
@@ -63,13 +68,52 @@ MAX_SLOPE = 2.5
 # Below this, the numbers are allocator noise and the ratio is meaningless.
 NOISE_FLOOR_MB = 12.0
 
+# Pages opened and closed for the parent's measurement, and the growth under
+# which its ratio is noise: up to nine closed windows await the next minimize,
+# a few MB each. A retained window per page passes this within ~40 pages.
+PAGE_CYCLES = 40
+PAGE_GROWTH_FLOOR_MB = 150.0
 
-async def _churn(binary, server, mechanism: str, n: int, psutil_mod) -> float:
-    """Run one churn page and return the content process's growth, in MB."""
+
+# After a forced collection, the content process has settled when its RSS moves less
+# than SETTLED_MB across SETTLED_SAMPLES one-second samples.
+SETTLED_MB = 2.0
+SETTLED_SAMPLES = 5
+SETTLE_DEADLINE_S = 60
+
+
+async def _retained_rss(content, marionette) -> int:
+    """The content process's RSS once its garbage is collected.
+
+    Iframe documents are freed by a cycle collection that comes 10-20 s after the
+    churn; measured before it, 600 iframes look like a 400 MB leak that settles
+    to 37 MB. `child-mmu-request` is about:memory's "Minimize memory usage" for
+    every content process. It reports no completion, so RSS is polled until it
+    stops moving.
+    """
+    marionette.js('Services.obs.notifyObservers(null, "child-mmu-request"); return 0;')
+    samples = []
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + SETTLE_DEADLINE_S
+    while loop.time() < deadline:
+        samples.append(content.memory_info().rss)
+        recent = samples[-SETTLED_SAMPLES:]
+        if len(recent) == SETTLED_SAMPLES and (max(recent) - min(recent)) / 2**20 < SETTLED_MB:
+            return recent[-1]
+        await asyncio.sleep(1)
+    pytest.fail(f"the content process's RSS did not settle within {SETTLE_DEADLINE_S} s of a "
+                f"forced collection: {[round(r / 2**20) for r in samples[-SETTLED_SAMPLES:]]} MB")
+
+
+async def _churn(binary, server, mechanism: str, n: int, os: str, psutil_mod) -> float:
+    """Run one churn page and return the content process's retained growth, in MB."""
     from camoufox.async_api import AsyncCamoufox
 
+    port = free_port()
     async with AsyncCamoufox(
-        executable_path=str(binary), headless=True, i_know_what_im_doing=True
+        executable_path=str(binary), headless=True, os=os, args=marionette_args(),
+        env=marionette_env(), firefox_user_prefs={"marionette.port": port},
+        i_know_what_im_doing=True,
     ) as browser:
         context = await browser.new_context()
         page = await context.new_page()
@@ -79,38 +123,39 @@ async def _churn(binary, server, mechanism: str, n: int, psutil_mod) -> float:
         baseline = content.memory_info().rss
 
         await page.goto(server.url(mechanism, n), wait_until="load", timeout=120_000)
-
-        # The page sets window.__done when the loop finishes.
-        deadline = asyncio.get_running_loop().time() + 180
-        while asyncio.get_running_loop().time() < deadline:
-            try:
-                if await page.evaluate("window.__done"):
-                    break
-            except BaseException:
-                break
-            await asyncio.sleep(0.5)
-
-        # Let the collector run before measuring, so this is retained memory
-        # rather than garbage that simply has not been swept yet.
-        await asyncio.sleep(3)
         try:
-            peak = content.memory_info().rss
+            await page.wait_for_selector("html[data-done]", state="attached", timeout=180_000)
+        except Exception:
+            pytest.fail(f"the {mechanism} churn did not finish {n} iterations within 180 s")
+
+        marionette = Marionette(port)
+        try:
+            retained = await _retained_rss(content, marionette)
         except psutil_mod.NoSuchProcess:
             pytest.fail(
                 f"the content process died churning {mechanism} at n={n}. That is #762's "
                 "symptom, reached without an ad in sight."
             )
+        finally:
+            marionette.close()
         await context.close()
 
-    return (peak - baseline) / (1024 * 1024)
+    return (retained - baseline) / (1024 * 1024)
 
 
+# Each identity OS, set rather than drawn: another OS's identity renders with that
+# OS's bundled fonts and its own spoofed values, and #1198's runaway needed a
+# macOS identity on a Linux host.
+IDENTITY_OSES = ("linux", "macos", "windows")
+
+
+@pytest.mark.parametrize("os", IDENTITY_OSES)
 @pytest.mark.parametrize("mechanism", sorted(BODIES))
-async def test_mechanism_does_not_leak_per_iteration(binary, psutil_mod, mechanism):
+async def test_mechanism_does_not_leak_per_iteration(binary, psutil_mod, mechanism, os):
     """Growth must not scale with how many times the mechanism ran."""
     with ChurnServer() as server:
-        small = await _churn(binary, server, mechanism, BASE_N, psutil_mod)
-        large = await _churn(binary, server, mechanism, BASE_N * FACTOR, psutil_mod)
+        small = await _churn(binary, server, mechanism, BASE_N, os, psutil_mod)
+        large = await _churn(binary, server, mechanism, BASE_N * FACTOR, os, psutil_mod)
 
     if max(small, large) < NOISE_FLOOR_MB:
         pytest.skip(
@@ -125,6 +170,49 @@ async def test_mechanism_does_not_leak_per_iteration(binary, psutil_mod, mechani
         f"{large:.1f} MB at n={BASE_N * FACTOR} ({slope:.1f}x for {FACTOR}x the work). "
         "Bounded overhead does not scale like that -- something is retained per "
         "iteration. This is the shape daijro/camoufox#762 reaches on a real page."
+    )
+
+
+@pytest.mark.parametrize("closing", ["contexts", "pages"])
+async def test_the_parent_frees_closed_pages(binary, psutil_mod, closing):
+    """daijro/camoufox#1129: a server driving context after context grew the
+    parent to 4.9 GB.
+
+    Every page has its own chrome window, kept after the page closes until a
+    full GC lets the cycle collector free it; a parent busy serving a driver
+    rarely runs one on its own. Retained windows cost a few MB each, so growth
+    tracks the number of pages closed, whether each in its own context or all
+    in one long-lived context; bounded growth does not.
+    """
+    from camoufox.async_api import AsyncCamoufox
+
+    async def cycle(browser, shared, n: int) -> None:
+        for _ in range(n):
+            context = shared or await browser.new_context()
+            page = await context.new_page()
+            await page.goto("about:blank")
+            await page.close()
+            if not shared:
+                await context.close()
+
+    async with AsyncCamoufox(
+        executable_path=str(binary), headless=True, i_know_what_im_doing=True
+    ) as browser:
+        shared = await browser.new_context() if closing == "pages" else None
+        parent = wait_for_process(psutil_mod, BROWSER, timeout=60)[0]
+        # The first pages pay one-off costs (caches, the first window's
+        # scripts), which belong to neither measurement.
+        await cycle(browser, shared, 10)
+        baseline = parent.memory_info().rss
+        await cycle(browser, shared, PAGE_CYCLES)
+        small = (parent.memory_info().rss - baseline) / (1024 * 1024)
+        await cycle(browser, shared, PAGE_CYCLES * (FACTOR - 1))
+        large = (parent.memory_info().rss - baseline) / (1024 * 1024)
+
+    assert large <= max(small * MAX_SLOPE, PAGE_GROWTH_FLOOR_MB), (
+        f"the parent grows with every closed page ({closing} closed): {small:.0f} MB "
+        f"after {PAGE_CYCLES} pages, {large:.0f} MB after {PAGE_CYCLES * FACTOR}. "
+        "Closed pages' chrome windows are being retained (#1129)."
     )
 
 

@@ -24,6 +24,11 @@ after it really is late, and the OS counts it so. The guard fails when no
 press came soon enough after the last to count up, because then no count
 could tell a driven press from one that always reports 1.
 
+The identity's display scale is pinned to 1. Above it a driven pointer lands on
+any device pixel of the CSS pixel asked for, as a mouse does
+(docs/input-dispatch.md, "Device pixels"), so presses at one point can be more
+than the 1 device pixel apart within which Windows counts them together.
+
     python browser/tests/playwright/patches/driven-click-count.py
 """
 
@@ -71,7 +76,8 @@ assert os_counts("linux", [0, 100, 200, 300, 400, 900, 1000, 1100, 1900, 2000]) 
 def probe(binary, os_name):
     from camoufox.sync_api import Camoufox
 
-    with Camoufox(executable_path=str(binary), headless=False, os=os_name, i_know_what_im_doing=True) as browser:
+    with Camoufox(executable_path=str(binary), headless=False, os=os_name,
+                  config={"window.devicePixelRatio": 1}, i_know_what_im_doing=True) as browser:
         page = browser.new_page()
         page.set_content(PAGE)
         page.mouse.move(200, 200)

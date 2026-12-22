@@ -46,7 +46,12 @@ starts no build (#203). Before creating it, run the patch guards on each build
 #416): `tests.yml` runs them on Linux only. On a hosted macOS runner
 `stock-gpu-parity` stays red by design, because the runner's GPU reads `Apple Inc.`
 where fpgen recorded `Apple`, and `gfx-probes-packaged` stays red as SETUP-INVALID when the
-runner's native GL is refused to stock Firefox's bare launch too (`FEATURE_FAILURE_CGL_FBO`). A macOS job that gets no `macos-26` runner is
+runner's native GL is refused to stock Firefox's bare launch too (`FEATURE_FAILURE_CGL_FBO`).
+Last, add uBlock Origin's selfie to each package, so that a launch does not compile
+its filter lists (`ubo-lists-pinned-to-bundled`): only a Linux build can generate it,
+so take `bin/addons/UBO/camoufox-seed/` from the `camoufox-dist` artifact of the Tests run on
+the same commit, and run `python3 browser/scripts/fetch-ubo.py inject <package.zip> <camoufox-seed>`
+on each package. A package without it works, and compiles its lists on every launch. A macOS job that gets no `macos-26` runner is
 cancelled after 15 minutes with no step run; dispatch it again, it is not a code
 failure.
 
@@ -107,12 +112,13 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   ```bash
   python3 -m ci.run_patch_guards --binary /path/to/camoufox-bin
   ```
-  The runner works on Linux, macOS and Windows. Ten guards are Linux-only by
+  The runner works on Linux, macOS and Windows. Thirteen guards are Linux-only by
   subject (`ipv4-only-network`, `webgl-live-state`, `webgl-renderer-pair`,
   `occluded-window-active`, `pointer-lock-offscreen`,
   `virtual-display-window-visible`, `driven-drag-gtk`, `headless-software-webgl`, `css-device-size-fractional`,
-  `startup-size-frame-extents`); `system-font-alias-stall`
-  does not run on macOS and `windows-keyboard` not on Windows. On those platforms
+  `startup-size-frame-extents`, `emoji-fallback-font-faces`, `headless-claimed-screen`,
+  `home-directory-hidden`); `system-font-alias-stall` does not run on macOS, `windows-keyboard`
+  and `timezone-local-time` not on Windows, and `ubo-seeded-start` on neither. On those platforms
   they are reported as "not applicable" with the reason, never as passes. No hosted
   Windows or macOS display fits a macOS identity, so there `driven-wheel-notches-macos`
   is not applicable and the five guards in `DRAWS_MACOS` run without their macOS

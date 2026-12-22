@@ -46,17 +46,20 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "context-app-version",
         "context-hevc",
         "context-list-every-process",
+        "context-font-local-routes",
         "context-http-user-agent",
         "context-lists-across-processes",
         "context-os-system-font",
         "cpu-vendor-estimates",
         "detached-window-stock-values",
         "display-scale-resolution",
+        "emoji-fallback-font-faces",
         "fingerprint-setter-seal",
         "generic-monospace-launch-mask",
         "fallback-miss-while-cmaps-load",
         "legacy-family-names-first-measure",
         "local-font-source",
+        "headless-claimed-screen",
         "ipv4-only-network",
         "locale-explicit-names",
         "media-devices-coherence",
@@ -68,11 +71,13 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "startup-size-frame-extents",
         "system-font-alias-stall",
         "system-ui-font-spoofing",
+        "timezone-local-time",
         "timezone-stable",
         "touchscreen-digitizer",
         "webgl-live-state",
         "webgl-renderer-pair",
         "webgl-spoofed-limit-cost",
+        "webauthn-client-capabilities",
         "webrtc-context-ip",
         "webrtc-port-range",
         "worker-config-reads",
@@ -80,6 +85,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "worker-navigator-spoofing",
     ),
     "automation": (
+        "about-pages-load",
         "addons-install-once",
         "closed-page-released",
         "context-process-isolation",
@@ -96,9 +102,11 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "main-world-init-script",
         "mouse-boundary-sweep",
         "near-edge-mouse-deadlock",
+        "new-page-context-close",
         "noop-mousemove-deadlock",
         "occluded-window-active",
         "pointer-lock-offscreen",
+        "screencast-follows-scroll",
         "screenshot-canvas-release",
         "socks5-proxy-auth",
         "tab-switch-budget",
@@ -106,6 +114,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "ubo-lists-frozen",
         "ubo-speculative-loading",
         "viewport-fractional-scale",
+        "ubo-seeded-start",
         "visible-automation-cues",
         "webdriver-bidi-tabs",
         "worker-promise-attach",
@@ -134,6 +143,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "getter-cost-parity",
         "gfx-probes-packaged",
         "headless-software-webgl",
+        "home-directory-hidden",
         "juggler-initial-blank-context",
         "juggler-input-gate",
         "nimbus-without-normandy",
@@ -179,6 +189,7 @@ LINUX_ONLY = frozenset({
     "occluded-window-active", "pointer-lock-offscreen",
     "virtual-display-window-visible", "driven-drag-gtk", "headless-software-webgl",
     "css-device-size-fractional", "startup-size-frame-extents",
+    "emoji-fallback-font-faces", "headless-claimed-screen", "home-directory-hidden",
 })
 
 # Guards that do not run on one platform for a reason of that platform, counted
@@ -187,20 +198,27 @@ LINUX_ONLY = frozenset({
 # on a macOS host runs its caret arm alone (the rest is GTK); driven-wheel-notches-macos
 # needs a macOS identity, and no recorded Mac screen fits a hosted Windows (1366x768) or
 # macOS (1280x720) display: the identity's screen would be capped to it (#677).
+# ubo-seeded-start needs the filter-list selfie that a Linux build generates; it is added
+# to a Windows or macOS package at release, after these guards. timezone-local-time sets
+# the host's zone through TZ, which Windows' C runtime does not read as an IANA name.
 _NO_MACOS_ON = {
     "darwin": "a hosted macOS display, 1280x720, fits no recorded Mac screen, so an identity's screen is capped to it",
     "win32": "no recorded Mac screen fits a hosted Windows display, so the identity's screen would be capped to it",
 }
+_NO_SEED = "a build of this OS has no uBlock Origin selfie until the release adds the one a Linux build generated"
 
 NOT_ON = {
     "darwin": {
         "system-font-alias-stall":
             "its count reads the host's font universe, and its ratio alone cannot go red on this host",
         "driven-wheel-notches-macos": _NO_MACOS_ON["darwin"],
+        "ubo-seeded-start": _NO_SEED,
     },
     "win32": {
         "windows-keyboard": "a Windows host has the Windows keyboard natively, so there is nothing to compare",
         "driven-wheel-notches-macos": _NO_MACOS_ON["win32"],
+        "ubo-seeded-start": _NO_SEED,
+        "timezone-local-time": "it sets the host's zone through TZ, which Windows does not read as an IANA name",
     },
 }
 

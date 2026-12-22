@@ -1,6 +1,8 @@
+import io
 import json
 import os
 import subprocess
+import zipfile
 
 import yaml
 
@@ -88,3 +90,54 @@ def test_skipping_the_suites_fails_unless_the_run_was_carried():
 def test_a_carried_run_still_fails_when_the_stealth_check_fails():
     results = {j: "success" if j in RERUN else "skipped" for j in JOBS}
     assert _gate({**results, "sundial": "failure"}, carried="5") != 0
+
+
+def _zip(files):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, text in files.items():
+            z.writestr(name, text)
+    return buf.getvalue()
+
+
+def _results_api(artifacts):
+    """A fake run whose artifacts span pages of 100, newest first, as GitHub lists them."""
+    listing = sorted(artifacts, key=lambda a: a["id"], reverse=True)
+
+    def get(url):
+        assert url.startswith(f"{REPO}/actions/runs/5/artifacts?")
+        page = int(url.split("page=")[-1])
+        return {"artifacts": listing[(page - 1) * 100:page * 100]}
+    return get
+
+
+def test_every_attempts_results_are_carried_past_the_first_page(tmp_path):
+    # A job re-run on the pull request uploads its results again, so the
+    # results only the first attempt wrote end up past the first 100 artifacts.
+    first = [{"id": 1, "name": "results-build", "expired": False, "archive_download_url": "u/1"}]
+    noise = [{"id": 10 + i, "name": f"diagnostics-{i}", "expired": False, "archive_download_url": "-"}
+             for i in range(120)]
+    reruns = [{"id": 200 + i, "name": "results-patch-guards-parity", "expired": False,
+               "archive_download_url": f"u/{200 + i}"} for i in range(3)]
+    zips = {"u/1": _zip({"build.json": "b"}), **{f"u/{a['id']}": _zip({"parity.json": str(a["id"])}) for a in reruns}}
+
+    names = carry.download_results(5, tmp_path, _results_api(first + noise + reruns), zips.__getitem__)
+
+    assert sorted(names) == ["results-build", "results-patch-guards-parity"]
+    assert (tmp_path / "build.json").read_text() == "b"
+    assert (tmp_path / "parity.json").read_text() == "202"  # the last attempt's
+
+
+def test_a_later_attempts_result_lands_over_the_first_ones(tmp_path):
+    """The attempt is in the artifact's name, so both are unpacked, and GitHub lists the newest first."""
+    attempts = [{"id": n, "name": f"results-parity-attempt{n}", "expired": False, "archive_download_url": f"u/{n}"}
+                for n in (1, 2)]
+    zips = {f"u/{n}": _zip({"parity.json": f"attempt {n}"}) for n in (1, 2)}
+    carry.download_results(5, tmp_path, _results_api(attempts), zips.__getitem__)
+    assert (tmp_path / "parity.json").read_text() == "attempt 2"
+
+
+def test_the_summary_carries_results_with_ci_carry():
+    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["summary"]["steps"]
+    step = next(s for s in steps if s.get("name") == "The carried run's results")
+    assert "uses" not in step and "python3 -m ci.carry --results" in step["run"]
