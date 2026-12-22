@@ -111,7 +111,8 @@ def _results_api(artifacts):
     return get
 
 
-def test_every_attempts_results_are_carried_past_the_first_page(tmp_path):
+def test_every_attempts_results_are_carried_past_the_first_page(tmp_path, monkeypatch):
+    monkeypatch.setenv("GITHUB_REPOSITORY", "daijro/camoufox")
     # A job re-run on the pull request uploads its results again, so the
     # results only the first attempt wrote end up past the first 100 artifacts.
     first = [{"id": 1, "name": "results-build", "expired": False, "archive_download_url": "u/1"}]
@@ -128,8 +129,9 @@ def test_every_attempts_results_are_carried_past_the_first_page(tmp_path):
     assert (tmp_path / "parity.json").read_text() == "202"  # the last attempt's
 
 
-def test_a_later_attempts_result_lands_over_the_first_ones(tmp_path):
+def test_a_later_attempts_result_lands_over_the_first_ones(tmp_path, monkeypatch):
     """The attempt is in the artifact's name, so both are unpacked, and GitHub lists the newest first."""
+    monkeypatch.setenv("GITHUB_REPOSITORY", "daijro/camoufox")
     attempts = [{"id": n, "name": f"results-parity-attempt{n}", "expired": False, "archive_download_url": f"u/{n}"}
                 for n in (1, 2)]
     zips = {f"u/{n}": _zip({"parity.json": f"attempt {n}"}) for n in (1, 2)}
