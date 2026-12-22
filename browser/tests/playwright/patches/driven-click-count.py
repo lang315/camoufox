@@ -28,6 +28,8 @@ The identity's display scale is pinned to 1. Above it a driven pointer lands on
 any device pixel of the CSS pixel asked for, as a mouse does
 (docs/input-dispatch.md, "Device pixels"), so presses at one point can be more
 than the 1 device pixel apart within which Windows counts them together.
+The window is pinned with it: the launcher resizes nothing once a caller sets
+a window key, so a drawn window could be larger than the display.
 
     python browser/tests/playwright/patches/driven-click-count.py
 """
@@ -76,7 +78,7 @@ assert os_counts("linux", [0, 100, 200, 300, 400, 900, 1000, 1100, 1900, 2000]) 
 def probe(binary, os_name):
     from camoufox.sync_api import Camoufox
 
-    with Camoufox(executable_path=str(binary), headless=False, os=os_name,
+    with Camoufox(executable_path=str(binary), headless=False, os=os_name, window=(1000, 640),
                   config={"window.devicePixelRatio": 1}, i_know_what_im_doing=True) as browser:
         page = browser.new_page()
         page.set_content(PAGE)
