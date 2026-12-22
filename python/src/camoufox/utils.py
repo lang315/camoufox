@@ -1488,7 +1488,7 @@ def launch_options(
     addons: Optional[List[str]] = None,
     fonts: Optional[List[str]] = None,
     custom_fonts_only: Optional[bool] = None,
-    exclude_addons: Optional[List[DefaultAddons]] = None,
+    exclude_addons: Optional[List[Union[DefaultAddons, str]]] = None,
     screen: Optional[Screen] = None,
     window: Optional[Tuple[int, int]] = None,
     fingerprint: Optional[Dict[str, Any]] = None,
@@ -1556,8 +1556,8 @@ def launch_options(
             (or to `config['fonts']`, when set). A family the list holds is not repeated.
         custom_fonts_only (Optional[bool]):
             If enabled, claim `fonts` alone, and do not pass OS-specific system fonts to Camoufox.
-        exclude_addons (Optional[List[DefaultAddons]]):
-            Default addons to exclude. Passed as a list of camoufox.DefaultAddons enums.
+        exclude_addons (Optional[List[Union[DefaultAddons, str]]]):
+            Default addons to exclude, by camoufox.DefaultAddons member or name ("UBO").
         screen (Optional[Screen]):
             Constrains the screen dimensions of the generated fingerprint.
             Takes a camoufox.fingerprints.Screen instance.
@@ -2120,6 +2120,16 @@ def launch_options(
 
     # Set geolocation
     if geoip:
+        # A position is a pair: filled from the exit, one coordinate alone names
+        # a place that is neither the caller's nor the exit's (#793).
+        position = ('geolocation:latitude', 'geolocation:longitude')
+        given = [key for key in position if key in config]
+        if len(given) == 1:
+            missing = next(key for key in position if key not in config)
+            raise InvalidPropertyType(
+                f'config sets {given[0]} without {missing}, and geoip runs. '
+                f'Set both, or drop {given[0]}.'
+            )
         if geoip is True:
             # Find the user's IP address
             if proxy:
@@ -2154,6 +2164,9 @@ def launch_options(
                 "geolocation:longitude in config, or pass geoip=False."
             ) from e
         for key, value in geolocation.as_config().items():
+            # The caller's position replaces geoip's whole, accuracy included.
+            if given and key.startswith('geolocation:'):
+                continue
             if key == 'timezone':
                 config.setdefault(key, value)
             else:

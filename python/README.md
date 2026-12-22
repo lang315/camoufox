@@ -84,7 +84,10 @@ locale, geolocation and the WebRTC IP from it. A failed lookup fails the
 launch. Pass an IP string as `geoip` to skip the lookup, or `geoip=False` to
 keep the identity's values, with a `LeakWarning`. A proxy whose server contains
 `localhost`, or a config that sets `geolocation:latitude` and
-`geolocation:longitude`, is not looked up.
+`geolocation:longitude`, is not looked up. Where the lookup runs (`geoip` set, or turned on by a
+proxy),
+both coordinates replace the looked-up position, and one of the two alone
+raises `InvalidPropertyType` before the lookup: set both, or drop it.
 
 Without a proxy, sites can reach this machine over IPv6. IPv6 stays on when the
 machine's IPv6 address geolocates where the IPv4 identity does. Otherwise, the
@@ -348,7 +351,7 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 | `fonts` | `list[str]` | none | Extra font families, added after the identity's drawn list (a family it holds is not repeated). A launch that passes `fonts` claims the identity's list as well (the drawn one, or `config['fonts']`); pass `custom_fonts_only` to claim only yours. |
 | `custom_fonts_only` | `bool` | `False` | Claim `fonts` alone, with no drawn list and no bundled OS fonts. Warns: the font set no longer matches the OS. |
 | `addons` | `list[str]` | none | Paths to extracted Firefox addons (folders with a `manifest.json`). |
-| `exclude_addons` | `list[DefaultAddons]` | none | Default addons to leave out, e.g. `[DefaultAddons.UBO]`. A default launch holds every page request until uBlock Origin has compiled its filter lists, which takes seconds and longer on a small machine; leaving uBO out removes the wait. |
+| `exclude_addons` | `list[DefaultAddons \| str]` | none | Default addons to leave out, e.g. `[DefaultAddons.UBO]` or `["UBO"]`; another string raises `ValueError`. A default launch holds every page request until uBlock Origin has compiled its filter lists, which takes seconds and longer on a small machine; leaving uBO out removes the wait. |
 | `block_images` | `bool` | `False` | Block image loading. Warns: some WAFs detect it. |
 | `block_webrtc` | `bool` | `False` | Disable WebRTC entirely. |
 | `block_webgl` | `bool` | `False` | Disable WebGL. Warns: many WAFs check for it. `webgl.disabled: True` in `firefox_user_prefs` does the same for the launch plan (no host GPU probe, no GPU drawn), without the warning; only a real `True` counts. |

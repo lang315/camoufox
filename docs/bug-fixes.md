@@ -28,6 +28,22 @@ later change should read first.
 
 **What misled the investigation.** The floor reads as covering presets under `NewContext`, but the call sits inside the GPU draw, which a preset with a recorded GPU skips. Lifting a Mac one axis at a time was rejected: it makes sizes no Mac reports.
 
+## #793: geoip overwrote the caller's coordinates, and Python ignored `exclude_addons=["UBO"]`
+
+**Resolved by:** #793. Found by the audit in #791.
+
+**Symptom.** With `geoip` set, `geolocation:latitude` and `geolocation:longitude` from `config` were replaced by the exit's (Python, TypeScript). `exclude_addons=["UBO"]` in Python installed uBlock Origin anyway.
+
+**Root cause.** The geoip merge in `launch_options` (`launchOptions`) kept a caller's `timezone` only and assigned every other key. `add_default_addons` compared `DefaultAddons` members against the list, which no string equals.
+
+**Fix.** Both coordinates from the caller replace geoip's whole position, accuracy included; the timezone, locale and WebRTC address still come from the exit. `exclude_addons` takes members or names, and an unknown name raises `ValueError`.
+
+**Behaviour change.** Where geoip runs, set by the caller or on by itself with a proxy, a config with exactly one of the two coordinates now fails with `InvalidPropertyType` before any lookup, in all three launchers. Before, goapi paired the caller's one with the exit's other, a point that is neither place, and Python and TypeScript discarded it. Without geoip nothing changes. A name in Python's `exclude_addons` that is no `DefaultAddons` value, ignored before, now raises `ValueError`; TypeScript and goapi still ignore one.
+
+**Evidence.** Red on `ff17e056`: `python/tests/test_geoip_merge.py`, `python/tests/test_addons.py`, `typescript/tests/caller-position.test.ts` and `goapi/caller_position_test.go`; green with the fix, and red again with the check, the position skip and the name lookup turned off. The decision is in `a-proxy-turns-geoip-on` (`ci/tribal-rules.yml`).
+
+**What misled the investigation.** goapi already kept both coordinates, which read as if it needed no change; it was the launcher that paired a lone one with the exit's other.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.
