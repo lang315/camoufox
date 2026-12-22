@@ -5,8 +5,8 @@ Every spoofed getter consults the config or the per-context store. When those
 lookups were slow the difference was visible to a page with no reference
 machine: against stock Firefox 152.0.4 on the same host, screen.width took
 820-940 ns vs 130 ns, navigator.hardwareConcurrency 380-680 ns vs 45 ns, and
-screen.width's cost relative to screen.orientation.type (untouched by
-Camoufox) was ~10x where stock's is ~2x.
+screen.width's cost relative to screen.orientation.type (which Camoufox did not
+spoof then) was ~10x where stock's is ~2x.
 
 The first read in a page is checked too: it used to make a synchronous
 round trip to the parent process for every unset key, so a page's first
@@ -29,7 +29,7 @@ stock Firefox and then Camoufox, once with a launch-level and once with a
 per-context identity, on one page and one machine. A figure is the median over
 the launches of the fastest of several in-page rounds. The Camoufox figure is
 then scaled by stock's control cost over Camoufox's, both read from the same
-medians (screen.orientation.type in a window, navigator.onLine in a worker):
+medians (navigator.onLine, in a window and in a worker):
 getters the fork does not touch also cost more in Camoufox than in stock, by an
 amount that varies with the getter and the machine, so a control in the same
 scope is what scales the Camoufox side to stock's. A control that is itself more than SLOWER_FACTOR over stock fails
@@ -127,7 +127,7 @@ WORKER_WEBGL = [e for e in WEBGL if e not in ROUND_TRIP]
 WINDOW = [
     "screen.width", "screen.height", "screen.availWidth", "screen.availHeight",
     "screen.colorDepth", "screen.pixelDepth", "devicePixelRatio",
-    "screenX",
+    "screenX", "screen.orientation.type",
     "navigator.hardwareConcurrency", "navigator.globalPrivacyControl",
     "navigator.maxTouchPoints", *WEBGL,
     "C.measureText('mmmmmmmmmmlli').width",
@@ -137,7 +137,7 @@ WORKER = [
     "navigator.hardwareConcurrency", "navigator.globalPrivacyControl",
     "new Date(1e12).getTimezoneOffset()", *WORKER_WEBGL,
 ]
-CONTROLS = ["screen.orientation.type", "navigator.onLine"]
+CONTROLS = ["navigator.onLine"]
 
 PAGE = """<!doctype html><meta charset=utf-8><body><script>
 function bench(exprs, setup, medianOf) {
@@ -361,7 +361,7 @@ def measure() -> int:
     server = Server(("127.0.0.1", 0), Handler)
     server.results = []
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    spec = json.dumps({"window": WINDOW + CONTROLS, "worker": WORKER + CONTROLS[1:], "first": FIRST_READS, "gl": GL_SETUP,
+    spec = json.dumps({"window": WINDOW + CONTROLS, "worker": WORKER + CONTROLS, "first": FIRST_READS, "gl": GL_SETUP,
                        "median": list(ROUND_TRIP)})
     url = f"http://127.0.0.1:{server.server_address[1]}/#" + urllib.request.quote(spec)
 
@@ -390,10 +390,10 @@ def measure() -> int:
         print(f"\n== Camoufox, {identity} identity")
         print(f"{'':6s} {'expression':44s} {'stock':>8s} {'camoufox':>9s}  ns/op")
         for where in ("window", "worker"):
-            # The first control a scope has; the lower bound is a ratio to it,
+            # The control's cost in this scope; the lower bound is a ratio to it,
             # so a runner that is slower or faster for one browser cancels out.
-            base = next(e for e in CONTROLS if e in stock[where])
-            stock_base, camou_base = stock[where][base], camou[where].get(base)
+            base = CONTROLS[0]
+            stock_base, camou_base = stock[where].get(base), camou[where].get(base)
             if not stock_base or not camou_base:
                 failures.append(f"{identity}: control {where} {base} not measurable "
                                 f"({camou_base} vs {stock_base} ns) -- check is vacuous")

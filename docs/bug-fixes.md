@@ -78,6 +78,20 @@ later change should read first.
 
 **What misled the investigation.** A TypeScript test that faked `process.platform` before importing the launcher failed in `impit`, which picks its native binary by platform: the fake belongs after the imports.
 
+## #787: `getter-cost-parity` used a spoofed getter as its control
+
+**Resolved by:** #787. The cost itself is #821.
+
+**Symptom.** On the Windows build of the cfb337ba sync (e2e run 51014471585): `control window screen.orientation.type differs (89 vs 39 ns): the two browsers are not comparable here`. The guard had passed on Windows on 2026-12-07 (run 47889694318), with the same guard and the same `screen-orientation-spoofing.patch`.
+
+**Root cause.** Since `821979a0` every launch sets `screen:orientation`, and `ScreenOrientation::GetType` reads it from the config on each call. The control, a getter Camoufox leaves alone, had become a spoofed getter. It also scales the other window getters' costs, so its config read made the slower test up to 2.3x too lenient for them.
+
+**Fix.** `screen.orientation.type` is timed as a spoofed getter, and `navigator.onLine` is the control in a window too. No threshold changes.
+
+**Evidence.** With run 51014471585's own numbers no getter fails, and `screen.orientation.type` reads 1.74x (launch) and 1.68x (context) stock's cost after scaling, 29 ns over it where the limit is 2x and 30 ns. `test_a_control_is_a_getter_the_browser_does_not_spoof` is red with the old control.
+
+**What misled the investigation.** The message blames the machine. Linux stayed green, so the red looked like a slow Windows runner.
+
 ## #787: a `timezone` ICU cannot load crashed the browser without naming it
 
 **Resolved by:** #787. Refs daijro/camoufox#1252.
