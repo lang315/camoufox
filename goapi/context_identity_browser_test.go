@@ -72,7 +72,7 @@ func TestAContextOfAnotherOSFailsOnAHostRenderedBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reason := basicRenderDriver(hostOS, host); reason != "" {
+	if reason := basicRenderDriverSkipReason(hostOS, host); reason != "" {
 		t.Skip(reason)
 	}
 	if host != nil && !fingerprint.RecordedGPU(hostOS, host[0], host[1]) {

@@ -15,7 +15,7 @@ import (
 // browser reports on this machine, as plan_rendering does, and the page reports
 // that pair. A host whose GPU fpgen never recorded cannot take the branch, so
 // the test fails there rather than pass having checked nothing, Windows' software
-// renderer apart (basicRenderDriver).
+// renderer in an unrecorded spelling apart (basicRenderDriverSkipReason).
 func TestAnIdentityOnTheHostsOSClaimsTheHostsGPU(t *testing.T) {
 	exe := browserBinary(t)
 	headless := os.Getenv("CAMOUFOX_HEADLESS") == "1"
@@ -27,7 +27,7 @@ func TestAnIdentityOnTheHostsOSClaimsTheHostsGPU(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reason := basicRenderDriver(hostOS, host); reason != "" {
+	if reason := basicRenderDriverSkipReason(hostOS, host); reason != "" {
 		t.Skip(reason)
 	}
 	if host == nil {
