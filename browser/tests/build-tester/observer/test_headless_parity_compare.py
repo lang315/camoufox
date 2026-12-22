@@ -1,0 +1,106 @@
+"""The headless/headful comparison (headless_parity.compare), without a browser."""
+import contextlib
+import io
+import os
+
+import headless_parity as hp
+
+
+def side(surfaces=(("127.0.0.1", "screen"),), hosts=("127.0.0.1",), reason=None, config=None, env=None, prefs=None):
+    return {
+        "reason": reason,
+        "surfaces": set(surfaces),
+        "hosts": set(hosts),
+        "launch": {"config": config or {}, "env": env or {}, "prefs": prefs or {}},
+    }
+
+
+def test_equal_sets_pass():
+    assert hp.compare(side(), side())["verdict"] == "PASS"
+
+
+def test_surface_seen_in_one_mode_only_fails_and_is_named():
+    both = ("127.0.0.1", "screen")
+    extra = ("127.0.0.1", "canvas")
+    r = hp.compare(side(surfaces=[both, extra]), side(surfaces=[both]))
+    assert r["verdict"] == "FAIL"
+    assert r["surfaces_only_headful"] == [extra] and r["surfaces_only_headless"] == []
+    r = hp.compare(side(surfaces=[both]), side(surfaces=[both, extra]))
+    assert r["verdict"] == "FAIL"
+    assert r["surfaces_only_headless"] == [extra]
+
+
+def test_a_host_on_one_side_only_is_reported_and_passes():
+    r = hp.compare(side(hosts=["a.test", "b.test"]), side(hosts=["a.test"]))
+    assert r["verdict"] == "PASS"
+    assert r["hosts_only_headful"] == ["b.test"] and r["hosts_only_headless"] == []
+
+
+def test_a_side_that_did_not_load_is_unmeasured():
+    for headful, headless in ((side(reason="did not load: Error"), side()), (side(), side(reason="did not load: Error"))):
+        r = hp.compare(headful, headless)
+        assert r["verdict"] == "UNMEASURED", r
+        assert "did not load" in " ".join(r["reasons"])
+
+
+def test_a_side_that_recorded_no_surface_is_unmeasured():
+    r = hp.compare(side(), side(surfaces=[]))
+    assert r["verdict"] == "UNMEASURED"
+    assert r["reasons"] == ["headless: recorded no surface"]
+    assert hp.compare(side(surfaces=[]), side(surfaces=[]))["verdict"] == "UNMEASURED"
+
+
+def test_display_differences_are_the_launchers_own_and_are_listed():
+    headful = side(config={"screen.width": 1024, "window.outerWidth": 1000, "window.screenX": 3},
+                   env={"DISPLAY": ":99", "GDK_BACKEND": "x11"})
+    headless = side(config={"screen.width": 1920, "window.outerWidth": 1280, "window.screenX": 0})
+    r = hp.compare(headful, headless)
+    assert r["verdict"] == "PASS", r
+    assert r["launcher_differences"] == [
+        "config:screen.width", "config:window.outerWidth", "config:window.screenX",
+        "env:DISPLAY", "env:GDK_BACKEND",
+    ]
+
+
+def test_any_other_difference_is_unmeasured_and_named():
+    for kind, key in (("config", "webGl:renderer"), ("config", "canvas:seed"), ("config", "fonts"),
+                      ("config", "window.history.length"), ("env", "HOME"), ("prefs", "webgl.force-enabled")):
+        r = hp.compare(side(**{kind: {key: 1}}), side())
+        assert r["verdict"] == "UNMEASURED", (kind, key, r)
+        assert r["unexplained_differences"] == [f"{kind}:{key}"]
+
+
+def test_exit_codes():
+    assert hp.EXIT == {"PASS": 0, "FAIL": 1, "UNMEASURED": 3}
+
+
+def refused(argv, ci=""):
+    before = os.environ.get("CI")
+    os.environ["CI"] = ci
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            hp.main(argv)
+    except SystemExit as e:
+        assert e.code == 2, e.code
+        return err.getvalue()
+    finally:
+        if before is None:
+            del os.environ["CI"]
+        else:
+            os.environ["CI"] = before
+    raise AssertionError(f"not refused: {argv}")
+
+
+def test_a_live_url_needs_a_file_outside_the_repository_and_never_runs_in_ci():
+    outside = os.path.abspath(os.path.join(hp.REPO, "..", "parity.json"))
+    assert "does not run in CI" in refused(["--live", "https://example.test/", "--out", outside], ci="true")
+    assert "--out" in refused(["--live", "https://example.test/"])
+    assert "--out" in refused(["--live", "https://example.test/", "--out", str(hp.HERE / "parity.json")])
+
+
+if __name__ == "__main__":
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
+            print("PASS:", name)

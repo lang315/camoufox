@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>headless parity</title>
+<script>
+  // Every load reads screen and navigator. ?extra=canvas also reads a canvas back, so the
+  // test can make one side read a surface the other does not; ?read=none reads nothing.
+  const query = new URLSearchParams(location.search);
+  if (query.get("read") !== "none") {
+    screen.width;
+    navigator.userAgent;
+  }
+  if (query.get("extra") === "canvas") {
+    const c = document.createElement("canvas");
+    c.getContext("2d").fillText("x", 1, 1);
+    c.toDataURL();
+  }
+</script>
