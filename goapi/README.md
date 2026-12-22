@@ -49,6 +49,8 @@ fonts, media devices, WebGL values or canvas seed. The locale geoip draws for th
 draws, comes from the same seed, so a pinned identity behind one country claims one language on every launch, and its
 voices, which follow the locale, stay the same. A fresh identity still draws the language by its share of the country's
 population, among the languages Firefox ships a build for; a country with none is `ErrUnknownTerritory` (`geoip-locale-draw-keeps-the-languages-firefox-ships`): pass `WithLocale`, set `locale:language` and `locale:region` in the config, leave `WithGeoIP` unset and set `geolocation:latitude` and `geolocation:longitude` in the config, or pass `WithGeoIP(false)`. A context's locale (`WithContextProxy`) is not seeded: it is drawn from a random seed, and the context is placed at the exit before its identity is drawn. `NewContext` takes no locale, so at such an exit set the proxy on the launch instead.
+Where the lookup runs, a caller's `geolocation:latitude` and `geolocation:longitude` replace the looked-up position, and
+one of the two alone is `ErrInvalidPropertyType` before the lookup: set both, or drop it.
 `Launch` fills in a copy of a `WithConfig` Config and writes nothing into the caller's.
 `WithMainWorldEval` writes `allowMainWorld` after the salt and the caller's keys are taken, where Python writes `main_world_eval`; `WithCanvasNoise` and `WithWebRTCLocalIP`, which have no Python option, write theirs there too, so none of them moves a pinned identity's draws.
 

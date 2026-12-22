@@ -76,7 +76,9 @@ locale, geolocation and the WebRTC IP from it. A failed lookup fails the
 launch. Pass an IP string as `geoip` to skip the lookup, or `geoip: false` to
 keep the identity's values, with a `LeakWarning`. A proxy whose server contains
 `localhost`, or a config that sets `geolocation:latitude` and
-`geolocation:longitude`, is not looked up.
+`geolocation:longitude`, is not looked up. Where the lookup runs (`geoip` set),
+both coordinates replace the looked-up position, and one of the two alone
+raises `InvalidPropertyType` before the lookup: set both, or drop it.
 
 Without a proxy, sites can reach this machine over IPv6. IPv6 stays on when the
 machine's IPv6 address geolocates where the IPv4 identity does. Otherwise, the

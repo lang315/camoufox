@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #793: geoip overwrote the caller's coordinates, and Python ignored `exclude_addons=["UBO"]`
+
+**Resolved by:** #793. Found by the audit in #791.
+
+**Symptom.** With `geoip` set, `geolocation:latitude` and `geolocation:longitude` from `config` were replaced by the exit's (Python, TypeScript). `exclude_addons=["UBO"]` in Python installed uBlock Origin anyway.
+
+**Root cause.** The geoip merge in `launch_options` (`launchOptions`) kept a caller's `timezone` only and assigned every other key. `add_default_addons` compared `DefaultAddons` members against the list, which no string equals.
+
+**Fix.** Both coordinates from the caller replace geoip's whole position, accuracy included; the timezone, locale and WebRTC address still come from the exit. `exclude_addons` takes members or names, and an unknown name raises `ValueError`.
+
+**Behaviour change.** Where geoip runs, set by the caller or on by itself with a proxy, a config with exactly one of the two coordinates now fails with `InvalidPropertyType` before any lookup, in all three launchers. Before, goapi paired the caller's one with the exit's other, a point that is neither place, and Python and TypeScript discarded it. Without geoip nothing changes.
+
+**Evidence.** Red on `ff17e056`: `python/tests/test_geoip_merge.py`, `python/tests/test_addons.py`, `typescript/tests/caller-position.test.ts` and `goapi/caller_position_test.go`.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.

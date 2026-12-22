@@ -13,6 +13,10 @@ Run with:
 import warnings
 from pathlib import Path
 
+import orjson
+import pytest
+
+from camoufox import utils
 from camoufox.addons import DefaultAddons, add_default_addons, get_addon_path
 
 
@@ -81,3 +85,21 @@ def test_a_partial_directory_does_not_count(tmp_path):
         warnings.simplefilter("always")
         add_default_addons(out, None, binary)
     assert out == []
+
+
+@pytest.mark.parametrize("excluded", [[DefaultAddons.UBO], ["UBO"]])
+def test_a_launch_leaves_out_an_addon_named_by_member_or_string(tmp_path, monkeypatch, excluded):
+    """#793: the string was ignored, so uBlock Origin was installed anyway."""
+    binary = _build(tmp_path)
+    monkeypatch.setattr(utils, "add_default_addons", add_default_addons)
+    monkeypatch.setattr(utils, "launch_path", lambda *_a, **_k: str(binary))
+
+    env = utils.launch_options(exclude_addons=excluded, os="linux", headless=True, i_know_what_im_doing=True)["env"]
+
+    config = orjson.loads("".join(env[f"CAMOU_CONFIG_{i}"] for i in range(1, 99) if f"CAMOU_CONFIG_{i}" in env))
+    assert config.get("addons", []) == []
+
+
+def test_an_addon_name_the_launcher_does_not_know_fails(tmp_path):
+    with pytest.raises(ValueError, match="ubo"):
+        add_default_addons([], ["ubo"], _build(tmp_path))
