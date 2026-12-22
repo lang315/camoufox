@@ -40,6 +40,8 @@ export const FEATURE_BLOCKED_DEVICE = 4;
 // that do choose one would miss the drivers' own selectors and claim a stale
 // GPU; missing a name here costs one more probe.
 const LAUNCHER_ENV = ["CAMOU_", "FONTCONFIG_FILE", "MOZ_LOG"];
+// The one CAMOU_ variable that does: the GPU a headless Linux browser draws on.
+const RENDER_NODE_ENV = "CAMOU_HEADLESS_RENDER_NODE";
 
 /** A GPU as WEBGL_debug_renderer_info reports it: [vendor, renderer]. */
 export type Gpu = [string, string];
@@ -139,7 +141,11 @@ export function hostGpu(
 	prefs: Record<string, any>,
 ): Promise<Gpu | null> {
 	const hostEnv = Object.entries(env)
-		.filter(([key]) => !LAUNCHER_ENV.some((prefix) => key.startsWith(prefix)))
+		.filter(
+			([key]) =>
+				key === RENDER_NODE_ENV ||
+				!LAUNCHER_ENV.some((prefix) => key.startsWith(prefix)),
+		)
 		.map(([key, value]) => [key, String(value)])
 		.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 	const hostPrefs = Object.keys(GPU_PREFS)

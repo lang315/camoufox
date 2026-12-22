@@ -12,6 +12,34 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #788: goapi kept the iframes of a document its page had left
+
+**Resolved by:** #788.
+
+**Symptom.** Found by reading during the 18b9d659 sync, then by the test below. After a navigation `Page.Frames()` could still list the last document's iframes, whose execution contexts are gone.
+
+**Root cause.** Since the sync, `PageHandler._forgetFramesIn` drops a frame's children when its next document commits and sends the client no `Page.frameDetached` for them, because Playwright drops them itself at that event. goapi removed a frame only on `Page.frameDetached`.
+
+**Fix.** goapi's `Page.navigationCommitted` handler forgets the frame's descendants (`dropChildFramesLocked`), as Playwright does.
+
+**Evidence.** `TestACommittedDocumentDropsTheFramesOfTheLast`, red without the change: after a frame's own navigation the list still held the frame that was inside it. Green with it.
+
+**What misled the investigation.** goapi's page-level state looked complete: it handles every execution context that is destroyed, which Juggler still reports one by one. Only the frame list depends on what the client does by itself.
+
+## #788: the GPU probe dropped the render node a caller names
+
+**Resolved by:** #788. Refs #791 (the launchers do not set the variable themselves).
+
+**Symptom.** Found by reading. With `CAMOU_HEADLESS_RENDER_NODE` in the launch's `env`, a headless Linux browser of this version draws on that GPU, and the identity would have claimed `llvmpipe`.
+
+**Root cause.** The probe that reads the host's GPU runs without the variables the launcher adds, and drops every `CAMOU_*` one. This is the only one of them that chooses a device, and it is new in 18b9d659.
+
+**Fix.** Python, TypeScript and goapi keep that one variable in the probe's environment, and so in its cache key.
+
+**Evidence.** One test per launcher, red before: the probe's environment was empty. Green after. Not measured on a GPU: no hosted runner has one.
+
+**What misled the investigation.** Nothing: the maintainer's reading in the issue named it.
+
 ## #787: a `timezone` ICU cannot load crashed the browser without naming it
 
 **Resolved by:** #787. Refs daijro/camoufox#1252.

@@ -141,6 +141,18 @@ func (p *Page) findFrame(id string) *Frame {
 	return p.frames[id]
 }
 
+// dropChildFramesLocked forgets the frames in the document a frame just left.
+// Juggler reports no detach for them when that document's process went with it,
+// or when it is in the bfcache (docs/frames-and-processes.md).
+func (p *Page) dropChildFramesLocked(id string) {
+	for childID, fr := range p.frames {
+		if fr.parentID == id {
+			delete(p.frames, childID)
+			p.dropChildFramesLocked(childID)
+		}
+	}
+}
+
 // registerFrameEvents wires Page.frameAttached / frameDetached and
 // Runtime.executionContextCreated to keep p.frames in sync. Returns
 // the subscription handles so Close can remove them.
@@ -231,6 +243,7 @@ func (p *Page) registerFrameEvents() {
 			}
 			p.frames[nc.FrameID] = fr
 		}
+		p.dropChildFramesLocked(nc.FrameID)
 		p.framesMu.Unlock()
 		fr.mu.Lock()
 		fr.url = nc.URL

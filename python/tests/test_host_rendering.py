@@ -302,6 +302,15 @@ def test_the_probe_ignores_what_the_launcher_adds_to_the_environment():
     assert probe.call_args_list[0] == probe.call_args_list[1]
 
 
+def test_the_probe_keeps_the_render_node_a_caller_names():
+    """The browser draws a headless page on CAMOU_HEADLESS_RENDER_NODE, so a probe
+    without it read llvmpipe and the identity claimed the wrong GPU (#788)."""
+    with mock.patch.object(host_rendering, "_host_gpu", return_value=HOST_GPU) as probe:
+        host_gpu("/bin/camoufox", True, {"CAMOU_CONFIG_1": "{}", "CAMOU_HEADLESS_RENDER_NODE": "/dev/dri/renderD128"}, {})
+
+    assert probe.call_args.args[2] == (("CAMOU_HEADLESS_RENDER_NODE", "/dev/dri/renderD128"),)
+
+
 def test_a_per_launch_log_file_does_not_run_another_probe():
     """A caller that logs each launch to its own file (MOZ_LOG_FILE) chooses no
     device; every launch used to run its own probe browser (#497)."""
