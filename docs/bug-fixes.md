@@ -22,7 +22,9 @@ later change should read first.
 
 **Fix.** A refused pin is one `LeakWarning` per launch (`cpu_pin_failed`) and the launch goes on. `pin` raises `PinFailed` and the launch goes through `pin_driver` (`pinDriver`); goapi warns where the call fails. A host with no pinning API says nothing, as before.
 
-**Evidence.** New tests in each launcher fake the refusal; red on `ff17e056` (goapi's on Linux, in a container), green with the fix, and red again with the warning or the raise removed. goapi's Windows path is compiled (`GOOS=windows go vet`) and not run.
+**Evidence.** New tests in each launcher fake the refusal; red on `ff17e056` (goapi's on Linux, in a container), green with the fix, and red again with the warning or the raise removed. goapi's Windows decision is tested on Linux without the Windows calls; the calls themselves are compiled (`GOOS=windows go vet`) and not run.
+
+**What misled the investigation.** A TypeScript test that faked `process.platform` before importing the launcher failed in `impit`, which picks its native binary by platform: the fake belongs after the imports.
 
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 

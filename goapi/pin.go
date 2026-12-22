@@ -3,8 +3,10 @@
 package camoufox
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"math/bits"
 	"math/rand/v2"
 	"os"
 	"strings"
@@ -34,4 +36,34 @@ func pickCores(cores []int, count int) []int {
 		picked[i] = cores[(start+i)%len(cores)]
 	}
 	return picked
+}
+
+// pinByMask is pinProcess without the Windows calls, so every host's tests run
+// it: before is the process's affinity mask (0: unreadable) and set writes one.
+func pinByMask(count int, before uintptr, set func(uintptr) error) {
+	if before == 0 {
+		warnUnpinned(count, errors.New("the affinity mask of the process could not be read"))
+		return
+	}
+	if count >= bits.OnesCount(uint(before)) {
+		return
+	}
+	var mask uintptr
+	for _, c := range pickCores(coresOfMask(before), count) {
+		mask |= 1 << c
+	}
+	if err := set(mask); err != nil {
+		warnUnpinned(count, fmt.Errorf("Windows refused the affinity mask: %w", err))
+	}
+}
+
+// coresOfMask lists the cores of mask, in order.
+func coresOfMask(mask uintptr) []int {
+	var cores []int
+	for c := range bits.Len(uint(mask)) {
+		if mask&(1<<c) != 0 {
+			cores = append(cores, c)
+		}
+	}
+	return cores
 }

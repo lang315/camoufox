@@ -60,3 +60,31 @@ func TestARefusedPinWarnsOnce(t *testing.T) {
 		})
 	}
 }
+
+// The Windows pin's two refusals, without the Windows calls.
+func TestARefusedMaskWarnsOnce(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		before uintptr
+		err    error
+		want   string
+	}{
+		{"unread", 0, nil, "could not be read"},
+		{"refused", 0xff, errors.New("access denied"), "refused the affinity mask: access denied"},
+		{"takes", 0xff, nil, ""},
+		{"nothing to narrow", 0b11, errors.New("access denied"), ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var w bytes.Buffer
+			old := pinWarnings
+			t.Cleanup(func() { pinWarnings = old })
+			pinWarnings = &w
+
+			pinByMask(2, c.before, func(uintptr) error { return c.err })
+			out := w.String()
+			if c.want == "" && out != "" || c.want != "" && (strings.Count(out, "LeakWarning") != 1 || !strings.Contains(out, c.want)) {
+				t.Errorf("warnings %q, want %q", out, c.want)
+			}
+		})
+	}
+}
