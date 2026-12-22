@@ -127,6 +127,9 @@ blind to:
   `getBattery`, `navigator.connection`. These return the **real** device value
   without consulting any spoof config, so there is nothing to hook. This is the
   most important blind spot: it is exactly where the real value leaks.
+- **`toDataURL` under canvas noise** (`canvas_noise`, on when the identity claims
+  a GPU or OS that is not the host's): the call is answered with the placeholder
+  before the read is recorded. `getImageData` and `readPixels` are still recorded.
 - **Worker / OffscreenCanvas** reads that happen off the main thread with no
   owning document.
 

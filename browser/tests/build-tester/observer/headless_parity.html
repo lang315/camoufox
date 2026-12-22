@@ -11,7 +11,9 @@
   }
   if (query.get("extra") === "canvas") {
     const c = document.createElement("canvas");
-    c.getContext("2d").fillText("x", 1, 1);
-    c.toDataURL();
+    const x = c.getContext("2d");
+    x.fillText("x", 1, 1);
+    // Not toDataURL: under canvas noise it answers without reaching the observer.
+    x.getImageData(0, 0, 1, 1);
   }
 </script>
