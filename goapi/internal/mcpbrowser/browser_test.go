@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -81,24 +82,30 @@ type visit struct {
 	cookies          []mcp.Cookie
 }
 
-// A Windows identity on a Windows host answers a legacy family name ("Segoe UI
-// Light") only once the font loader has run, as stock Firefox does
-// (legacy-family-names-windows-claim-stock-path), so the fonts a page sees
-// change in its first seconds. By 15 s the names were read on the Windows runner.
-const settleMin, settleMax, settlePoll = 15 * time.Second, 45 * time.Second, 2 * time.Second
+// A Windows identity on a Windows host answers legacy family names ("Segoe UI
+// Light") as stock Firefox does (legacy-family-names-windows-claim-stock-path):
+// some only once names are read, so the fonts a page sees change until
+// Firefox's font loader, which starts 60 s after launch there, has run.
+func settleTimes() (atLeast, atMost time.Duration) {
+	if runtime.GOOS == "windows" {
+		return 75 * time.Second, 105 * time.Second
+	}
+	return 0, 30 * time.Second
+}
 
-// settled reads until settleMin has passed and two readings agree.
+// settled reads until the least wait has passed and two readings agree.
 func settled(t *testing.T, read func() string) string {
 	t.Helper()
+	atLeast, atMost := settleTimes()
 	start, last := time.Now(), read()
 	for {
-		time.Sleep(settlePoll)
+		time.Sleep(2 * time.Second)
 		now := read()
-		if now == last && time.Since(start) >= settleMin {
+		if now == last && time.Since(start) >= atLeast {
 			return now
 		}
-		if time.Since(start) >= settleMax {
-			t.Fatalf("the identity did not settle in %v:\n%s\n%s", settleMax, last, now)
+		if time.Since(start) >= atMost {
+			t.Fatalf("the identity did not settle in %v:\n%s\n%s", atMost, last, now)
 		}
 		last = now
 	}
@@ -108,7 +115,7 @@ func settled(t *testing.T, read func() string) string {
 // arrived with, then visits the page that sets one.
 func run(t *testing.T, config Config, url, probe string) visit {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	defer cancel()
 	b, err := New(config)
 	if err != nil {
