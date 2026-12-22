@@ -38,6 +38,8 @@ later change should read first.
 
 **Evidence.** `TestWaitForSurvivesANavigation` answers the first poll of a scripted browser with that error: red before the fix (`client never sent Runtime.callFunction`), green with it.
 
+**What misled.** Nothing: the failure was found by reading the code, not from a report.
+
 ## #792: an available area outside its screen, and a 1366-wide Mac
 
 **Resolved by:** #792. Found by the audit in #791.

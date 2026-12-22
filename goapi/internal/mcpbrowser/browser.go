@@ -17,6 +17,9 @@ import (
 // A first launch may download a browser.
 const launchTimeout = 10 * time.Minute
 
+// What one tab gets to say its title, or to close after a failed load.
+const tabTimeout = 5 * time.Second
+
 var errExited = errors.New("the browser exited; its tabs and refs are gone, and the next call starts a new one")
 
 // Config is what a user sets to launch at all.
@@ -262,14 +265,16 @@ func (b *Browser) Snapshot(ctx context.Context) (snap mcp.Snapshot, err error) {
 			return err
 		}
 		snap = mcp.Snapshot{URL: at.URL, Title: at.Title, Text: str(body), Elements: []mcp.Element{}}
-		found, err := p.QuerySelectorAll(ctx, interactive)
+		found, more, err := p.QuerySelectorFirst(ctx, interactive, maxExamined)
 		if err != nil {
 			return err
 		}
-		for i, el := range found {
-			if i == maxExamined || len(snap.Elements) == mcp.MaxElements {
+		snap.Truncated = more
+		for _, el := range found {
+			if len(snap.Elements) == mcp.MaxElements {
 				snap.Truncated = true
-				break
+				_ = el.Dispose(ctx)
+				continue
 			}
 			v, err := el.Evaluate(ctx, describe)
 			if err != nil {
@@ -363,8 +368,12 @@ func (b *Browser) Evaluate(ctx context.Context, expression string) (v any, err e
 func (b *Browser) Tabs(ctx context.Context) (tabs []mcp.Tab, err error) {
 	err = b.onPage(ctx, func(ctx context.Context, current *camoufox.Page) error {
 		for _, p := range b.context.Pages() {
-			at, err := info(ctx, p)
-			if err != nil {
+			// A tab busy in a script answers nothing: it is listed with no URL
+			// or title, so that it can still be closed.
+			bounded, cancel := context.WithTimeout(ctx, tabTimeout)
+			at, err := info(bounded, p)
+			cancel()
+			if err != nil && (ctx.Err() != nil || !errors.Is(err, context.DeadlineExceeded)) {
 				return err
 			}
 			tabs = append(tabs, mcp.Tab{ID: p.TargetID(), URL: at.URL, Title: at.Title, Active: p == current})
@@ -380,11 +389,19 @@ func (b *Browser) NewTab(ctx context.Context, url string) error {
 		if err != nil {
 			return err
 		}
+		previous := b.page
 		b.page, b.refs = p, nil
 		if url == "about:blank" {
 			return nil
 		}
-		return p.Goto(ctx, url)
+		if err := p.Goto(ctx, url); err != nil {
+			// The call's ctx may be what ended the Goto.
+			closing, cancel := context.WithTimeout(context.Background(), tabTimeout)
+			defer cancel()
+			b.page = previous
+			return errors.Join(err, p.Close(closing))
+		}
+		return nil
 	})
 }
 

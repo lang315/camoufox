@@ -30,7 +30,7 @@ func TestMCPCommandRefusals(t *testing.T) {
 		code int
 		say  string
 	}{
-		"credentials on the command line": {[]string{"--proxy", "http://user:pw@host:1"}, 2, "CAMOUFOX_PROXY_PASSWORD"},
+		"credentials on the command line": {[]string{"--proxy", "http://user:zq-proxy-secret@host:1"}, 2, "CAMOUFOX_PROXY_PASSWORD"},
 		"an unknown OS":                   {[]string{"--os", "beos"}, 2, "--os"},
 		"an argument":                     {[]string{"now"}, 2, "argument"},
 		"an unknown flag":                 {[]string{"--port", "1"}, 2, "port"},
@@ -41,7 +41,7 @@ func TestMCPCommandRefusals(t *testing.T) {
 		if code != tc.code || !strings.Contains(errs.String(), tc.say) || out.Len() != 0 {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", name, code, out.String(), errs.String())
 		}
-		if strings.Contains(errs.String(), "pw") {
+		if strings.Contains(errs.String(), "zq-proxy-secret") {
 			t.Errorf("%s: the password was printed", name)
 		}
 	}

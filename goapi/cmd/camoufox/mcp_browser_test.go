@@ -155,6 +155,35 @@ func (s *session) ref(name string) string {
 	return ""
 }
 
+// until waits, with the wait tool, for expression to read want.
+func (s *session) until(expression, want string) {
+	s.t.Helper()
+	for end := time.Now().Add(30 * time.Second); ; {
+		got := s.eval(expression)
+		if got == want {
+			return
+		}
+		if time.Now().After(end) {
+			s.t.Fatalf("%s = %s, want %s", expression, got, want)
+		}
+		s.ok("wait", map[string]any{"ms": 100})
+	}
+}
+
+type tabInfo struct {
+	ID, URL, Title string
+	Active         bool
+}
+
+func (s *session) tabs(args map[string]any) []tabInfo {
+	s.t.Helper()
+	var list []tabInfo
+	if err := json.Unmarshal([]byte(s.ok("tabs", args)), &list); err != nil {
+		s.t.Fatal(err)
+	}
+	return list
+}
+
 // processesNaming returns the command lines holding substr.
 func processesNaming(t *testing.T, substr string) []string {
 	t.Helper()
@@ -191,6 +220,11 @@ func TestMCPToolsDriveABrowser(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/two" {
 			fmt.Fprint(w, "<title>Two</title><p>second page</p>")
+			return
+		}
+		if r.URL.Path == "/busy" {
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprint(w, "<title>Busy</title><script>setTimeout(() => { for (;;) {} }, 2000)</script>")
 			return
 		}
 		w.Header().Set("Set-Cookie", "sid=s3cret; HttpOnly; Path=/")
@@ -247,20 +281,14 @@ func TestMCPToolsDriveABrowser(t *testing.T) {
 	}
 	// An alert is dismissed, so the page goes on.
 	s.ok("click", map[string]any{"ref": s.ref("Alert")})
-	s.ok("wait", map[string]any{"ms": 200})
-	if out := s.eval(`document.getElementById('out').textContent`); out != `"alerted"` {
-		t.Errorf("alert: %s", out)
-	}
+	s.until(`document.getElementById('out').textContent`, `"alerted"`)
 	// Isolated: the page's own variables are not there.
 	if out := s.eval(`typeof window.pageSecret`); out != `"undefined"` {
 		t.Errorf("evaluate is not isolated: %s", out)
 	}
 
 	s.ok("scroll", map[string]any{"dy": 500})
-	s.ok("wait", map[string]any{"ms": 500})
-	if out := s.eval(`scrollY > 0`); out != "true" {
-		t.Errorf("scroll: %s", out)
-	}
+	s.until(`scrollY > 0`, "true")
 
 	image, failed := s.tool("screenshot", nil)
 	data, err := base64.StdEncoding.DecodeString(fmt.Sprint(image["data"]))
@@ -277,21 +305,45 @@ func TestMCPToolsDriveABrowser(t *testing.T) {
 		t.Errorf("cookies: %s", cookies)
 	}
 
-	tabs := s.ok("tabs", map[string]any{"action": "new", "url": srv.URL + "/two"})
-	var list []struct {
-		ID, Title string
-		Active    bool
-	}
-	if err := json.Unmarshal([]byte(tabs), &list); err != nil || len(list) != 2 || list[1].Title != "Two" || !list[1].Active {
-		t.Fatalf("tabs new: %s %v", tabs, err)
+	list := s.tabs(map[string]any{"action": "new", "url": srv.URL + "/two"})
+	if len(list) != 2 || list[1].Title != "Two" || !list[1].Active {
+		t.Fatalf("tabs new: %+v", list)
 	}
 	s.ok("tabs", map[string]any{"action": "select", "tab": list[0].ID})
 	if title := s.eval(`document.title`); title != `"Tools"` {
 		t.Errorf("select: %s", title)
 	}
-	tabs = s.ok("tabs", map[string]any{"action": "close", "tab": list[1].ID})
-	if strings.Contains(tabs, list[1].ID) {
-		t.Errorf("close: %s", tabs)
+	if left := s.tabs(map[string]any{"action": "close", "tab": list[1].ID}); len(left) != 1 {
+		t.Errorf("close: %+v", left)
+	}
+
+	// A load that fails leaves no tab behind, and the current one stays.
+	if c, failed := s.tool("tabs", map[string]any{"action": "new", "url": "http://127.0.0.1:1/"}); !failed {
+		t.Errorf("a new tab on a closed port: %v", c)
+	}
+	if left := s.tabs(map[string]any{"action": "list"}); len(left) != 1 || !left[0].Active {
+		t.Errorf("tabs after a failed load: %+v", left)
+	}
+
+	// A tab busy in a script is listed without a title, and can be closed. It
+	// is on another host name, so that it has a process of its own.
+	busy := strings.Replace(srv.URL, "127.0.0.1", "localhost", 1) + "/busy"
+	list = s.tabs(map[string]any{"action": "new", "url": busy})
+	if len(list) != 2 {
+		t.Fatalf("tabs new: %+v", list)
+	}
+	stuck := list[1].ID
+	for end := time.Now().Add(time.Minute); list[1].Title != ""; list = s.tabs(map[string]any{"action": "list"}) {
+		if time.Now().After(end) {
+			t.Fatalf("the busy tab kept answering: %+v", list)
+		}
+		s.ok("wait", map[string]any{"ms": 200})
+	}
+	if list[0].Title != "Tools" {
+		t.Errorf("the other tab: %+v", list)
+	}
+	if left := s.tabs(map[string]any{"action": "close", "tab": stuck}); len(left) != 1 {
+		t.Errorf("closing the busy tab: %+v", left)
 	}
 
 	s.close()
