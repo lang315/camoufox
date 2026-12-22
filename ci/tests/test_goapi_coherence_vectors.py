@@ -34,6 +34,11 @@ ZOOMED = {
 
 # (target_os, config, keys the caller set)
 CASES = [
+    # An available area that runs past its screen, as a second monitor records it (#792)
+    *[("win", {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920, "screen.availHeight": 1040,
+               **area}, keep)
+      for area, keep in [({"screen.availLeft": 1920}, []), ({"screen.availTop": 1080}, []),
+                         ({"screen.availLeft": 1920}, ["screen.availLeft"]), ({"screen.availTop": 40}, [])]],
     ("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": 2}, []),
     ("mac", {"webGl:renderer": APPLE, "navigator.hardwareConcurrency": 33}, []),
     # A count Apple does not ship takes the next lower one, and 8 below that (#707).
@@ -102,12 +107,15 @@ CASES = [
 ]
 
 # Screens launch_options turns landscape and lifts to the modern floor.
+# (target_os, screen)
 SCREENS = [
-    {"screen.width": 1440, "screen.height": 2560, "screen.availWidth": 1440, "screen.availHeight": 2520},
-    {"screen.width": 736, "screen.height": 414, "screen.availWidth": 736, "screen.availHeight": 390},
-    {"screen.width": 600, "screen.height": 1000, "screen.availWidth": 560, "screen.availHeight": 960},
-    {"screen.width": 1024, "screen.height": 600},
-    {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920, "screen.availHeight": 1040},
+    ("win", {"screen.width": 1440, "screen.height": 2560, "screen.availWidth": 1440, "screen.availHeight": 2520}),
+    ("win", {"screen.width": 736, "screen.height": 414, "screen.availWidth": 736, "screen.availHeight": 390}),
+    ("win", {"screen.width": 600, "screen.height": 1000, "screen.availWidth": 560, "screen.availHeight": 960}),
+    ("win", {"screen.width": 1024, "screen.height": 600}),
+    ("win", {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920, "screen.availHeight": 1040}),
+    # A Mac takes its own floor, a screen fpgen records for one (#792)
+    ("mac", {"screen.width": 736, "screen.height": 414, "screen.availWidth": 736, "screen.availHeight": 390}),
 ]
 
 # A fingerprint's drawn devicePixelRatio, repaired as launch_options repairs it:
@@ -177,12 +185,12 @@ def coherence_vectors() -> str:
             "dropped": dropped,
         })
     screens = []
-    for config in SCREENS:
+    for target_os, config in SCREENS:
         repaired = dict(config)
         if coherence.screen_is_implausible(repaired):
             coherence.repair_screen_orientation(repaired)
-            raise_screen_to_modern_floor(repaired)
-        screens.append({"config": config, "repaired": repaired})
+            raise_screen_to_modern_floor(repaired, target_os)
+        screens.append({"os": target_os, "config": config, "repaired": repaired})
     ratios = []
     for target_os, drawn, scale in RATIOS:
         config = {k: v for k, v in ZOOMED.items() if k != "window.devicePixelRatio"}
@@ -193,7 +201,7 @@ def coherence_vectors() -> str:
         # A fingerprint's screen then gets the floor, as launch_options gives a drawn identity.
         if coherence.screen_is_implausible(repaired):
             coherence.repair_screen_orientation(repaired)
-        raise_screen_to_modern_floor(repaired)
+        raise_screen_to_modern_floor(repaired, target_os)
         ratios.append({"os": target_os, "drawn": drawn, "scale": scale, "config": config, "repaired": repaired})
     windows = []
     for screen, window, (width, height) in WINDOWS:

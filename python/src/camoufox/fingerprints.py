@@ -1405,9 +1405,12 @@ def _renderer_bucket(renderer: str) -> str:
 # The smallest screen mainstream hardware still ships. Netbook-era geometry is a
 # tell on its own, whatever GPU sits behind it.
 MODERN_SCREEN_FLOOR: Tuple[int, int] = (1366, 768)
+# A Mac has no 1366-wide panel. 1280x800 is the smallest screen fpgen records for
+# Firefox on macOS, with 1280x832 and 1296x810 above it.
+MAC_SCREEN_FLOOR: Tuple[int, int] = (1280, 800)
 
 
-def raise_screen_to_modern_floor(config: Dict[str, Any]) -> None:
+def raise_screen_to_modern_floor(config: Dict[str, Any], target_os: str) -> None:
     """Lift netbook-era screen geometry to something current hardware reports.
 
     Panels like 1024x600 left production a decade and a half ago, so the
@@ -1418,7 +1421,7 @@ def raise_screen_to_modern_floor(config: Dict[str, Any]) -> None:
     Call BEFORE clamp_screen_to_display so a smaller real monitor
     still wins.
     """
-    min_w, min_h = MODERN_SCREEN_FLOOR
+    min_w, min_h = MAC_SCREEN_FLOOR if target_os == 'mac' else MODERN_SCREEN_FLOOR
     sw = config.get('screen.width')
     sh = config.get('screen.height')
     if not (sw and sh) or (sw >= min_w and sh >= min_h):
@@ -1430,7 +1433,9 @@ def raise_screen_to_modern_floor(config: Dict[str, Any]) -> None:
     gap_w = sw - aw if aw else None
     gap_h = sh - ah if ah else None
 
-    new_w, new_h = max(sw, min_w), max(sh, min_h)
+    # A Mac takes the recorded screen whole: lifting one axis alone makes a size
+    # no Mac reports.
+    new_w, new_h = (min_w, min_h) if target_os == 'mac' else (max(sw, min_w), max(sh, min_h))
     config['screen.width'] = new_w
     config['screen.height'] = new_h
     if gap_w is not None:
@@ -1901,7 +1906,7 @@ def generate_context_fingerprint(
             # netbook geometry, then keep the GPU consistent with whatever
             # screen this identity ended up with. This path has no real
             # display to reconcile against, so the floor is unconditional.
-            raise_screen_to_modern_floor(config)
+            raise_screen_to_modern_floor(config, _target_os)
             # Before the draw, so the GPU is one that sits beside these cores.
             if launch_cores:
                 config['navigator.hardwareConcurrency'] = fit_core_count(

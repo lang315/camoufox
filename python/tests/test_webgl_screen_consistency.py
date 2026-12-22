@@ -166,7 +166,7 @@ def test_screen_floor_lifts_netbook_geometry():
         "screen.availWidth": 1024,
         "screen.availHeight": 560,
     }
-    raise_screen_to_modern_floor(config)
+    raise_screen_to_modern_floor(config, "win")
     assert (config["screen.width"], config["screen.height"]) == MODERN_SCREEN_FLOOR
     # The taskbar gap survives the lift.
     assert config["screen.height"] - config["screen.availHeight"] == 40
@@ -182,13 +182,13 @@ def test_screen_floor_leaves_an_adequate_screen_alone():
         "screen.availHeight": 1040,
     }
     before = dict(config)
-    raise_screen_to_modern_floor(config)
+    raise_screen_to_modern_floor(config, "win")
     assert config == before
 
 
 def test_screen_floor_is_a_no_op_without_screen_values():
     config = {}
-    raise_screen_to_modern_floor(config)
+    raise_screen_to_modern_floor(config, "win")
     assert config == {}
 
 

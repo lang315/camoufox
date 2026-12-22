@@ -12,6 +12,72 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #792: an available area outside its screen, and a 1366-wide Mac
+
+**Resolved by:** #792. Found by the audit in #791.
+
+**Symptom.** A launch could claim an available area that runs past its screen (`screen.width` 1920 with `availWidth` 1920 and `availLeft` 1920), and could claim a Mac with a 1366-wide screen, a panel no Mac has.
+
+**Root cause.** `_check_avail_bounds` compared sizes only, never where the area starts, so the offset a recording from a second monitor carries passed. `raise_screen_to_modern_floor` lifted each axis to `MODERN_SCREEN_FLOOR` (1366x768) whatever the OS, so a drawn 1280x800 Mac became 1366x800; 14 of 500 macOS draws moved.
+
+**Fix.** In all three launchers, the avail-bounds rule also rejects `availLeft + availWidth > width` (and the same for the height) and moves the origin back, keeping the size; a value the caller set is kept and warned about. A macOS identity has its own floor, 1280x800, the smallest screen fpgen records for Firefox on macOS (19 sizes; 1280x832 and 1296x810 are the others below 1366 wide), and a screen below it takes that size whole. A negative origin needs no rule: a drawn value is clamped to 0 and the keys are `uint`.
+
+**What it moves.** Saved fingerprints too, on every OS, because many recordings start the available area at a second monitor or a panel. Of 500 drawn fingerprints per OS launched on the old and new code, Windows moved 32 and Linux 72 (`availLeft` or `availTop` only), and macOS 54 (10 of them the screen width, 1366 to 1280, one with a different GPU). Bundled presets do not move: none carries an origin, and no launcher path lifts a preset that carries its own GPU.
+
+**Evidence.** Red on `ff17e056` at the launch entry points: `TestScreensNoMachineHas` in `python/tests/test_launch_geometry.py`, `typescript/tests/screen-geometry.test.ts` and `goapi/screen_geometry_test.go`; green with the fix, and red again with the origin check and the Mac floor turned off in each launcher. goapi and TypeScript replay the new rows of `coherence-vectors.json`.
+
+**What misled the investigation.** The floor reads as covering presets under `NewContext`, but the call sits inside the GPU draw, which a preset with a recorded GPU skips. Lifting a Mac one axis at a time was rejected: it makes sizes no Mac reports.
+
+## #793: geoip overwrote the caller's coordinates, and Python ignored `exclude_addons=["UBO"]`
+
+**Resolved by:** #793. Found by the audit in #791.
+
+**Symptom.** With `geoip` set, `geolocation:latitude` and `geolocation:longitude` from `config` were replaced by the exit's (Python, TypeScript). `exclude_addons=["UBO"]` in Python installed uBlock Origin anyway.
+
+**Root cause.** The geoip merge in `launch_options` (`launchOptions`) kept a caller's `timezone` only and assigned every other key. `add_default_addons` compared `DefaultAddons` members against the list, which no string equals.
+
+**Fix.** Both coordinates from the caller replace geoip's whole position, accuracy included; the timezone, locale and WebRTC address still come from the exit. `exclude_addons` takes members or names, and an unknown name raises `ValueError`.
+
+**Behaviour change.** Where geoip runs, set by the caller or on by itself with a proxy, a config with exactly one of the two coordinates now fails with `InvalidPropertyType` before any lookup, in all three launchers. Before, goapi paired the caller's one with the exit's other, a point that is neither place, and Python and TypeScript discarded it. Without geoip nothing changes. A name in Python's `exclude_addons` that is no `DefaultAddons` value, ignored before, now raises `ValueError`; TypeScript and goapi still ignore one.
+
+**Evidence.** Red on `ff17e056`: `python/tests/test_geoip_merge.py`, `python/tests/test_addons.py`, `typescript/tests/caller-position.test.ts` and `goapi/caller_position_test.go`; green with the fix, and red again with the check, the position skip and the name lookup turned off. The decision is in `a-proxy-turns-geoip-on` (`ci/tribal-rules.yml`).
+
+**What misled the investigation.** goapi already kept both coordinates, which read as if it needed no change; it was the launcher that paired a lone one with the exit's other.
+
+## #797: launches that failed although they could work
+
+**Resolved by:** #797. Refs #791.
+
+**Symptom.** Found by comparing with camoucore (#791). A launch behind a proxy raised when the weekly GeoIP refresh failed, although last week's database was on disk. A download from a server that stopped sending held the launch. Python failed the host GPU probe after 30 s on a slow machine, inside the probe's 120 s bound. Python 3.15 installed the package and could not draw an identity. An asset `<package>.zip.sha256` matched as the package.
+
+**Root cause.**
+
+- All three launchers downloaded a stale database before the lookup and let the error out (`get_geolocation`, `getGeolocation`, `LocateIn`). The new file went over the old one unchecked, and a bare `.mmdb` source was written straight into it (Python, TypeScript).
+- `webdl()` called `requests.get` with no timeout; `fetch()` in Node waits five minutes; goapi used `http.DefaultClient`, bounded only by the caller's context.
+- `_read_host_gpu` called `firefox.launch` without `timeout`, so Playwright's own 30 s applied. TypeScript and goapi already pass the probe's bound.
+- `python = "^3.11"` admits 3.15, where fpgen 1.3.0 raises `binascii.Error: Incomplete Base85 group`.
+- The asset pattern was anchored at the start only.
+
+**Fix.** A failed refresh keeps a database that still reads, warns how old its data is (`geoip_refresh_failed`) and tries again in a day; with none it raises. A download replaces the database only when it opens as one, in one step. A download fails after 30 s without the response or its next piece (in goapi, the GeoIP download; its browser download is bounded by the caller's context, as before); the whole download has no limit. Python's `write_atomic` names its temporary file per thread, so two launches refreshing at once cannot install each other's half-written file. The probe's browser launch gets the probe's bound (`host-gpu-probe-timeout`). Python is `>=3.11,<3.15`. The pattern matches whole names.
+
+**Evidence.** New tests in each launcher, red on `ff17e056` and green with the fix; each key line was then broken again and its test turned red. No browser was launched: the probe's test replaces Playwright.
+
+**What misled the investigation.** `python/tests` refuses every download in `conftest.py`, so a first version of the stall test was red for that refusal and not for the stall. A mutation that removed the database check left the test green, because the default source is a zip and the served junk already failed to unzip. The stall signal first replaced the 20 s bound of the release requests, which pass their own; the review caught it.
+
+## #796: a refused CPU pin was silent
+
+**Resolved by:** #796. Refs #791.
+
+**Symptom.** Found by comparing with camoucore (#791). An identity that reports fewer cores than the host keeps its count because the browser is pinned to that many. When the system refused the pin, the launch went on unpinned without a word, and a page timing parallel workers could measure more cores than `navigator.hardwareConcurrency` claimed.
+
+**Root cause.** `cpu_affinity.pin` returned `None` both for "nothing to narrow" and for a refused change (`EPERM` from `sched_setaffinity`, a Windows mask that cannot be read or set, a failing `taskset`), and Python skipped the pin when it found no driver process. goapi's `startPinned` and `pinProcess` dropped the errors.
+
+**Fix.** A refused pin is one `LeakWarning` per launch (`cpu_pin_failed`) and the launch goes on. `pin` raises `PinFailed` and the launch goes through `pin_driver` (`pinDriver`); goapi warns where the call fails. A host with no pinning API says nothing, as before.
+
+**Evidence.** New tests in each launcher fake the refusal; red on `ff17e056` (goapi's on Linux, in a container), green with the fix, and red again with the warning or the raise removed. goapi's Windows decision is tested on Linux without the Windows calls; the calls themselves are compiled (`GOOS=windows go vet`) and not run.
+
+**What misled the investigation.** A TypeScript test that faked `process.platform` before importing the launcher failed in `impit`, which picks its native binary by platform: the fake belongs after the imports.
+
 ## #787: a `timezone` ICU cannot load crashed the browser without naming it
 
 **Resolved by:** #787. Refs daijro/camoufox#1252.
