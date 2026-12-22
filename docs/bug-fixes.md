@@ -22,7 +22,7 @@ later change should read first.
 
 **Fix.** In all three launchers, the avail-bounds rule also rejects `availLeft + availWidth > width` (and the same for the height) and moves the origin back, keeping the size; a value the caller set is kept and warned about. A macOS identity has its own floor, 1280x800, the smallest screen fpgen records for Firefox on macOS (19 sizes; 1280x832 and 1296x810 are the others below 1366 wide), and a screen below it takes that size whole. A negative origin needs no rule: a drawn value is clamped to 0 and the keys are `uint`.
 
-**What it moves.** A macOS identity whose drawn screen is 1280 or 1296 wide now claims that width instead of 1366, including one a saved fingerprint pins. Other identities are unchanged.
+**What it moves.** Saved fingerprints too, on every OS, because many recordings start the available area at a second monitor or a panel. Of 500 drawn fingerprints per OS launched on the old and new code, Windows moved 32 and Linux 72 (`availLeft` or `availTop` only), and macOS 54 (10 of them the screen width, 1366 to 1280, one with a different GPU). Of the 83 bundled macOS presets, the 13 under 1366 wide or 768 tall move under `NewContext`.
 
 **Evidence.** Red on `ff17e056` at the launch entry points: `TestScreensNoMachineHas` in `python/tests/test_launch_geometry.py`, `typescript/tests/screen-geometry.test.ts` and `goapi/screen_geometry_test.go`. goapi and TypeScript replay the new rows of `coherence-vectors.json`.
 
