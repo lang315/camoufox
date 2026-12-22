@@ -17,11 +17,50 @@ import { CamoufoxNotInstalled } from "./exceptions.js";
 import { loadDataFile } from "./paths.js";
 import { installedVerStr } from "./pkgman.js";
 
+const JS_VALUES: Record<string, string> = {
+	True: "true",
+	False: "false",
+	None: "null",
+	"{'arch': 'x86'}": '{ arch: "x86" }',
+};
+
+/** Options Playwright spells differently in JavaScript. */
+const JS_NAMES: Record<string, string> = {
+	is_mobile: "isMobile",
+	has_touch: "hasTouch",
+	device_scale_factor: "deviceScaleFactor",
+};
+
+/**
+ * A message's options as a TypeScript caller writes them. warnings.yml is
+ * shared with Python and names them as keyword arguments (`geoip=False`): the
+ * npm launch options have the same names, as object keys (`geoip: false`).
+ */
+export function jsOptionSyntax(message: string): string {
+	return message
+		.replace(
+			/\b([a-z_]+)=(True|False|None|'[^']*'|"[^"]*"|\{'arch': 'x86'\})/g,
+			(_, name: string, value: string) =>
+				`${name}: ${JS_VALUES[value] ?? `"${value.slice(1, -1)}"`}`,
+		)
+		.replace(
+			/\b(is_mobile|has_touch|device_scale_factor)\b/g,
+			(name) => JS_NAMES[name],
+		);
+}
+
 let warningsData: Record<string, string> | undefined;
 
-/** warnings.yml, loaded once. */
+/**
+ * warnings.yml in TypeScript's option syntax, loaded once. The templates are
+ * converted, not the messages, so an interpolated error keeps its own text.
+ */
 export function loadWarnings(): Record<string, string> {
-	warningsData ??= loadDataFile<Record<string, string>>("warnings.yml");
+	warningsData ??= Object.fromEntries(
+		Object.entries(loadDataFile<Record<string, string>>("warnings.yml")).map(
+			([key, text]) => [key, jsOptionSyntax(text)],
+		),
+	);
 	return warningsData;
 }
 
@@ -85,7 +124,7 @@ export class LeakWarning extends Error {
 			return;
 		}
 		if (iKnowWhatImDoing !== undefined) {
-			warning += "\nIf this is intentional, pass `i_know_what_im_doing=True`.";
+			warning += "\nIf this is intentional, pass `i_know_what_im_doing: true`.";
 		}
 		warn(warning, "LeakWarning");
 	}

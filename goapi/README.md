@@ -139,6 +139,8 @@ and any other prints a leak warning; `WithIKnowWhatImDoing` accepts the first an
 warnings Python's `i_know_what_im_doing` silences. `pkg/fingerprint/data/fpgen.json` must match
 `python/src/camoufox/fpgen.yml`; `ci/tests/test_goapi_fpgen_map.py` enforces it.
 
+A drawn Linux identity is Ubuntu's Firefox (`X11; Ubuntu; Linux x86_64`), matching its fonts and voices; a user agent from `WithConfig`, a preset or `WithFingerprint` is kept.
+
 Every identity claims the CPU its page computes as, `cpu:arch` and `cpu:manufacturer`, and the launch sets
 `general.cpu_identity` to match (and `media.libvpx.realtime_only` for ARM Windows and Linux), as Python does:
 the GPU decides where it can, then a core count only Intel ships (which never makes an ARM CPU x86), and any
