@@ -211,28 +211,37 @@ it("needs an update when the database is missing", async () => {
 	expect(await g.needsUpdate()).toBe(true);
 });
 
-it("opens a database with the installed maxmind", async () => {
-	// Every other test fakes openDatabase, so this is the one that constructs
-	// maxmind's Reader as imported. The database is empty: the data section
-	// separator, then the metadata marker and the three fields Reader needs.
+/** The data section separator, then the metadata marker and the three fields Reader needs. */
+function emptyMmdb(): Buffer {
 	const str = (s: string) => Buffer.from([0x40 | s.length, ...Buffer.from(s)]);
+	return Buffer.concat([
+		Buffer.alloc(16),
+		Buffer.from("abcdef4d61784d696e642e636f6d", "hex"),
+		Buffer.from([0xe3]),
+		str("record_size"),
+		Buffer.from([0xa1, 24]),
+		str("ip_version"),
+		Buffer.from([0xa1, 4]),
+		str("node_count"),
+		Buffer.from([0xc0]),
+	]);
+}
+
+it("opens a database with the installed maxmind", async () => {
+	// The tests above fake openDatabase; this one constructs maxmind's Reader as
+	// imported, over an empty database.
 	const mmdb = path.join(tmp, "empty.mmdb");
-	fs.writeFileSync(
-		mmdb,
-		Buffer.concat([
-			Buffer.alloc(16),
-			Buffer.from("abcdef4d61784d696e642e636f6d", "hex"),
-			Buffer.from([0xe3]),
-			str("record_size"),
-			Buffer.from([0xa1, 24]),
-			str("ip_version"),
-			Buffer.from([0xa1, 4]),
-			str("node_count"),
-			Buffer.from([0xc0]),
-		]),
-	);
+	fs.writeFileSync(mmdb, emptyMmdb());
 	const reader = await g.geoipDeps.openDatabase(mmdb);
 	expect(reader.get("1.2.3.4")).toBeNull();
+});
+
+it("reads a database once, until the file changes (#798)", async () => {
+	const file = staleDatabase(emptyMmdb());
+	const first = await g.geoipDeps.openDatabase(file);
+	expect(await g.geoipDeps.openDatabase(file)).toBe(first);
+	fs.utimesSync(file, new Date(), new Date());
+	expect(await g.geoipDeps.openDatabase(file)).not.toBe(first);
 });
 
 /** The default source's database holding `data`, due for a refresh. */

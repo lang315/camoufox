@@ -26,6 +26,64 @@ later change should read first.
 
 **What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
 
+## #820: the screen-geometry tests failed on a zoomed draw
+
+**Resolved by:** #820.
+
+**Symptom.** 4 tests of `typescript/tests/screen-geometry.test.ts` failed in one of two local runs.
+
+**Root cause.** `drawn()` named the screen of a random fingerprint and kept its `window.devicePixelRatio`. A ratio holding a browser zoom (2.22) makes the launcher move to a display mode and rescale that screen. No product code was at fault.
+
+**Fix.** The helper sets the ratio to 1 with the screen, in Python and TypeScript.
+
+**Evidence.** With the draw's ratio forced to 2.22: 3 Python and 4 TypeScript tests fail before the fix, all pass with it.
+
+**What misled the investigation.** Only the TypeScript copy had failed; Python's has the same helper.
+
+## #798: the npm launcher reread the GeoIP database and warned in Python syntax
+
+**Resolved by:** #798. Found by the audit in #791.
+
+**Symptom.** Every GeoIP lookup in TypeScript read the whole database (125 MB) again, and npm warnings told the caller to pass `geoip=False` or `i_know_what_im_doing=True`.
+
+**Root cause.** `geoipDeps.openDatabase` was a `readFileSync` per call, where Python and goapi map the file. `warnings.yml` is shared with Python and was printed as written.
+
+**Fix.** The reader of an installed database is kept until the file's mtime or size changes; a staged download is not kept. `loadWarnings()` writes the templates' `name=value` options as object keys (`geoip: false`) and Playwright's names in camelCase (`isMobile`); values put into a template keep their own text. Mapping the file was rejected: Node has no `mmap` without a native dependency. Error messages keep their text, which the goldens compare with Python's.
+
+**Behaviour change.** The process keeps the database in memory between lookups.
+
+**Evidence.** Red on `f100f9d9`: `typescript/tests/geoip-config.test.ts`, `typescript/tests/warnings.test.ts`. Ten lookups on the default database: 206 to 362 ms and 754 MB of peak RSS growth before, 23 to 28 ms and 126 MB after.
+
+**What misled the investigation.** A first measurement showed no change, because the file it read was outside the database directory, which is not cached.
+
+## #803: a context's init script kept the preset's zone over the caller's
+
+**Resolved by:** #803.
+
+**Symptom.** `generate_context_fingerprint(preset={"timezone": "UTC", ...}, timezone="Europe/Paris")` returned `timezone_id` Europe/Paris and an init script calling `setTimezone("UTC")`, which is the zone a page's `Date` reads.
+
+**Root cause.** The init script took `preset['timezone']` first and the context options took `config['timezone']` first. `NewContext` also passed the caller's `timezone_id`, and the proxy exit's, only to Playwright, never to the fingerprint. goapi did the same with a preset behind a proxy.
+
+**Fix.** The init script reads the config's zone, which already holds the preset's unless the argument or an override replaced it, and the context options no longer fall back to the preset's. `NewContext` and `AsyncNewContext` hand `timezone_id` to `generate_context_fingerprint` (`generateContextFingerprint`); goapi settles the zone before it builds the script.
+
+**Evidence.** Red on `f100f9d9`: `python/tests/test_context_timezone.py`, `typescript/tests/context-timezone.test.ts`, `goapi/context_timezone_test.go`.
+
+**What misled the investigation.** The issue named the preset-and-argument call; the same split reached `NewContext` through `timezone_id` and through a proxy, and goapi, which the issue had not checked.
+
+## #800: a drawn Linux identity had Ubuntu's fonts and Mozilla's user agent
+
+**Resolved by:** #800.
+
+**Symptom.** 271 of 300 drawn Linux identities in Python had a user agent without `Ubuntu;`, Mozilla's own build, beside Ubuntu's fonts and voices.
+
+**Root cause.** The user agent is fpgen's draw, and most of its Linux Firefox rows are Mozilla's build, while the fonts and voices come from Camoufox's Ubuntu catalogues.
+
+**Fix.** After every seeded draw, `present_ubuntu_firefox` (`presentUbuntuFirefox`, `PresentUbuntuFirefox`) adds `Ubuntu; ` to a drawn `X11; Linux x86_64` user agent and derives `navigator.appVersion` again. A user agent from the caller, a preset or a saved fingerprint is kept. Rewriting before the draws was rejected: `identity_seed` hashes the user agent, so every seeded value would move.
+
+**Evidence.** Red on `f100f9d9` at the launch and context entry points: `python/tests/test_drawn_linux_user_agent.py`, `typescript/tests/drawn-linux-user-agent.test.ts`, `goapi/ubuntu_ua_test.go`. Old against new code with the same seeds, 300 launches and 300 contexts per launcher: only `navigator.userAgent`, `navigator.appVersion` and the context options and init script built from them differ.
+
+**What misled the investigation.** Nothing: `_set_app_version` already kept a distro token.
+
 ## #792: an available area outside its screen, and a 1366-wide Mac
 
 **Resolved by:** #792. Found by the audit in #791.
