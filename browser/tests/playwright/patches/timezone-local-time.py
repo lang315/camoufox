@@ -14,6 +14,11 @@ of the host zone is visible:
     strings come from Python's zoneinfo
   * the lastModified of a DOMParser document (the current time) and the offset
     of XSLT date:date-time() agree with JS Date in the claimed zone
+  * a context's own timezone_id, with and without a zone in the launch config:
+    lastModified, XSLT and JS Date all report the context's
+  * window.setTimezone over both, on the context's second page too, which applies
+    timezone_id again and is no longer offered the setter
+  * two contexts in one process: each reports its own zone
   * no claimed zone: the host zone, as stock
   * RFP's JSDateTimeUTC: UTC, as stock
   * a zone ICU cannot load crashes the process that formats it (with the zone in
@@ -31,6 +36,7 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -78,20 +84,34 @@ PAGE = """<!doctype html><script>
 </script>""" % {"sheet": json.dumps(STYLESHEET)}
 
 
-async def probe(binary: Path, zone: Optional[str], instant: datetime,
-                prefs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    from playwright.async_api import async_playwright
-
+def launch_env(zone: Optional[str]) -> Dict[str, str]:
     config: Dict[str, Any] = {"navigator.platform": "Win32"}
     if zone is not None:
         config["timezone"] = zone
-    env = {**os.environ, "TZ": HOST_ZONE, "CAMOU_CONFIG_1": json.dumps(config)}
+    return {**os.environ, "TZ": HOST_ZONE, "CAMOU_CONFIG_1": json.dumps(config)}
+
+
+async def result(page: Any) -> Dict[str, Any]:
+    handle = await page.wait_for_function("() => document.documentElement.dataset.probe", timeout=30000)
+    return json.loads(await handle.json_value())
+
+
+async def probe(binary: Path, zone: Optional[str], instant: datetime, prefs: Optional[Dict[str, Any]] = None,
+                context_zone: Optional[str] = None, set_zone: Optional[str] = None, pages: int = 1) -> Dict[str, Any]:
+    """What the last of `pages` pages of one context reports."""
+    from playwright.async_api import async_playwright
+
     last_modified = format_datetime(instant, usegmt=True)
     async with async_playwright() as p:
-        browser = await p.firefox.launch(executable_path=str(binary), headless=True, env=env,
+        browser = await p.firefox.launch(executable_path=str(binary), headless=True, env=launch_env(zone),
                                          firefox_user_prefs=prefs or {})
         try:
-            page = await browser.new_page()
+            context = await browser.new_context(**({"timezone_id": context_zone} if context_zone else {}))
+            if set_zone:
+                await context.add_init_script(
+                    f"if (typeof window.setTimezone === 'function') window.setTimezone({json.dumps(set_zone)});")
+            for _ in range(pages):
+                page = await context.new_page()
             crashed: List[bool] = []
             page.on("crash", lambda _: crashed.append(True))
 
@@ -105,14 +125,41 @@ async def probe(binary: Path, zone: Optional[str], instant: datetime,
             await page.route(ORIGIN + "**", serve)
             try:
                 await page.goto(ORIGIN)
-                handle = await page.wait_for_function("() => document.documentElement.dataset.probe", timeout=30000)
+                return await result(page)
             except Exception:
                 if not crashed:
                     raise
                 return {"crashed": True}
-            return json.loads(await handle.json_value())
         finally:
             await browser.close()
+
+
+async def shared_process(binary: Path, launch_zone: str, context_zone: str, instant: datetime) -> Dict[str, Any]:
+    """A context with timezone_id beside one without, on file: pages, which share a process."""
+    from playwright.async_api import async_playwright
+
+    offset = "() => -new Date().getTimezoneOffset()"
+    with tempfile.TemporaryDirectory(prefix="timezone-") as folder:
+        file = Path(folder) / "page.html"
+        file.write_text(PAGE, encoding="utf-8")
+        os.utime(file, (instant.timestamp(), instant.timestamp()))
+        async with async_playwright() as p:
+            browser = await p.firefox.launch(executable_path=str(binary), headless=True, env=launch_env(launch_zone))
+            try:
+                plain = await (await browser.new_context()).new_page()
+                await plain.goto(file.as_uri())
+                await result(plain)
+                own = await (await browser.new_context(timezone_id=context_zone)).new_page()
+                await own.goto(file.as_uri())
+                out = {"own": await result(own)}
+                # An open document without a zone of its own follows the process, which
+                # is how this shows that there is one (docs/stealth-invariants.md).
+                out["openDocumentOffset"] = await plain.evaluate(offset)
+                await plain.reload()
+                out["plain"] = await result(plain)
+                return out
+            finally:
+                await browser.close()
 
 
 def expected_string(instant: datetime, zone: str) -> str:
@@ -123,6 +170,10 @@ def expected_offset(zone: str, at: datetime) -> str:
     minutes = int(at.astimezone(ZoneInfo(zone)).utcoffset().total_seconds() // 60)
     sign = "-" if minutes < 0 else "+"
     return f"{sign}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}"
+
+
+def offset_minutes(zone: str) -> int:
+    return int(datetime.now(timezone.utc).astimezone(ZoneInfo(zone)).utcoffset().total_seconds() // 60)
 
 
 def check(failures: List[str], label: str, got: Any, want: Any) -> None:
@@ -139,8 +190,13 @@ def check_live(failures: List[str], label: str, got: Dict[str, Any], zone: str) 
     check(failures, f"{label} DOMParser lastModified is a wall clock of that minute",
           parsed[:16] in got["dateWalls"], True)
     check(failures, f"{label} XSLT date-time() offset", got["xslt"][-6:], expected_offset(zone, now))
-    check(failures, f"{label} XSLT offset equals JS Date's", got["dateOffset"],
-          int(now.astimezone(ZoneInfo(zone)).utcoffset().total_seconds() // 60))
+    check(failures, f"{label} XSLT offset equals JS Date's", got["dateOffset"], offset_minutes(zone))
+
+
+def check_zone(failures: List[str], label: str, got: Dict[str, Any], zone: str, instant: datetime) -> None:
+    check(failures, f"{label} document.lastModified", got.get("lastModified"), expected_string(instant, zone))
+    if got.get("lastModified"):
+        check_live(failures, label, got, zone)
 
 
 async def main() -> int:
@@ -157,6 +213,23 @@ async def main() -> int:
         check(failures, "XMLHttpRequest document lastModified", got.get("xhrLastModified"), want)
         if got.get("lastModified"):
             check_live(failures, zone, got, zone)
+
+    launch, own, late = "Asia/Kolkata", "America/New_York", "Australia/Adelaide"
+    print(f"\n=== a context's timezone_id {own} ===")
+    for claimed in (launch, None):
+        got = await probe(binary, claimed, other, context_zone=own)
+        check_zone(failures, f"launch zone {claimed}:", got, own, other)
+
+    print(f"\n=== window.setTimezone({late}) over timezone_id {own} and the launch's {launch} ===")
+    for pages in (1, 2):
+        got = await probe(binary, launch, other, context_zone=own, set_zone=late, pages=pages)
+        check_zone(failures, f"page {pages}:", got, late, other)
+
+    print(f"\n=== timezone_id {own} beside a context with the launch's {launch}, in one process ===")
+    shared = await shared_process(binary, launch, own, other)
+    check(failures, "the two contexts share a process", shared["openDocumentOffset"], offset_minutes(own))
+    check_zone(failures, "with timezone_id:", shared["own"], own, other)
+    check_zone(failures, "without:", shared["plain"], launch, other)
 
     print("\n=== no claimed zone: the host zone, as stock ===")
     got = await probe(binary, None, other)

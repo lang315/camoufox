@@ -1,3 +1,29 @@
+diff --git a/docshell/base/nsDocShell.cpp b/docshell/base/nsDocShell.cpp
+index bf67205004..1401892faf 100644
+--- a/docshell/base/nsDocShell.cpp
++++ b/docshell/base/nsDocShell.cpp
+@@ -95,6 +95,7 @@
+ #include "mozilla/dom/TrustedTypeUtils.h"
+ #include "mozilla/dom/TrustedTypesConstants.h"
+ #include "mozilla/dom/BrowserChild.h"
++#include "mozilla/dom/TimezoneManager.h"
+ #include "mozilla/dom/ToJSValue.h"
+ #include "mozilla/dom/UserActivation.h"
+ #include "mozilla/dom/ChildSHistory.h"
+@@ -3140,6 +3141,13 @@ nsDocShell::OverrideTimezone(const nsAString& aTimezoneOverride,
+       fprintf(stderr, "Failed to set 'TZ' to '%s'\n", timeZoneId.get());
+     }
+   }
++  if (*aSuccess) {
++    // Date follows the process override; what C++ formats asks for the
++    // context's zone and would answer with the launch's.
++    mozilla::dom::TimezoneManager::NoteOverride(
++        mBrowsingContext->OriginAttributesRef().mUserContextId,
++        aTimezoneOverride);
++  }
+   return NS_OK;
+ }
+ 
 diff --git a/dom/base/Document.cpp b/dom/base/Document.cpp
 index 5deb11fe65..11effdcb40 100644
 --- a/dom/base/Document.cpp
@@ -48,10 +74,10 @@ index 5deb11fe65..11effdcb40 100644
  }
 diff --git a/dom/base/TimezoneManager.cpp b/dom/base/TimezoneManager.cpp
 new file mode 100644
-index 0000000000..8c6b94bfd2
+index 0000000000..2e6d661c02
 --- /dev/null
 +++ b/dom/base/TimezoneManager.cpp
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,103 @@
 +#include "TimezoneManager.h"
 +#include "RoverfoxStorageManager.h"
 +#include "MaskConfig.hpp"
@@ -75,12 +101,24 @@ index 0000000000..8c6b94bfd2
 +                                        outTimezone)) {
 +    return true;
 +  }
++  if (RoverfoxStorageManager::GetString("timezone_override_", userContextId,
++                                        outTimezone)) {
++    return true;
++  }
 +  // A context that set no timezone of its own uses the launch-level one.
 +  if (auto val = MaskConfig::GetString("timezone")) {
 +    outTimezone = NS_ConvertASCIItoUTF16(val->c_str());
 +    return true;
 +  }
 +  return false;
++}
++
++/* static */ void TimezoneManager::NoteOverride(uint32_t userContextId,
++                                                const nsAString& timezone) {
++  nsAutoString key;
++  key.AppendPrintf("timezone_override_%u", userContextId);
++  RoverfoxStorageManager::PutString(key, timezone);
++  NoteProcessTimezone(NS_ConvertUTF16toUTF8(timezone));
 +}
 +
 +/* static */ bool TimezoneManager::ExplodeLocalTime(PRTime aTime,
@@ -145,10 +183,10 @@ index 0000000000..8c6b94bfd2
 +}  // namespace mozilla
 diff --git a/dom/base/TimezoneManager.h b/dom/base/TimezoneManager.h
 new file mode 100644
-index 0000000000..1fcad9fa04
+index 0000000000..06dcad581a
 --- /dev/null
 +++ b/dom/base/TimezoneManager.h
-@@ -0,0 +1,39 @@
+@@ -0,0 +1,47 @@
 +#ifndef mozilla_dom_TimezoneManager_h
 +#define mozilla_dom_TimezoneManager_h
 +
@@ -164,7 +202,15 @@ index 0000000000..1fcad9fa04
 +class TimezoneManager {
 + public:
 +  static void SetTimezone(uint32_t userContextId, const nsAString& timezone);
++  // The zone the context reports: window.setTimezone's, else the one
++  // nsDocShell::OverrideTimezone applied for it, else the launch's.
 +  static bool GetTimezone(uint32_t userContextId, nsAString& outTimezone);
++
++  // nsDocShell::OverrideTimezone (Playwright's timezone_id) applied the zone
++  // process-wide for this context. Kept apart from SetTimezone's value: every
++  // page of the context applies the override again, and that must neither
++  // replace a zone window.setTimezone set nor withdraw the setter.
++  static void NoteOverride(uint32_t userContextId, const nsAString& timezone);
 +
 +  // The wall clock of the claimed zone at aTime, as PR_ExplodeTime(aTime,
 +  // PR_LocalTimeParameters) would give it for the host's zone, with the offset
