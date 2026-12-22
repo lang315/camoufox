@@ -72,6 +72,9 @@ func TestContextExposeBindingReachesAPopupsFirstDocument(t *testing.T) {
 	if got.page != popup {
 		t.Fatalf("the popup's document was reported by %p, want the popup %p", got.page, popup)
 	}
+	// The binding script runs at document start, and Click does not wait for its
+	// target: the page's own script comes after the button.
+	expectCall(t, calls, "page:undefined")
 	if err := popup.Click(ctx, "#b"); err != nil {
 		t.Fatalf("click in popup: %v", err)
 	}

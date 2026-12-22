@@ -276,7 +276,7 @@ def main() -> int:
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{port}/next")
             attached = []
-            page.on("frameattached", attached.append)
+            page.on("frameattached", lambda frame: attached.append(frame))
             page.evaluate("""async url => { const frame = document.createElement('iframe'); frame.src = url;
                 document.body.appendChild(frame); await new Promise(done => frame.onload = done); frame.remove() }""",
                           f"http://localhost:{port}/inner")
