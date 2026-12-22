@@ -111,8 +111,10 @@ async def main() -> int:
             others = [f for f in loadable if f not in GENERIC_FAMILIES]
             # A weight of another family ("Yu Gothic UI Semilight") is a family of
             # its own to measureText, but local() is filtered by the face's family
-            # ("Yu Gothic UI"). No drawn list has the one without the other.
-            whole = [f for f in others if not any(f.startswith(f"{other} ") for other in loadable)]
+            # ("Yu Gothic UI"). No drawn list has the one without the other. The family
+            # is looked up in every candidate: local() takes a face's full name, so it
+            # need not load "Yu Gothic UI" itself.
+            whole = [f for f in others if not any(f.startswith(f"{name} ") for name in candidates())]
             control = whole[-1] if whole else None
             targets = [f for f in others if f != control][:7]
             if len(targets) < 3:
