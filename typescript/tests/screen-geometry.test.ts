@@ -68,9 +68,13 @@ describe("screens no machine has", () => {
 	it.each([
 		[1920, 0],
 		[0, 1080],
+		[-1920, 0],
+		[0, -40],
 	])("a drawn available area at %i,%i moves inside the screen", async (...at) => {
 		const c = await launch({ fingerprint: drawn("windows", [1920, 1080], at) });
 
+		expect(c["screen.availLeft"] ?? 0).toBeGreaterThanOrEqual(0);
+		expect(c["screen.availTop"] ?? 0).toBeGreaterThanOrEqual(0);
 		expect(c["screen.availLeft"] ?? 0).toBeLessThanOrEqual(
 			c["screen.width"] - c["screen.availWidth"],
 		);

@@ -2232,3 +2232,15 @@ rules:
       where llvm.sh adds it. llvm.sh stays because dropping it for Ubuntu's
       clang-18 would change the compiler that builds the browser from 18.1.8
       to 18.1.3, and only a cold build could verify that.
+
+  - id: a-mac-has-its-own-screen-floor
+    title: A macOS identity below 1280x800 takes that screen whole; other OSes keep the 1366x768 floor (#792)
+    check: manual   # python TestScreensNoMachineHas, typescript screen-geometry.test.ts, goapi TestAMacScreenIsOneAMacReports
+    evidence:
+      - "fpgen 1.3.0 records 19 screen sizes for Firefox on macOS, the smallest 1280x800, with 1280x832 and 1296x810 also under 1366 wide"
+      - "issue #792: the 1366x768 floor turned 1280x800 into 1366x800, a panel no Mac has"
+    rationale: >-
+      A repaired drawn value must be a screen a Mac reports, so the Mac floor
+      replaces both axes at once. Lifting each axis on its own was rejected for
+      that reason. The display clamp and the DPR 1 resample run after the floor
+      and are not bound by it.
