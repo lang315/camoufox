@@ -5,6 +5,7 @@ Run with:
     cd python && python -m pytest tests/test_launch_geometry.py -v
 """
 
+import copy
 import os
 import tempfile
 from pathlib import Path
@@ -13,7 +14,8 @@ from unittest import mock
 
 import orjson
 import pytest
-from camoufox.fingerprints import Screen
+from camoufox._warnings import LeakWarning
+from camoufox.fingerprints import Screen, generate_fingerprint
 
 from camoufox import utils
 from conftest import repo_get_path
@@ -206,3 +208,52 @@ def test_a_zoomed_fpgen_ratio_follows_the_caller_s_render_scale():
     assert config["window.devicePixelRatio"] == 1
     assert opts["firefox_user_prefs"]["layout.css.devPixelsPerPx"] == "1"
     assert config["screen.width"] == round(1760 * drawn)
+
+
+def drawn(os_name, screen, avail):
+    """A fingerprint of this OS with the screen and available area named (#792)."""
+    fingerprint = copy.deepcopy(generate_fingerprint(os=os_name))
+    width, height, left, top = *screen, avail[0], avail[1]
+    fingerprint["screen"].update(
+        width=width, height=height, availWidth=width, availHeight=height - 40, availLeft=left, availTop=top
+    )
+    return fingerprint
+
+
+def geometry(config, *keys):
+    return tuple(config.get(f"screen.{key}", 0) for key in keys)
+
+
+class TestScreensNoMachineHas:
+    """#792."""
+
+    @pytest.mark.parametrize("avail", [(1920, 0), (0, 1080), (-1920, 0), (0, -40)])
+    def test_a_drawn_available_area_lies_inside_the_screen(self, avail):
+        with host(Screen(max_width=1920, max_height=1080)):
+            config = launch(fingerprint=drawn("windows", (1920, 1080), avail), headless=False)
+
+        width, height, left, top, avail_w, avail_h = geometry(
+            config, "width", "height", "availLeft", "availTop", "availWidth", "availHeight"
+        )
+        assert 0 <= left <= width - avail_w
+        assert 0 <= top <= height - avail_h
+
+    def test_a_callers_available_area_is_kept_and_warned_about(self):
+        caller = {"screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920, "screen.availLeft": 1920}
+        with host(Screen(max_width=1920, max_height=1080)), pytest.warns(LeakWarning, match="screen.availLeft"):
+            config = launch(config=dict(caller), headless=True)
+
+        assert config["screen.availLeft"] == 1920
+
+    @pytest.mark.parametrize("screen", [(1280, 800), (1280, 832), (1296, 810)])
+    def test_a_recorded_mac_screen_is_not_lifted(self, screen):
+        with host(Screen(max_width=2560, max_height=1440)):
+            config = launch(os="macos", fingerprint=drawn("macos", screen, (0, 0)), headless=False)
+
+        assert geometry(config, "width", "height") == screen
+
+    def test_a_mac_screen_below_any_recorded_one_becomes_a_recorded_one(self):
+        with host(Screen(max_width=2560, max_height=1440)):
+            config = launch(os="macos", fingerprint=drawn("macos", (1440, 700), (0, 0)), headless=False)
+
+        assert geometry(config, "width", "height") == (1280, 800)

@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #792: an available area outside its screen, and a 1366-wide Mac
+
+**Resolved by:** #792. Found by the audit in #791.
+
+**Symptom.** A launch could claim an available area that runs past its screen (`screen.width` 1920 with `availWidth` 1920 and `availLeft` 1920), and could claim a Mac with a 1366-wide screen, a panel no Mac has.
+
+**Root cause.** `_check_avail_bounds` compared sizes only, never where the area starts, so the offset a recording from a second monitor carries passed. `raise_screen_to_modern_floor` lifted each axis to `MODERN_SCREEN_FLOOR` (1366x768) whatever the OS, so a drawn 1280x800 Mac became 1366x800; 14 of 500 macOS draws moved.
+
+**Fix.** In all three launchers, the avail-bounds rule also rejects `availLeft + availWidth > width` (and the same for the height) and moves the origin back, keeping the size; a value the caller set is kept and warned about. A macOS identity has its own floor, 1280x800, the smallest screen fpgen records for Firefox on macOS (19 sizes; 1280x832 and 1296x810 are the others below 1366 wide), and a screen below it takes that size whole. A negative origin needs no rule: a drawn value is clamped to 0 and the keys are `uint`.
+
+**What it moves.** Saved fingerprints too, on every OS, because many recordings start the available area at a second monitor or a panel. Of 500 drawn fingerprints per OS launched on the old and new code, Windows moved 32 and Linux 72 (`availLeft` or `availTop` only), and macOS 54 (10 of them the screen width, 1366 to 1280, one with a different GPU). Bundled presets do not move: none carries an origin, and no launcher path lifts a preset that carries its own GPU.
+
+**Evidence.** Red on `ff17e056` at the launch entry points: `TestScreensNoMachineHas` in `python/tests/test_launch_geometry.py`, `typescript/tests/screen-geometry.test.ts` and `goapi/screen_geometry_test.go`; green with the fix, and red again with the origin check and the Mac floor turned off in each launcher. goapi and TypeScript replay the new rows of `coherence-vectors.json`.
+
+**What misled the investigation.** The floor reads as covering presets under `NewContext`, but the call sits inside the GPU draw, which a preset with a recorded GPU skips. Lifting a Mac one axis at a time was rejected: it makes sizes no Mac reports.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.

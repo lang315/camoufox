@@ -603,7 +603,7 @@ describe("WebGL <-> screen coherence (test_webgl_screen_consistency.py)", () => 
 			"screen.availWidth": 1024,
 			"screen.availHeight": 560,
 		};
-		raiseScreenToModernFloor(config);
+		raiseScreenToModernFloor(config, "win");
 		expect([config["screen.width"], config["screen.height"]]).toEqual([
 			...MODERN_SCREEN_FLOOR,
 		]);
@@ -619,10 +619,10 @@ describe("WebGL <-> screen coherence (test_webgl_screen_consistency.py)", () => 
 			"screen.availHeight": 1040,
 		};
 		const before = { ...config };
-		raiseScreenToModernFloor(config);
+		raiseScreenToModernFloor(config, "win");
 		expect(config).toEqual(before);
 		const empty = {};
-		raiseScreenToModernFloor(empty);
+		raiseScreenToModernFloor(empty, "win");
 		expect(empty).toEqual({});
 	});
 

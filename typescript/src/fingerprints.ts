@@ -1282,13 +1282,20 @@ export function clampWindowPosition(
 
 /** The smallest screen mainstream hardware still ships. */
 export const MODERN_SCREEN_FLOOR: readonly [number, number] = [1366, 768];
+// A Mac has no 1366-wide panel. 1280x800 is the smallest screen fpgen records
+// for Firefox on macOS, with 1280x832 and 1296x810 above it.
+export const MAC_SCREEN_FLOOR: readonly [number, number] = [1280, 800];
 
 /**
  * Lift netbook-era screen geometry to the modern floor, keeping the
  * screen-to-avail gaps. Call BEFORE clampScreenToDisplay.
  */
-export function raiseScreenToModernFloor(config: Config): void {
-	const [minW, minH] = MODERN_SCREEN_FLOOR;
+export function raiseScreenToModernFloor(
+	config: Config,
+	targetOs: string,
+): void {
+	const mac = targetOs === "mac";
+	const [minW, minH] = mac ? MAC_SCREEN_FLOOR : MODERN_SCREEN_FLOOR;
 	const sw = config["screen.width"];
 	const sh = config["screen.height"];
 	if (!(pyTruthy(sw) && pyTruthy(sh)) || (num(sw) >= minW && num(sh) >= minH))
@@ -1299,8 +1306,10 @@ export function raiseScreenToModernFloor(config: Config): void {
 	const gapW = pyTruthy(aw) ? num(sw) - num(aw) : null;
 	const gapH = pyTruthy(ah) ? num(sh) - num(ah) : null;
 
-	const newW = Math.max(num(sw), minW);
-	const newH = Math.max(num(sh), minH);
+	// A Mac takes the recorded screen whole: lifting one axis alone makes a size
+	// no Mac reports.
+	const newW = mac ? minW : Math.max(num(sw), minW);
+	const newH = mac ? minH : Math.max(num(sh), minH);
 	config["screen.width"] = newW;
 	config["screen.height"] = newH;
 	if (gapW !== null)
@@ -2136,7 +2145,7 @@ export function generateContextFingerprint({
 			}
 			// Same coherence treatment launchOptions applies (#729): lift netbook
 			// geometry, then keep the GPU consistent with the resulting screen.
-			raiseScreenToModernFloor(config);
+			raiseScreenToModernFloor(config, targetOs);
 			// Before the draw, so the GPU is one that sits beside these cores.
 			if (launch_cores)
 				config["navigator.hardwareConcurrency"] = fitCoreCount(

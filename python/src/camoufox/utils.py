@@ -1851,7 +1851,7 @@ def launch_options(
     # IS a real machine, which 736x414 disproves.
     if not _user_set_screen_window and coherence.screen_is_implausible(config):
         coherence.repair_screen_orientation(config)
-        raise_screen_to_modern_floor(config)
+        raise_screen_to_modern_floor(config, target_os)
 
     # Correct fingerprint inconsistencies that leak as headless /
     # impossible-geometry tells, unless the user is driving these themselves.
@@ -1886,7 +1886,7 @@ def launch_options(
         # about, and _user_set_screen_window is read before the preset merges
         # in, so it does not cover this.
         if not _used_preset:
-            raise_screen_to_modern_floor(config)
+            raise_screen_to_modern_floor(config, target_os)
         # Headless has no display, so Firefox reports dpr=1 whatever dpr the
         # preset's screen was recorded for. Swap in a screen real devices report
         # AT dpr=1 (306e66b). Before the clamps below, which only shrink.

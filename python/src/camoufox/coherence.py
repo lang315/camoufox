@@ -459,6 +459,19 @@ def _check_screen_shape(config: Dict[str, Any], target_os: str) -> Optional[str]
     return None
 
 
+def _past_the_screen(config: Dict[str, Any]) -> List[Tuple[str, str, int, int, int]]:
+    """The axes on which the available area ends beyond the screen, as
+    (edge, size, start, extent, total). The claimed screen starts at 0,0; a
+    recording from a second monitor starts its area at that monitor's offset."""
+    axes = []
+    for edge, size in (('Left', 'Width'), ('Top', 'Height')):
+        total = config.get(f'screen.{size.lower()}')
+        start, extent = config.get(f'screen.avail{edge}'), config.get(f'screen.avail{size}')
+        if total and start and extent and start + extent > total:
+            axes.append((edge, size, start, extent, total))
+    return axes
+
+
 def _check_avail_bounds(config: Dict[str, Any], target_os: str) -> Optional[str]:
     width, height = config.get('screen.width'), config.get('screen.height')
     avail_w, avail_h = config.get('screen.availWidth'), config.get('screen.availHeight')
@@ -466,6 +479,8 @@ def _check_avail_bounds(config: Dict[str, Any], target_os: str) -> Optional[str]
         return f'screen.availWidth {avail_w} exceeds screen.width {width}'
     if height and avail_h and avail_h > height:
         return f'screen.availHeight {avail_h} exceeds screen.height {height}'
+    for edge, size, start, extent, total in _past_the_screen(config):
+        return f'screen.avail{edge} {start} + avail{size} {extent} runs past screen.{size.lower()} {total}'
     return None
 
 
@@ -475,6 +490,9 @@ def _repair_avail_bounds(config: Dict[str, Any], target_os: str) -> None:
         config['screen.availWidth'] = width
     if height and config.get('screen.availHeight', 0) > height:
         config['screen.availHeight'] = height
+    # The area keeps its size, so its inset is a primary monitor's.
+    for edge, _, _, extent, total in _past_the_screen(config):
+        config[f'screen.avail{edge}'] = total - extent
 
 
 # The CPU the identity claims: its architecture (cpu:arch) and manufacturer

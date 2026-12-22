@@ -2244,7 +2244,7 @@ export async function launchOptions({
 	// A preset whose screen is a phone viewport is not a real desktop device.
 	if (!userSetScreenWindow && coherence.screenIsImplausible(config)) {
 		coherence.repairScreenOrientation(config);
-		utilsDeps.raiseScreenToModernFloor(config);
+		utilsDeps.raiseScreenToModernFloor(config, targetOs);
 	}
 
 	// Correct fingerprint inconsistencies that leak as headless /
@@ -2277,7 +2277,7 @@ export async function launchOptions({
 		// where its size is one a desktop has (#729, #700). Synthetic draws only:
 		// a preset is a real device.
 		if (!usedPreset) {
-			utilsDeps.raiseScreenToModernFloor(config);
+			utilsDeps.raiseScreenToModernFloor(config, targetOs);
 		}
 		// Headless has no display, so it reports devicePixelRatio 1. Before the
 		// clamps below, which only shrink.
