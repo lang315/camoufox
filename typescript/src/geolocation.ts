@@ -238,16 +238,21 @@ export async function downloadMmdb(
 					null,
 					{ progressCallback },
 				);
+				let staged: string | null;
 				if (extract) {
 					unzip(buffer, tmpDir, exDesc, progressCallback === undefined);
-					const found = findFirstMmdb(tmpDir);
-					if (!found) {
+					staged = findFirstMmdb(tmpDir);
+					if (!staged) {
 						throw new Error("No .mmdb file found in archive");
 					}
-					fs.renameSync(found, mmdbPath);
 				} else {
-					fs.writeFileSync(mmdbPath, buffer);
+					staged = path.join(tmpDir, path.basename(mmdbPath));
+					fs.writeFileSync(staged, buffer);
 				}
+				// An error page, or a file cut short (the metadata is at its end),
+				// never replaces the database
+				(await geoipDeps.openDatabase(staged)).close?.();
+				fs.renameSync(staged, mmdbPath);
 				// The mtime is when we last checked, which needsUpdate() throttles on
 				const now = new Date();
 				fs.utimesSync(mmdbPath, now, now);
@@ -370,6 +375,37 @@ function pyFloat(value: any): number {
 }
 
 /**
+ * Download a newer database. When that fails and `mmdbPath` still reads, keep
+ * it with a warning, and try the source again in a day.
+ */
+async function refresh(
+	config: GeoIPRepo,
+	mmdbPath: string,
+	geoipDb?: string,
+): Promise<void> {
+	try {
+		await geoipDeps.downloadMmdb(geoipDb);
+	} catch (error) {
+		const age = await buildAgeDays(mmdbPath);
+		if (age === null) throw error;
+		// needsUpdate() throttles on this file's mtime
+		const ipv4Path = getMmdbPath("ipv4", config);
+		if (fs.existsSync(ipv4Path)) {
+			const now = new Date();
+			fs.utimesSync(ipv4Path, now, now);
+		}
+		warn(
+			loadWarnings()
+				.geoip_refresh_failed.replace("{name}", config.name)
+				// A function, so a "$" in the message stays itself
+				.replace("{error}", () => String((error as Error)?.message ?? error))
+				.replace("{days}", String(Math.trunc(age))),
+			"RuntimeWarning",
+		);
+	}
+}
+
+/**
  * Gets the geolocation for an IP address. The same `seed` draws the same
  * locale for the country; undefined draws a new one each time. With
  * `drawLocale` false the result has no locale, so a country with no locale
@@ -389,8 +425,10 @@ export async function getGeolocation(
 	warnIfDeprecated(config);
 	const mmdbPath = getMmdbPath(ipVersion, config);
 
-	if (!fs.existsSync(mmdbPath) || (await needsUpdate(config))) {
+	if (!fs.existsSync(mmdbPath)) {
 		await geoipDeps.downloadMmdb(geoipDb);
+	} else if (await needsUpdate(config)) {
+		await refresh(config, mmdbPath, geoipDb);
 	}
 	const paths = config.paths;
 

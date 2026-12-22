@@ -542,7 +542,32 @@ function checkAvailBounds(config: Config, _targetOs: string): string | null {
 	if (pyTruthy(height) && pyTruthy(availH) && num(availH) > num(height)) {
 		return `screen.availHeight ${pyStr(availH)} exceeds screen.height ${pyStr(height)}`;
 	}
+	// The claimed screen starts at 0,0. A recording from a second monitor
+	// starts its available area at that monitor's desktop offset.
+	for (const [edge, size, total] of availEdges(config)) {
+		const start = config[`screen.avail${edge}`];
+		const extent = config[`screen.avail${size}`];
+		if (runsPast(total, start, extent)) {
+			return `screen.avail${edge} ${pyStr(start)} + avail${size} ${pyStr(extent)} runs past screen.${size.toLowerCase()} ${pyStr(total)}`;
+		}
+	}
 	return null;
+}
+
+function availEdges(config: Config): [string, string, unknown][] {
+	return [
+		["Left", "Width", config["screen.width"]],
+		["Top", "Height", config["screen.height"]],
+	];
+}
+
+function runsPast(total: unknown, start: unknown, extent: unknown): boolean {
+	return (
+		pyTruthy(total) &&
+		pyTruthy(start) &&
+		pyTruthy(extent) &&
+		num(start) + num(extent) > num(total)
+	);
 }
 
 function repairAvailBounds(config: Config, _targetOs: string): void {
@@ -556,6 +581,12 @@ function repairAvailBounds(config: Config, _targetOs: string): void {
 		config["screen.availWidth"] = width;
 	if (pyTruthy(height) && num(availH) > num(height))
 		config["screen.availHeight"] = height;
+	// The area keeps its size, so its inset is a primary monitor's.
+	for (const [edge, size, total] of availEdges(config)) {
+		const extent = config[`screen.avail${size}`];
+		if (runsPast(total, config[`screen.avail${edge}`], extent))
+			config[`screen.avail${edge}`] = num(total) - num(extent);
+	}
 }
 
 function checkArchAgreement(config: Config, _targetOs: string): string | null {

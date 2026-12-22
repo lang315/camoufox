@@ -23,6 +23,7 @@ type coherenceVectors struct {
 		Dropped  map[string]any  `json:"dropped"`
 	} `json:"rules"`
 	Screens []struct {
+		OS       string          `json:"os"`
 		Config   json.RawMessage `json:"config"`
 		Repaired map[string]any  `json:"repaired"`
 	} `json:"screens"`
@@ -127,7 +128,7 @@ func TestCoherenceRulesMatchPythonlib(t *testing.T) {
 func TestScreenRepairsMatchPythonlib(t *testing.T) {
 	for i, c := range loadCoherenceVectors(t).Screens {
 		cfg := vectorConfig(t, c.Config)
-		if err := repairSourceScreen(cfg, Options{}, "windows"); err != nil {
+		if err := repairSourceScreen(cfg, Options{}, c.OS); err != nil {
 			t.Fatal(err)
 		}
 		if got := configMap(t, cfg); !reflect.DeepEqual(got, c.Repaired) {

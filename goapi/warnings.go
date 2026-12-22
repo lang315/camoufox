@@ -65,7 +65,7 @@ type leakWarning string
 // unsilenced are the warnings WithIKnowWhatImDoing does not silence. Every
 // other one ends with how to silence it: launch_options passes its
 // i_know_what_im_doing, False by default, and LeakWarning.warn then adds the hint.
-var unsilenced = map[leakWarning]bool{"proxy_without_geoip": true, "caller_value_incoherent": true, "no_region": true, "gpu_software_rendering": true}
+var unsilenced = map[leakWarning]bool{"proxy_without_geoip": true, "caller_value_incoherent": true, "no_region": true, "gpu_software_rendering": true, "cpu_pin_failed": true}
 
 // goapiNames turns the Python keyword arguments warnings.yml names into
 // goapi's options.

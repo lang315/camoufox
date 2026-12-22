@@ -649,6 +649,9 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	}
 	var geo *proxy.GeoInfo
 	if geoIP { // without a proxy, the host's own public IP, as Python's public_ip()
+		if err := wholePosition(cfg); err != nil {
+			return nil, err
+		}
 		var err error
 		if lc.geoIPAddr != "" {
 			if net.ParseIP(lc.geoIPAddr) == nil {
@@ -1288,10 +1291,10 @@ var geoLookup = func(ctx context.Context, p *proxy.Proxy, db string, timeout tim
 // printGeoWarning prints a database warning as warnings.warn shows it.
 func printGeoWarning(w io.Writer, g geoip.Warning) {
 	class := "FutureWarning"
-	if g.Kind == geoip.Frozen {
+	if g.Kind != geoip.Deprecated {
 		class = "RuntimeWarning"
 	}
-	text := strings.NewReplacer("{name}", g.Name, "{default}", g.Default, "{days}", strconv.Itoa(g.Days)).
+	text := strings.NewReplacer("{name}", g.Name, "{default}", g.Default, "{days}", strconv.Itoa(g.Days), "{error}", g.Err).
 		Replace(warningTexts[string(g.Kind)])
 	fmt.Fprint(w, "camoufox: ", class, ": ", text, "\n")
 }
@@ -1408,6 +1411,22 @@ func applyLocale(cfg *config.Config, locales []string, seed uint64, warn io.Writ
 		cfg.LocaleAll = l.All
 	}
 	return nil
+}
+
+// wholePosition refuses one coordinate alone where geoip would fill the other:
+// the two name a place that is neither the caller's nor the exit's (#793).
+func wholePosition(cfg *config.Config) error {
+	const lat, lon = "geolocation:latitude", "geolocation:longitude"
+	hasLat := cfg.GeolocationLatitude != nil || cfg.Has(lat)
+	if hasLat == (cfg.GeolocationLongitude != nil || cfg.Has(lon)) {
+		return nil
+	}
+	given, missing := lat, lon
+	if !hasLat {
+		given, missing = lon, lat
+	}
+	return errs.Tag(errs.InvalidPropertyType, fmt.Errorf(
+		"camoufox: the config sets %s without %s, and geoip runs; set both, or drop %s", given, missing, given))
 }
 
 // applyGeo writes IP-resolved geolocation onto cfg without
