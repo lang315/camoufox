@@ -226,7 +226,7 @@ describe("test_launch_environment: prefs", () => {
 		it("without the flag it warns and names the flag", async () => {
 			const caught = await launchWith({});
 			expect(caught).toHaveLength(1);
-			expect(caught[0].message).toContain("pass `i_know_what_im_doing=True`");
+			expect(caught[0].message).toContain("pass `i_know_what_im_doing: true`");
 		});
 	});
 
@@ -438,7 +438,7 @@ describe("test_launch_environment: prefs", () => {
 			});
 			expect(looked).toEqual([]);
 			expect("timezone" in sent).toBe(false);
-			expect(leaks.some((w) => w.includes("`geoip=False`"))).toBe(true);
+			expect(leaks.some((w) => w.includes("`geoip: false`"))).toBe(true);
 		});
 
 		it("fails the launch when the lookup fails", async () => {

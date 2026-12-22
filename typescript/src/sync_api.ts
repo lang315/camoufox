@@ -332,6 +332,8 @@ export async function NewContext(
 		cpu_arch: launchCpuArch(browser),
 		launch_cores: launchCoreCount(browser),
 		hevc_host: launchHevcHost(browser),
+		// The caller's or the exit's zone, so the init script states it too (#803).
+		timezone: contextOptions.timezoneId,
 	});
 
 	// Merge the generated context options with user overrides (user wins). They

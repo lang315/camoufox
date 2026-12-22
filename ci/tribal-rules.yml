@@ -2346,3 +2346,16 @@ rules:
     rationale: >-
       Every generated launch fails there, so installing is worse than refusing.
       The ceiling moves with the fpgen release that works on 3.15.
+
+  - id: drawn-linux-identity-is-ubuntus-firefox
+    title: A drawn Linux identity presents Ubuntu's Firefox in all three launchers (#800)
+    check: manual   # python/tests/test_drawn_linux_user_agent.py, typescript/tests/drawn-linux-user-agent.test.ts, goapi/ubuntu_ua_test.go
+    evidence:
+      - "issue #800, maintainer decision 2026-12-22: the fonts and voices a Linux identity draws are Ubuntu's, so its user agent carries X11; Ubuntu"
+      - "fpgen model-2/2026, Firefox 146 on Linux x86_64 with Ubuntu: navigator.appVersion '5.0 (X11; Ubuntu)', oscpu and platform 'Linux x86_64'; it records no aarch64 Linux Firefox"
+    rationale: >-
+      The token is added after every seeded draw, because identity_seed hashes
+      the user agent: adding it earlier would move the fonts, voices and GPU of
+      every identity. A user agent from the caller, a preset or a saved
+      fingerprint is that source's claim and is kept, so pinned identities do
+      not move.

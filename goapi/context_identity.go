@@ -160,11 +160,6 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
 		}
 	}
-	if cfg.Timezone != "" { // a preset's
-		if err := config.ValidateTimezone(cfg.Timezone); err != nil {
-			return nil, err
-		}
-	}
 	seedUncoveredCanvas(cfg, b.canvasCovered, nil)
 	// Again now the GPU is final: an Apple Silicon one drawn beside a count below 8 starts at 8.
 	b.fitCores(cfg, fingerprint.OSFromPlatform(cfg.NavigatorPlatform))
@@ -172,6 +167,20 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		return nil, err
 	}
 
+	if co.preset == nil {
+		fingerprint.PresentUbuntuFirefox(cfg)
+	}
+
+	// One zone for the context options and the init script: the exit's, else the
+	// identity's (#803).
+	if plan.timezone == "" {
+		plan.timezone = cfg.Timezone
+	}
+	if plan.timezone != "" {
+		if err := config.ValidateTimezone(plan.timezone); err != nil {
+			return nil, err
+		}
+	}
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.
 	v := initValues{
@@ -183,7 +192,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		HardwareConcurrency: cfg.NavigatorHardwareConcurrency,
 		WebGLVendor:         nonEmpty(cfg.WebGLVendor),
 		WebGLRenderer:       nonEmpty(cfg.WebGLRenderer),
-		Timezone:            cfg.Timezone,
+		Timezone:            plan.timezone,
 		WebRTCIP:            webrtcIP,
 		Fonts:               cfg.Fonts,
 		Speechd:             cfg.VoicesSpeechd,
@@ -209,11 +218,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	plan.initScript = buildInitScript(v)
 	plan.userAgent = cfg.NavigatorUserAgent
 	plan.fonts = cfg.Fonts
-	// The exit's timezone and locale win over the identity's, as a caller's
-	// new_context() options win in Python.
-	if plan.timezone == "" {
-		plan.timezone = cfg.Timezone
-	}
+	// The exit's locale wins over the identity's, as a caller's new_context()
+	// option wins in Python.
 	if plan.locale == "" {
 		plan.locale = cfg.NavigatorLanguage
 	}
