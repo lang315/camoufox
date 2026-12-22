@@ -64,6 +64,20 @@ later change should read first.
 
 **What misled the investigation.** `python/tests` refuses every download in `conftest.py`, so a first version of the stall test was red for that refusal and not for the stall. A mutation that removed the database check left the test green, because the default source is a zip and the served junk already failed to unzip. The stall signal first replaced the 20 s bound of the release requests, which pass their own; the review caught it.
 
+## #796: a refused CPU pin was silent
+
+**Resolved by:** #796. Refs #791.
+
+**Symptom.** Found by comparing with camoucore (#791). An identity that reports fewer cores than the host keeps its count because the browser is pinned to that many. When the system refused the pin, the launch went on unpinned without a word, and a page timing parallel workers could measure more cores than `navigator.hardwareConcurrency` claimed.
+
+**Root cause.** `cpu_affinity.pin` returned `None` both for "nothing to narrow" and for a refused change (`EPERM` from `sched_setaffinity`, a Windows mask that cannot be read or set, a failing `taskset`), and Python skipped the pin when it found no driver process. goapi's `startPinned` and `pinProcess` dropped the errors.
+
+**Fix.** A refused pin is one `LeakWarning` per launch (`cpu_pin_failed`) and the launch goes on. `pin` raises `PinFailed` and the launch goes through `pin_driver` (`pinDriver`); goapi warns where the call fails. A host with no pinning API says nothing, as before.
+
+**Evidence.** New tests in each launcher fake the refusal; red on `ff17e056` (goapi's on Linux, in a container), green with the fix, and red again with the warning or the raise removed. goapi's Windows decision is tested on Linux without the Windows calls; the calls themselves are compiled (`GOOS=windows go vet`) and not run.
+
+**What misled the investigation.** A TypeScript test that faked `process.platform` before importing the launcher failed in `impit`, which picks its native binary by platform: the fake belongs after the imports.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.

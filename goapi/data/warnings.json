@@ -28,5 +28,6 @@
   "caller_value_incoherent": "LEAK: config sets {keys}, which no real machine presents together with the rest of this identity ({detail}). Camoufox launches with the value you passed, but a page that checks these values against each other can tell this browser is not the machine it claims to be. Leave {keys} out of config to have a coherent value drawn. i_know_what_im_doing does not silence this warning.",
   "apple_silicon_cores": "This Apple Silicon identity claims {claimed} cores and this host has {usable} usable, so a page that times parallel workers measures {usable}.{hint}",
   "apple_silicon_cores_x86": "An Intel Mac exists with 4 and 6 cores: pass `cpu={'arch': 'x86'}` for one.",
-  "voices_unread": "This browser build cannot read voices:speechd, so a Linux identity reports no voices. Run `camoufox set --release` for the paired build, or pass `voices` in config."
+  "voices_unread": "This browser build cannot read voices:speechd, so a Linux identity reports no voices. Run `camoufox set --release` for the paired build, or pass `voices` in config.",
+  "cpu_pin_failed": "The browser could not be pinned to the {count} CPU cores its identity reports: {reason}. It runs on every core this process may use, so a page that times parallel workers can measure more cores than navigator.hardwareConcurrency claims."
 }
