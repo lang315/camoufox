@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #821: `screen.orientation.type` cost over twice stock's on Windows
+
+**Resolved by:** #821.
+
+**Symptom.** `getter-cost-parity.py` on Windows build 50993558062: `window screen.orientation.type: 111 ns vs stock 44 ns` (e2e run 51062803288), 2.28x once scaled by the control. The limit is 2x. Run 51014471585 read 89 against 39 ns on the same build, 1.74x scaled, and two runs between them were green.
+
+**Root cause.** Since `821979a0` every launch sets `screen:orientation`, and `ScreenOrientation::GetType` called `MaskConfig::GetString` on each read, which returns a new `std::string`. `landscape-primary` has 17 characters, over the 15 that MSVC's and libstdc++'s strings hold without a heap allocation, and it was then compared with the names. This is read in the code; the allocation was not timed on its own.
+
+**Fix.** The value is resolved to an `OrientationType` once per process, which is safe because `CAMOU_CONFIG` is parsed once and no per-context store or setter holds an orientation. It is returned after stock's own work, as `WorkerNavigator::GlobalPrivacyControl` does. Returning it first was rejected: a getter that skips stock's work can fall under the guard's lower bound (half of stock's cost), as `screen.width` once did. An unset key still gives stock's answer, and an unknown value still gives `portrait-primary`.
+
+**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without a browsing context and RFP. Browser measurements are **pending**: no build has this change yet, so neither the upper nor the lower bound has been measured with it.
+
+**What misled the investigation.** The guard used this getter as its unspoofed control (#787, below), and its verdict changes between runs on one build because the cost sits near the limit.
+
 ## #788: a headless Linux window reported a height its config did not claim
 
 **Resolved by:** #788. The decision is `maximized-linux-window-keeps-its-recorded-height` in `ci/tribal-rules.yml`.
