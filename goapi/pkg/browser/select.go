@@ -72,8 +72,8 @@ type Build struct {
 	Interface  int // what the release's manifest.json declares, 1 without one
 }
 
-// pattern is RepoConfig.build_pattern: the asset name's template as a regexp,
-// anchored at the start only, as re.match is.
+// pattern is RepoConfig.build_pattern: the asset name's template as a regexp
+// for the whole name, since a release may ship <package>.zip.sha256 beside it.
 func (r Repo) pattern(p Platform) *regexp.Regexp {
 	subs := map[string]string{
 		"name":    `(?P<name>\w+)`,
@@ -89,7 +89,7 @@ func (r Repo) pattern(p Platform) *regexp.Regexp {
 		}
 		return m
 	})
-	return regexp.MustCompile("^" + expr)
+	return regexp.MustCompile("^" + expr + "$")
 }
 
 // selectBuild is CamoufoxFetcher.get_asset: the first asset, in repository and

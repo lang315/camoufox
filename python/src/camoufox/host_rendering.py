@@ -172,6 +172,8 @@ def _read_host_gpu(
             executable_path=executable_path,
             headless=headless,
             env=env,
+            # Playwright's own 30 s would cut a slow launch inside the probe's bound.
+            timeout=HOST_GPU_PROBE_TIMEOUT_S * 1000,
             # The launch forces WebGL on, which can choose another device.
             firefox_user_prefs={**prefs, 'webgl.force-enabled': True},
         )

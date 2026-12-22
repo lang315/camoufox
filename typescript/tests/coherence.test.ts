@@ -570,7 +570,7 @@ it("repairs a zoomed devicePixelRatio as pythonlib does", () => {
 		if (coherence.screenIsImplausible(repaired)) {
 			coherence.repairScreenOrientation(repaired);
 		}
-		raiseScreenToModernFloor(repaired);
+		raiseScreenToModernFloor(repaired, c.os);
 		expect(repaired, `${c.os} ${c.drawn} at ${c.scale}`).toEqual(c.repaired);
 	}
 });

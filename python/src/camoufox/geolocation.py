@@ -3,9 +3,9 @@ Helpers to fetch geolocation, timezone, and locale data given an IP
 """
 
 import os
-import shutil
 import tempfile
 import time
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, cast
 
@@ -192,11 +192,10 @@ def download_mmdb(
                             mmdb_files = list(Path(tmpdir).rglob('*.mmdb'))
                             if not mmdb_files:
                                 raise ValueError("No .mmdb file found in archive")
-                            write_atomic(mmdb_path, mmdb_files[0].read_bytes())
+                            _install_database(mmdb_files[0].read_bytes(), mmdb_path)
                     else:
                         tmp.seek(0)
-                        with open(mmdb_path, 'wb') as dst:
-                            shutil.copyfileobj(tmp, dst)
+                        _install_database(tmp.read(), mmdb_path)
                 # The mtime is when we last checked, which needs_update() throttles on
                 os.utime(mmdb_path)
                 break
@@ -217,6 +216,18 @@ def download_mmdb(
     if activate:
         # A refresh of the active source keeps whether the user chose it
         save_geoip_config(config, explicit=bool(source) or _chosen_explicitly(config))
+
+
+def _install_database(data: bytes, dest: Path) -> None:
+    """
+    Put `data` at `dest` in one step, if it opens as a database: an error page,
+    or a file cut short (the metadata is at its end), never replaces one.
+    """
+    import maxminddb
+
+    with maxminddb.open_database(BytesIO(data), mode=maxminddb.MODE_FD):
+        pass
+    write_atomic(dest, data)
 
 
 def _chosen_explicitly(config: Dict) -> bool:
@@ -277,6 +288,29 @@ def needs_update(config: Optional[Dict] = None) -> bool:
     return build_days is None or build_days > UPDATE_DAYS
 
 
+def _refresh(geoip_db: Optional[str], config: Dict, mmdb_path: Path) -> None:
+    """
+    Download a newer database. When that fails and `mmdb_path` still reads, keep
+    it with a warning, and try the source again in a day.
+    """
+    try:
+        download_mmdb(geoip_db, activate=not geoip_db)
+    except Exception as error:
+        age = _build_age_days(mmdb_path)
+        if age is None:
+            raise
+        # needs_update() throttles on this file's mtime
+        ipv4_path = get_mmdb_path('ipv4', config)
+        if ipv4_path.exists():
+            os.utime(ipv4_path)
+        _warn_from_caller(
+            WARNINGS_DATA['geoip_refresh_failed'].format(
+                name=config['name'], error=error, days=int(age)
+            ),
+            RuntimeWarning,
+        )
+
+
 def get_geolocation(
     ip: str,
     geoip_db: Optional[str] = None,
@@ -298,8 +332,10 @@ def get_geolocation(
     warn_if_deprecated(config)
     mmdb_path = get_mmdb_path(ip_version, config)
 
-    if not mmdb_path.exists() or needs_update(config):
+    if not mmdb_path.exists():
         download_mmdb(geoip_db, activate=not geoip_db)
+    elif needs_update(config):
+        _refresh(geoip_db, config, mmdb_path)
     paths = config['paths']
 
     with maxminddb.open_database(str(mmdb_path)) as reader:
