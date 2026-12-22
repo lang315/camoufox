@@ -90,11 +90,17 @@ func TestProfileRefusals(t *testing.T) {
 	}
 	windows := t.TempDir()
 	open(t, windows, "windows").close()
+	data, err := os.ReadFile(filepath.Join(windows, identityFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := string(data)
 	for name, tc := range map[string]struct{ dir, os, say string }{
 		"a profile without an identity": {foreign, "", "identity"},
 		"an empty identity file":        {broken(""), "", "identity"},
 		"not JSON":                      {broken("{"), "", "identity"},
 		"no fingerprint":                {broken(`{"version":1,"seed":[1,2]}`), "", "identity"},
+		"no seed":                       {broken(strings.Replace(whole, `"seed":`, `"was":`, 1)), "", "seed"},
 		"a newer format":                {broken(`{"version":2}`), "", "version"},
 		"another OS":                    {windows, "linux", "windows"},
 	} {

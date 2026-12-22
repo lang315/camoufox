@@ -290,3 +290,15 @@ func TestModernMissingMeta(t *testing.T) {
 		}
 	}
 }
+
+// A request id is a string or a number.
+func TestARequestIDThatIsNoIDIsRefused(t *testing.T) {
+	for _, id := range []string{`null`, `{"a":1}`, `[1]`, `true`} {
+		c := serve(t, &fake{}, Options{})
+		c.send(`{"jsonrpc":"2.0","id":` + id + `,"method":"ping"}`)
+		if r := c.recv(); r.Error == nil || r.Error.Code != -32600 || string(r.ID) != "null" {
+			t.Errorf("id %s: %+v", id, r)
+		}
+		c.close()
+	}
+}

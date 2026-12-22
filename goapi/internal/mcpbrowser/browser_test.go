@@ -176,8 +176,10 @@ func TestIdentityAndCookiesFollowTheProfile(t *testing.T) {
 	})
 	t.Run("without one", func(t *testing.T) {
 		first, second := run(t, config, srv.URL, probe), run(t, config, srv.URL, probe)
-		// Two draws can share a screen and fonts; their canvas noise cannot.
-		if second.identity == first.identity && second.canvas == first.canvas {
+		// Two draws on Linux never share their fonts, which the identity's
+		// seed picks. Elsewhere the host's own OS has the host's fonts, so only
+		// the whole of identity and canvas has to differ.
+		if second.identity == first.identity && (runtime.GOOS == "linux" || second.canvas == first.canvas) {
 			t.Errorf("the same identity twice: %s", first.identity)
 		}
 		if hasCookie(second) {

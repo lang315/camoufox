@@ -224,7 +224,7 @@ func TestMCPToolsDriveABrowser(t *testing.T) {
 		}
 		if r.URL.Path == "/busy" {
 			w.Header().Set("Content-Type", "text/html")
-			fmt.Fprint(w, "<title>Busy</title><script>setTimeout(() => { for (;;) {} }, 2000)</script>")
+			fmt.Fprint(w, "<title>Busy</title><script>addEventListener('load', () => setTimeout(() => { for (;;) {} }, 2000))</script>")
 			return
 		}
 		w.Header().Set("Set-Cookie", "sid=s3cret; HttpOnly; Path=/")
@@ -391,5 +391,165 @@ func killProcessesNaming(t *testing.T, substr string) {
 	}
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("kill: %v: %s", err, out)
+	}
+}
+
+// fails runs a tool that must fail, and returns what it said.
+func (s *session) fails(name string, args map[string]any) string {
+	s.t.Helper()
+	c, failed := s.tool(name, args)
+	if !failed {
+		s.t.Fatalf("%s %v: did not fail: %v", name, args, c)
+	}
+	return fmt.Sprint(c["text"])
+}
+
+// ref of the element named name in the tab, or in the current one.
+func (s *session) refIn(tab, name string) string {
+	s.t.Helper()
+	args := map[string]any{}
+	if tab != "" {
+		args["tab"] = tab
+	}
+	text := s.ok("snapshot", args)
+	var got shot
+	if err := json.Unmarshal([]byte(text), &got); err != nil {
+		s.t.Fatal(err)
+	}
+	for _, e := range got.Elements {
+		if e.Name == name {
+			return e.Ref
+		}
+	}
+	s.t.Fatalf("no element %q in %s", name, text)
+	return ""
+}
+
+func tabPages() *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		switch r.URL.Path {
+		case "/opener":
+			fmt.Fprint(w, `<title>Opener</title><button onclick="window.open('/closing')">Open</button>`)
+		case "/closing":
+			fmt.Fprint(w, `<title>Closing</title><button onclick="setTimeout(() => close(), 300)">Close me</button>`)
+		case "/b":
+			fmt.Fprint(w, `<title>B</title><button>B button</button><div style="height: 3000px"></div>`)
+		default:
+			fmt.Fprint(w, `<title>A</title><button onclick="document.title = 'A clicked'">A button</button><div style="height: 3000px"></div>`)
+		}
+	}))
+}
+
+// The current tab closing by itself must not move a call to another page.
+func TestMCPCurrentTabClosesItself(t *testing.T) {
+	args := browserArgs(t)
+	srv := tabPages()
+	defer srv.Close()
+	s := startMCP(t, args...)
+	s.ok("navigate", map[string]any{"url": srv.URL + "/opener"})
+	opener := s.tabs(nil)[0].ID
+	s.ok("click", map[string]any{"ref": s.refIn("", "Open")})
+	var popup string
+	for end := time.Now().Add(30 * time.Second); popup == ""; s.ok("wait", map[string]any{"ms": 100}) {
+		for _, tab := range s.tabs(nil) {
+			if tab.Title == "Closing" {
+				popup = tab.ID
+			}
+		}
+		if time.Now().After(end) {
+			t.Fatal("no popup")
+		}
+	}
+	s.ok("tabs", map[string]any{"action": "select", "tab": popup})
+	s.ok("click", map[string]any{"ref": s.refIn("", "Close me")})
+	// Listing the tabs does not rely on the current one.
+	for end := time.Now().Add(30 * time.Second); len(s.tabs(nil)) != 1; time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the popup did not close")
+		}
+	}
+	say := s.fails("evaluate", map[string]any{"expression": "document.title"})
+	if !strings.Contains(say, "closed") || !strings.Contains(say, opener) {
+		t.Errorf("after the current tab closed: %s", say)
+	}
+	if title := s.eval(`document.title`); title != `"Opener"` {
+		t.Errorf("the call after: %s", title)
+	}
+}
+
+// Two tabs: a is left for b, which is then the current one.
+func twoTabs(t *testing.T) (s *session, url, a, b string) {
+	t.Helper()
+	args := browserArgs(t)
+	srv := tabPages()
+	t.Cleanup(srv.Close)
+	s = startMCP(t, args...)
+	s.ok("navigate", map[string]any{"url": srv.URL + "/a"})
+	a = s.tabs(nil)[0].ID
+	list := s.tabs(map[string]any{"action": "new", "url": srv.URL + "/b"})
+	return s, srv.URL, a, list[1].ID
+}
+
+// A ref acts in the tab it was read in, whatever happens in another.
+func TestMCPARefBelongsToItsTab(t *testing.T) {
+	args := browserArgs(t)
+	srv := tabPages()
+	defer srv.Close()
+	s := startMCP(t, args...)
+	s.ok("navigate", map[string]any{"url": srv.URL + "/a"})
+	a := s.tabs(nil)[0].ID
+	ref := s.refIn("", "A button")
+	// A new tab, a snapshot of it and a navigation of it.
+	s.tabs(map[string]any{"action": "new", "url": srv.URL + "/b"})
+	s.refIn("", "B button")
+	s.ok("navigate", map[string]any{"url": srv.URL + "/b"})
+	s.ok("click", map[string]any{"ref": ref})
+	s.ok("tabs", map[string]any{"action": "select", "tab": a})
+	s.until(`document.title`, `"A clicked"`)
+}
+
+// A call can name its tab, and the current one stays.
+func TestMCPCallsNameTheirTab(t *testing.T) {
+	s, url, a, b := twoTabs(t)
+	in := func(more map[string]any) map[string]any {
+		more["tab"] = a
+		return more
+	}
+	if got := s.ok("evaluate", in(map[string]any{"expression": "document.title"})); got != `"A"` {
+		t.Errorf("evaluate: %s", got)
+	}
+	if got := s.ok("snapshot", in(map[string]any{})); !strings.Contains(got, `"tab":"`+a+`"`) || !strings.Contains(got, "A button") {
+		t.Errorf("snapshot: %s", got)
+	}
+	s.ok("scroll", in(map[string]any{"dy": 500}))
+	for end := time.Now().Add(30 * time.Second); s.ok("evaluate", in(map[string]any{"expression": "scrollY > 0"})) != "true"; time.Sleep(100 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("tab a did not scroll")
+		}
+	}
+	if got := s.eval(`scrollY`); got != "0" {
+		t.Errorf("the current tab scrolled too: %s", got)
+	}
+	s.ok("wait", in(map[string]any{"selector": "button"}))
+	if image, failed := s.tool("screenshot", in(map[string]any{})); failed || image["mimeType"] != "image/png" {
+		t.Errorf("screenshot: %v", image["text"])
+	}
+	if got := s.ok("navigate", in(map[string]any{"url": url + "/b"})); !strings.Contains(got, `"tab":"`+a+`"`) || !strings.Contains(got, `"title":"B"`) {
+		t.Errorf("navigate: %s", got)
+	}
+	for _, tab := range s.tabs(nil) {
+		if tab.Active != (tab.ID == b) {
+			t.Errorf("the current tab moved: %+v", tab)
+		}
+	}
+}
+
+// A tab that is gone is named in the error.
+func TestMCPATabThatIsGone(t *testing.T) {
+	s, _, a, _ := twoTabs(t)
+	s.tabs(map[string]any{"action": "close", "tab": a})
+	if say := s.fails("evaluate", map[string]any{"expression": "1", "tab": a}); !strings.Contains(say, a) {
+		t.Errorf("evaluate in a closed tab: %s", say)
 	}
 }
