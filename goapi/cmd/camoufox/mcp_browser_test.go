@@ -433,6 +433,8 @@ func tabPages() *httptest.Server {
 			fmt.Fprint(w, `<title>Opener</title><button onclick="window.open('/closing')">Open</button>`)
 		case "/closing":
 			fmt.Fprint(w, `<title>Closing</title><button onclick="setTimeout(() => window.close(), 300)">Close me</button>`)
+		case "/spin":
+			fmt.Fprint(w, `<title>Spin</title><button onclick="setTimeout(() => { for (;;) {} }, 100)">Spin</button>`)
 		case "/b":
 			fmt.Fprint(w, `<title>B</title><button>B button</button><div style="height: 3000px"></div>`)
 		default:
@@ -551,5 +553,27 @@ func TestMCPATabThatIsGone(t *testing.T) {
 	s.tabs(map[string]any{"action": "close", "tab": a})
 	if say := s.fails("evaluate", map[string]any{"expression": "1", "tab": a}); !strings.Contains(say, a) {
 		t.Errorf("evaluate in a closed tab: %s", say)
+	}
+}
+
+// Leaving a page too busy to answer does not wait for it, refs or no refs.
+func TestMCPNavigateLeavesABusyTab(t *testing.T) {
+	args := browserArgs(t)
+	srv := tabPages()
+	defer srv.Close()
+	s := startMCP(t, args...)
+	// Another host name, so that the page has a process of its own.
+	s.ok("navigate", map[string]any{"url": strings.Replace(srv.URL, "127.0.0.1", "localhost", 1) + "/spin"})
+	s.ok("click", map[string]any{"ref": s.refIn("", "Spin")})
+	for end := time.Now().Add(time.Minute); s.tabs(nil)[0].Title != ""; s.ok("wait", map[string]any{"ms": 200}) {
+		if time.Now().After(end) {
+			t.Fatal("the tab kept answering")
+		}
+	}
+	start := time.Now()
+	s.ok("navigate", map[string]any{"url": srv.URL + "/a"})
+	// Well under the minute a call may take.
+	if took := time.Since(start); took > 30*time.Second {
+		t.Errorf("navigate took %s", took)
 	}
 }

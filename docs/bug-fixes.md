@@ -12,6 +12,13 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: goapi's `Connection` recorded why it ended with no synchronisation
+
+- **Symptom**: `go test -race` reports a data race on `Connection.closeErr` when a write fails while other calls are pending; those calls read `juggler: connection closed` instead of the write's error.
+- **Cause**: the read loop assigned `closeErr` outside `closeOnce`, while a pending `Call` or `Err` read it after `closed` was closed by whoever got there first. `Close` with calls pending could already do this; closing on a failed write added a second way.
+- **Fix**: `closeErr` is set inside `closeOnce`, before `closed` is closed, so the first to end the connection records the reason, and `Err` reads it only once `closed` is closed.
+- **Evidence**: `TestTheReasonForClosingIsWrittenOnce` under `-race`: `WARNING: DATA RACE` and `call: juggler: connection closed` before, green after. CI runs `go test` without `-race`, so there the test only checks the error each call reads.
+
 ## #811: goapi's `Page.Close` returned while `Pages()` still listed the page
 
 - **Symptom**: `camoufox mcp`'s `tabs` list failed with `cannot find session with id` right after a new tab that failed to load, seen once on a hosted Linux runner (run 51119612814).

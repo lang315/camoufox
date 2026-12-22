@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -226,13 +227,8 @@ func (b *Browser) onTab(ctx context.Context, id string, fn func(ctx context.Cont
 }
 
 // forget drops the refs read in p.
-func (b *Browser) forget(ctx context.Context, p *camoufox.Page) {
-	for name, r := range b.refs {
-		if r.page == p {
-			_ = r.el.Dispose(ctx) // one of a page since left is gone already
-			delete(b.refs, name)
-		}
-	}
+func (b *Browser) forget(p *camoufox.Page) {
+	maps.DeleteFunc(b.refs, func(_ string, r ref) bool { return r.page == p })
 }
 
 func info(ctx context.Context, p *camoufox.Page) (mcp.PageInfo, error) {
@@ -248,7 +244,9 @@ func str(v any) string { s, _ := v.(string); return s }
 
 func (b *Browser) Navigate(ctx context.Context, tab, url string) (at mcp.PageInfo, err error) {
 	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
-		b.forget(ctx, p)
+		// The handles go with the document. Disposing them here would wait for
+		// a page that may be too busy to answer.
+		b.forget(p)
 		if err := p.Goto(ctx, url); err != nil {
 			return err
 		}
@@ -287,7 +285,12 @@ const describe = `function(el) {
 // handles behind the refs are held here, not in the page.
 func (b *Browser) Snapshot(ctx context.Context, tab string) (snap mcp.Snapshot, err error) {
 	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
-		b.forget(ctx, p)
+		for _, r := range b.refs {
+			if r.page == p {
+				_ = r.el.Dispose(ctx) // one of a document since left is gone already
+			}
+		}
+		b.forget(p)
 		if b.refs == nil {
 			b.refs = map[string]ref{}
 		}
@@ -434,6 +437,10 @@ func (b *Browser) Tabs(ctx context.Context) (tabs []mcp.Tab, err error) {
 			bounded, cancel := context.WithTimeout(ctx, tabTimeout)
 			at, err := info(bounded, p)
 			cancel()
+			// A tab that closed during the listing is left out of it.
+			if err != nil && !slices.Contains(b.context.Pages(), p) {
+				continue
+			}
 			if err != nil && (ctx.Err() != nil || !errors.Is(err, context.DeadlineExceeded)) {
 				return err
 			}
@@ -495,7 +502,7 @@ func (b *Browser) CloseTab(ctx context.Context, id string) error {
 		if err := p.Close(ctx); err != nil {
 			return err
 		}
-		b.forget(ctx, p)
+		b.forget(p)
 		if p == b.page {
 			// Closed by the caller, so the next call has nothing to be told.
 			b.page = nil

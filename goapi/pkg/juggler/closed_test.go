@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -55,5 +57,35 @@ func TestAFailedWriteClosesTheConnection(t *testing.T) {
 	case <-c.Done():
 	default:
 		t.Error("the connection is still open")
+	}
+}
+
+// The calls left pending by a failed write read why the connection ended while
+// the read loop is ending too. Only -race sees that go wrong.
+func TestTheReasonForClosingIsWrittenOnce(t *testing.T) {
+	broken := errors.New("broken pipe")
+	for range 300 {
+		r, w := io.Pipe()
+		var writes atomic.Int32
+		c := NewConnection(NewPipe(r, writer(func(p []byte) (int, error) {
+			if writes.Add(1) >= 5 {
+				return 0, broken
+			}
+			return len(p), nil
+		}), func() error { return w.CloseWithError(errors.New("reader closed")) }))
+		var calls sync.WaitGroup
+		for range 4 {
+			calls.Add(1)
+			go func() {
+				defer calls.Done()
+				if _, err := c.Call(context.Background(), "", "Test.method", nil); !errors.Is(err, broken) {
+					t.Errorf("call: %v", err)
+				}
+			}()
+		}
+		calls.Wait()
+		if t.Failed() {
+			return
+		}
 	}
 }
