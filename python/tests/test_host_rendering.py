@@ -459,3 +459,22 @@ class TestHostIdentity:
     @pytest.mark.parametrize("canvas_noise", [False, True])
     def test_a_callers_explicit_choice_records_nothing(self, canvas_noise):
         assert self.attach(False, canvas_noise) is None
+
+
+def test_the_probes_browser_launch_gets_the_probes_bound(monkeypatch):
+    # Playwright's own launch timeout is 30 s, less than a loaded machine can
+    # take to start the browser (`host-gpu-probe-timeout`).
+    launched = {}
+
+    class Firefox:
+        def launch(self, **options):
+            launched.update(options)
+            return mock.MagicMock()
+
+    @contextmanager
+    def playwright():
+        yield mock.Mock(firefox=Firefox())
+
+    monkeypatch.setattr("playwright.sync_api.sync_playwright", playwright)
+    host_rendering._read_host_gpu("/nonexistent/camoufox", True, {}, {})
+    assert launched["timeout"] == host_rendering.HOST_GPU_PROBE_TIMEOUT_S * 1000

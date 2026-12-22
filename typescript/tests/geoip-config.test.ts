@@ -12,6 +12,38 @@ const DEFAULT = "GeoIP AIO by daijro";
 const DEPRECATED = "MaxMind GeoLite2";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** A MaxMind database (format 2) holding no address, built `ageDays` ago. */
+function mmdb(ageDays = 0): Buffer {
+	const text = (s: string) => Buffer.from([0x40 | s.length, ...Buffer.from(s)]);
+	const uint = (type: number, value: number, size: number) => {
+		const bytes = Buffer.alloc(size);
+		for (let i = size - 1, v = value; i >= 0; i--, v = Math.floor(v / 256)) {
+			bytes[i] = v % 256;
+		}
+		const head = type < 8 ? [(type << 5) | size] : [size, type - 7];
+		return Buffer.concat([Buffer.from(head), bytes]);
+	};
+	const built = Math.floor((Date.now() - ageDays * DAY_MS) / 1000);
+	const fields: [string, Buffer][] = [
+		["node_count", uint(6, 1, 1)],
+		["record_size", uint(5, 24, 1)],
+		["ip_version", uint(5, 4, 1)],
+		["binary_format_major_version", uint(5, 2, 1)],
+		["binary_format_minor_version", uint(5, 0, 1)],
+		["database_type", text("test")],
+		["description", Buffer.from([0xe0])],
+		["languages", Buffer.from([0x00, 0x04])],
+		["build_epoch", uint(9, built, 8)],
+	];
+	return Buffer.concat([
+		Buffer.from([0, 0, 1, 0, 0, 1]), // one node, both records "no data"
+		Buffer.alloc(16),
+		Buffer.from("abcdef4d61784d696e642e636f6d", "hex"),
+		Buffer.from([0xe0 | fields.length]),
+		...fields.flatMap(([k, v]) => [text(k), v]),
+	]);
+}
+
 let tmp: string;
 let g: typeof import("../src/geolocation.js");
 let w: typeof import("../src/warnings.js");
@@ -104,9 +136,10 @@ it("records an explicit choice", () => {
 it("keeps an explicit choice through a refresh", async () => {
 	// `camoufox fetch` and the weekly refresh download without naming a source
 	saved({ name: DEPRECATED, explicit: true });
+	const database = mmdb();
 	vi.doMock("../src/pkgman.js", async (importOriginal) => ({
 		...(await importOriginal<typeof import("../src/pkgman.js")>()),
-		webdl: async () => Buffer.from("x"),
+		webdl: async () => database,
 	}));
 	try {
 		await g.downloadMmdb();
@@ -115,19 +148,20 @@ it("keeps an explicit choice through a refresh", async () => {
 	}
 	expect(g.loadGeoipConfig().name).toBe(DEPRECATED);
 	// The stubbed download, not a real one
-	expect(fs.readFileSync(g.getMmdbPath("ipv4"), "utf-8")).toBe("x");
+	expect(fs.readFileSync(g.getMmdbPath("ipv4"))).toEqual(database);
 });
 
 it("unpacks the archive beside the database, not in os.tmpdir()", async () => {
 	// Renaming out of a tmpfs /tmp into the cache fails with EXDEV, which made
 	// `camoufox fetch` fail on the default (zipped) source.
 	let unpackedIn = "";
+	const database = mmdb();
 	vi.doMock("../src/pkgman.js", async (importOriginal) => ({
 		...(await importOriginal<typeof import("../src/pkgman.js")>()),
 		webdl: async () => Buffer.from("zip"),
 		unzip: (_buffer: Buffer, dir: string) => {
 			unpackedIn = dir;
-			fs.writeFileSync(path.join(dir, "geoip.mmdb"), "db");
+			fs.writeFileSync(path.join(dir, "geoip.mmdb"), database);
 		},
 	}));
 	try {
@@ -136,7 +170,7 @@ it("unpacks the archive beside the database, not in os.tmpdir()", async () => {
 		vi.doUnmock("../src/pkgman.js");
 	}
 	expect(path.relative(g.GEOIP_DIR, unpackedIn).startsWith("..")).toBe(false);
-	expect(fs.readFileSync(g.getMmdbPath("ipv4"), "utf-8")).toBe("db");
+	expect(fs.readFileSync(g.getMmdbPath("ipv4"))).toEqual(database);
 	expect(fs.existsSync(unpackedIn)).toBe(false);
 });
 
@@ -199,4 +233,72 @@ it("opens a database with the installed maxmind", async () => {
 	);
 	const reader = await g.geoipDeps.openDatabase(mmdb);
 	expect(reader.get("1.2.3.4")).toBeNull();
+});
+
+/** The default source's database holding `data`, due for a refresh. */
+function staleDatabase(data: Buffer): string {
+	const file = g.getMmdbPath("ipv4", g.loadGeoipConfig());
+	fs.mkdirSync(path.dirname(file), { recursive: true });
+	fs.writeFileSync(file, data);
+	const stamp = new Date(Date.now() - 2 * DAY_MS);
+	fs.utimesSync(file, stamp, stamp);
+	return file;
+}
+
+/** Run a lookup with the download answering as `webdl` does. */
+async function lookup(webdl: () => Promise<Buffer>) {
+	vi.doMock("../src/pkgman.js", async (importOriginal) => ({
+		...(await importOriginal<typeof import("../src/pkgman.js")>()),
+		webdl,
+		unzip: (buffer: Buffer, dir: string) => {
+			fs.writeFileSync(path.join(dir, "geoip.mmdb"), buffer);
+		},
+	}));
+	try {
+		return await w.recordWarnings(() => g.getGeolocation("203.0.113.7"));
+	} finally {
+		vi.doUnmock("../src/pkgman.js");
+	}
+}
+
+const offline = async (): Promise<Buffer> => {
+	throw new Error("source unavailable");
+};
+
+it("keeps the local database when a refresh fails, and says how old it is", async () => {
+	const database = mmdb(20);
+	const file = staleDatabase(database);
+
+	const { error, warnings } = await lookup(offline);
+
+	// The lookup reached the local database, which holds no address
+	expect(String(error)).toContain("IP not found in database");
+	expect(warnings.map((x) => x.category)).toEqual(["RuntimeWarning"]);
+	expect(warnings[0].message).toContain("source unavailable");
+	expect(warnings[0].message).toContain("built 20 days ago");
+	expect(fs.readFileSync(file)).toEqual(database);
+	// The source is tried again in a day, not by every launch
+	expect(await g.needsUpdate()).toBe(false);
+});
+
+it.each([
+	["none", null],
+	["unreadable", Buffer.from("half a database")],
+])("raises when the download fails and the local database is %s", async (_, local) => {
+	if (local) staleDatabase(local);
+	const { error } = await lookup(offline);
+	expect(String(error)).toContain("source unavailable");
+});
+
+it.each([
+	["not a database", Buffer.from("<html>Service unavailable</html>")],
+	["truncated", mmdb().subarray(0, 30)],
+])("never replaces the database with a download that is %s", async (_, served) => {
+	const database = mmdb(20);
+	const file = staleDatabase(database);
+
+	const { warnings } = await lookup(async () => served);
+
+	expect(fs.readFileSync(file)).toEqual(database);
+	expect(warnings.map((x) => x.category)).toEqual(["RuntimeWarning"]);
 });

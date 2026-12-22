@@ -301,3 +301,142 @@ func TestLocateInReadsTheNamedDatabase(t *testing.T) {
 		t.Errorf("unknown database: %v, want %q", err, want)
 	}
 }
+
+// staleDB is the source's database, built 20 days ago and checked 2 days ago,
+// so the next lookup tries to refresh it.
+func staleDB(t *testing.T, dir string) (path string, data []byte) {
+	t.Helper()
+	p := writeDB(t, dir, "src-combined.mmdb", time.Now().Add(-20*day).Unix(), 2*day)
+	data, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p, data
+}
+
+func source(url string) Source {
+	return Source{Name: "Src", URLs: map[string][]string{"combined": {url}}, Paths: paths}
+}
+
+// A refresh that fails keeps the local database, says how old it is, and is
+// tried again in a day, not by every launch.
+func TestAFailedRefreshKeepsTheLocalDatabase(t *testing.T) {
+	dir := use(t, "Src", source(serve(t, nil)+"/db"))
+	staleDB(t, dir)
+
+	p, warns, err := Locate(context.Background(), "1.2.3.4")
+	if err != nil || p.Country != "US" {
+		t.Fatalf("Locate = %+v, %v; want the local database's US", p, err)
+	}
+	if len(warns) != 1 || warns[0].Kind != RefreshFailed || warns[0].Days != 20 || !strings.Contains(warns[0].Err, "404") {
+		t.Errorf("warnings %+v, want one failed refresh of a 20 day old database over a 404", warns)
+	}
+	if needsUpdate(dir, source("")) {
+		t.Error("the next launch would try the source again at once")
+	}
+}
+
+func TestAFailedRefreshWithNoUsableDatabaseFails(t *testing.T) {
+	dir := use(t, "Src", source(serve(t, nil)+"/db"))
+	p, _ := staleDB(t, dir)
+	if err := os.WriteFile(p, []byte("half a database"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-2 * day)
+	os.Chtimes(p, old, old)
+	if _, _, err := Locate(context.Background(), "1.2.3.4"); err == nil || !strings.Contains(err.Error(), "404") {
+		t.Errorf("error %v, want the download's 404", err)
+	}
+}
+
+// A caller that gave up is not handed the stale database instead.
+func TestACancelledRefreshFails(t *testing.T) {
+	dir := use(t, "Src", source(serve(t, nil)+"/db"))
+	staleDB(t, dir)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, _, err := Locate(ctx, "1.2.3.4"); !errors.Is(err, context.Canceled) {
+		t.Errorf("error %v, want context.Canceled", err)
+	}
+}
+
+// An error page or a file cut short never replaces the database.
+func TestABadDownloadNeverReplacesTheDatabase(t *testing.T) {
+	for name, served := range map[string][]byte{
+		"not a database": []byte("<html>Service unavailable</html>"),
+		"truncated":      mmdb(now())[:30],
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := use(t, "Src", source(serve(t, map[string][]byte{"/db": served})+"/db"))
+			p, want := staleDB(t, dir)
+
+			_, warns, err := Locate(context.Background(), "1.2.3.4")
+			if got, _ := os.ReadFile(p); !bytes.Equal(got, want) {
+				t.Errorf("the database was replaced by %d bytes", len(got))
+			}
+			if err != nil || len(warns) != 1 || warns[0].Kind != RefreshFailed {
+				t.Errorf("Locate: warnings %+v, error %v; want one failed refresh", warns, err)
+			}
+			if tmp, _ := filepath.Glob(filepath.Join(filepath.Dir(p), ".*")); len(tmp) != 0 {
+				t.Errorf("left %v behind", tmp)
+			}
+		})
+	}
+}
+
+// pausing serves parts, waiting pause before each, then holds the connection
+// open when stall is set.
+func pausing(t *testing.T, pause time.Duration, stall bool, parts ...[]byte) string {
+	t.Helper()
+	done := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, part := range parts {
+			time.Sleep(pause)
+			w.Write(part)
+			w.(http.Flusher).Flush()
+		}
+		if stall {
+			// Bounded, so a download with no timeout fails the test instead of hanging it.
+			select {
+			case <-done:
+			case <-time.After(20 * time.Second):
+			}
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Cleanup(func() { close(done) })
+	return srv.URL + "/db"
+}
+
+func boundReads(t *testing.T, d time.Duration) {
+	old := readTimeout
+	readTimeout = d
+	t.Cleanup(func() { readTimeout = old })
+}
+
+func TestAStalledDownloadFails(t *testing.T) {
+	for name, parts := range map[string][][]byte{"no response": nil, "a body that stops": {[]byte("half")}} {
+		t.Run(name, func(t *testing.T) {
+			use(t, "Src", source(pausing(t, 0, true, parts...)))
+			boundReads(t, 500*time.Millisecond)
+			_, _, err := Locate(context.Background(), "1.2.3.4")
+			if err == nil || !strings.Contains(err.Error(), "no data for 500ms") {
+				t.Errorf("error %v, want no data for 500ms", err)
+			}
+		})
+	}
+}
+
+// Twelve parts 200ms apart take longer than the bound, which is per wait.
+func TestASlowDownloadThatKeepsArrivingIsNotCut(t *testing.T) {
+	db := mmdb(now())
+	var parts [][]byte
+	for i := 0; i < 12; i++ {
+		parts = append(parts, db[i*len(db)/12:(i+1)*len(db)/12])
+	}
+	use(t, "Src", source(pausing(t, 200*time.Millisecond, false, parts...)))
+	boundReads(t, 2*time.Second)
+	if _, _, err := Locate(context.Background(), "1.2.3.4"); err != nil {
+		t.Error(err)
+	}
+}

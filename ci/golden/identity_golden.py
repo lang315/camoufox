@@ -448,7 +448,7 @@ def record_geometry():
             ('clampWindowDimensions', fp.clamp_window_dimensions),
             ('clampScreenToDisplay', lambda d: fp.clamp_screen_to_display(d, cap_w, cap_h)),
             ('clampWindowPosition', fp.clamp_window_position),
-            ('raiseScreenToModernFloor', fp.raise_screen_to_modern_floor),
+            ('raiseScreenToModernFloor', lambda d: fp.raise_screen_to_modern_floor(d, target)),
             ('repairScreenOrientation', coherence.repair_screen_orientation),
         ):
             d = copy.deepcopy(c)
@@ -459,8 +459,8 @@ def record_geometry():
         d = copy.deepcopy(c)
         if coherence.screen_is_implausible(d):
             coherence.repair_screen_orientation(d)
-            fp.raise_screen_to_modern_floor(d)
-        fp.raise_screen_to_modern_floor(d)
+            fp.raise_screen_to_modern_floor(d, target)
+        fp.raise_screen_to_modern_floor(d, target)
         fp.clamp_screen_to_display(d, cap_w, cap_h)
         fp.follow_baseline_protection(d, target)
         fp.clamp_window_dimensions(d)

@@ -1,6 +1,146 @@
 {
  "rules": [
   {
+   "os": "win",
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 1920
+   },
+   "keep": [],
+   "validate": [
+    [
+     "avail-bounds",
+     "screen.availLeft 1920 + availWidth 1920 runs past screen.width 1920",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 0
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 1920
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 1080
+   },
+   "keep": [],
+   "validate": [
+    [
+     "avail-bounds",
+     "screen.availTop 1080 + availHeight 1040 runs past screen.height 1080",
+     []
+    ]
+   ],
+   "apply": [],
+   "applied": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 40
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 1080
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 1920
+   },
+   "keep": [
+    "screen.availLeft"
+   ],
+   "validate": [
+    [
+     "avail-bounds",
+     "screen.availLeft 1920 + availWidth 1920 runs past screen.width 1920",
+     []
+    ]
+   ],
+   "apply": [
+    [
+     "avail-bounds",
+     "screen.availLeft 1920 + availWidth 1920 runs past screen.width 1920",
+     [
+      "screen.availLeft"
+     ]
+    ]
+   ],
+   "applied": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 1920
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availLeft": 1920
+   }
+  },
+  {
+   "os": "win",
+   "config": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 40
+   },
+   "keep": [],
+   "validate": [],
+   "apply": [],
+   "applied": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 40
+   },
+   "drop": [],
+   "dropped": {
+    "screen.width": 1920,
+    "screen.height": 1080,
+    "screen.availWidth": 1920,
+    "screen.availHeight": 1040,
+    "screen.availTop": 40
+   }
+  },
+  {
    "os": "mac",
    "config": {
     "webGl:renderer": "Apple M1, or similar",
@@ -2300,6 +2440,7 @@
  ],
  "screens": [
   {
+   "os": "win",
    "config": {
     "screen.width": 1440,
     "screen.height": 2560,
@@ -2314,6 +2455,7 @@
    }
   },
   {
+   "os": "win",
    "config": {
     "screen.width": 736,
     "screen.height": 414,
@@ -2328,6 +2470,7 @@
    }
   },
   {
+   "os": "win",
    "config": {
     "screen.width": 600,
     "screen.height": 1000,
@@ -2342,6 +2485,7 @@
    }
   },
   {
+   "os": "win",
    "config": {
     "screen.width": 1024,
     "screen.height": 600
@@ -2352,6 +2496,7 @@
    }
   },
   {
+   "os": "win",
    "config": {
     "screen.width": 1920,
     "screen.height": 1080,
@@ -2363,6 +2508,21 @@
     "screen.height": 1080,
     "screen.availWidth": 1920,
     "screen.availHeight": 1040
+   }
+  },
+  {
+   "os": "mac",
+   "config": {
+    "screen.width": 736,
+    "screen.height": 414,
+    "screen.availWidth": 736,
+    "screen.availHeight": 390
+   },
+   "repaired": {
+    "screen.width": 1280,
+    "screen.height": 800,
+    "screen.availWidth": 1280,
+    "screen.availHeight": 776
    }
   }
  ],

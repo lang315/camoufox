@@ -2244,7 +2244,7 @@ export async function launchOptions({
 	// A preset whose screen is a phone viewport is not a real desktop device.
 	if (!userSetScreenWindow && coherence.screenIsImplausible(config)) {
 		coherence.repairScreenOrientation(config);
-		utilsDeps.raiseScreenToModernFloor(config);
+		utilsDeps.raiseScreenToModernFloor(config, targetOs);
 	}
 
 	// Correct fingerprint inconsistencies that leak as headless /
@@ -2277,7 +2277,7 @@ export async function launchOptions({
 		// where its size is one a desktop has (#729, #700). Synthetic draws only:
 		// a preset is a real device.
 		if (!usedPreset) {
-			utilsDeps.raiseScreenToModernFloor(config);
+			utilsDeps.raiseScreenToModernFloor(config, targetOs);
 		}
 		// Headless has no display, so it reports devicePixelRatio 1. Before the
 		// clamps below, which only shrink.
@@ -2502,6 +2502,17 @@ export async function launchOptions({
 
 	// Set geolocation
 	if (pyTruthy(geoip)) {
+		// A position is a pair: filled from the exit, one coordinate alone names
+		// a place that is neither the caller's nor the exit's (#793).
+		const position = ["geolocation:latitude", "geolocation:longitude"];
+		const given = position.filter((key) => key in config);
+		if (given.length === 1) {
+			const missing = position.find((key) => !(key in config));
+			throw new InvalidPropertyType(
+				`config sets ${given[0]} without ${missing}, and geoip runs. ` +
+					`Set both, or drop ${given[0]}.`,
+			);
+		}
 		let geoipIp: string;
 		if (geoip === true) {
 			// Find the user's IP address
@@ -2549,6 +2560,8 @@ export async function launchOptions({
 			);
 		}
 		for (const [key, value] of Object.entries(geolocation.asConfig())) {
+			// The caller's position replaces geoip's whole, accuracy included.
+			if (given.length && key.startsWith("geolocation:")) continue;
 			if (key === "timezone") {
 				setInto(config, key, value);
 			} else {

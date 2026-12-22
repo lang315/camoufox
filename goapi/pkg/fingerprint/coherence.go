@@ -47,6 +47,8 @@ const (
 	browserChromeHeight     = 86
 	modernFloorWidth        = 1366 // fingerprints.py MODERN_SCREEN_FLOOR
 	modernFloorHeight       = 768
+	macFloorWidth           = 1280 // fingerprints.py MAC_SCREEN_FLOOR
+	macFloorHeight          = 800
 )
 
 var (
@@ -162,9 +164,9 @@ func repairSourceScreen(cfg *config.Config, opts Options, targetOS string) error
 		}
 		if checkScreenShape(c, "") != "" {
 			repairScreenOrientation(c)
-			raiseScreenToModernFloor(c)
+			raiseScreenToModernFloor(c, osName)
 		} else if opts.Fingerprint != nil {
-			raiseScreenToModernFloor(c)
+			raiseScreenToModernFloor(c, osName)
 		}
 		return nil
 	})
@@ -667,6 +669,12 @@ func checkAvailBounds(c identity, _ string) string {
 	if height != 0 && availH != 0 && availH > height {
 		return fmt.Sprintf("screen.availHeight %s exceeds screen.height %s", pyStr(availH), pyStr(height))
 	}
+	for _, e := range availEdges(c) {
+		if start, extent, ok := e.runsPast(c); ok {
+			return fmt.Sprintf("screen.avail%s %s + avail%s %s runs past screen.%s %s",
+				e.edge, pyStr(start), e.size, pyStr(extent), strings.ToLower(e.size), pyStr(e.total))
+		}
+	}
 	return ""
 }
 
@@ -679,6 +687,32 @@ func repairAvailBounds(c identity, _ string) {
 	if availH, _ := number(c["screen.availHeight"]); height != 0 && availH > height {
 		c["screen.availHeight"] = height
 	}
+	// The area keeps its size, so its inset is a primary monitor's.
+	for _, e := range availEdges(c) {
+		if _, extent, ok := e.runsPast(c); ok {
+			c["screen.avail"+e.edge] = e.total - extent
+		}
+	}
+}
+
+// availEdge is one axis of the available area against the screen's.
+type availEdge struct {
+	edge, size string
+	total      float64
+}
+
+func availEdges(c identity) []availEdge {
+	width, _ := number(c["screen.width"])
+	height, _ := number(c["screen.height"])
+	return []availEdge{{"Left", "Width", width}, {"Top", "Height", height}}
+}
+
+// runsPast reports whether the area ends beyond the screen, which starts at 0,0.
+// A recording from a second monitor starts it at that monitor's desktop offset.
+func (e availEdge) runsPast(c identity) (start, extent float64, ok bool) {
+	start, _ = number(c["screen.avail"+e.edge])
+	extent, _ = number(c["screen.avail"+e.size])
+	return start, extent, e.total != 0 && start != 0 && extent != 0 && start+extent > e.total
 }
 
 func checkArchAgreement(c identity, _ string) string {
@@ -947,15 +981,24 @@ func repairScreenOrientation(c identity) {
 // raiseScreenToModernFloor is fingerprints.py raise_screen_to_modern_floor:
 // netbook-era geometry lifted to what current hardware reports, keeping the
 // screen-to-available gap.
-func raiseScreenToModernFloor(c identity) {
+func raiseScreenToModernFloor(c identity, targetOS string) {
 	sw, _ := number(c["screen.width"])
 	sh, _ := number(c["screen.height"])
-	if sw == 0 || sh == 0 || (sw >= modernFloorWidth && sh >= modernFloorHeight) {
+	floorW, floorH := float64(modernFloorWidth), float64(modernFloorHeight)
+	if targetOS == "mac" {
+		floorW, floorH = macFloorWidth, macFloorHeight
+	}
+	if sw == 0 || sh == 0 || (sw >= floorW && sh >= floorH) {
 		return
 	}
 	aw, _ := number(c["screen.availWidth"])
 	ah, _ := number(c["screen.availHeight"])
-	newW, newH := max(sw, modernFloorWidth), max(sh, modernFloorHeight)
+	// A Mac takes the recorded screen whole: lifting one axis alone makes a size
+	// no Mac reports.
+	newW, newH := max(sw, floorW), max(sh, floorH)
+	if targetOS == "mac" {
+		newW, newH = floorW, floorH
+	}
 	c["screen.width"], c["screen.height"] = newW, newH
 	if aw != 0 {
 		c["screen.availWidth"] = max(1, newW-max(0, sw-aw))

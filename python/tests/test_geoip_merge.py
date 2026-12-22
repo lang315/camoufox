@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from camoufox import utils
+from camoufox.exceptions import InvalidPropertyType
 
 GEO = {
     'timezone': 'America/Chicago',
@@ -15,6 +16,7 @@ GEO = {
     'locale:script': 'Latn',
     'geolocation:latitude': 33.4,
     'geolocation:longitude': -112.0,
+    'geolocation:accuracy': 50.0,
 }
 
 
@@ -53,9 +55,33 @@ def test_geoip_fills_timezone_when_user_unset(monkeypatch):
     assert cfg['locale:region'] == 'US'
 
 
-def test_geoip_overwrites_non_override_keys_even_if_present(monkeypatch):
-    cfg, _ = _launch(monkeypatch, {'geolocation:latitude': 0.0})
-    assert cfg['geolocation:latitude'] == 33.4
+def test_geoip_keeps_the_callers_coordinates(monkeypatch):
+    cfg, _ = _launch(monkeypatch, {'geolocation:latitude': 0.0, 'geolocation:longitude': 10.0})
+
+    assert (cfg['geolocation:latitude'], cfg['geolocation:longitude']) == (0.0, 10.0)  # #793
+    assert 'geolocation:accuracy' not in cfg     # it describes the exit's position
+    assert cfg['timezone'] == 'America/Chicago'  # the rest of geoip's stays
+
+
+@pytest.mark.parametrize('key', ['geolocation:latitude', 'geolocation:longitude'])
+@pytest.mark.parametrize('how', [{'geoip': True}, {'geoip': '203.0.113.7'}, {'proxy': {'server': 'http://proxy.example:8080'}}])
+def test_one_coordinate_under_geoip_fails_before_any_lookup(monkeypatch, key, how):
+    def lookup(*_a, **_k):
+        pytest.fail('the lookup ran')
+
+    for name in ('public_ip', 'public_ipv6', 'get_geolocation'):
+        monkeypatch.setattr(utils, name, lookup)
+    other = {'geolocation:latitude': 'geolocation:longitude', 'geolocation:longitude': 'geolocation:latitude'}[key]
+
+    with pytest.raises(InvalidPropertyType, match=other):
+        utils.launch_options(config={key: 1.0}, os='linux', headless=True, i_know_what_im_doing=True, **how)
+
+
+def test_one_coordinate_without_geoip_launches(monkeypatch):
+    opts = utils.launch_options(
+        config={'geolocation:latitude': 1.0}, geoip=False, os='linux', headless=True, i_know_what_im_doing=True
+    )
+    assert opts['env']
 
 
 @pytest.mark.parametrize(
