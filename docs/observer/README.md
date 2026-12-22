@@ -57,6 +57,50 @@ why `about:observer` is not one.
   `5` screen, `6` fonts, `7` audio).
 - **`requests`** — the network requests that site issued.
 
+## Headless against headful
+
+`browser/tests/build-tester/observer/headless_parity.py` answers one question:
+does a page's code read other surfaces, or contact other hosts, headless than
+headful? It loads the page twice, headful then headless, launched as the Python
+launcher launches them (`Camoufox(...)`, default addons included), and reads each
+side's records over Marionette, which runs beside Juggler on the same launch
+(`about:observer` loads in the parent process, which Playwright cannot drive). On Linux the headful side is `headless="virtual"`.
+
+```bash
+pip install -r browser/tests/build-tester/requirements.txt
+cd browser/tests/build-tester/observer
+python3 headless_parity.py --binary <camoufox-bin>   # the local page; default: the launcher's own build
+python3 headless_parity.py --live https://example.com/ --out ~/parity.json
+```
+
+Every output lists what the readout adds to the shipped launch: `CAMOU_OBSERVE=1`,
+one identity (of the host's OS) drawn once and passed as `fingerprint=`, the
+global random seeded alike before both launches, and Marionette (`--marionette`,
+`MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, `marionette.port`, with
+`remote.prefs.recommended=false`), whose session opens after the page settled
+(8 seconds).
+
+The two launch configs are compared key by key. The launcher's own headless
+differences are the display variables (`DISPLAY`, `GDK_BACKEND`,
+`WAYLAND_DISPLAY`, `MOZ_ENABLE_WAYLAND`) and, when a headful window must fit a
+real monitor, the screen and window geometry; any other difference is
+`UNMEASURED`.
+
+| Verdict | Exit | Meaning |
+|---|---|---|
+| `PASS` | 0 | Both sides recorded the same `(site, surface)` pairs. A host contacted on one side only is listed, not a failure. |
+| `FAIL` | 1 | A surface was seen in one mode only; the output names it. |
+| `UNMEASURED` | 3 | A side did not load, recorded no surface, had no desktop, or the launches differ in more than the display mode. |
+
+A `--live` URL gets one load per side and is refused when `CI` is set. Its
+details (sites, surface names, hosts, config key names; no URLs, values or page
+content) go to `--out`, outside the repository; standard output shows the verdict
+and counts.
+
+**Limits.** The observer sees seven surfaces, each as seen or not seen. `PASS`
+means no difference at that resolution. It does not mean the page cannot tell
+headless from headful, and everything under "What it CANNOT see" applies.
+
 ## What it CANNOT see (read this — silence is not safety)
 
 The list below matters. A surface being

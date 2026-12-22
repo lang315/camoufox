@@ -74,6 +74,25 @@ def test_exit_codes():
     assert hp.EXIT == {"PASS": 0, "FAIL": 1, "UNMEASURED": 3}
 
 
+def test_each_side_launches_from_the_identity_as_drawn():
+    # A launch writes into the fingerprint it is given, and the launcher salts its draws
+    # with that dict: a shared one gives the second side other media devices and GPU.
+    seen = []
+
+    def launch(url, headless, fingerprint, *args, **kwargs):
+        seen.append(dict(fingerprint["screen"]))
+        fingerprint["screen"]["width"] = 1
+        return side()
+
+    real = hp.draw_identity, hp.measure
+    hp.draw_identity, hp.measure = lambda: {"screen": {"width": 1920}}, launch
+    try:
+        hp.run("a", "b")
+    finally:
+        hp.draw_identity, hp.measure = real
+    assert seen == [{"width": 1920}, {"width": 1920}], seen
+
+
 def refused(argv, ci=""):
     before = os.environ.get("CI")
     os.environ["CI"] = ci

@@ -1,6 +1,6 @@
 """Does a page's code read other fingerprint surfaces, or contact other hosts, headless
 than headful? Two loads launched as the Python launcher launches them, one drawn
-identity, CAMOU_OBSERVE=1, read back from about:observer. See docs/observer/README.md.
+identity, CAMOU_OBSERVE=1, the records read back over Marionette. See docs/observer/README.md.
 
     python headless_parity.py [--binary BIN]                  # the local page
     python headless_parity.py --live URL --out FILE.json      # one load per side
@@ -8,11 +8,13 @@ identity, CAMOU_OBSERVE=1, read back from about:observer. See docs/observer/READ
 Exit codes: 0 PASS, 1 FAIL, 3 UNMEASURED.
 """
 import argparse
+import copy
 import json
 import os
 import random
 import re
 import secrets
+import socket
 import sys
 import time
 from pathlib import Path
@@ -37,7 +39,9 @@ ADDED_TO_THE_SHIPPED_LAUNCH = [
     "env CAMOU_OBSERVE=1",
     "one identity drawn with generate_fingerprint() and passed as fingerprint= to both sides",
     "the global random seeded alike before both launches (canvas seed, window position)",
-    "a second tab on about:observer, opened after the page settled",
+    "args --marionette and env MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1: Marionette listens beside Juggler",
+    "prefs marionette.port and remote.prefs.recommended=false, so Marionette changes no other pref",
+    "a Marionette session opened after the page settled, to read the observer",
 ]
 
 
@@ -111,9 +115,33 @@ def _record_launch(opts):
     return {
         "config": json.loads("".join(v for _, v in chunks) or "{}"),
         "env": {k: v for k, v in env.items() if not k.startswith(("CAMOU_CONFIG_", "CAMOU_PREFS_"))},
-        "prefs": opts.get("firefox_user_prefs", {}),
+        # The port is free-picked per side.
+        "prefs": {k: v for k, v in opts.get("firefox_user_prefs", {}).items() if k != "marionette.port"},
         "options": {k: v for k, v in opts.items() if k not in ("env", "firefox_user_prefs", "headless")},
     }
+
+
+def _free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def _read_observer(port):
+    """The Collector's rows, from chrome context. about:observer loads in the parent
+    process, which Juggler cannot drive."""
+    from marionette_driver.marionette import Marionette
+
+    marionette = Marionette(host="127.0.0.1", port=port)
+    marionette.start_session()
+    try:
+        with marionette.using_context("chrome"):
+            raw = marionette.execute_script(harness.SNAPSHOT_JS)
+    finally:
+        marionette.delete_session()
+    if raw.startswith("ERR:"):
+        raise RuntimeError(raw)
+    return json.loads(raw)
 
 
 def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact=False):
@@ -140,13 +168,16 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
         return opts
 
     stage = "launch failed"
+    port = _free_port()
     sync_api.launch_options = recording
     try:
         random.seed(seed)
         with sync_api.Camoufox(
             headless=headless,
             fingerprint=fingerprint,
-            env={**os.environ, "CAMOU_OBSERVE": "1"},
+            env={**os.environ, "CAMOU_OBSERVE": "1", "MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"},
+            args=["--marionette"],
+            firefox_user_prefs={"marionette.port": port, "remote.prefs.recommended": False},
             executable_path=binary,
         ) as browser:
             stage = "did not load"
@@ -156,11 +187,8 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
                 record["reason"] = f"did not load: HTTP {response.status if response else 'no response'}"
                 return record
             time.sleep(settle)
-            stage = "could not read about:observer"
-            reader = browser.new_page()
-            reader.goto("about:observer")
-            reader.wait_for_function("document.getElementById('raw').textContent", timeout=30_000)
-            record["rows"] = json.loads(reader.locator("#raw").text_content())
+            stage = "could not read the observer"
+            record["rows"] = _read_observer(port)
     except Exception as e:  # any failure is UNMEASURED, never a pass
         record["reason"] = why(stage, e)
         return record
@@ -178,7 +206,7 @@ def run(url_headful, url_headless, binary=None, settle=SETTLE, redact=False):
     """Both sides, headful first. Returns (result, headful record, headless record)."""
     fingerprint, seed = draw_identity(), secrets.randbits(32)
     sides = [
-        measure(url, mode, fingerprint, seed, binary=binary, settle=settle, redact=redact)
+        measure(url, mode, copy.deepcopy(fingerprint), seed, binary=binary, settle=settle, redact=redact)
         for url, mode in ((url_headful, headful_mode()), (url_headless, True))
     ]
     return (compare(*sides), *sides)
