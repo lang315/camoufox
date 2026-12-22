@@ -20,7 +20,7 @@ later change should read first.
 
 **Root cause.** `geoipDeps.openDatabase` was a `readFileSync` per call, where Python and goapi map the file. `warnings.yml` is shared with Python and was printed as written.
 
-**Fix.** The reader of an installed database is kept until the file's mtime or size changes; a staged download is not kept. `warn()` writes `name=value` options as object keys (`geoip: false`). Mapping the file was rejected: Node has no `mmap` without a native dependency. Error messages keep their text, which the goldens compare with Python's.
+**Fix.** The reader of an installed database is kept until the file's mtime or size changes; a staged download is not kept. `loadWarnings()` writes the templates' `name=value` options as object keys (`geoip: false`) and Playwright's names in camelCase (`isMobile`); values put into a template keep their own text. Mapping the file was rejected: Node has no `mmap` without a native dependency. Error messages keep their text, which the goldens compare with Python's.
 
 **Behaviour change.** The process keeps the database in memory between lookups.
 
@@ -36,7 +36,7 @@ later change should read first.
 
 **Root cause.** The init script took `preset['timezone']` first and the context options took `config['timezone']` first. `NewContext` also passed the caller's `timezone_id`, and the proxy exit's, only to Playwright, never to the fingerprint. goapi did the same with a preset behind a proxy.
 
-**Fix.** The init script reads the config's zone, which already holds the preset's unless the argument or an override replaced it. `NewContext` and `AsyncNewContext` hand `timezone_id` to `generate_context_fingerprint` (`generateContextFingerprint`); goapi settles the zone before it builds the script.
+**Fix.** The init script reads the config's zone, which already holds the preset's unless the argument or an override replaced it, and the context options no longer fall back to the preset's. `NewContext` and `AsyncNewContext` hand `timezone_id` to `generate_context_fingerprint` (`generateContextFingerprint`); goapi settles the zone before it builds the script.
 
 **Evidence.** Red on `f100f9d9`: `python/tests/test_context_timezone.py`, `typescript/tests/context-timezone.test.ts`, `goapi/context_timezone_test.go`.
 

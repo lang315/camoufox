@@ -2336,8 +2336,7 @@ export function generateContextFingerprint({
 	}
 	const dpr = screen.devicePixelRatio;
 	if (pyTruthy(dpr)) contextOptions.deviceScaleFactor = dpr;
-	let tz = config.timezone;
-	if (!pyTruthy(tz)) tz = resolvedPreset.timezone;
+	const tz = config.timezone;
 	if (pyTruthy(tz)) contextOptions.timezoneId = tz;
 	const navLang = config["navigator.language"];
 	if (pyTruthy(navLang)) contextOptions.locale = navLang;

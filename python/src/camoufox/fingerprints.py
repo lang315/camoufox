@@ -2070,8 +2070,6 @@ def generate_context_fingerprint(
     if dpr:
         context_options['device_scale_factor'] = dpr
     tz = config.get('timezone')
-    if not tz and isinstance(preset, dict):
-        tz = preset.get('timezone')
     if tz:
         context_options['timezone_id'] = tz
     nav_lang = config.get('navigator.language')
