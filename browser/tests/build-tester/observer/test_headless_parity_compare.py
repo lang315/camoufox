@@ -70,6 +70,23 @@ def test_any_other_difference_is_unmeasured_and_named():
         assert r["unexplained_differences"] == [f"{kind}:{key}"]
 
 
+def test_a_monitor_below_the_screen_floor_is_named_as_the_cause():
+    def sides(monitor, headful_config):
+        headful = dict(side(config={"screen.width": 1024, **headful_config}), monitor=monitor)
+        return headful, side(config={"screen.width": 1366, "webGl:renderer": "a", "mediaDevices:micros": 1})
+
+    seeded = {"webGl:renderer": "b", "mediaDevices:micros": 2}
+    r = hp.compare(*sides((1024, 768), seeded))
+    assert r["verdict"] == "UNMEASURED", r
+    assert len(r["reasons"]) == 1, r
+    for part in ("1024x768", "1366x768", "screen size seeds", "config:mediaDevices:micros, config:webGl:renderer"):
+        assert part in r["reasons"][0], (part, r["reasons"])
+    # Not the monitor's doing: a large monitor, or a difference the screen does not seed.
+    for monitor, config in (((1920, 1080), seeded), ((1024, 768), {**seeded, "canvas:seed": 1})):
+        r = hp.compare(*sides(monitor, config))
+        assert r["verdict"] == "UNMEASURED" and "screen size seeds" not in " ".join(r["reasons"]), r
+
+
 def test_exit_codes():
     assert hp.EXIT == {"PASS": 0, "FAIL": 1, "UNMEASURED": 3}
 
@@ -108,7 +125,11 @@ def test_an_add_ons_own_reads_are_left_out_and_a_web_host_that_looks_alike_is_no
 
 
 def refused(argv, ci=""):
-    before = os.environ.get("CI")
+    def launched(*args, **kwargs):
+        raise AssertionError(f"a refused command line reached a launch: {argv}")
+
+    before, real_run = os.environ.get("CI"), hp.run
+    hp.run = launched
     os.environ["CI"] = ci
     err = io.StringIO()
     try:
@@ -118,6 +139,7 @@ def refused(argv, ci=""):
         assert e.code == 2, e.code
         return err.getvalue()
     finally:
+        hp.run = real_run
         if before is None:
             del os.environ["CI"]
         else:

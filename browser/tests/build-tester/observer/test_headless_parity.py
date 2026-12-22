@@ -4,11 +4,22 @@ Which side reads more is set by the URL's query, never guessed from the display 
 """
 import json
 import socket
+import sys
 
 import harness
 import headless_parity as hp
 
 HERE = hp.HERE
+
+
+def below_the_screen_floor():
+    """macOS only: the monitor, as measured, when it is too small for one identity on both
+    sides. e2e.yml raises the Windows monitor, so there a small one fails like anywhere else."""
+    from camoufox.fingerprints import MODERN_SCREEN_FLOOR
+    from camoufox.utils import get_screen_cons
+
+    screen = get_screen_cons(False) if sys.platform == "darwin" else None
+    return screen and (screen.max_width < MODERN_SCREEN_FLOOR[0] or screen.max_height < MODERN_SCREEN_FLOOR[1])
 
 
 def check(title, verdict, url_headful, url_headless, settle=hp.SETTLE):
@@ -25,6 +36,11 @@ def check(title, verdict, url_headful, url_headless, settle=hp.SETTLE):
 def main():
     with harness.serve(HERE) as port:
         page = f"http://127.0.0.1:{port}/headless_parity.html"
+        if below_the_screen_floor():
+            result = check("a monitor below the screen floor", "UNMEASURED", page, page)
+            assert len(result["reasons"]) == 1 and "screen size seeds" in result["reasons"][0], result
+            print("No comparison is possible on this monitor: the other scenarios were not run.")
+            return
         check("the same page in both modes", "PASS", page, page)
         result = check("canvas read headful only", "FAIL", page + "?extra=canvas", page)
         assert result["surfaces_only_headful"] == [("127.0.0.1", "canvas")], result

@@ -34,6 +34,8 @@ _LAUNCHER_DIFFERENCES = re.compile(
     r"|window\.(outerWidth|outerHeight|innerWidth|innerHeight|screenX|screenY))"
     r"|env:(DISPLAY|GDK_BACKEND|WAYLAND_DISPLAY|MOZ_ENABLE_WAYLAND))$"
 )
+# What the screen size seeds (identity_seed): these follow a screen that differs.
+_SCREEN_SEEDED = re.compile(r"^(config:(fonts|voices|mediaDevices:.+|webGl2?:.+)|prefs:webgl\.enable-webgl2)$")
 # What the readout adds to the shipped launch; every output lists it.
 ADDED_TO_THE_SHIPPED_LAUNCH = [
     "env CAMOU_OBSERVE=1",
@@ -55,9 +57,24 @@ def _differences(headful, headless):
     return names
 
 
+def _small_monitor(monitor, differences, unexplained):
+    """The reason when the headful monitor made the launcher draw two identities, else None."""
+    from camoufox.fingerprints import MODERN_SCREEN_FLOOR
+
+    if not (monitor and unexplained and all(_SCREEN_SEEDED.match(d) for d in unexplained)
+            and {"config:screen.width", "config:screen.height"} & set(differences)):
+        return None
+    if all(size >= floor for size, floor in zip(monitor, MODERN_SCREEN_FLOOR)):
+        return None
+    return ("the headful monitor is {}x{}, below the launcher's screen floor of {}x{}: headful, the screen is "
+            "cut to the monitor, and the screen size seeds what differs ({}). Use a monitor of at least the "
+            "floor.".format(*monitor, *MODERN_SCREEN_FLOOR, ", ".join(unexplained)))
+
+
 def compare(headful, headless):
     """The verdict on two side records: {"reason": str|None, "surfaces": {(site, name)},
-    "hosts": {host}, "launch": {"config": {}, "env": {}, "prefs": {}, "options": {}}}."""
+    "hosts": {host}, "launch": {"config": {}, "env": {}, "prefs": {}, "options": {}}} and, on a
+    headful side drawn on a real monitor, "monitor": (width, height)."""
     reasons = []
     for name, record in (("headful", headful), ("headless", headless)):
         if record["reason"]:
@@ -66,7 +83,10 @@ def compare(headful, headless):
             reasons.append(f"{name}: recorded no surface")
     differences = _differences(headful, headless)
     unexplained = [d for d in differences if not _LAUNCHER_DIFFERENCES.match(d)]
-    if unexplained:
+    cause = _small_monitor(headful.get("monitor"), differences, unexplained)
+    if cause:
+        reasons.append(cause)
+    elif unexplained:
         reasons.append("launched with differences beyond the display mode: " + ", ".join(unexplained))
     only = {
         "surfaces_only_headful": sorted(headful["surfaces"] - headless["surfaces"]),
@@ -171,9 +191,13 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
         detail = "" if redact else ": " + str(e).split("\n")[0]
         return f"{stage}: {type(e).__name__}{detail}"
 
-    if headless is False and sys.platform == "win32" and get_screen_cons(False) is None:
-        record["reason"] = "no desktop to draw a headful window on"
-        return record
+    if headless is False:
+        screen = get_screen_cons(False)
+        if screen:
+            record["monitor"] = (screen.max_width, screen.max_height)
+        elif sys.platform == "win32":
+            record["reason"] = "no desktop to draw a headful window on"
+            return record
 
     launch_options = sync_api.launch_options
 
@@ -232,6 +256,7 @@ def report(result, headful, headless):
         "surfaces_headless": sorted(headless["surfaces"]),
         "hosts_headful": sorted(headful["hosts"]),
         "hosts_headless": sorted(headless["hosts"]),
+        "monitor": headful.get("monitor"),
         "addons_left_out": sorted({*headful["addons"].values(), *headless["addons"].values()}),
         "added_to_the_shipped_launch": ADDED_TO_THE_SHIPPED_LAUNCH,
     }
