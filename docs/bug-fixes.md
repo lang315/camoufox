@@ -22,9 +22,11 @@ later change should read first.
 
 **Fix.** Both coordinates from the caller replace geoip's whole position, accuracy included; the timezone, locale and WebRTC address still come from the exit. `exclude_addons` takes members or names, and an unknown name raises `ValueError`.
 
-**Behaviour change.** Where geoip runs, set by the caller or on by itself with a proxy, a config with exactly one of the two coordinates now fails with `InvalidPropertyType` before any lookup, in all three launchers. Before, goapi paired the caller's one with the exit's other, a point that is neither place, and Python and TypeScript discarded it. Without geoip nothing changes.
+**Behaviour change.** Where geoip runs, set by the caller or on by itself with a proxy, a config with exactly one of the two coordinates now fails with `InvalidPropertyType` before any lookup, in all three launchers. Before, goapi paired the caller's one with the exit's other, a point that is neither place, and Python and TypeScript discarded it. Without geoip nothing changes. A name in Python's `exclude_addons` that is no `DefaultAddons` value, ignored before, now raises `ValueError`; TypeScript and goapi still ignore one.
 
-**Evidence.** Red on `ff17e056`: `python/tests/test_geoip_merge.py`, `python/tests/test_addons.py`, `typescript/tests/caller-position.test.ts` and `goapi/caller_position_test.go`.
+**Evidence.** Red on `ff17e056`: `python/tests/test_geoip_merge.py`, `python/tests/test_addons.py`, `typescript/tests/caller-position.test.ts` and `goapi/caller_position_test.go`; green with the fix, and red again with the check, the position skip and the name lookup turned off. The decision is in `a-proxy-turns-geoip-on` (`ci/tribal-rules.yml`).
+
+**What misled the investigation.** goapi already kept both coordinates, which read as if it needed no change; it was the launcher that paired a lone one with the exit's other.
 
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
