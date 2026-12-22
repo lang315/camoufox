@@ -32,11 +32,32 @@ export interface RecordedWarning {
 
 const recorder = new AsyncLocalStorage<RecordedWarning[]>();
 
+const JS_VALUES: Record<string, string> = {
+	True: "true",
+	False: "false",
+	None: "null",
+	"{'arch': 'x86'}": '{ arch: "x86" }',
+};
+
+/**
+ * A message's options as a TypeScript caller writes them. warnings.yml is
+ * shared with Python and names them as keyword arguments (`geoip=False`); the
+ * npm options have the same names, as object keys (`geoip: false`).
+ */
+export function jsOptionSyntax(message: string): string {
+	return message.replace(
+		/\b([a-z_]+)=(True|False|None|'[^']*'|"[^"]*"|\{'arch': 'x86'\})/g,
+		(_, name: string, value: string) =>
+			`${name}: ${JS_VALUES[value] ?? `"${value.slice(1, -1)}"`}`,
+	);
+}
+
 /**
  * Emit a warning. While a `recordWarnings()` block is active the warning is
  * captured instead of printed, as Python's catch_warnings(record=True) does.
  */
 export function warn(message: string, category = "RuntimeWarning"): void {
+	message = jsOptionSyntax(message);
 	const captured = recorder.getStore();
 	if (captured) {
 		captured.push({ category, message });

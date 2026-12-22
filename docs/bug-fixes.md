@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #798: the npm launcher reread the GeoIP database and warned in Python syntax
+
+**Resolved by:** #798. Found by the audit in #791.
+
+**Symptom.** Every GeoIP lookup in TypeScript read the whole database (125 MB) again, and npm warnings told the caller to pass `geoip=False` or `i_know_what_im_doing=True`.
+
+**Root cause.** `geoipDeps.openDatabase` was a `readFileSync` per call, where Python and goapi map the file. `warnings.yml` is shared with Python and was printed as written.
+
+**Fix.** The reader of an installed database is kept until the file's mtime or size changes; a staged download is not kept. `warn()` writes `name=value` options as object keys (`geoip: false`). Mapping the file was rejected: Node has no `mmap` without a native dependency. Error messages keep their text, which the goldens compare with Python's.
+
+**Behaviour change.** The process keeps the database in memory between lookups.
+
+**Evidence.** Red on `f100f9d9`: `typescript/tests/geoip-config.test.ts`, `typescript/tests/warnings.test.ts`. Ten lookups on the default database: 206 to 362 ms and 754 MB of peak RSS growth before, 23 to 28 ms and 126 MB after.
+
+**What misled the investigation.** A first measurement showed no change, because the file it read was outside the database directory, which is not cached.
+
 ## #803: a context's init script kept the preset's zone over the caller's
 
 **Resolved by:** #803.

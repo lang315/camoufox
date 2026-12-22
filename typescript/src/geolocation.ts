@@ -45,14 +45,27 @@ export interface MmdbReader {
 	close?(): void;
 }
 
+/** The installed databases read so far, by path, each with the file's stamp. */
+const readers = new Map<string, { stamp: string; reader: MmdbReader }>();
+
 /**
  * Injection points (tests replace them): opening an mmdb, and downloading.
  */
 export const geoipDeps = {
+	// Node has no mmap, where Python and goapi map the file (over 100 MB), so an
+	// installed database is read once and kept until a refresh replaces it.
 	async openDatabase(mmdbPath: string): Promise<MmdbReader> {
 		const { Reader } = await import("maxmind");
-		const buffer = fs.readFileSync(mmdbPath);
-		return new Reader(buffer);
+		const { mtimeMs, size } = fs.statSync(mmdbPath);
+		const stamp = `${mtimeMs} ${size}`;
+		const kept = readers.get(mmdbPath);
+		if (kept?.stamp === stamp) return kept.reader;
+		const reader = new Reader(fs.readFileSync(mmdbPath));
+		// Not a staged download, which is checked once and renamed away.
+		if (path.dirname(mmdbPath) === MMDB_DIR) {
+			readers.set(mmdbPath, { stamp, reader });
+		}
+		return reader;
 	},
 	downloadMmdb: (source?: string) =>
 		downloadMmdb(source, undefined, source === undefined),
