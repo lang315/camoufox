@@ -1725,6 +1725,23 @@ function setAppVersion(config: Config): void {
 	if (derived) config["navigator.appVersion"] = derived;
 }
 
+/**
+ * A drawn Linux identity is Ubuntu's Firefox, whose fonts and voices it has
+ * (ci/tribal-rules.yml drawn-linux-identity-is-ubuntus-firefox). Call it after
+ * every seeded draw: identitySeed() hashes the user agent.
+ */
+export function presentUbuntuFirefox(config: Config): void {
+	const ua = String(config["navigator.userAgent"] ?? "");
+	const ubuntu = ua.replace(
+		"(X11; Linux x86_64;",
+		"(X11; Ubuntu; Linux x86_64;",
+	);
+	if (ubuntu !== ua) {
+		config["navigator.userAgent"] = ubuntu;
+		setAppVersion(config);
+	}
+}
+
 function oscpuFromPlatform(plat: string): string | null {
 	if (plat === "MacIntel") return "Intel Mac OS X 10.15";
 	if (plat === "Win32") return "Windows NT 10.0; Win64; x64";
@@ -2202,6 +2219,8 @@ export function generateContextFingerprint({
 			Object.assign(config, webglFp);
 		}
 
+		presentUbuntuFirefox(config);
+
 		nav = {
 			platform: config["navigator.platform"],
 			hardwareConcurrency: config["navigator.hardwareConcurrency"],
@@ -2294,10 +2313,9 @@ export function generateContextFingerprint({
 		screenWidth: screen.width,
 		screenHeight: screen.height,
 		screenColorDepth: screen.colorDepth,
-		timezone:
-			typeof resolvedPreset.timezone === "string"
-				? resolvedPreset.timezone
-				: config.timezone,
+		// config's, as the context options: the argument or an override replaced
+		// the preset's there.
+		timezone: config.timezone,
 		fontList: config.fonts,
 		speechVoices:
 			"voices:speechd" in config
@@ -2346,8 +2364,7 @@ export function generateContextFingerprint({
 	}
 	const dpr = screen.devicePixelRatio;
 	if (pyTruthy(dpr)) contextOptions.deviceScaleFactor = dpr;
-	let tz = config.timezone;
-	if (!pyTruthy(tz)) tz = resolvedPreset.timezone;
+	const tz = config.timezone;
 	if (pyTruthy(tz)) contextOptions.timezoneId = tz;
 	const navLang = config["navigator.language"];
 	if (pyTruthy(navLang)) contextOptions.locale = navLang;

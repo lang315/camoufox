@@ -1600,6 +1600,20 @@ def _set_app_version(config: Dict[str, Any]) -> None:
         config['navigator.appVersion'] = derived
 
 
+def present_ubuntu_firefox(config: Dict[str, Any]) -> None:
+    """A drawn Linux identity is Ubuntu's Firefox, whose fonts and voices it has
+    (ci/tribal-rules.yml drawn-linux-identity-is-ubuntus-firefox).
+
+    Call it after every seeded draw: identity_seed() hashes the user agent, so
+    an earlier rewrite would move them all.
+    """
+    ua = str(config.get('navigator.userAgent', ''))
+    ubuntu = ua.replace('(X11; Linux x86_64;', '(X11; Ubuntu; Linux x86_64;', 1)
+    if ubuntu != ua:
+        config['navigator.userAgent'] = ubuntu
+        _set_app_version(config)
+
+
 def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None) -> Dict[str, Any]:
     """
     Convert a real fingerprint preset to CAMOU_CONFIG format.
@@ -1928,6 +1942,8 @@ def generate_context_fingerprint(
             webgl_fp.pop('webGl2Enabled')
             config.update(webgl_fp)
 
+        present_ubuntu_firefox(config)
+
         # Build source dicts from the fingerprint config for init_values
         nav = {
             'platform': config.get('navigator.platform'),
@@ -2012,7 +2028,8 @@ def generate_context_fingerprint(
         'screenWidth': screen.get('width'),
         'screenHeight': screen.get('height'),
         'screenColorDepth': screen.get('colorDepth'),
-        'timezone': preset.get('timezone') if isinstance(preset.get('timezone'), str) else config.get('timezone'),
+        # config's, as the context options: the argument or an override replaced the preset's there.
+        'timezone': config.get('timezone'),
         'fontList': config.get('fonts'),
         'speechVoices': (
             {'speechd': config['voices:speechd']} if 'voices:speechd' in config else config.get('voices')
@@ -2060,8 +2077,6 @@ def generate_context_fingerprint(
     if dpr:
         context_options['device_scale_factor'] = dpr
     tz = config.get('timezone')
-    if not tz and isinstance(preset, dict):
-        tz = preset.get('timezone')
     if tz:
         context_options['timezone_id'] = tz
     nav_lang = config.get('navigator.language')

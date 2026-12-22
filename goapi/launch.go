@@ -819,12 +819,24 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// canvas_noise follows the locale's warning, as in launch_options.
 	emitLeakWarnings(warn, launchWarnings(cfg, nil, lc.canvasCovered && !lc.iKnow)...)
 
+	// Only the user agent this launch drew: a caller's, a preset's and a saved
+	// fingerprint's stay theirs. After every seeded draw.
+	drawn := !lc.skipFingerprint && lc.fingerprint == nil && lc.preset == nil && !lc.randomPreset
+	if drawn && !keep["navigator.userAgent"] {
+		appVersion := cfg.NavigatorAppVersion
+		fingerprint.PresentUbuntuFirefox(cfg)
+		if keep["navigator.appVersion"] {
+			cfg.NavigatorAppVersion = appVersion
+		}
+	}
+
 	// Again for a preset's or geoip's zone, as validate_config sees the whole config.
 	if cfg.Timezone != "" {
 		if err := config.ValidateTimezone(cfg.Timezone); err != nil {
 			return nil, err
 		}
 	}
+
 	setWindowsKeyboard(cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
 	if err != nil {

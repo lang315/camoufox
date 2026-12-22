@@ -12,6 +12,8 @@ a model of real-world traffic, checks that the parts agree with each other, and
 hands it to the browser, which spoofs it in C++. With a proxy it also matches
 timezone, locale, geolocation and the WebRTC IP to the proxy's exit IP.
 
+A drawn Linux identity is Ubuntu's Firefox (`X11; Ubuntu; Linux x86_64`), matching its fonts and voices; a user agent from `config`, a preset or a saved fingerprint is kept.
+
 The TypeScript package ([`typescript/`](https://github.com/daijro/camoufox/tree/main/typescript)) is a port of this one
 with the same options. Notes for AI coding agents are in
 [`AGENTS.md`](https://github.com/daijro/camoufox/blob/main/AGENTS.md#using-camoufox).

@@ -172,6 +172,15 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		return nil, err
 	}
 
+	if co.preset == nil {
+		fingerprint.PresentUbuntuFirefox(cfg)
+	}
+
+	// One zone for the context options and the init script: the exit's, else the
+	// identity's (#803).
+	if plan.timezone == "" {
+		plan.timezone = cfg.Timezone
+	}
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.
 	v := initValues{
@@ -183,7 +192,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		HardwareConcurrency: cfg.NavigatorHardwareConcurrency,
 		WebGLVendor:         nonEmpty(cfg.WebGLVendor),
 		WebGLRenderer:       nonEmpty(cfg.WebGLRenderer),
-		Timezone:            cfg.Timezone,
+		Timezone:            plan.timezone,
 		WebRTCIP:            webrtcIP,
 		Fonts:               cfg.Fonts,
 		Speechd:             cfg.VoicesSpeechd,
@@ -209,11 +218,8 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	plan.initScript = buildInitScript(v)
 	plan.userAgent = cfg.NavigatorUserAgent
 	plan.fonts = cfg.Fonts
-	// The exit's timezone and locale win over the identity's, as a caller's
-	// new_context() options win in Python.
-	if plan.timezone == "" {
-		plan.timezone = cfg.Timezone
-	}
+	// The exit's locale wins over the identity's, as a caller's new_context()
+	// option wins in Python.
 	if plan.locale == "" {
 		plan.locale = cfg.NavigatorLanguage
 	}

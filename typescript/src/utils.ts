@@ -50,6 +50,7 @@ import {
 	identitySeed,
 	loadOsFonts,
 	localeSeed,
+	presentUbuntuFirefox,
 	raiseScreenToModernFloor,
 	reportedCoreCount,
 	resampleScreenForDpr1,
@@ -2075,6 +2076,7 @@ export async function launchOptions({
 		);
 	}
 	const callerKeys: ReadonlySet<string> = new Set(Object.keys(config));
+	const passedFingerprint = fingerprint != null;
 
 	// Snapshot which domains the USER set before fingerprint generation fills in
 	// the rest. The post-generation corrections below must only touch generated
@@ -2915,6 +2917,18 @@ export async function launchOptions({
 	// Cache previous pages, requests, etc (uses more memory)
 	if (enable_cache) {
 		mergeInto(firefox_user_prefs, CACHE_PREFS);
+	}
+
+	// Only the user agent this launch drew: a caller's, a preset's and a saved
+	// fingerprint's stay theirs. After every seeded draw.
+	if (
+		!(usedPreset || passedFingerprint || callerKeys.has("navigator.userAgent"))
+	) {
+		const appVersion = config["navigator.appVersion"];
+		presentUbuntuFirefox(config);
+		if (callerKeys.has("navigator.appVersion")) {
+			config["navigator.appVersion"] = appVersion;
+		}
 	}
 
 	// Print the config if debug is enabled

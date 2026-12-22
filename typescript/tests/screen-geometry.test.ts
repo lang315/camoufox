@@ -48,6 +48,8 @@ function drawn(
 		availLeft: left,
 		availTop: top,
 	});
+	// A drawn browser zoom would rescale the screen named above (#820).
+	fp.window.devicePixelRatio = 1;
 	return fp;
 }
 
