@@ -104,6 +104,10 @@ geoip_frozen: >-
     stopped publishing and locations may be out of date. Please report this at
     https://github.com/daijro/camoufox/issues.
 
+geoip_refresh_failed: >-
+    The "{name}" GeoIP database could not be refreshed ({error}), so the local copy,
+    built {days} days ago, is used. The refresh is tried again in a day.
+
 audio_seed_removed: >-
     `audio:seed` has been removed and is ignored. Audio is now rendered exactly as
     stock Firefox renders it: stock gives one value per CPU architecture, so noise
@@ -135,3 +139,8 @@ apple_silicon_cores_x86: >-
 voices_unread: >-
     This browser build cannot read voices:speechd, so a Linux identity reports no voices.
     Run `camoufox set --release` for the paired build, or pass `voices` in config.
+
+cpu_pin_failed: >-
+    The browser could not be pinned to the {count} CPU cores its identity reports:
+    {reason}. It runs on every core this process may use, so a page that times
+    parallel workers can measure more cores than navigator.hardwareConcurrency claims.

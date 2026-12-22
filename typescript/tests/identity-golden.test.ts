@@ -415,7 +415,7 @@ describe("geometry fixes", () => {
 				clampWindowDimensions: fp.clampWindowDimensions,
 				clampScreenToDisplay: (d) => fp.clampScreenToDisplay(d, c.capW, c.capH),
 				clampWindowPosition: fp.clampWindowPosition,
-				raiseScreenToModernFloor: fp.raiseScreenToModernFloor,
+				raiseScreenToModernFloor: (d) => fp.raiseScreenToModernFloor(d, c.os),
 				repairScreenOrientation: coherence.repairScreenOrientation,
 			};
 			for (const [name, fn] of Object.entries(fns)) {
@@ -435,9 +435,9 @@ describe("geometry fixes", () => {
 			const d = clone(c.input);
 			if (coherence.screenIsImplausible(d)) {
 				coherence.repairScreenOrientation(d);
-				fp.raiseScreenToModernFloor(d);
+				fp.raiseScreenToModernFloor(d, c.os);
 			}
-			fp.raiseScreenToModernFloor(d);
+			fp.raiseScreenToModernFloor(d, c.os);
 			fp.clampScreenToDisplay(d, c.capW, c.capH);
 			fp.followBaselineProtection(d, c.os);
 			fp.clampWindowDimensions(d);
