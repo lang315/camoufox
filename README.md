@@ -523,6 +523,8 @@ claims the host's OS. Details are in
 | Driver calls define no interfaces on the page's window | `isolated-world-global-order` patch |
 | A SOCKS5 proxy with a username and password works, for the launch and per context: the launcher hands the credentials to Juggler, which Playwright alone refuses | Launcher, Juggler |
 | Headless reports a fine pointer, like a desktop | `force-default-pointer` patch |
+| On Windows and macOS headless composites on the host's GPU, so canvas pixels and paint timing are a window's; on Linux it draws in software | `headless-gpu-webrender` patch |
+| Headless windows have the desktop's frame: `outerWidth` and `outerHeight` are larger than the page | `window-frame-headless` patch |
 | `mouse.wheel()` turns notches, as a physical wheel does: 100 px is one notch, each its own event with a native tick | Juggler, `wheel-native-ticks` patch |
 | A press's click count is the identity's OS's, counted from the presses before it; Playwright's `click_count` is ignored. A held key repeats with that OS's delay and interval | Juggler |
 | Juggler's debugger leaves no side effects content can observe | `debugger-invisible-to-content` patch |
@@ -561,6 +563,7 @@ claims the host's OS. Details are in
 | Recorded real-device presets instead of fpgen | `fingerprint_preset=True` |
 | Timezone, locale, geolocation and WebRTC IP from the proxy's exit IP | `proxy=...` (`geoip` is on by default with a proxy) |
 | Locale chosen by the languages spoken in the IP's region | `geoip` without `locale` (on by default with a proxy) |
+| Headless on the host's GPU (on Linux in software), with a desktop window's frame | `headless=True` |
 | Headed browser on a private Xvfb display (Linux) | `headless="virtual"` |
 | Headed browser on a private Xorg display that renders on a named GPU (Linux) | `headless="virtual-gpu"` |
 | Remote Playwright server for other languages | `launch_server()`, `camoufox server` |

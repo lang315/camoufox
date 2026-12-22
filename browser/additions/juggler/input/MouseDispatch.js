@@ -229,7 +229,8 @@ export class MouseDispatch {
    *
    * Returns the ack event object, or null if none arrived in time -- in which
    * case the event is dropped and a warning is logged -- or {takenBy} at once
-   * when the parent dispatched the event to something other than the browser.
+   * when the parent dispatched the event to something other than the browser,
+   * or when the compositor kept it (id 0: it is dragging a scrollbar).
    * That is an open popup over the point (the date picker, a permission
    * doorhanger), which the parent hands the event to as an OS click there
    * lands on it (PresShell::EventHandler::ComputeRootFrameToHandleEventWithPopup).
@@ -255,6 +256,9 @@ export class MouseDispatch {
     this._remeasure();
     const {x: absX, y: absY} = this.toAbsolute(x, y);
     const {jugglerEventId, target} = this._sendRouted(eventType, absX, absY);
+    // Id 0: the compositor kept the event, dragging a scrollbar with it.
+    if (!jugglerEventId)
+      return {jugglerEventId, takenBy: 'compositor'};
     if (target && target !== this._browser)
       return {jugglerEventId, takenBy: target};
     // A move reaches the page at the next refresh tick; the renderer acks it
@@ -276,7 +280,7 @@ export class MouseDispatch {
    */
   async sendQueuedMove(watcher, deliveryWatcher, x, y) {
     const queued = await this.sendAcked(watcher, 'mousemove', x, y);
-    // A move a popup took never reaches the page either.
+    // A move something else took never reaches the page either.
     if (!queued || queued.takenBy) {
       deliveryWatcher.dispose();
       return null;

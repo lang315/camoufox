@@ -125,8 +125,11 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "contentaccessible-parity",
         "context-proxy-browser-traffic",
         "css-device-size-fractional",
+        "driven-bfcache",
         "driven-click-count",
+        "driven-cross-site-frames",
         "driven-drag-gtk",
+        "driven-empty-error",
         "driven-evaluate-globals",
         "driven-fill-paste",
         "driven-global-order",
@@ -142,6 +145,8 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "firefox-version-pin",
         "getter-cost-parity",
         "gfx-probes-packaged",
+        "gnome-window-frame-headless",
+        "headless-gpu-webrender",
         "headless-software-webgl",
         "home-directory-hidden",
         "juggler-initial-blank-context",
@@ -149,6 +154,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "nimbus-without-normandy",
         "no-background-traffic",
         "playwright-window-size",
+        "pointer-lock-unadjusted",
         "popup-blocker-parity",
         "popup-covered-click",
         "popup-window-size",
@@ -162,9 +168,11 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "tracking-protection-lists",
         "viewport-no-rdm",
         "virtual-display-window-visible",
+        "webauthn-uvpaa-macos",
         "windows-crt-math",
         "windows-exe-manifest",
         "windows-keyboard",
+        "windows-window-frame-headless",
     ),
 }
 
@@ -178,7 +186,8 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
 # driven-drag-gtk is a GTK drag session, headless-software-webgl is Mesa's
 # EGL rasterizer, css-device-size-fractional needs two Xvfb displays of fixed
 # sizes (a hosted Windows monitor is 1024 px wide) and startup-size-frame-extents
-# plays an X11 window manager setting _NET_FRAME_EXTENTS.
+# plays an X11 window manager setting _NET_FRAME_EXTENTS. gnome-window-frame-headless
+# is the GTK build's headless widget.
 # A guard that needs Xvfb only for a display is not here: it runs on the host's
 # display elsewhere. On any other platform the runner does not run a Linux-only
 # guard and counts it apart from the passes; on Linux a missing prerequisite
@@ -190,6 +199,7 @@ LINUX_ONLY = frozenset({
     "virtual-display-window-visible", "driven-drag-gtk", "headless-software-webgl",
     "css-device-size-fractional", "startup-size-frame-extents",
     "emoji-fallback-font-faces", "headless-claimed-screen", "home-directory-hidden",
+    "gnome-window-frame-headless",
 })
 
 # Guards that do not run on one platform for a reason of that platform, counted

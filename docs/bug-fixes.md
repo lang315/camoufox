@@ -1893,7 +1893,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 - A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
 - A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
 - A service or shared worker without an ancestor window reads the OS permission as before.
-- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
+- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state. Since #788 the pref keeps Firefox's value and `content/main.js` runs for every local root, so the iframe's own process sets the override too (`TestContextPositionReachesACrossSiteIframe`, [frames-and-processes.md](frames-and-processes.md)).
 
 ## #571: a headful goapi window was not bounded by the host's monitor
 
