@@ -81,6 +81,29 @@ type visit struct {
 	cookies          []mcp.Cookie
 }
 
+// A Windows identity on a Windows host answers a legacy family name ("Segoe UI
+// Light") only once the font loader has run, as stock Firefox does
+// (legacy-family-names-windows-claim-stock-path), so the fonts a page sees
+// change in its first seconds. By 15 s the names were read on the Windows runner.
+const settleMin, settleMax, settlePoll = 15 * time.Second, 45 * time.Second, 2 * time.Second
+
+// settled reads until settleMin has passed and two readings agree.
+func settled(t *testing.T, read func() string) string {
+	t.Helper()
+	start, last := time.Now(), read()
+	for {
+		time.Sleep(settlePoll)
+		now := read()
+		if now == last && time.Since(start) >= settleMin {
+			return now
+		}
+		if time.Since(start) >= settleMax {
+			t.Fatalf("the identity did not settle in %v:\n%s\n%s", settleMax, last, now)
+		}
+		last = now
+	}
+}
+
 // run is one server's life: it reads the identity and the cookies the browser
 // arrived with, then visits the page that sets one.
 func run(t *testing.T, config Config, url, probe string) visit {
@@ -104,11 +127,13 @@ func run(t *testing.T, config Config, url, probe string) visit {
 	must(err)
 	_, err = b.Navigate(ctx, url)
 	must(err)
-	for expression, into := range map[string]*string{probe: &v.identity, canvasProbe: &v.canvas} {
+	read := func(expression string) string {
+		t.Helper()
 		got, err := b.Evaluate(ctx, expression)
 		must(err)
-		*into = str(got)
+		return str(got)
 	}
+	v.identity, v.canvas = settled(t, func() string { return read(probe) }), read(canvasProbe)
 	v.covered = b.browser.CanvasCovered()
 	return v
 }

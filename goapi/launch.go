@@ -226,6 +226,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 			return nil, fmt.Errorf("camoufox: create profile dir: %w", err)
 		}
 		ownsProfileDir = true
+	} else if err := os.MkdirAll(profileDir, 0o700); err != nil {
+		// Firefox on Linux refuses a -profile that does not exist.
+		return nil, fmt.Errorf("camoufox: create user data dir: %w", err)
 	}
 	defer func() {
 		if ownsProfileDir && !launched {

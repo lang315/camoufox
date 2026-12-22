@@ -12,6 +12,18 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: goapi's `WithUserDataDir` failed on Linux for a directory that did not exist
+
+**Symptom.** On Linux, `Launch` with `WithUserDataDir` naming a new directory failed with `camoufox: Browser.enable: juggler: EOF`. The same launch worked on Windows. First seen in `camoufox mcp --profile` (Tests run 50996489002, job 157447407337).
+
+**Root cause.** `Launch` passed the path to `-profile` and made no directory. Firefox creates a missing one on Windows and macOS, but its Linux `XRE_GetFileFromPath` (`toolkit/profile/nsToolkitProfileService.cpp`) calls `realpath`, which fails for a path that does not exist, so the browser exits at startup. Every earlier test passed an existing directory.
+
+**Fix.** `Launch` creates a caller's directory (0700) before it starts the browser, as Playwright does for a persistent context.
+
+**Red to green.** `TestLaunchCreatesANewUserDataDir` (no browser): `the user data dir was not made` before, pass after.
+
+**What misled.** `Browser.enable: juggler: EOF` reads as a protocol failure; it is the browser exiting.
+
 ## #811: goapi's `WaitFor` failed when the page navigated while it waited
 
 **Resolved by:** #811.
