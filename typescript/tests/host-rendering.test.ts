@@ -122,7 +122,7 @@ describe.skipIf(!MODEL.ok)("the host's OS", () => {
 			caught.some(
 				(w) =>
 					w.category === "LeakWarning" &&
-					w.message.includes("canvas_noise=False"),
+					w.message.includes("canvas_noise: false"),
 			),
 		).toBe(true);
 	});
@@ -275,7 +275,7 @@ describe.skipIf(!MODEL.ok)("another OS", () => {
 			caught.some(
 				(w) =>
 					w.category === "LeakWarning" &&
-					w.message.includes("canvas_noise=False"),
+					w.message.includes("canvas_noise: false"),
 			),
 		).toBe(true);
 	});

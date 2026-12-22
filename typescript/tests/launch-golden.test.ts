@@ -325,7 +325,13 @@ describe.skipIf(process.platform !== "linux")(
 					throw got.error;
 				}
 
-				expect(mask(got.warnings)).toEqual(scenario.warnings);
+				// Recorded in Python's option syntax, which npm warnings are not in.
+				expect(mask(got.warnings)).toEqual(
+					scenario.warnings.map((w: { category: string; message: string }) => ({
+						...w,
+						message: mods.warnings.jsOptionSyntax(w.message),
+					})),
+				);
 				expect(mask(got.stdout)).toBe(scenario.stdout);
 				expect(mask(got.calls)).toEqual(scenario.calls);
 				if (scenario.error) return;

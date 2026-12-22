@@ -28,7 +28,7 @@ from .exceptions import (
     UnknownIPLocation,
     UnknownTerritory,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, present_ubuntu_firefox, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
 from . import coherence
 from .coherence import determine_ua_os
 from .geolocation import get_geolocation
@@ -1774,6 +1774,7 @@ def launch_options(
         ff_version_str = resolve_verstr(executable_path).split('.', 1)[0]
 
     # Generate a fingerprint
+    _passed_fingerprint = fingerprint is not None
     _used_preset = False
     # The dpr a preset's screen dimensions are CSS pixels FOR; from_preset drops it.
     _source_dpr: Optional[float] = None
@@ -2430,6 +2431,14 @@ def launch_options(
     # Cache previous pages, requests, etc (uses more memory)
     if enable_cache:
         merge_into(firefox_user_prefs, CACHE_PREFS)
+
+    # Only the user agent this launch drew: a caller's, a preset's and a saved
+    # fingerprint's stay theirs. After every seeded draw.
+    if not (_used_preset or _passed_fingerprint or 'navigator.userAgent' in _caller_keys):
+        kept_app_version = config.get('navigator.appVersion') if 'navigator.appVersion' in _caller_keys else None
+        present_ubuntu_firefox(config)
+        if kept_app_version is not None:
+            config['navigator.appVersion'] = kept_app_version
 
     # Print the config if debug is enabled
     if debug:

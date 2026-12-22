@@ -254,6 +254,8 @@ def NewContext(
         cpu_arch=launch_cpu_arch(browser),
         launch_cores=launch_core_count(browser),
         hevc_host=launch_hevc_host(browser),
+        # The caller's or the exit's zone, so the init script states it too (#803).
+        timezone=context_kwargs.get('timezone_id'),
     )
 
     warn_fonts_excluded_by_launch(browser, fp['config'].get('fonts'))
