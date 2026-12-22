@@ -217,6 +217,8 @@ def drawn(os_name, screen, avail):
     fingerprint["screen"].update(
         width=width, height=height, availWidth=width, availHeight=height - 40, availLeft=left, availTop=top
     )
+    # A drawn browser zoom would rescale the screen named above (#820).
+    fingerprint["window"]["devicePixelRatio"] = 1
     return fingerprint
 
 

@@ -17,7 +17,7 @@ const { MODEL } = await import("./fpgen-setup.js");
 const K = "navigator.hardwareConcurrency";
 const ARM_MAC = { os: "macos", cpu: { arch: "arm" } };
 const APPLE_GPU: [string, string] = ["Apple", "Apple M1, or similar"];
-const HINT = "cpu={'arch': 'x86'}";
+const HINT = 'cpu: { arch: "x86" }';
 
 beforeEach(stubHost);
 afterEach(restoreDeps);
