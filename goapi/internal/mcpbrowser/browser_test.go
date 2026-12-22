@@ -1,12 +1,14 @@
 package mcpbrowser
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -15,6 +17,7 @@ import (
 	"github.com/lang315/camoufox/goapi/internal/mcp"
 	"github.com/lang315/camoufox/goapi/internal/scratchcache"
 	"github.com/lang315/camoufox/goapi/internal/testbrowser"
+	hostconfig "github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
@@ -65,6 +68,8 @@ func identityProbe(t *testing.T) string {
 	})()`
 }
 
+// canvasProbe hashes the pixels, not toDataURL's text: stock Firefox gives every
+// session's PNG exports their own deBG chunk (ci/tribal-rules.yml).
 const canvasProbe = `(() => {
 	const canvas = document.createElement('canvas');
 	const c = canvas.getContext('2d');
@@ -72,7 +77,10 @@ const canvasProbe = `(() => {
 	fill.addColorStop(0, '#f60'); fill.addColorStop(1, '#069');
 	c.fillStyle = fill; c.fillRect(0, 0, 300, 150);
 	c.font = '20px serif'; c.fillStyle = '#000'; c.fillText('camoufox', 10, 50);
-	return canvas.toDataURL();
+	const data = c.getImageData(0, 0, 300, 150).data;
+	let hash = 0;
+	for (let i = 0; i < data.length; i++) hash = (hash * 31 + data[i]) | 0;
+	return String(hash);
 })()`
 
 type visit struct {
@@ -136,6 +144,9 @@ func TestIdentityAndCookiesFollowTheProfile(t *testing.T) {
 	t.Run("with a profile", func(t *testing.T) {
 		kept := config
 		kept.Profile = t.TempDir()
+		// The canvas of the host's OS is seeded, another OS's is covered: a
+		// random draw would compare it on some runs only.
+		kept.OS = cmp.Or(kept.OS, hostconfig.HostOS())
 		first, second := run(t, kept, srv.URL, probe), run(t, kept, srv.URL, probe)
 		if !strings.Contains(first.identity, "Firefox/") {
 			t.Fatalf("probe read %q", first.identity)
@@ -143,9 +154,21 @@ func TestIdentityAndCookiesFollowTheProfile(t *testing.T) {
 		if second.identity != first.identity {
 			t.Errorf("another identity:\n%s\n%s", first.identity, second.identity)
 		}
-		// A covered canvas is random on every launch, of any identity.
-		if !first.covered && second.canvas != first.canvas {
-			t.Error("the canvas moved")
+		// A covered canvas is random on every launch, of any identity. The
+		// Linux runner's software GPU never covers it.
+		if first.covered && runtime.GOOS == "linux" {
+			t.Fatal("the canvas of a Linux identity on Linux is covered")
+		}
+		if !first.covered {
+			if second.canvas != first.canvas {
+				t.Error("the canvas moved")
+			}
+			// The control: the reading does follow the profile's seed.
+			other := kept
+			other.Profile = t.TempDir()
+			if third := run(t, other, srv.URL, probe); third.canvas == first.canvas {
+				t.Error("another profile reads the same canvas")
+			}
 		}
 		if hasCookie(first) || !hasCookie(second) {
 			t.Errorf("cookies: first %+v, second %+v", first.cookies, second.cookies)
