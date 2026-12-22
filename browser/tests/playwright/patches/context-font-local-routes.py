@@ -37,14 +37,19 @@ from helpers import resolve_binary  # noqa: E402
 
 LAUNCHER = files("camoufox")
 
-# Families a generic (monospace/serif) can resolve to on a stock host. They
+# Families a generic (monospace/serif) can resolve to on a stock host: Firefox's
+# font.name-list prefs on Windows and macOS, fontconfig's choice on Linux. They
 # stay in the context's list so the baselines measure what they measured
-# unmasked; they are not chosen as excluded targets or the kept control.
+# unmasked (without them every generic measures as the one kept family, and it
+# reads as hidden); they are not chosen as excluded targets or the kept control.
 GENERIC_FAMILIES = {
+    "win32": {"Times New Roman", "Arial", "Consolas"},
+    "darwin": {"Times", "Times New Roman", "Helvetica", "Arial", "Menlo"},
+}.get(sys.platform, {
     "DejaVu Sans", "DejaVu Serif", "DejaVu Sans Mono",
     "Liberation Sans", "Liberation Serif", "Liberation Mono",
     "Noto Sans", "Noto Serif", "Noto Sans Mono",
-}
+})
 
 PROBE = """async (fonts) => {
   const ctx = document.createElement('canvas').getContext('2d');
@@ -111,12 +116,13 @@ async def main() -> int:
             others = [f for f in loadable if f not in GENERIC_FAMILIES]
             # A weight of another family ("Yu Gothic UI Semilight") is a family of
             # its own to measureText, but local() is filtered by the face's family
-            # ("Yu Gothic UI"). No drawn list has the one without the other. The family
-            # is looked up in every candidate: local() takes a face's full name, so it
-            # need not load "Yu Gothic UI" itself.
+            # ("Yu Gothic UI"), so the routes differ when a list has only one of the
+            # two. No drawn list has the weight alone. The family is looked up in
+            # every candidate: local() takes a face's full name, so it need not load
+            # "Yu Gothic UI" itself.
             whole = [f for f in others if not any(f.startswith(f"{name} ") for name in candidates())]
             control = whole[-1] if whole else None
-            targets = [f for f in others if f != control][:7]
+            targets = whole[:-1][:7]
             if len(targets) < 3:
                 print("FAIL: fewer than four candidate families besides the generics' own")
                 return 1
