@@ -14,7 +14,8 @@ import (
 // #581: an identity on the host's OS with no GPU named claims the GPU the
 // browser reports on this machine, as plan_rendering does, and the page reports
 // that pair. A host whose GPU fpgen never recorded cannot take the branch, so
-// the test fails there rather than pass having checked nothing.
+// the test fails there rather than pass having checked nothing, Windows' software
+// renderer apart (basicRenderDriver).
 func TestAnIdentityOnTheHostsOSClaimsTheHostsGPU(t *testing.T) {
 	exe := browserBinary(t)
 	headless := os.Getenv("CAMOUFOX_HEADLESS") == "1"
@@ -25,6 +26,9 @@ func TestAnIdentityOnTheHostsOSClaimsTheHostsGPU(t *testing.T) {
 	host, err := camoufox.ProbeHostGPU(ctx, exe, headless)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if reason := basicRenderDriver(hostOS, host); reason != "" {
+		t.Skip(reason)
 	}
 	if host == nil {
 		t.Fatalf("the browser reports no WebGL on this %s host, so the host branch cannot claim a GPU", hostOS)

@@ -2268,3 +2268,16 @@ rules:
     rationale: >-
       Every generated launch fails there, so installing is worse than refusing.
       The ceiling moves with the fpgen release that works on 3.15.
+
+  - id: windows-basic-render-driver-is-not-applicable
+    title: The goapi host-GPU tests are not applicable on Windows' Microsoft Basic Render Driver, and only there (#817)
+    check: manual   # goapi TestOnlyWindowsBasicRenderDriverIsNotApplicable
+    evidence:
+      - "run 50991276065, job 157422574845: a hosted Windows runner renders on 'Microsoft Basic Render Driver', a GPU fpgen never recorded, so TestAContextOfAnotherOSFailsOnAHostRenderedBrowser and TestAnIdentityOnTheHostsOSClaimsTheHostsGPU stop at their precondition"
+      - "issue #817, the decision comment"
+    rationale: >-
+      AGENTS.md fails a missing prerequisite rather than skip it. This is the one
+      exception here: no hosted Windows runner has a GPU, so the two tests could
+      only stay red and hide a new Windows failure. The match is the renderer,
+      not CI or the OS alone: a host with no WebGL or with an unrecorded hardware
+      GPU still fails, and a host with a recorded GPU still runs both tests.

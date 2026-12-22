@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #817: the Windows goapi step was red on every branch
+
+**Resolved by:** #817. Test-only.
+
+**Symptom.** The `goapi browser tests` step of the Windows e2e leg failed 14 test names with no `goapi` change (run 50991276065, job 157422574845), so a new Windows failure was easy to miss.
+
+**Root cause.** Four, unrelated. (1) Nine tests launched a fake browser named `camoufox-bin`, and `exec.LookPath` on Windows finds only a file with an executable extension. (2) `TestCommandsMatchPythonlib` put a native `<cache>` into vectors recorded on Linux and left the `/` under it. (3) Two tests need a GPU fpgen recorded, and the hosted runner renders on `Microsoft Basic Render Driver`. (4) `TestElementPrimitives` ran against a release older than its fix (#637).
+
+**Fix.** (1) `ExeName` names every fake browser; the golden bundle, which Python and TypeScript read too, is copied and the executable added to the copy. (2) Only the path recorded under `<cache>` takes the host's separator. Replacing every `/` would break a build's name (`official/stable/152.0-beta.30`), and normalising the launcher's output would pass a wrong separator. (3) The two tests are not applicable on that renderer under Windows (`windows-basic-render-driver-is-not-applicable` in `ci/tribal-rules.yml`). (4) No change; a build that holds the fix passes.
+
+**Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: the Windows e2e run in the pull request.
+
+**What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
+
 ## #792: an available area outside its screen, and a 1366-wide Mac
 
 **Resolved by:** #792. Found by the audit in #791.

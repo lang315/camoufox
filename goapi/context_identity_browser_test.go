@@ -72,6 +72,9 @@ func TestAContextOfAnotherOSFailsOnAHostRenderedBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if reason := basicRenderDriver(hostOS, host); reason != "" {
+		t.Skip(reason)
+	}
 	if host != nil && !fingerprint.RecordedGPU(hostOS, host[0], host[1]) {
 		t.Fatalf("this host's GPU %q is not one fpgen recorded on %s, so the browser covers its canvas and no refusal is due", host, hostOS)
 	}
