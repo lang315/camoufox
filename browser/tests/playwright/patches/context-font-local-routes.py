@@ -117,14 +117,19 @@ async def main() -> int:
             # A weight of another family ("Yu Gothic UI Semilight") is a family of
             # its own to measureText, but local() is filtered by the face's family
             # ("Yu Gothic UI"), so the routes differ when a list has only one of the
-            # two. No drawn list has the weight alone. The family is looked up in
-            # every candidate: local() takes a face's full name, so it need not load
-            # "Yu Gothic UI" itself.
-            whole = [f for f in others if not any(f.startswith(f"{name} ") for name in candidates())]
-            control = whole[-1] if whole else None
-            targets = whole[:-1][:7]
-            if len(targets) < 3:
-                print("FAIL: fewer than four candidate families besides the generics' own")
+            # two. No drawn list has the weight alone. So the control is a family
+            # with no weights among the candidates, and is not a weight itself, and
+            # no target is a weight of a family the list keeps.
+            def weight_of(font, families):
+                return any(font.startswith(f"{family} ") for family in families)
+
+            alone = [f for f in others if not weight_of(f, candidates())
+                     and not any(weight_of(other, [f]) for other in others)]
+            control = alone[-1] if alone else None
+            targets = [f for f in others if f != control and not weight_of(f, GENERIC_FAMILIES)][:7]
+            if control is None or len(targets) < 3:
+                print("FAIL: fewer than four candidate families besides the generics' own; "
+                      f"loadable: {', '.join(loadable)}")
                 return 1
             # Only these: fontconfig substitutes an installed relative for a
             # missing family, as in stock, so a wider list can show a target's.
