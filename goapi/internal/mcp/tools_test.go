@@ -257,3 +257,27 @@ func TestSnapshotIsBounded(t *testing.T) {
 		t.Errorf("truncated=%v elements=%d text=%d name=%d", got.Truncated, len(got.Elements), utf8.RuneCountInString(got.Text), utf8.RuneCountInString(got.Elements[0].Name))
 	}
 }
+
+// Every tool that reads or moves a page can name its tab; without one it takes
+// the current tab.
+func TestToolsTakeATab(t *testing.T) {
+	f := &fake{}
+	c := legacy(t, f, Options{})
+	for _, tc := range []struct{ name, args, call, text string }{
+		{"navigate", `{"url":"http://x/","tab":"b"}`, "navigate http://x/ in b", `"tab":"b"`},
+		{"snapshot", `{"tab":"b"}`, "snapshot in b", `"tab":"b"`},
+		{"scroll", `{"dy":1,"tab":"b"}`, "scroll 0 1 in b", ""},
+		{"screenshot", `{"tab":"b"}`, "screenshot in b", ""},
+		{"evaluate", `{"expression":"1","tab":"b"}`, "evaluate 1 in b", ""},
+		{"wait", `{"ms":1,"tab":"b"}`, `wait "" visible 1ms in b`, ""},
+	} {
+		before := len(f.seen())
+		text, failed := c.use(tc.name, tc.args)
+		if failed || !strings.Contains(text, tc.text) {
+			t.Errorf("%s %s: failed=%v text=%q", tc.name, tc.args, failed, text)
+		}
+		if calls := f.seen(); len(calls) <= before || calls[before] != tc.call {
+			t.Errorf("%s %s: browser calls %q, want %q", tc.name, tc.args, calls[before:], tc.call)
+		}
+	}
+}

@@ -7,12 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	camoufox "github.com/lang315/camoufox/goapi"
 	"github.com/lang315/camoufox/goapi/internal/mcp"
-	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -35,9 +33,6 @@ type Config struct {
 	prefs map[string]any // Firefox prefs only a test sets
 }
 
-// MUTATION, reverted by the next commits: every throwaway launch is one machine.
-var constantFingerprint = sync.OnceValues(func() (fingerprint.Fingerprint, error) { return fingerprint.Draw("linux") })
-
 // Browser implements mcp.Browser. Its calls must not be concurrent.
 type Browser struct {
 	config  Config
@@ -48,8 +43,14 @@ type Browser struct {
 	stop    context.CancelFunc // ends the context the browser was launched in
 	page    *camoufox.Page     // the current tab
 
-	refs    map[string]*camoufox.ElementHandle
+	refs    map[string]ref
 	lastRef int // refs are never reused, so an old one cannot name a new element
+}
+
+// ref is one element of a snapshot, and the tab it was read in.
+type ref struct {
+	page *camoufox.Page
+	el   *camoufox.ElementHandle
 }
 
 var _ mcp.Browser = (*Browser)(nil)
@@ -105,9 +106,8 @@ func (b *Browser) options() []camoufox.Option {
 		// The identity's OS is the fingerprint's, which openProfile held to c.OS.
 		opts = append(opts, camoufox.WithUserDataDir(p.browserDir),
 			camoufox.WithFingerprint(p.identity.Fingerprint), camoufox.WithRand(p.rand()))
-	default:
-		fp, _ := constantFingerprint()
-		opts = append(opts, camoufox.WithFingerprint(fp))
+	case c.OS != "":
+		opts = append(opts, camoufox.WithOS(c.OS))
 	}
 	return opts
 }
@@ -177,33 +177,62 @@ func (b *Browser) do(ctx context.Context, fn func(ctx context.Context) error) er
 	if err == nil {
 		return nil
 	}
-	// The connection fails its calls a moment before it reports itself closed.
+	// The connection reports itself closed before it fails its calls.
 	select {
 	case <-exited:
 		b.discard()
 		return errExited
-	case <-time.After(200 * time.Millisecond):
+	default:
 		return err
 	}
 }
 
-// onPage is do on the current tab, opening one when none is left.
-func (b *Browser) onPage(ctx context.Context, fn func(ctx context.Context, p *camoufox.Page) error) error {
-	return b.do(ctx, func(ctx context.Context) error {
-		if pages := b.context.Pages(); !slices.Contains(pages, b.page) {
-			b.refs = nil
-			if len(pages) > 0 {
-				b.page = pages[len(pages)-1]
-			} else {
-				p, err := b.context.NewPage(ctx)
-				if err != nil {
-					return err
-				}
-				b.page = p
-			}
+// current is the current tab, opening one when none is left. One that closed by
+// itself is not replaced silently: the call meant that page.
+func (b *Browser) current(ctx context.Context) (*camoufox.Page, error) {
+	pages := b.context.Pages()
+	if slices.Contains(pages, b.page) {
+		return b.page, nil
+	}
+	gone := b.page
+	if len(pages) > 0 {
+		b.page = pages[len(pages)-1]
+	} else {
+		p, err := b.context.NewPage(ctx)
+		if err != nil {
+			return nil, err
 		}
-		return fn(ctx, b.page)
+		b.page = p
+	}
+	if gone != nil {
+		return nil, fmt.Errorf("the current tab %s closed; tab %s is now the current one", gone.TargetID(), b.page.TargetID())
+	}
+	return b.page, nil
+}
+
+// onTab is do on the tab with this id, or on the current one for "".
+func (b *Browser) onTab(ctx context.Context, id string, fn func(ctx context.Context, p *camoufox.Page) error) error {
+	return b.do(ctx, func(ctx context.Context) error {
+		find := b.current
+		if id != "" {
+			find = func(context.Context) (*camoufox.Page, error) { return b.tab(id) }
+		}
+		p, err := find(ctx)
+		if err != nil {
+			return err
+		}
+		return fn(ctx, p)
 	})
+}
+
+// forget drops the refs read in p.
+func (b *Browser) forget(ctx context.Context, p *camoufox.Page) {
+	for name, r := range b.refs {
+		if r.page == p {
+			_ = r.el.Dispose(ctx) // one of a page since left is gone already
+			delete(b.refs, name)
+		}
+	}
 }
 
 func info(ctx context.Context, p *camoufox.Page) (mcp.PageInfo, error) {
@@ -217,13 +246,14 @@ func info(ctx context.Context, p *camoufox.Page) (mcp.PageInfo, error) {
 
 func str(v any) string { s, _ := v.(string); return s }
 
-func (b *Browser) Navigate(ctx context.Context, url string) (at mcp.PageInfo, err error) {
-	err = b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error {
-		b.refs = nil
+func (b *Browser) Navigate(ctx context.Context, tab, url string) (at mcp.PageInfo, err error) {
+	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
+		b.forget(ctx, p)
 		if err := p.Goto(ctx, url); err != nil {
 			return err
 		}
 		at, err = info(ctx, p)
+		at.ID = p.TargetID()
 		return err
 	})
 	return at, err
@@ -253,14 +283,14 @@ const describe = `function(el) {
 	return {role, name: name.trim().replace(/\s+/g, ' ').slice(0, 300), value: value.slice(0, 300)};
 }`
 
-// Snapshot reads the page from the isolated world and writes nothing to it. The
+// Snapshot reads the page from the isolated world and writes nothing into it. The
 // handles behind the refs are held here, not in the page.
-func (b *Browser) Snapshot(ctx context.Context) (snap mcp.Snapshot, err error) {
-	err = b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error {
-		for _, el := range b.refs {
-			_ = el.Dispose(ctx) // one of a page since left is gone already
+func (b *Browser) Snapshot(ctx context.Context, tab string) (snap mcp.Snapshot, err error) {
+	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
+		b.forget(ctx, p)
+		if b.refs == nil {
+			b.refs = map[string]ref{}
 		}
-		b.refs = map[string]*camoufox.ElementHandle{}
 		at, err := info(ctx, p)
 		if err != nil {
 			return err
@@ -270,7 +300,7 @@ func (b *Browser) Snapshot(ctx context.Context) (snap mcp.Snapshot, err error) {
 		if err != nil {
 			return err
 		}
-		snap = mcp.Snapshot{URL: at.URL, Title: at.Title, Text: str(body), Elements: []mcp.Element{}}
+		snap = mcp.Snapshot{Tab: p.TargetID(), URL: at.URL, Title: at.Title, Text: str(body), Elements: []mcp.Element{}}
 		found, more, err := p.QuerySelectorFirst(ctx, interactive, maxExamined)
 		if err != nil {
 			return err
@@ -292,9 +322,9 @@ func (b *Browser) Snapshot(ctx context.Context) (snap mcp.Snapshot, err error) {
 				continue
 			}
 			b.lastRef++
-			ref := fmt.Sprintf("e%d", b.lastRef)
-			b.refs[ref] = el
-			snap.Elements = append(snap.Elements, mcp.Element{Ref: ref, Role: str(m["role"]), Name: str(m["name"]), Value: str(m["value"])})
+			name := fmt.Sprintf("e%d", b.lastRef)
+			b.refs[name] = ref{p, el}
+			snap.Elements = append(snap.Elements, mcp.Element{Ref: name, Role: str(m["role"]), Name: str(m["name"]), Value: str(m["value"])})
 		}
 		return nil
 	})
@@ -303,20 +333,23 @@ func (b *Browser) Snapshot(ctx context.Context) (snap mcp.Snapshot, err error) {
 
 // element runs act on the element behind ref, once check, a function of the
 // element returning why it cannot be acted on, returns "".
-func (b *Browser) element(ctx context.Context, ref, check string, act func(ctx context.Context, el *camoufox.ElementHandle) error) error {
-	return b.onPage(ctx, func(ctx context.Context, _ *camoufox.Page) error {
-		el := b.refs[ref]
-		if el == nil {
-			return fmt.Errorf("no element %s on this page: take a new snapshot", ref)
+func (b *Browser) element(ctx context.Context, name, check string, act func(ctx context.Context, el *camoufox.ElementHandle) error) error {
+	return b.do(ctx, func(ctx context.Context) error {
+		r, ok := b.refs[name]
+		if !ok {
+			return fmt.Errorf("no element %s: take a new snapshot", name)
 		}
-		why, err := el.Evaluate(ctx, check)
+		if !slices.Contains(b.context.Pages(), r.page) {
+			return fmt.Errorf("element %s was in tab %s, which is gone", name, r.page.TargetID())
+		}
+		why, err := r.el.Evaluate(ctx, check)
 		if err != nil {
-			return fmt.Errorf("element %s is gone, take a new snapshot: %w", ref, err)
+			return fmt.Errorf("element %s is gone, take a new snapshot: %w", name, err)
 		}
 		if why != "" {
-			return fmt.Errorf("element %s %s", ref, why)
+			return fmt.Errorf("element %s %s", name, why)
 		}
-		return act(ctx, el)
+		return act(ctx, r.el)
 	})
 }
 
@@ -344,27 +377,42 @@ func (b *Browser) Type(ctx context.Context, ref, text string) error {
 	return b.element(ctx, ref, typable, func(ctx context.Context, el *camoufox.ElementHandle) error { return el.Type(ctx, text) })
 }
 
-func (b *Browser) Scroll(ctx context.Context, dx, dy float64) error {
-	return b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error { return p.ScrollBy(ctx, dx, dy) })
+func (b *Browser) Scroll(ctx context.Context, tab string, dx, dy float64) error {
+	return b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error { return p.ScrollBy(ctx, dx, dy) })
 }
 
-// Screenshot is the viewport: the clip is in document coordinates.
-func (b *Browser) Screenshot(ctx context.Context) (png []byte, err error) {
-	err = b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error {
+// viewport is the clip of what a tab shows, in document coordinates. A read
+// that gave none is an error: an empty clip is drawn as 1280x720.
+func viewport(v any) (camoufox.Clip, error) {
+	m, _ := v.(map[string]any)
+	x, okX := m["x"].(float64)
+	y, okY := m["y"].(float64)
+	width, _ := m["width"].(float64)
+	height, _ := m["height"].(float64)
+	if !okX || !okY || width <= 0 || height <= 0 {
+		return camoufox.Clip{}, fmt.Errorf("the tab reported no viewport: %v", v)
+	}
+	return camoufox.Clip{X: x, Y: y, Width: width, Height: height}, nil
+}
+
+func (b *Browser) Screenshot(ctx context.Context, tab string) (png []byte, err error) {
+	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
 		v, err := p.Evaluate(ctx, `({x: scrollX, y: scrollY, width: innerWidth, height: innerHeight})`)
 		if err != nil {
 			return err
 		}
-		m, _ := v.(map[string]any)
-		n := func(k string) float64 { f, _ := m[k].(float64); return f }
-		png, err = p.Screenshot(ctx, camoufox.Clip{X: n("x"), Y: n("y"), Width: n("width"), Height: n("height")})
+		clip, err := viewport(v)
+		if err != nil {
+			return err
+		}
+		png, err = p.Screenshot(ctx, clip)
 		return err
 	})
 	return png, err
 }
 
-func (b *Browser) Evaluate(ctx context.Context, expression string) (v any, err error) {
-	err = b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error {
+func (b *Browser) Evaluate(ctx context.Context, tab, expression string) (v any, err error) {
+	err = b.onTab(ctx, tab, func(ctx context.Context, p *camoufox.Page) error {
 		v, err = p.Evaluate(ctx, expression)
 		return err
 	})
@@ -372,7 +420,14 @@ func (b *Browser) Evaluate(ctx context.Context, expression string) (v any, err e
 }
 
 func (b *Browser) Tabs(ctx context.Context) (tabs []mcp.Tab, err error) {
-	err = b.onPage(ctx, func(ctx context.Context, current *camoufox.Page) error {
+	// Listing does not rely on the current tab: one that closed by itself is
+	// reported by the call that does.
+	err = b.do(ctx, func(ctx context.Context) error {
+		if b.page == nil {
+			if _, err := b.current(ctx); err != nil {
+				return err
+			}
+		}
 		for _, p := range b.context.Pages() {
 			// A tab busy in a script answers nothing: it is listed with no URL
 			// or title, so that it can still be closed.
@@ -382,7 +437,7 @@ func (b *Browser) Tabs(ctx context.Context) (tabs []mcp.Tab, err error) {
 			if err != nil && (ctx.Err() != nil || !errors.Is(err, context.DeadlineExceeded)) {
 				return err
 			}
-			tabs = append(tabs, mcp.Tab{ID: p.TargetID(), URL: at.URL, Title: at.Title, Active: p == current})
+			tabs = append(tabs, mcp.Tab{ID: p.TargetID(), URL: at.URL, Title: at.Title, Active: p == b.page})
 		}
 		return nil
 	})
@@ -396,7 +451,7 @@ func (b *Browser) NewTab(ctx context.Context, url string) error {
 			return err
 		}
 		previous := b.page
-		b.page, b.refs = p, nil
+		b.page = p
 		if url == "about:blank" {
 			return nil
 		}
@@ -426,7 +481,7 @@ func (b *Browser) SelectTab(ctx context.Context, id string) error {
 		if err != nil {
 			return err
 		}
-		b.page, b.refs = p, nil
+		b.page = p
 		return nil
 	})
 }
@@ -447,6 +502,11 @@ func (b *Browser) CloseTab(ctx context.Context, id string) error {
 				return ctx.Err()
 			case <-time.After(20 * time.Millisecond):
 			}
+		}
+		b.forget(ctx, p)
+		if p == b.page {
+			// Closed by the caller, so the next call has nothing to be told.
+			b.page = nil
 		}
 		return nil
 	})
@@ -471,7 +531,7 @@ var waitStates = map[string]camoufox.WaitState{
 }
 
 func (b *Browser) Wait(ctx context.Context, w mcp.Wait) error {
-	return b.onPage(ctx, func(ctx context.Context, p *camoufox.Page) error {
+	return b.onTab(ctx, w.Tab, func(ctx context.Context, p *camoufox.Page) error {
 		if w.Selector != "" {
 			_, err := p.WaitFor(ctx, w.Selector, camoufox.WaitForOptions{State: waitStates[w.State]})
 			return err

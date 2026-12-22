@@ -19,14 +19,17 @@ type Browser interface {
 	// Start starts the browser if none runs. It is not bound by the call
 	// timeout: a first start may have a browser to download.
 	Start(ctx context.Context) error
-	Navigate(ctx context.Context, url string) (PageInfo, error)
-	// Snapshot reads the page. Its refs hold until the next one.
-	Snapshot(ctx context.Context) (Snapshot, error)
+	// A tab argument is a tab's id; "" is the current tab, and an error when
+	// that one closed by itself.
+	Navigate(ctx context.Context, tab, url string) (PageInfo, error)
+	// Snapshot reads the page. Its refs act in its tab, and hold until that
+	// tab's next snapshot or navigation.
+	Snapshot(ctx context.Context, tab string) (Snapshot, error)
 	Click(ctx context.Context, ref string) error
 	Type(ctx context.Context, ref, text string) error
-	Scroll(ctx context.Context, dx, dy float64) error
-	Screenshot(ctx context.Context) ([]byte, error) // PNG
-	Evaluate(ctx context.Context, expression string) (any, error)
+	Scroll(ctx context.Context, tab string, dx, dy float64) error
+	Screenshot(ctx context.Context, tab string) ([]byte, error) // PNG
+	Evaluate(ctx context.Context, tab, expression string) (any, error)
 	Tabs(ctx context.Context) ([]Tab, error)
 	NewTab(ctx context.Context, url string) error
 	SelectTab(ctx context.Context, id string) error
@@ -37,12 +40,14 @@ type Browser interface {
 
 // PageInfo is where a tab is.
 type PageInfo struct {
+	ID    string `json:"tab"`
 	URL   string `json:"url"`
 	Title string `json:"title"`
 }
 
 // Snapshot is what a page shows: its text, and the elements to act on.
 type Snapshot struct {
+	Tab       string    `json:"tab"`
 	URL       string    `json:"url"`
 	Title     string    `json:"title"`
 	Text      string    `json:"text"`
@@ -81,6 +86,7 @@ type Cookie struct {
 
 // Wait is what the wait tool waits for: Selector to reach State, or Duration.
 type Wait struct {
+	Tab      string
 	Selector string
 	State    string // "attached", "detached", "visible" or "hidden"
 	Duration time.Duration
@@ -144,6 +150,9 @@ func text(s string) []map[string]any {
 	return block(s)
 }
 
+// tabArg is the argument that names a tool's tab.
+const tabArg = `"tab":{"type":"string","description":"A tab's id; the current tab without it."}`
+
 func block(s string) []map[string]any { return []map[string]any{{"type": "text", "text": s}} }
 
 func encode(v any) (string, error) {
@@ -199,11 +208,12 @@ var tools = []tool{
 	{
 		Name:        "navigate",
 		Description: "Load a URL (http, https or about:blank) in the current tab.",
-		InputSchema: schema(`"url":{"type":"string"}`, "url"),
+		InputSchema: schema(`"url":{"type":"string"},`+tabArg, "url"),
 		Annotations: acts(false),
 		parse: func(s *server, args json.RawMessage) (action, error) {
 			var a struct {
 				URL string `json:"url"`
+				Tab string `json:"tab"`
 			}
 			if err := decode(args, &a); err != nil {
 				return nil, err
@@ -215,7 +225,7 @@ var tools = []tool{
 				return nil, err
 			}
 			return func(ctx context.Context) ([]map[string]any, error) {
-				page, err := s.browser.Navigate(ctx, a.URL)
+				page, err := s.browser.Navigate(ctx, a.Tab, a.URL)
 				if err != nil {
 					return nil, err
 				}
@@ -225,7 +235,7 @@ var tools = []tool{
 	},
 	{
 		Name:        "click",
-		Description: "Click the element with this ref, from the last snapshot.",
+		Description: "Click the element with this ref, in the tab its snapshot read.",
 		InputSchema: schema(`"ref":{"type":"string"}`, "ref"),
 		Annotations: acts(true),
 		parse: func(s *server, args json.RawMessage) (action, error) {
@@ -243,7 +253,7 @@ var tools = []tool{
 	},
 	{
 		Name:        "type",
-		Description: "Focus the element with this ref, from the last snapshot, and insert text at its cursor.",
+		Description: "Focus the element with this ref, in the tab its snapshot read, and insert text at its cursor.",
 		InputSchema: schema(`"ref":{"type":"string"},"text":{"type":"string"}`, "ref", "text"),
 		Annotations: acts(true),
 		parse: func(s *server, args json.RawMessage) (action, error) {
@@ -263,12 +273,13 @@ var tools = []tool{
 	{
 		Name:        "scroll",
 		Description: "Scroll the window by dx and dy CSS pixels. A positive dy scrolls down.",
-		InputSchema: schema(`"dx":{"type":"number"},"dy":{"type":"number"}`),
+		InputSchema: schema(`"dx":{"type":"number"},"dy":{"type":"number"},` + tabArg),
 		Annotations: acts(false),
 		parse: func(s *server, args json.RawMessage) (action, error) {
 			var a struct {
-				DX float64 `json:"dx"`
-				DY float64 `json:"dy"`
+				DX  float64 `json:"dx"`
+				DY  float64 `json:"dy"`
+				Tab string  `json:"tab"`
 			}
 			if err := decode(args, &a); err != nil {
 				return nil, err
@@ -276,20 +287,25 @@ var tools = []tool{
 			if a.DX == 0 && a.DY == 0 {
 				return nil, errors.New("dx or dy is required")
 			}
-			return func(ctx context.Context) ([]map[string]any, error) { return done(s.browser.Scroll(ctx, a.DX, a.DY)) }, nil
+			return func(ctx context.Context) ([]map[string]any, error) {
+				return done(s.browser.Scroll(ctx, a.Tab, a.DX, a.DY))
+			}, nil
 		},
 	},
 	{
 		Name:        "screenshot",
-		Description: "A PNG of what the current tab shows.",
-		InputSchema: schema(""),
+		Description: "A PNG of what a tab shows.",
+		InputSchema: schema(tabArg),
 		Annotations: reads(),
 		parse: func(s *server, args json.RawMessage) (action, error) {
-			if err := decode(args, &struct{}{}); err != nil {
+			var a struct {
+				Tab string `json:"tab"`
+			}
+			if err := decode(args, &a); err != nil {
 				return nil, err
 			}
 			return func(ctx context.Context) ([]map[string]any, error) {
-				png, err := s.browser.Screenshot(ctx)
+				png, err := s.browser.Screenshot(ctx, a.Tab)
 				if err != nil {
 					return nil, err
 				}
@@ -299,16 +315,19 @@ var tools = []tool{
 	},
 	{
 		Name: "snapshot",
-		Description: "The current tab's URL, title, visible text and the elements click and type take, each with a ref. " +
-			"Refs hold until the next snapshot or page load. Frames and shadow roots are not read.",
-		InputSchema: schema(""),
+		Description: "A tab's id, URL, title, visible text and the elements click and type take, each with a ref. " +
+			"A ref holds until the next snapshot or page load of its tab. Frames and shadow roots are not read.",
+		InputSchema: schema(tabArg),
 		Annotations: reads(),
 		parse: func(s *server, args json.RawMessage) (action, error) {
-			if err := decode(args, &struct{}{}); err != nil {
+			var a struct {
+				Tab string `json:"tab"`
+			}
+			if err := decode(args, &a); err != nil {
 				return nil, err
 			}
 			return func(ctx context.Context) ([]map[string]any, error) {
-				snap, err := s.browser.Snapshot(ctx)
+				snap, err := s.browser.Snapshot(ctx, a.Tab)
 				if err != nil {
 					return nil, err
 				}
@@ -341,13 +360,15 @@ var tools = []tool{
 	},
 	{
 		Name: "evaluate",
-		Description: "Evaluate a JavaScript expression in an isolated world of the current tab: it reads the DOM, " +
-			"not the page's own variables. Returns the value as JSON.",
-		InputSchema: schema(`"expression":{"type":"string"}`, "expression"),
+		Description: "Evaluate a JavaScript expression in an isolated world of a tab: it reads the DOM and by default " +
+			"does not see the page's own variables. An expression can deliberately reach the page's world, " +
+			"and the page can notice that. Returns the value as JSON.",
+		InputSchema: schema(`"expression":{"type":"string"},`+tabArg, "expression"),
 		Annotations: acts(true),
 		parse: func(s *server, args json.RawMessage) (action, error) {
 			var a struct {
 				Expression string `json:"expression"`
+				Tab        string `json:"tab"`
 			}
 			if err := decode(args, &a); err != nil {
 				return nil, err
@@ -356,10 +377,10 @@ var tools = []tool{
 				return nil, errors.New("expression is required")
 			}
 			if strings.HasPrefix(a.Expression, "mw:") {
-				return nil, errors.New("mw: is refused: expressions run in the isolated world only")
+				return nil, errors.New("mw: is refused: expressions start in the isolated world")
 			}
 			return func(ctx context.Context) ([]map[string]any, error) {
-				v, err := s.browser.Evaluate(ctx, a.Expression)
+				v, err := s.browser.Evaluate(ctx, a.Tab, a.Expression)
 				if err != nil {
 					return nil, err
 				}
@@ -446,13 +467,14 @@ var tools = []tool{
 		Name:        "wait",
 		Description: "Wait for a CSS selector to reach a state (visible by default), or for ms milliseconds.",
 		InputSchema: schema(`"selector":{"type":"string"},"state":{"type":"string","enum":["attached","detached","visible","hidden"]},` +
-			fmt.Sprintf(`"ms":{"type":"integer","minimum":1,"maximum":%d}`, maxWait.Milliseconds())),
+			fmt.Sprintf(`"ms":{"type":"integer","minimum":1,"maximum":%d},`, maxWait.Milliseconds()) + tabArg),
 		Annotations: reads(),
 		parse: func(s *server, args json.RawMessage) (action, error) {
 			var a struct {
 				Selector string `json:"selector"`
 				State    string `json:"state"`
 				MS       int64  `json:"ms"`
+				Tab      string `json:"tab"`
 			}
 			if err := decode(args, &a); err != nil {
 				return nil, err
@@ -470,7 +492,7 @@ var tools = []tool{
 			default:
 				return nil, fmt.Errorf("state %q is not attached, detached, visible or hidden", a.State)
 			}
-			w := Wait{Selector: a.Selector, State: a.State, Duration: time.Duration(a.MS) * time.Millisecond}
+			w := Wait{Tab: a.Tab, Selector: a.Selector, State: a.State, Duration: time.Duration(a.MS) * time.Millisecond}
 			return func(ctx context.Context) ([]map[string]any, error) { return done(s.browser.Wait(ctx, w)) }, nil
 		},
 	},

@@ -36,15 +36,23 @@ func (f *fake) seen() []string {
 
 func (f *fake) Start(context.Context) error { return nil }
 
-func (f *fake) Navigate(ctx context.Context, url string) (PageInfo, error) {
-	return PageInfo{URL: url, Title: "T"}, f.record(ctx, "navigate %s", url)
+// in is how a call records the tab it names.
+func in(tab string) string {
+	if tab == "" {
+		return ""
+	}
+	return " in " + tab
 }
 
-func (f *fake) Snapshot(ctx context.Context) (Snapshot, error) {
+func (f *fake) Navigate(ctx context.Context, tab, url string) (PageInfo, error) {
+	return PageInfo{ID: tab, URL: url, Title: "T"}, f.record(ctx, "navigate %s%s", url, in(tab))
+}
+
+func (f *fake) Snapshot(ctx context.Context, tab string) (Snapshot, error) {
 	if f.snapshot != nil {
 		return *f.snapshot, nil
 	}
-	return Snapshot{URL: "http://x/", Elements: []Element{{Ref: "e1", Role: "button", Name: "Go"}}}, f.record(ctx, "snapshot")
+	return Snapshot{Tab: tab, URL: "http://x/", Elements: []Element{{Ref: "e1", Role: "button", Name: "Go"}}}, f.record(ctx, "snapshot%s", in(tab))
 }
 
 func (f *fake) Click(ctx context.Context, ref string) error { return f.record(ctx, "click %s", ref) }
@@ -53,19 +61,19 @@ func (f *fake) Type(ctx context.Context, ref, text string) error {
 	return f.record(ctx, "type %s %q", ref, text)
 }
 
-func (f *fake) Scroll(ctx context.Context, dx, dy float64) error {
-	return f.record(ctx, "scroll %g %g", dx, dy)
+func (f *fake) Scroll(ctx context.Context, tab string, dx, dy float64) error {
+	return f.record(ctx, "scroll %g %g%s", dx, dy, in(tab))
 }
 
-func (f *fake) Screenshot(ctx context.Context) ([]byte, error) {
-	return []byte("png"), f.record(ctx, "screenshot")
+func (f *fake) Screenshot(ctx context.Context, tab string) ([]byte, error) {
+	return []byte("png"), f.record(ctx, "screenshot%s", in(tab))
 }
 
-func (f *fake) Evaluate(ctx context.Context, expression string) (any, error) {
+func (f *fake) Evaluate(ctx context.Context, tab, expression string) (any, error) {
 	if expression == "big" {
 		return string(make([]byte, 1<<20)), f.record(ctx, "evaluate")
 	}
-	return map[string]any{"n": 1}, f.record(ctx, "evaluate %s", expression)
+	return map[string]any{"n": 1}, f.record(ctx, "evaluate %s%s", expression, in(tab))
 }
 
 func (f *fake) Tabs(ctx context.Context) ([]Tab, error) {
@@ -87,5 +95,5 @@ func (f *fake) Cookies(ctx context.Context) ([]Cookie, error) {
 }
 
 func (f *fake) Wait(ctx context.Context, w Wait) error {
-	return f.record(ctx, "wait %q %s %s", w.Selector, w.State, w.Duration)
+	return f.record(ctx, "wait %q %s %s%s", w.Selector, w.State, w.Duration, in(w.Tab))
 }

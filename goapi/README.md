@@ -677,20 +677,26 @@ On Windows the command is `C:\\Users\\me\\go\\bin\\camoufox.exe`, with backslash
 
 | Tool | Arguments | Does |
 |---|---|---|
-| `navigate` | `url` | loads it in the current tab |
-| `snapshot` | | the URL, title, visible text, and the elements a person can act on, each with a `ref` |
+| `navigate` | `url`, `tab` | loads it, and returns the tab's id, URL and title |
+| `snapshot` | `tab` | the tab's id, URL, title, visible text, and the elements a person can act on, each with a `ref` |
 | `click` | `ref` | clicks the element |
 | `type` | `ref`, `text` | focuses the element and inserts the text at its cursor |
-| `scroll` | `dx`, `dy` | scrolls the window |
-| `screenshot` | | a PNG of the viewport |
-| `evaluate` | `expression` | evaluates JavaScript in the isolated world |
+| `scroll` | `dx`, `dy`, `tab` | scrolls the window |
+| `screenshot` | `tab` | a PNG of the viewport |
+| `evaluate` | `expression`, `tab` | evaluates JavaScript in the isolated world |
 | `tabs` | `action` (`list`, `new`, `select`, `close`), `url`, `tab` | lists and manages tabs; popups are listed too |
 | `cookies` | | names, domains, paths and flags |
-| `wait` | `selector` and `state` (`visible`), or `ms` (at most 30000) | waits |
+| `wait` | `selector` and `state` (`visible`), or `ms` (at most 30000), `tab` | waits |
 
 The browser starts on the first tool call and lives as long as the process: its tabs and refs carry over from one
 call to the next, in both eras of the protocol, although the 2026-07-28 one is itself stateless. It closes when
-stdin closes or the process gets an interrupt or `SIGTERM`. Tool calls run one at a time, each for at most a
+stdin closes or the process gets an interrupt, `SIGTERM` or `SIGHUP`, whether or not the client still reads
+stdout.
+
+**Tabs.** A `tab` argument is a tab's id, from `tabs`, `navigate` or `snapshot`; without it a call takes the
+current tab. A client that shares the server between several agents should pass it, because the current tab is
+one for the whole process. When the current tab closes by itself, the next call that relies on it fails and
+names the tab that is current from then on, so a call meant for one page does not run on another. Tool calls run one at a time, each for at most a
 minute, the browser's start excluded. A browser that exits is reported to the next call, and the one after that
 starts a new browser. A page's `alert`, `confirm` and `prompt` are dismissed. Only protocol messages go to
 stdout; warnings go to stderr.
@@ -707,14 +713,17 @@ where only your account reads. Each run prints the warning a caller's own finger
 
 **Limits.** A page can carry text that tries to steer the agent. So `navigate` and a new tab take `http`, `https`
 and `about:blank` only, `cookies` leaves values out, and `evaluate` refuses `mw:`. These reduce the exposure and
-do not remove it: `evaluate` can still read a cookie that is not `HttpOnly`, or a page's storage, and send it
+do not remove it. An expression runs in the isolated world and does not see the page's variables by default, but
+it can deliberately reach the page's world (`window.wrappedJSObject`, or a `script` element it adds), and the
+page can notice that. `evaluate` can still read a cookie that is not `HttpOnly`, or a page's storage, and send it
 anywhere, and `navigate` reaches `localhost` and the local network. Do not give the server a profile signed in to
 anything the agent's task does not need.
 
 - `snapshot` returns at most 200 elements and 20,000 characters of text, with `truncated` set when it cut. It does
   not read frames or shadow roots, and never a password field's value. It writes nothing to the page.
 - `type` inserts text and sends no key, so no Enter: submit a form by clicking its button.
-- A ref holds until the next snapshot, navigation or change of tab.
+- A ref belongs to the tab it was read in: `click` and `type` act there, whichever tab is current. It holds until
+  that tab's next snapshot or navigation.
 
 ## Licence
 

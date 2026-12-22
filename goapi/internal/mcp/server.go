@@ -74,8 +74,14 @@ type server struct {
 	browser Browser
 	opts    Options
 
+	out io.Writer
+	// Replies wait here for send: a client that stopped reading stops only
+	// send, never the loop that has to notice the end.
 	writeMu sync.Mutex
-	out     io.Writer
+	pending [][]byte
+	wake    chan struct{} // pending has something, or ended is closed
+	ended   chan struct{} // no more replies come
+	sent    chan struct{} // send returned
 
 	handshake bool // an initialize request was answered
 
@@ -86,18 +92,29 @@ type server struct {
 	cancels map[string]context.CancelFunc
 }
 
+// How long a stop waits for the replies still to be written.
+const flushTimeout = time.Second
+
 // Serve answers the client on in and out until in ends or ctx is done. A tool
-// call still running then is cancelled, and Serve returns after it.
+// call still running then is cancelled, and Serve returns after it, whether or
+// not the client reads out.
 func Serve(ctx context.Context, in io.Reader, out io.Writer, b Browser, opts Options) error {
 	if opts.CallTimeout == 0 {
 		opts.CallTimeout = time.Minute
 	}
-	s := &server{browser: b, opts: opts, out: out, last: make(chan struct{}), cancels: map[string]context.CancelFunc{}}
+	s := &server{browser: b, opts: opts, out: out, last: make(chan struct{}), cancels: map[string]context.CancelFunc{},
+		wake: make(chan struct{}, 1), ended: make(chan struct{}), sent: make(chan struct{})}
 	close(s.last)
+	go s.send()
 	ctx, cancel := context.WithCancel(ctx)
 	defer func() {
 		cancel()
 		<-s.last
+		close(s.ended)
+		select {
+		case <-s.sent:
+		case <-time.After(flushTimeout):
+		}
 	}()
 
 	// Reading blocks, so it has a goroutine of its own: a signal must not wait
@@ -142,9 +159,38 @@ func (s *server) write(r response) {
 		data, _ = json.Marshal(response{JSONRPC: "2.0", ID: r.ID, Error: &rpcError{Code: -32603, Message: err.Error()}})
 	}
 	s.writeMu.Lock()
-	defer s.writeMu.Unlock()
-	// A client that stopped reading has nothing to be told.
-	_, _ = s.out.Write(append(data, '\n'))
+	s.pending = append(s.pending, append(data, '\n'))
+	s.writeMu.Unlock()
+	select {
+	case s.wake <- struct{}{}:
+	default:
+	}
+}
+
+// send writes the replies in order, until Serve ends and none is left.
+func (s *server) send() {
+	defer close(s.sent)
+	for ended := false; ; {
+		s.writeMu.Lock()
+		batch := s.pending
+		s.pending = nil
+		s.writeMu.Unlock()
+		for _, line := range batch {
+			// A client that stopped reading has nothing to be told.
+			_, _ = s.out.Write(line)
+		}
+		switch {
+		case len(batch) > 0:
+		case ended:
+			return
+		default:
+			select {
+			case <-s.wake:
+			case <-s.ended:
+				ended = true
+			}
+		}
+	}
 }
 
 func (s *server) fail(id json.RawMessage, code int, text string, data any) {
@@ -172,6 +218,11 @@ func (s *server) handle(ctx context.Context, line []byte) {
 	}
 	if m.ID == nil {
 		s.notification(*m.Method, m.Params)
+		return
+	}
+	// A JSON string or number: null and the rest cannot name a reply.
+	if c := m.ID[0]; c != '"' && c != '-' && (c < '0' || c > '9') {
+		s.fail(json.RawMessage("null"), invalidRequest, "Invalid request: the id is a string or a number", nil)
 		return
 	}
 	s.request(ctx, m.ID, *m.Method, m.Params)

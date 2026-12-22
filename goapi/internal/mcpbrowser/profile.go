@@ -101,6 +101,9 @@ func loadIdentity(dir, path, osName string) (identity, error) {
 	if id.Version != 1 {
 		return id, fmt.Errorf("profile identity %s has version %d, and this camoufox reads 1", path, id.Version)
 	}
+	if id.Seed == [2]uint64{} {
+		return id, fmt.Errorf("profile identity %s has no seed", path)
+	}
 	if err := id.Fingerprint.CheckFirefox(); err != nil {
 		return id, fmt.Errorf("profile identity %s holds no Firefox fingerprint: %w", path, err)
 	}

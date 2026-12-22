@@ -110,11 +110,11 @@ func run(t *testing.T, config Config, url, probe string) visit {
 	var v visit
 	v.cookies, err = b.Cookies(ctx)
 	must(err)
-	_, err = b.Navigate(ctx, url)
+	_, err = b.Navigate(ctx, "", url)
 	must(err)
 	read := func(expression string) string {
 		t.Helper()
-		got, err := b.Evaluate(ctx, expression)
+		got, err := b.Evaluate(ctx, "", expression)
 		must(err)
 		return str(got)
 	}

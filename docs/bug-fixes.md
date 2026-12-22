@@ -12,6 +12,30 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: a call a browser's exit failed could return before `Done` was closed
+
+**Resolved by:** #811.
+
+**Symptom.** Found in review: `camoufox mcp` waited 200 ms after every failed tool call to learn whether the browser had exited.
+
+**Root cause.** `Connection.readLoop` (`goapi/pkg/juggler/dispatcher.go`) failed the pending calls first and closed `Done` as it returned, so a caller could see its error while the connection still looked alive. A failed pipe write returned its error and left the connection open, with part of a frame possibly written.
+
+**Fix.** `readLoop` closes `Done` and nothing else: `Call` already waits on it. A failed write closes the connection. The wait is gone.
+
+**Red to green.** `TestDoneIsClosedBeforeAPendingCallFails` (`Done waited for the pending calls`) and `TestAFailedWriteClosesTheConnection` (`the connection is still open`) before, pass after.
+
+## #811: goapi's `QuerySelectorAll` leaked the handle of its list
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading while bounding the MCP snapshot: every `QuerySelectorAll` left one handle to the node list alive in the page's execution context until the page navigated.
+
+**Root cause.** `QuerySelectorAll` (`goapi/element.go`) got the node list as a handle, fetched each element from it, and did not dispose of the list.
+
+**Fix.** `QuerySelectorFirst`, which `QuerySelectorAll` now calls, disposes of it.
+
+**Red to green.** `TestQuerySelectorFirstFetchesNoMoreThanAsked` expects the `Runtime.disposeObject`.
+
 ## #811: goapi's `WithUserDataDir` failed on Linux for a directory that did not exist
 
 **Resolved by:** #811.

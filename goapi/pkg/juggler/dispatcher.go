@@ -155,6 +155,8 @@ func (c *Connection) Call(ctx context.Context, sessionID, method string, params 
 		Params:    rawParams,
 	}
 	if err := c.pipe.SendJSON(envelope); err != nil {
+		// Part of a frame may be written: nothing can follow it.
+		_ = c.Close()
 		return nil, err
 	}
 	c.note('>', &envelope)
@@ -291,6 +293,8 @@ func (c *Connection) Close() error {
 	return nil
 }
 
+// readLoop ends by closing closed, which fails every pending call: a caller
+// whose call the browser's exit failed therefore sees Done closed.
 func (c *Connection) readLoop() {
 	defer func() {
 		c.closeOnce.Do(func() { close(c.closed) })
@@ -301,13 +305,11 @@ func (c *Connection) readLoop() {
 			if !errors.Is(err, io.EOF) {
 				c.closeErr = err
 			}
-			c.failPending(err)
 			return
 		}
 		var env rawEnvelope
 		if err := json.Unmarshal(msg, &env); err != nil {
 			c.closeErr = fmt.Errorf("juggler: decode envelope: %w (payload=%q)", err, msg)
-			c.failPending(c.closeErr)
 			return
 		}
 		c.note('<', &env)
@@ -355,22 +357,4 @@ func (c *Connection) dispatch(ev Event) {
 	for _, h := range handlers {
 		h(ev)
 	}
-}
-
-func (c *Connection) failPending(err error) {
-	c.pendingMu.Lock()
-	defer c.pendingMu.Unlock()
-	for id, ch := range c.pending {
-		select {
-		case ch <- &rawEnvelope{ID: id, Error: &ProtocolError{Message: fmtErr(err)}}:
-		default:
-		}
-	}
-}
-
-func fmtErr(err error) string {
-	if err == nil {
-		return "connection closed"
-	}
-	return err.Error()
 }
