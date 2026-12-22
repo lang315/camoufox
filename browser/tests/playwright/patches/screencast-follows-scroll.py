@@ -75,7 +75,9 @@ async def _frame_after_scroll(browser, scale):
 
 async def main() -> int:
     passed = True
-    async with AsyncCamoufox(**launch_kwargs(os="linux")) as browser:
+    # SAMPLE reads the frame back through a canvas, whose pixels are random for an
+    # identity of another OS than the host's.
+    async with AsyncCamoufox(**launch_kwargs(os="linux", canvas_noise=False)) as browser:
         for scale in (1, 2):
             colours = await _frame_after_scroll(browser, scale)
             print(f"device scale {scale}: header row is {colours[0]}, row below it is {colours[1]}")

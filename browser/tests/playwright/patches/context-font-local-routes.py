@@ -109,11 +109,15 @@ async def main() -> int:
                 return 1
 
             others = [f for f in loadable if f not in GENERIC_FAMILIES]
-            targets = others[:-1][:7]
+            # A weight of another family ("Yu Gothic UI Semilight") is a family of
+            # its own to measureText, but local() is filtered by the face's family
+            # ("Yu Gothic UI"). No drawn list has the one without the other.
+            whole = [f for f in others if not any(f.startswith(f"{other} ") for other in loadable)]
+            control = whole[-1] if whole else None
+            targets = [f for f in others if f != control][:7]
             if len(targets) < 3:
                 print("FAIL: fewer than four candidate families besides the generics' own")
                 return 1
-            control = others[-1]
             # Only these: fontconfig substitutes an installed relative for a
             # missing family, as in stock, so a wider list can show a target's.
             allowed = sorted(GENERIC_FAMILIES | {control})
