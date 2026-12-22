@@ -491,14 +491,6 @@ func (b *Browser) CloseTab(ctx context.Context, id string) error {
 		if err := p.Close(ctx); err != nil {
 			return err
 		}
-		// The browser drops the tab from the list a moment after the reply.
-		for slices.Contains(b.context.Pages(), p) {
-			select {
-			case <-ctx.Done():
-				return ctx.Err()
-			case <-time.After(20 * time.Millisecond):
-			}
-		}
 		b.forget(ctx, p)
 		if p == b.page {
 			// Closed by the caller, so the next call has nothing to be told.

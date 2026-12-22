@@ -1529,8 +1529,8 @@ func (b *Browser) subscribeAttach() {
 		delete(b.pages, d.TargetID)
 		b.mu.Unlock()
 		if p != nil {
-			p.bc.dropPage(p)
 			p.finish()
+			p.bc.dropPage(p)
 		}
 	})
 }

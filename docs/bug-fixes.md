@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: goapi's `Page.Close` returned while `Pages()` still listed the page
+
+- **Symptom**: `camoufox mcp`'s `tabs` list failed with `cannot find session with id` right after a new tab that failed to load, seen once on a hosted Linux runner (run 51119612814).
+- **Cause**: Juggler answers `Page.close` before `Browser.detachedFromTarget`, and only that event removed the page from its context. A list taken in between asked a session that was gone.
+- **Fix**: `Page.Close` removes the page once the browser accepts the close. The polling loop `CloseTab` had for this is gone. `Close` and the detach handler also call `finish` before `dropPage`: `publish` checks `closed` and then appends, so the other order could list a dropped page again, and after a detach nothing would remove it. That ordering was found by reading; it was not reproduced and has no test of its own.
+- **Evidence**: `TestAClosedPageIsNotListed` answers `Page.close` and never detaches: `after Close returned, 1 pages listed` before, green after.
+- **What misled**: the close of a tab on request waited for the list to drop it, so only the failed-load path showed it.
+
 ## #811: a call a browser's exit failed could return before `Done` was closed
 
 **Resolved by:** #811.
