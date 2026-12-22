@@ -22,7 +22,7 @@ later change should read first.
 
 **Fix.** (1) `ExeName` names every fake browser; the golden bundle, which Python and TypeScript read too, is copied and the executable added to the copy. (2) Only the path recorded under `<cache>` takes the host's separator. Replacing every `/` would break a build's name (`official/stable/152.0-beta.30`), and normalising the launcher's output would pass a wrong separator. (3) The two tests are not applicable on that renderer under Windows (`windows-basic-render-driver-is-not-applicable` in `ci/tribal-rules.yml`). (4) No change; a build that holds the fix passes.
 
-**Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: the Windows e2e run in the pull request.
+**Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: Windows e2e run 51018166739, job 157513965772, on build 50993558062: 665 passed, 0 failed, 5 skipped (the two tests above and three that generate vectors).
 
 **What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
 
