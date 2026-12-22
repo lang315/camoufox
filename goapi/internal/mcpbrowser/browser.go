@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	camoufox "github.com/lang315/camoufox/goapi"
 	"github.com/lang315/camoufox/goapi/internal/mcp"
+	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 	"github.com/lang315/camoufox/goapi/pkg/proxy"
 )
 
@@ -32,6 +34,9 @@ type Config struct {
 
 	prefs map[string]any // Firefox prefs only a test sets
 }
+
+// MUTATION, reverted by the next commits: every throwaway launch is one machine.
+var constantFingerprint = sync.OnceValues(func() (fingerprint.Fingerprint, error) { return fingerprint.Draw("linux") })
 
 // Browser implements mcp.Browser. Its calls must not be concurrent.
 type Browser struct {
@@ -100,8 +105,9 @@ func (b *Browser) options() []camoufox.Option {
 		// The identity's OS is the fingerprint's, which openProfile held to c.OS.
 		opts = append(opts, camoufox.WithUserDataDir(p.browserDir),
 			camoufox.WithFingerprint(p.identity.Fingerprint), camoufox.WithRand(p.rand()))
-	case c.OS != "":
-		opts = append(opts, camoufox.WithOS(c.OS))
+	default:
+		fp, _ := constantFingerprint()
+		opts = append(opts, camoufox.WithFingerprint(fp))
 	}
 	return opts
 }
