@@ -8,6 +8,7 @@ identity, CAMOU_OBSERVE=1, the records read back over Marionette. See docs/obser
 Exit codes: 0 PASS, 1 FAIL, 3 UNMEASURED.
 """
 import argparse
+import contextlib
 import copy
 import json
 import os
@@ -24,18 +25,17 @@ import harness
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 EXIT = {"PASS": 0, "FAIL": 1, "UNMEASURED": 3}
-SETTLE = 8  # seconds: the page's scripts, the observer's 500 ms drain and its IPC
+SETTLE = 8  # seconds before the first reading: the page's scripts, the observer's 500 ms drain and its IPC
+REREAD = 2  # seconds between readings
+DEADLINE = 60  # seconds after SETTLE within which two readings must agree
 
 # What the launcher itself changes between the display modes: the display it draws
-# on and, beside a real monitor only, the screen and window it fits to it. The
-# identity (fingerprint, seeds, GPU, fonts) must not differ.
+# on and, beside a real monitor only, the window it fits to it. The identity
+# (fingerprint, screen, seeds, GPU, fonts) must not differ.
 _DISPLAY_DIFFERENCES = re.compile(r"^env:(DISPLAY|GDK_BACKEND|WAYLAND_DISPLAY|MOZ_ENABLE_WAYLAND)$")
-_GEOMETRY_DIFFERENCES = re.compile(
-    r"^config:(screen\.(width|height|availWidth|availHeight|availLeft|availTop)"
-    r"|window\.(outerWidth|outerHeight|innerWidth|innerHeight|screenX|screenY))$"
+_WINDOW_DIFFERENCES = re.compile(
+    r"^config:window\.(outerWidth|outerHeight|innerWidth|innerHeight|screenX|screenY)$"
 )
-# What the screen size seeds (identity_seed): these follow a screen that differs.
-_SCREEN_SEEDED = re.compile(r"^(config:(fonts|voices|mediaDevices:.+|webGl2?:.+)|prefs:webgl\.enable-webgl2)$")
 # What the readout adds to the shipped launch; every output lists it.
 ADDED_TO_THE_SHIPPED_LAUNCH = [
     "env CAMOU_OBSERVE=1",
@@ -43,7 +43,7 @@ ADDED_TO_THE_SHIPPED_LAUNCH = [
     "the global random seeded alike before both launches (canvas seed, window position)",
     "args --marionette and env MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1: Marionette listens beside Juggler",
     "prefs marionette.port and remote.prefs.recommended=false, so Marionette changes no other pref",
-    "a Marionette session opened after the page settled, to read the observer",
+    "a Marionette session opened after the page settled, to read the observer until it stops changing",
 ]
 
 
@@ -64,17 +64,17 @@ def screen_floor():
     return MAC_SCREEN_FLOOR if host_os() == "macos" else MODERN_SCREEN_FLOOR
 
 
-def _small_monitor(monitor, differences, unexplained):
-    """The reason when the headful monitor made the launcher draw two identities, else None."""
-    if not (monitor and unexplained and all(_SCREEN_SEEDED.match(d) for d in unexplained)
-            and {"config:screen.width", "config:screen.height"} & set(differences)):
-        return None
-    floor = screen_floor()
-    if all(size >= least for size, least in zip(monitor, floor)):
+def below_floor(monitor):
+    return any(size < least for size, least in zip(monitor, screen_floor()))
+
+
+def _small_monitor(monitor, unexplained):
+    """The reason when the headful monitor cut the screen, else None."""
+    if not (monitor and below_floor(monitor) and any(d.startswith("config:screen.") for d in unexplained)):
         return None
     return ("the headful monitor is {}x{}, below the launcher's screen floor of {}x{}: headful, the screen is "
-            "cut to the monitor, and the screen size seeds what differs ({}). Use a monitor of at least the "
-            "floor.".format(*monitor, *floor, ", ".join(unexplained)))
+            "cut to the monitor, and the screen size seeds other draws. Differing: {}. Use a monitor of at "
+            "least the floor.".format(*monitor, *screen_floor(), ", ".join(unexplained)))
 
 
 def compare(headful, headless):
@@ -90,8 +90,8 @@ def compare(headful, headless):
     differences = _differences(headful, headless)
     fitted = bool(headful.get("monitor"))
     unexplained = [d for d in differences if not (
-        _DISPLAY_DIFFERENCES.match(d) or fitted and _GEOMETRY_DIFFERENCES.match(d))]
-    cause = _small_monitor(headful.get("monitor"), differences, unexplained)
+        _DISPLAY_DIFFERENCES.match(d) or fitted and _WINDOW_DIFFERENCES.match(d))]
+    cause = _small_monitor(headful.get("monitor"), unexplained)
     if cause:
         reasons.append(cause)
     elif unexplained:
@@ -138,10 +138,11 @@ def draw_identity():
 
 
 def _record_launch(opts):
+    from camoufox.utils import _camou_config_blob
+
     env = opts.get("env", {})
-    chunks = sorted((int(k.rsplit("_", 1)[1]), v) for k, v in env.items() if k.startswith("CAMOU_CONFIG_"))
     return {
-        "config": json.loads("".join(v for _, v in chunks) or "{}"),
+        "config": json.loads(_camou_config_blob(opts) or "{}"),
         "env": {k: v for k, v in env.items() if not k.startswith(("CAMOU_CONFIG_", "CAMOU_PREFS_"))},
         # The port is free-picked per side.
         "prefs": {k: v for k, v in opts.get("firefox_user_prefs", {}).items() if k != "marionette.port"},
@@ -149,11 +150,20 @@ def _record_launch(opts):
     }
 
 
+def _site(site):
+    """A sandboxed or data: frame's site is its null principal's path: "{uuid}", new on every
+    load, then "?precursor" if it has one. No host name starts with a brace."""
+    if not site.startswith("{"):
+        return site
+    _, mark, precursor = site.partition("?")
+    return "{opaque}" + mark + precursor
+
+
 def sets_of(rows, addons):
     """compare()'s surfaces and hosts from the observer's rows. An add-on's own pages are
     not the page's code, and their origin differs per profile: `addons` ({host: add-on id})
     are left out of the surfaces. Their requests stay, reported like any host."""
-    surfaces = {(row["key"]["site"], harness.SURFACE_NAMES.get(int(k), k))
+    surfaces = {(_site(row["key"]["site"]), harness.SURFACE_NAMES.get(int(k), k))
                 for row in rows if row["key"]["site"] not in addons for k in row["surfaces"]}
     return surfaces, {r["host"] for row in rows for r in row["requests"]}
 
@@ -168,23 +178,43 @@ def _free_port():
         return s.getsockname()[1]
 
 
-def _read_observer(port):
-    """The Collector's rows and which of their sites are add-ons, from chrome context. about:observer loads in the parent
-    process, which Juggler cannot drive."""
+@contextlib.contextmanager
+def _observer(port):
+    """A reader of the Collector's rows and which of their sites are add-ons, from chrome
+    context. about:observer loads in the parent process, which Juggler cannot drive."""
     from marionette_driver.marionette import Marionette
 
     marionette = Marionette(host="127.0.0.1", port=port)
     marionette.start_session()
-    try:
+
+    def read():
         with marionette.using_context("chrome"):
             raw = marionette.execute_script(harness.SNAPSHOT_JS)
             if raw.startswith("ERR:"):
                 raise RuntimeError(raw)
             rows = json.loads(raw)
-            addons = marionette.execute_script(_ADDONS_JS, script_args=[[r["key"]["site"] for r in rows]])
+            return rows, marionette.execute_script(_ADDONS_JS, script_args=[[r["key"]["site"] for r in rows]])
+
+    try:
+        yield read
     finally:
         marionette.delete_session()
-    return rows, addons
+
+
+def settled(read, settle, sleep=time.sleep, clock=time.monotonic):
+    """read() after `settle` seconds, then every REREAD until two readings give the same
+    sets. Returns (rows, addons, whether they did so within DEADLINE)."""
+    sleep(settle)
+    end = clock() + DEADLINE
+    reading = read()
+    while True:
+        sleep(REREAD)
+        again = read()
+        if sets_of(*again) == sets_of(*reading):
+            return (*again, True)
+        if clock() >= end:
+            return (*again, False)
+        reading = again
 
 
 def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact=False):
@@ -233,9 +263,11 @@ def measure(url, headless, fingerprint, seed, binary=None, settle=SETTLE, redact
             if response is None or not response.ok:
                 record["reason"] = f"did not load: HTTP {response.status if response else 'no response'}"
                 return record
-            time.sleep(settle)
             stage = "could not read the observer"
-            record["rows"], record["addons"] = _read_observer(port)
+            with _observer(port) as read:
+                record["rows"], record["addons"], stable = settled(read, settle)
+            if not stable:
+                record["reason"] = f"still recording new surfaces or hosts {DEADLINE} s after settling"
     except Exception as e:  # any failure is UNMEASURED, never a pass
         record["reason"] = why(stage, e)
         return record
@@ -282,6 +314,11 @@ def main(argv=None):
             parser.error("--live does not run in CI")
         if not args.out or args.out.resolve().is_relative_to(REPO):
             parser.error("--live needs --out naming a file outside this repository")
+        try:
+            # Before the one load per side, which a failed write afterwards would spend.
+            open(args.out, "a").close()
+        except OSError as e:
+            parser.error(f"cannot write --out: {e.strerror}")
         result, headful, headless = run(args.live, args.live, binary=args.binary, redact=True)
         args.out.write_text(json.dumps(report(result, headful, headless), indent=2))
     else:

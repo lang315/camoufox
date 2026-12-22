@@ -18,8 +18,7 @@ def below_the_screen_floor():
     from camoufox.utils import get_screen_cons
 
     screen = get_screen_cons(False) if sys.platform == "darwin" else None
-    floor = hp.screen_floor()
-    return screen and (screen.max_width < floor[0] or screen.max_height < floor[1])
+    return bool(screen) and hp.below_floor((screen.max_width, screen.max_height))
 
 
 def check(title, verdict, url_headful, url_headless, settle=hp.SETTLE):
@@ -30,28 +29,36 @@ def check(title, verdict, url_headful, url_headless, settle=hp.SETTLE):
         print(name, "rows:", [(r["key"]["site"], sorted(r["surfaces"]), len(r["requests"])) for r in record["rows"]])
     assert result["verdict"] == verdict, (title, result)
     print("PASS:", title)
-    return result
+    return hp.report(result, headful, headless)
 
 
 def main():
+    small = below_the_screen_floor()
     with harness.serve(HERE) as port:
         page = f"http://127.0.0.1:{port}/headless_parity.html"
-        if below_the_screen_floor():
+        if small:
             result = check("a monitor below the screen floor", "UNMEASURED", page, page)
             assert len(result["reasons"]) == 1 and "screen size seeds" in result["reasons"][0], result
-            print("No comparison is possible on this monitor: the other scenarios were not run.")
-            return
-        check("the same page in both modes", "PASS", page, page)
-        result = check("canvas read headful only", "FAIL", page + "?extra=canvas", page)
-        assert result["surfaces_only_headful"] == [("127.0.0.1", "canvas")], result
-        assert result["surfaces_only_headless"] == [], result
+            for name in ("the same page in both modes", "canvas read headful only"):
+                # ci.run_observer records this line.
+                print(f"NOT APPLICABLE: {name}: the monitor is below the launcher's screen floor")
+        else:
+            result = check("the same page in both modes", "PASS", page, page)
+            # The sandboxed frame was read, under one name for both loads.
+            assert any(site.startswith("{opaque}") for site, _ in result["surfaces_headful"]), result
+            result = check("canvas read headful only", "FAIL", page + "?extra=canvas", page)
+            assert result["surfaces_only_headful"] == [("127.0.0.1", "canvas")], result
+            assert result["surfaces_only_headless"] == [], result
         result = check("a page that reads nothing", "UNMEASURED", page + "?read=none", page + "?read=none")
-        assert result["reasons"] == ["headful: recorded no surface", "headless: recorded no surface"], result
+        # On a small monitor the monitor is a third reason.
+        assert result["reasons"][:2] == ["headful: recorded no surface", "headless: recorded no surface"], result
+        assert len(result["reasons"]) == 2 + small, result
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         closed = f"http://127.0.0.1:{s.getsockname()[1]}/"
     result = check("a page that does not load", "UNMEASURED", closed, closed, settle=0)
-    assert all("did not load" in r for r in result["reasons"]) and len(result["reasons"]) == 2, result
+    assert all("did not load" in r for r in result["reasons"][:2]), result
+    assert len(result["reasons"]) == 2 + small, result
 
 
 main()

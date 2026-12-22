@@ -154,7 +154,6 @@ jobs:
       # monitor is below the launcher's screen floor, which cuts the headful side's screen. Raised
       # for the observer step alone: the gates and journeys after it keep the runner's monitor.
       - name: Raise the monitor (Windows)
-        id: monitor
         if: ${{ !cancelled() && runner.os == 'Windows' && inputs.probe == '' && inputs.k == '' }}
         shell: pwsh
         run: |

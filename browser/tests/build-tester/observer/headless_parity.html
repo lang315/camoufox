@@ -8,6 +8,11 @@
   if (query.get("read") !== "none") {
     screen.width;
     navigator.userAgent;
+    // A sandboxed frame's principal is opaque: its record has a site new on every load.
+    const frame = document.createElement("iframe");
+    frame.sandbox = "allow-scripts";
+    frame.srcdoc = "<script>screen.width</scr" + "ipt>";
+    document.documentElement.append(frame);
   }
   if (query.get("extra") === "canvas") {
     const c = document.createElement("canvas");

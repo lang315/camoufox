@@ -3923,6 +3923,23 @@ def test_observer_gate_runs_each_test_script_as_a_process(tmp_path, monkeypatch)
     assert saved["tests"] == {"test_bad.py": "fail", "test_ok.py": "pass"}
 
 
+def test_observer_gate_records_what_a_script_could_not_run(tmp_path, monkeypatch):
+    from ci import run_observer
+
+    binary = tmp_path / "camoufox"
+    binary.write_text("")
+    scripts = tmp_path / "t"
+    scripts.mkdir()
+    (scripts / "test_part.py").write_text("print('NOT APPLICABLE: the same page: the monitor is too small')\n")
+    monkeypatch.setattr(run_observer, "OBSERVER", scripts)
+    monkeypatch.setattr(run_observer, "has_marionette", lambda: True)
+    out = tmp_path / "out"
+    assert run_observer.main(["--binary", str(binary), "--evidence-dir", str(out)]) == 0
+    saved = json.loads((out / "observer.json").read_text())
+    assert saved["tests"] == {"test_part.py": "pass", "test_part.py: the same page": "not_applicable"}
+    assert any("the monitor is too small" in note for note in saved["notes"]), saved["notes"]
+
+
 def test_observer_gate_fails_instead_of_skipping_without_its_prerequisites(tmp_path, monkeypatch):
     from ci import run_observer
 
