@@ -2285,10 +2285,9 @@ export function generateContextFingerprint({
 		screenWidth: screen.width,
 		screenHeight: screen.height,
 		screenColorDepth: screen.colorDepth,
-		timezone:
-			typeof resolvedPreset.timezone === "string"
-				? resolvedPreset.timezone
-				: config.timezone,
+		// config's, as the context options: the argument or an override replaced
+		// the preset's there.
+		timezone: config.timezone,
 		fontList: config.fonts,
 		speechVoices:
 			"voices:speechd" in config

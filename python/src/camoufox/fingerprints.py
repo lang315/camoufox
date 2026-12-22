@@ -2021,7 +2021,8 @@ def generate_context_fingerprint(
         'screenWidth': screen.get('width'),
         'screenHeight': screen.get('height'),
         'screenColorDepth': screen.get('colorDepth'),
-        'timezone': preset.get('timezone') if isinstance(preset.get('timezone'), str) else config.get('timezone'),
+        # config's, as the context options: the argument or an override replaced the preset's there.
+        'timezone': config.get('timezone'),
         'fontList': config.get('fonts'),
         'speechVoices': (
             {'speechd': config['voices:speechd']} if 'voices:speechd' in config else config.get('voices')

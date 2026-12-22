@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #803: a context's init script kept the preset's zone over the caller's
+
+**Resolved by:** #803.
+
+**Symptom.** `generate_context_fingerprint(preset={"timezone": "UTC", ...}, timezone="Europe/Paris")` returned `timezone_id` Europe/Paris and an init script calling `setTimezone("UTC")`, which is the zone a page's `Date` reads.
+
+**Root cause.** The init script took `preset['timezone']` first and the context options took `config['timezone']` first. `NewContext` also passed the caller's `timezone_id`, and the proxy exit's, only to Playwright, never to the fingerprint. goapi did the same with a preset behind a proxy.
+
+**Fix.** The init script reads the config's zone, which already holds the preset's unless the argument or an override replaced it. `NewContext` and `AsyncNewContext` hand `timezone_id` to `generate_context_fingerprint` (`generateContextFingerprint`); goapi settles the zone before it builds the script.
+
+**Evidence.** Red on `f100f9d9`: `python/tests/test_context_timezone.py`, `typescript/tests/context-timezone.test.ts`, `goapi/context_timezone_test.go`.
+
+**What misled the investigation.** The issue named the preset-and-argument call; the same split reached `NewContext` through `timezone_id` and through a proxy, and goapi, which the issue had not checked.
+
 ## #800: a drawn Linux identity had Ubuntu's fonts and Mozilla's user agent
 
 **Resolved by:** #800.
