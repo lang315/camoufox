@@ -21,7 +21,8 @@ an invariant stock Firefox 152 holds:
                       cost about what matchMedia('(min-width: 1px)') and
                       navigator.userAgent do (no sync IPC per read)
   timezone-cost       with a launch-level timezone, local Date getters cost
-                      about what UTC getters do
+                      about what UTC getters do, and so in a context whose
+                      timezone_id is another zone
   timezone-relaunch   a persistent profile relaunched with another timezone
                       reports the new one, in the page and in a worker
   web-serial          navigator.serial exists on a secure page, as in stock
@@ -204,6 +205,11 @@ def run_probes(binary, port):
         page.mouse.wheel(0, 300)
         page.wait_for_timeout(800)
         out["wheel"] = json.loads(page.evaluate("() => document.body.dataset.wheel || '[]'"))
+        page = b.new_context(timezone_id="America/New_York").new_page()
+        page.goto(f"http://localhost:{port}/")
+        page.wait_for_function("() => document.body.dataset.result", timeout=60000)
+        own = json.loads(page.evaluate("() => document.body.dataset.result"))
+        out["ownZone"] = {k: own.get(k) for k in ("error", "timeZone", "costLocalDate", "costUTCDate")}
         return out
 
 
@@ -298,12 +304,16 @@ def main() -> int:
         failures.append(f"query-cost: hardwareConcurrency {out['costHwc']:.0f} ms vs userAgent {out['costUA']:.0f} ms")
     if out["timeZone"] != "Asia/Tokyo":
         failures.append(f"timezone: launch-level zone not applied ({out['timeZone']}) -- timezone-cost is vacuous")
+    if out["ownZone"]["timeZone"] != "America/New_York":
+        failures.append(f"timezone: timezone_id not applied ({out['ownZone']}) -- timezone-cost is vacuous")
     # Not widened like the two above: a healthy local-Date loop costs ~2 ms here
     # against ~1 ms for UTC, and the regression this catches (DateTimeInfo
     # rebuilt per call under a launch timezone) ran ~1 us per call, i.e. ~20 ms
     # over this loop. A 40 ms allowance would step straight over it.
-    if out["costLocalDate"] > 5 * out["costUTCDate"] + 15:
-        failures.append(f"timezone-cost: getHours {out['costLocalDate']:.0f} ms vs getUTCHours {out['costUTCDate']:.0f} ms")
+    for cost in (out, out["ownZone"]):
+        if cost["costLocalDate"] is not None and cost["costLocalDate"] > 5 * cost["costUTCDate"] + 15:
+            failures.append(f"timezone-cost in {cost['timeZone']}: getHours {cost['costLocalDate']:.0f} ms "
+                            f"vs getUTCHours {cost['costUTCDate']:.0f} ms")
     if relaunch != [["Asia/Tokyo"] * 2, ["America/Chicago"] * 2]:
         failures.append(f"timezone-relaunch: persistent profile reported {relaunch}")
     if not out["secureContext"]:

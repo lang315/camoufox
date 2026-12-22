@@ -1,24 +1,15 @@
 #!/usr/bin/env python3
 """Merge an upstream commit into the fork, with upstream's name for the browser rewritten.
 
-Upstream renamed Camoufox to Camoucat in file names, identifiers and prose, and
-the fork did not (`fork-keeps-the-camoufox-name` in ci/tribal-rules.yml). A plain
-merge conflicts on every renamed line the fork also changed, and brings the new
-name in silently everywhere else.
+A three-way merge on copies of the merge base and of upstream's commit, both with
+the name rewritten (upstream alone would make every occurrence a change) and
+without `packages/`. Why is in ci/tribal-rules.yml:
+`fork-keeps-the-camoufox-name` and `fork-keeps-its-launchers`.
 
-So the three-way merge runs on rewritten copies of the merge base and of
-upstream's commit. Both sides are rewritten: once the merge base is past the
-rename, rewriting upstream alone would turn every occurrence of the name into a
-change. The result is left in the index and the worktree with upstream's real
-commit as MERGE_HEAD, so `git commit` records it as the second parent and the
-next sync starts from there.
-
-`packages/` is dropped from both copies: it holds upstream's own wrapper
-packages, under both names at once, and the fork has none of it
-(`fork-keeps-its-launchers`).
-
-A rewrite can turn a sentence about the rename into nonsense ("Camoufox, formerly
-Camoufox"), so read the merged prose before committing.
+The result is left in the index and the worktree with upstream's real commit as
+MERGE_HEAD, so `git commit` records it as the second parent and the next sync
+starts from there. Read the merged prose first: a rewrite can turn a sentence
+about the rename into nonsense ("Camoufox, formerly Camoufox").
 
 Run, on a clean branch:
     python3 -m ci.upstream_sync <upstream-commit>

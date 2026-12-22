@@ -21,7 +21,7 @@ resolve ── static ─────────────── lint, tribal
                                           ├─ playwright × 6 shards   (upstream suite + our own)
                                           ├─ native ───────── leaks, contexts, crash recovery
                                           ├─ sundial ──────── stealth grade
-                                          └─ growth × 7 shards  memory growth, one test per runner
+                                          └─ growth × 2 shards  memory growth
                                   │
                                summary ──► one comment on the PR ──► gate: "All tests passed"
 ```
@@ -238,7 +238,7 @@ Each tier gates the next, so a lint failure never reaches the build:
 | 1 unit | pythonlib, typescript | about a minute |
 | 2 browser | build (browser sources changed) or fetch (they did not); on daijro/camoufox also five preflights | minutes to hours |
 | 3a smoke | patch guards, skiplist audit, build-tester, typescript-browser, goapi, observer, install | about 15 min |
-| 3b full | Playwright × 6, native, growth × 7, stealth | about 40 min |
+| 3b full | Playwright × 6, native, growth × 2, stealth | about 40 min |
 | 4 gate | the required check | seconds |
 
 | Mechanism | Effect |
@@ -332,6 +332,7 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_prepare` | | `make setup-minimal`, `dir`, `mozbootstrap` |
 | `python3 -m ci.run_build` | | The browser build and package for linux x86_64; `--target`, `--arch` for another |
 | `python3 -m ci.run_build --target windows --arch x86_64 --preflight` | | Preflight one target |
+| `python3 -m ci.upstream_sync <commit>` | | Merges an upstream commit into a clean branch with upstream's name for the browser rewritten to the fork's; it leaves the merge uncommitted |
 | `python3 -m ci.run_pythonlib` | | `python/`'s tests |
 | `python3 -m ci.run_typescript` | | `typescript/`'s tests |
 | `python -m ci.run_conformance` | | goapi against the launch goldens (Linux; the interpreter that has pythonlib installed) |
@@ -339,7 +340,7 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_goapi --binary <bin>` | yes | `goapi/`'s tests, browser-driven ones included |
 | `python3 -m ci.run_observer --binary <bin>` | yes | The observer's `test_*.py`; needs `pip install -r browser/tests/build-tester/requirements.txt` |
 | `python3 -m ci.run_install --tmpdir /mnt/tmpfs --browser <bin>` | yes | Packed packages, a real fetch, and a launch, click and typing through each installed package; the tmpdir must be its own filesystem |
-| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Ten guards are Linux-only by subject (`LINUX_ONLY`) and three do not apply on one platform (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard` on Windows, and `driven-wheel-notches-macos`, which needs a macOS identity): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
+| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Fourteen guards are Linux-only by subject (`LINUX_ONLY`) and five do not apply on one platform or both (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard` and `timezone-local-time` on Windows, `ubo-seeded-start` and `driven-wheel-notches-macos`, which needs a macOS identity, on either): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
 | `python3 -m ci.run_patch_guards --binary <bin> --only stock-gpu-parity` | yes | WebGL and WebGPU against stock Firefox of the same version, downloaded into `.ci-work` ([upgrade step](../docs/patch-upgrading-guide.md#browser-owned-gpu-values)). A hardware host GPU must be one fpgen recorded, the launcher's own test (`utils.plan_rendering`); a software renderer is not gated. Fails with "host GPU ... was never recorded by fpgen" (the hosted macOS runner: stock says `Apple Inc.`, fpgen has `Apple`) |
 | `python3 -m ci.run_build_tester --binary <bin>` | yes | build-tester |
 | `python3 -m ci.run_skiplist_audit --binary <bin>` | yes | Every skiplist entry still fails |

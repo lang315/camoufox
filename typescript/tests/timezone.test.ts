@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { InvalidPropertyType } from "../src/exceptions.js";
 import {
+	fromPreset,
 	generateContextFingerprint,
 	getRandomPreset,
 } from "../src/fingerprints.js";
@@ -63,4 +64,16 @@ describe.each(Object.entries(contexts))("a context's %s zone", (_, context) => {
 		expect(fp.context_options.timezoneId).toBe(zone);
 		expect(fp.init_script).toContain(`w.setTimezone("${zone}")`);
 	});
+
+	// The browser would crash on it, so it must not reach the browser.
+	it("claims none when empty", () => {
+		const fp = context("");
+		expect(fp.context_options).not.toHaveProperty("timezoneId");
+		expect(fp.init_script).not.toContain("w.setTimezone(");
+	});
+});
+
+it("an empty zone in a launch preset claims none", () => {
+	const config = fromPreset({ ...getRandomPreset("linux")!, timezone: "" });
+	expect(config).not.toHaveProperty("timezone");
 });

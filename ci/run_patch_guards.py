@@ -185,9 +185,12 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
 # virtual-display-window-visible is the virtual display (Xvfb, Linux only),
 # driven-drag-gtk is a GTK drag session, headless-software-webgl is Mesa's
 # EGL rasterizer, css-device-size-fractional needs two Xvfb displays of fixed
-# sizes (a hosted Windows monitor is 1024 px wide) and startup-size-frame-extents
-# plays an X11 window manager setting _NET_FRAME_EXTENTS. gnome-window-frame-headless
-# is the GTK build's headless widget.
+# sizes (a hosted Windows monitor is 1024 px wide), startup-size-frame-extents
+# plays an X11 window manager setting _NET_FRAME_EXTENTS, emoji-fallback-font-faces
+# counts the mapped font files in /proc/<pid>/maps, headless-claimed-screen runs half
+# its arms on the virtual display, home-directory-hidden is about ~/.mozilla, the
+# legacy home Firefox looks for on Linux, and gnome-window-frame-headless is the GTK
+# build's headless widget.
 # A guard that needs Xvfb only for a display is not here: it runs on the host's
 # display elsewhere. On any other platform the runner does not run a Linux-only
 # guard and counts it apart from the passes; on Linux a missing prerequisite
