@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -82,40 +81,11 @@ type visit struct {
 	cookies          []mcp.Cookie
 }
 
-// A Windows identity on a Windows host answers legacy family names ("Segoe UI
-// Light") as stock Firefox does (legacy-family-names-windows-claim-stock-path):
-// some only once names are read, so the fonts a page sees change until
-// Firefox's font loader, which starts 60 s after launch there, has run.
-func settleTimes() (atLeast, atMost time.Duration) {
-	if runtime.GOOS == "windows" {
-		return 75 * time.Second, 105 * time.Second
-	}
-	return 0, 30 * time.Second
-}
-
-// settled reads until the least wait has passed and two readings agree.
-func settled(t *testing.T, read func() string) string {
-	t.Helper()
-	atLeast, atMost := settleTimes()
-	start, last := time.Now(), read()
-	for {
-		time.Sleep(2 * time.Second)
-		now := read()
-		if now == last && time.Since(start) >= atLeast {
-			return now
-		}
-		if time.Since(start) >= atMost {
-			t.Fatalf("the identity did not settle in %v:\n%s\n%s", atMost, last, now)
-		}
-		last = now
-	}
-}
-
 // run is one server's life: it reads the identity and the cookies the browser
 // arrived with, then visits the page that sets one.
 func run(t *testing.T, config Config, url, probe string) visit {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	b, err := New(config)
 	if err != nil {
@@ -140,7 +110,7 @@ func run(t *testing.T, config Config, url, probe string) visit {
 		must(err)
 		return str(got)
 	}
-	v.identity, v.canvas = settled(t, func() string { return read(probe) }), read(canvasProbe)
+	v.identity, v.canvas = read(probe), read(canvasProbe)
 	v.covered = b.browser.CanvasCovered()
 	return v
 }
@@ -155,6 +125,10 @@ func TestIdentityAndCookiesFollowTheProfile(t *testing.T) {
 	probe := identityProbe(t)
 	// The gate pins an OS (CAMOUFOX_TEST_OS, #345).
 	config := Config{ExecutablePath: bin, OS: os.Getenv("CAMOUFOX_TEST_OS")}
+	// Firefox answers a legacy family name ("Segoe UI Light") only once its font
+	// loader has run, so two launches can differ by timing. A delay of 0 reads
+	// the names at startup (docs/bug-fixes.md, the #513 entry).
+	config.prefs = map[string]any{"gfx.font_loader.delay": 0}
 	hasCookie := func(v visit) bool {
 		return slices.ContainsFunc(v.cookies, func(c mcp.Cookie) bool { return c.Name == "kept" })
 	}

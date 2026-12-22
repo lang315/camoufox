@@ -26,6 +26,8 @@ type Config struct {
 	Proxy          *proxy.Proxy
 	Xvfb           bool   // headful on an Xvfb of its own, in place of headless
 	Profile        string // "": a throwaway profile and identity
+
+	prefs map[string]any // Firefox prefs only a test sets
 }
 
 // Browser implements mcp.Browser. Its calls must not be concurrent.
@@ -86,6 +88,9 @@ func (b *Browser) options() []camoufox.Option {
 	}
 	if c.Proxy != nil {
 		opts = append(opts, camoufox.WithProxy(*c.Proxy))
+	}
+	for name, value := range c.prefs {
+		opts = append(opts, camoufox.WithFirefoxUserPref(name, value))
 	}
 	switch p := b.profile; {
 	case p != nil:
