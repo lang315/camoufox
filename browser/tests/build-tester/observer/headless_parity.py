@@ -57,18 +57,24 @@ def _differences(headful, headless):
     return names
 
 
+def screen_floor():
+    """The smallest screen the launcher draws for the host's OS."""
+    from camoufox.fingerprints import MAC_SCREEN_FLOOR, MODERN_SCREEN_FLOOR
+
+    return MAC_SCREEN_FLOOR if host_os() == "macos" else MODERN_SCREEN_FLOOR
+
+
 def _small_monitor(monitor, differences, unexplained):
     """The reason when the headful monitor made the launcher draw two identities, else None."""
-    from camoufox.fingerprints import MODERN_SCREEN_FLOOR
-
     if not (monitor and unexplained and all(_SCREEN_SEEDED.match(d) for d in unexplained)
             and {"config:screen.width", "config:screen.height"} & set(differences)):
         return None
-    if all(size >= floor for size, floor in zip(monitor, MODERN_SCREEN_FLOOR)):
+    floor = screen_floor()
+    if all(size >= least for size, least in zip(monitor, floor)):
         return None
     return ("the headful monitor is {}x{}, below the launcher's screen floor of {}x{}: headful, the screen is "
             "cut to the monitor, and the screen size seeds what differs ({}). Use a monitor of at least the "
-            "floor.".format(*monitor, *MODERN_SCREEN_FLOOR, ", ".join(unexplained)))
+            "floor.".format(*monitor, *floor, ", ".join(unexplained)))
 
 
 def compare(headful, headless):

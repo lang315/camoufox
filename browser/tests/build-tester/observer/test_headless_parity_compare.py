@@ -78,21 +78,44 @@ def test_screen_and_window_may_differ_only_beside_a_real_monitor():
     assert r["launcher_differences"] == ["env:DISPLAY"]
 
 
+@contextlib.contextmanager
+def on_host(name):
+    real = hp.host_os
+    hp.host_os = lambda: name
+    try:
+        yield
+    finally:
+        hp.host_os = real
+
+
 def test_a_monitor_below_the_screen_floor_is_named_as_the_cause():
     def sides(monitor, headful_config):
         headful = dict(side(config={"screen.width": 1024, **headful_config}), monitor=monitor)
         return headful, side(config={"screen.width": 1366, "webGl:renderer": "a", "mediaDevices:micros": 1})
 
     seeded = {"webGl:renderer": "b", "mediaDevices:micros": 2}
-    r = hp.compare(*sides((1024, 768), seeded))
-    assert r["verdict"] == "UNMEASURED", r
-    assert len(r["reasons"]) == 1, r
-    for part in ("1024x768", "1366x768", "screen size seeds", "config:mediaDevices:micros, config:webGl:renderer"):
-        assert part in r["reasons"][0], (part, r["reasons"])
-    # Not the monitor's doing: a large monitor, or a difference the screen does not seed.
-    for monitor, config in (((1920, 1080), seeded), ((1024, 768), {**seeded, "canvas:seed": 1})):
-        r = hp.compare(*sides(monitor, config))
-        assert r["verdict"] == "UNMEASURED" and "screen size seeds" not in " ".join(r["reasons"]), r
+    with on_host("windows"):
+        r = hp.compare(*sides((1024, 768), seeded))
+        assert r["verdict"] == "UNMEASURED", r
+        assert len(r["reasons"]) == 1, r
+        for part in ("1024x768", "1366x768", "screen size seeds", "config:mediaDevices:micros, config:webGl:renderer"):
+            assert part in r["reasons"][0], (part, r["reasons"])
+        # Not the monitor's doing: a large monitor, or a difference the screen does not seed.
+        for monitor, config in (((1920, 1080), seeded), ((1024, 768), {**seeded, "canvas:seed": 1})):
+            r = hp.compare(*sides(monitor, config))
+            assert r["verdict"] == "UNMEASURED" and "screen size seeds" not in " ".join(r["reasons"]), r
+
+
+def test_a_mac_has_its_own_screen_floor():
+    headful = dict(side(config={"screen.width": 1280, "fonts": "a"}), monitor=(1280, 800))
+    headless = side(config={"screen.width": 1440, "fonts": "b"})
+    with on_host("windows"):
+        assert "1366x768" in hp.compare(headful, headless)["reasons"][0]
+    with on_host("macos"):
+        reason = hp.compare(headful, headless)["reasons"][0]
+        assert "screen size seeds" not in reason, reason
+        reason = hp.compare(dict(headful, monitor=(1024, 768)), headless)["reasons"][0]
+        assert "1280x800" in reason, reason
 
 
 def test_exit_codes():

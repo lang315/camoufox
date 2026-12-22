@@ -91,12 +91,13 @@ differences are the display variables (`DISPLAY`, `GDK_BACKEND`,
 real monitor, the screen and window geometry; any other difference is
 `UNMEASURED`.
 
-**A small monitor is `UNMEASURED`.** The launcher raises a drawn screen to at
-least 1366x768 and, headful on a real monitor (Windows, macOS), cuts it to the
-monitor. The screen size seeds the media devices, the WebGL parameters and other
-draws, so on a smaller monitor the two sides are two identities. The reason
-names the monitor and the floor; use a monitor of at least 1366x768. Linux's
-`headless="virtual"` has no monitor to fit.
+**A small monitor is `UNMEASURED`.** The launcher raises a drawn screen to
+at least 1366x768 (1280x800 for macOS) and, headful on a real monitor
+(Windows, macOS), cuts it to the monitor. The screen size seeds the media
+devices, the WebGL parameters and other draws, so on a smaller monitor the
+two sides are two identities. The reason names the monitor and the floor;
+use a monitor of at least the floor. Linux's `headless="virtual"` has no
+monitor to fit.
 
 | Verdict | Exit | Meaning |
 |---|---|---|
