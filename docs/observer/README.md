@@ -112,6 +112,11 @@ and counts.
 **Limits.** The observer sees seven surfaces, each as seen or not seen. `PASS`
 means no difference at that resolution. It does not mean the page cannot tell
 headless from headful, and everything under "What it CANNOT see" applies.
+The hosts come from the last 500 requests the observer keeps per site.
+On a canvas-noise launch in particular, a page that reads the canvas only with
+`toDataURL`, in one mode only, still gets `PASS`: the observer does not record
+that call there (the same class of gap as #199, which covered `getImageData` and
+`readPixels`).
 
 ## What it CANNOT see (read this — silence is not safety)
 

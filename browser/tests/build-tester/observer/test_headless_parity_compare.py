@@ -51,8 +51,8 @@ def test_a_side_that_recorded_no_surface_is_unmeasured():
 
 
 def test_display_differences_are_the_launchers_own_and_are_listed():
-    headful = side(config={"screen.width": 1024, "window.outerWidth": 1000, "window.screenX": 3},
-                   env={"DISPLAY": ":99", "GDK_BACKEND": "x11"})
+    headful = dict(side(config={"screen.width": 1024, "window.outerWidth": 1000, "window.screenX": 3},
+                        env={"DISPLAY": ":99", "GDK_BACKEND": "x11"}), monitor=(1920, 1080))
     headless = side(config={"screen.width": 1920, "window.outerWidth": 1280, "window.screenX": 0})
     r = hp.compare(headful, headless)
     assert r["verdict"] == "PASS", r
@@ -68,6 +68,14 @@ def test_any_other_difference_is_unmeasured_and_named():
         r = hp.compare(side(**{kind: {key: 1}}), side())
         assert r["verdict"] == "UNMEASURED", (kind, key, r)
         assert r["unexplained_differences"] == [f"{kind}:{key}"]
+
+
+def test_screen_and_window_may_differ_only_beside_a_real_monitor():
+    # A virtual display clamps nothing, so there a geometry difference is not the launcher's.
+    r = hp.compare(side(config={"screen.width": 1024}, env={"DISPLAY": ":99"}), side(config={"screen.width": 1920}))
+    assert r["verdict"] == "UNMEASURED", r
+    assert r["unexplained_differences"] == ["config:screen.width"]
+    assert r["launcher_differences"] == ["env:DISPLAY"]
 
 
 def test_a_monitor_below_the_screen_floor_is_named_as_the_cause():

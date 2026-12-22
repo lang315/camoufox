@@ -27,12 +27,12 @@ EXIT = {"PASS": 0, "FAIL": 1, "UNMEASURED": 3}
 SETTLE = 8  # seconds: the page's scripts, the observer's 500 ms drain and its IPC
 
 # What the launcher itself changes between the display modes: the display it draws
-# on, and the screen and window it fits to a real monitor (headful only). The
+# on and, beside a real monitor only, the screen and window it fits to it. The
 # identity (fingerprint, seeds, GPU, fonts) must not differ.
-_LAUNCHER_DIFFERENCES = re.compile(
-    r"^(config:(screen\.(width|height|availWidth|availHeight|availLeft|availTop)"
-    r"|window\.(outerWidth|outerHeight|innerWidth|innerHeight|screenX|screenY))"
-    r"|env:(DISPLAY|GDK_BACKEND|WAYLAND_DISPLAY|MOZ_ENABLE_WAYLAND))$"
+_DISPLAY_DIFFERENCES = re.compile(r"^env:(DISPLAY|GDK_BACKEND|WAYLAND_DISPLAY|MOZ_ENABLE_WAYLAND)$")
+_GEOMETRY_DIFFERENCES = re.compile(
+    r"^config:(screen\.(width|height|availWidth|availHeight|availLeft|availTop)"
+    r"|window\.(outerWidth|outerHeight|innerWidth|innerHeight|screenX|screenY))$"
 )
 # What the screen size seeds (identity_seed): these follow a screen that differs.
 _SCREEN_SEEDED = re.compile(r"^(config:(fonts|voices|mediaDevices:.+|webGl2?:.+)|prefs:webgl\.enable-webgl2)$")
@@ -82,7 +82,9 @@ def compare(headful, headless):
         elif not record["surfaces"]:
             reasons.append(f"{name}: recorded no surface")
     differences = _differences(headful, headless)
-    unexplained = [d for d in differences if not _LAUNCHER_DIFFERENCES.match(d)]
+    fitted = bool(headful.get("monitor"))
+    unexplained = [d for d in differences if not (
+        _DISPLAY_DIFFERENCES.match(d) or fitted and _GEOMETRY_DIFFERENCES.match(d))]
     cause = _small_monitor(headful.get("monitor"), differences, unexplained)
     if cause:
         reasons.append(cause)
