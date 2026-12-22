@@ -1285,10 +1285,10 @@ var geoLookup = func(ctx context.Context, p *proxy.Proxy, db string, timeout tim
 // printGeoWarning prints a database warning as warnings.warn shows it.
 func printGeoWarning(w io.Writer, g geoip.Warning) {
 	class := "FutureWarning"
-	if g.Kind == geoip.Frozen {
+	if g.Kind != geoip.Deprecated {
 		class = "RuntimeWarning"
 	}
-	text := strings.NewReplacer("{name}", g.Name, "{default}", g.Default, "{days}", strconv.Itoa(g.Days)).
+	text := strings.NewReplacer("{name}", g.Name, "{default}", g.Default, "{days}", strconv.Itoa(g.Days), "{error}", g.Err).
 		Replace(warningTexts[string(g.Kind)])
 	fmt.Fprint(w, "camoufox: ", class, ": ", text, "\n")
 }

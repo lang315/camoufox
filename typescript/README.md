@@ -31,7 +31,7 @@ npx camoufox fetch
 |---|---|
 | Node.js | 22.15 or newer |
 | `playwright-core` | peer dependency, below 1.63 |
-| GeoIP | built in; the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database downloads on first use |
+| GeoIP | built in; the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database downloads on first use and is refreshed once it is a week old (a failed refresh keeps the local copy, with a warning) |
 
 `camoufox fetch` installs the browser build this release is paired with.
 Without it, the first launch downloads it.

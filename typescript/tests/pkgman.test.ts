@@ -108,6 +108,13 @@ describe("RepoConfig", () => {
 		expect(pattern.exec("camoufox-152.0.4-beta.28-win.x86_64.zip")).toBeNull();
 	});
 
+	it("does not take a checksum beside the package for the package", () => {
+		const pattern = RepoConfig.getDefault().buildPattern("lin", "x86_64");
+		expect(
+			pattern.exec("camoufox-152.0.4-beta.28-lin.x86_64.zip.sha256"),
+		).toBeNull();
+	});
+
 	it("applies the stable channel's build floor", () => {
 		const official = RepoConfig.findByName("Official") as RepoConfig;
 		// Official pins stable to beta.19+; prerelease is unbounded.

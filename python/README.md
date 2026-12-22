@@ -25,9 +25,9 @@ camoufox fetch
 
 | Requirement | Value |
 |---|---|
-| Python | 3.11 or newer |
+| Python | 3.11 to 3.14 |
 | Playwright | below 1.63 (installed as a dependency) |
-| GeoIP database | the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database, downloaded on first use and refreshed once it is a week old. The `geoip` extra is an empty alias kept for old install commands. |
+| GeoIP database | the [GeoIP All-in-One](https://github.com/daijro/geoip-all-in-one) database, downloaded on first use and refreshed once it is a week old (a failed refresh keeps the local copy, with a warning). The `geoip` extra is an empty alias kept for old install commands. |
 
 `camoufox fetch` installs the browser build this release is paired with, and
 fpgen's model, pinned by sha256. Without it, the first launch downloads both.

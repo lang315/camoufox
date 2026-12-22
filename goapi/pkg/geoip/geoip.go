@@ -74,12 +74,18 @@ type Place struct {
 	Timezone  string
 }
 
+// readTimeout bounds each wait for a download, the response and then every next
+// piece of it, as pkgman.py's READ_TIMEOUT_S does; not the whole download. A
+// variable so tests need not wait that long.
+var readTimeout = 30 * time.Second
+
 // A Warning is one the launch prints; the caller owns the text, which lives in warnings.yml.
 type Warning struct {
 	Kind    Kind
 	Name    string // the source
 	Default string // Deprecated: the source to use instead
-	Days    int    // Frozen: how old the newest build is
+	Days    int    // Frozen, RefreshFailed: how old the database's data is
+	Err     string // RefreshFailed: why
 }
 
 // Kind is the warnings.yml key of a Warning.
@@ -88,6 +94,8 @@ type Kind string
 const (
 	Deprecated Kind = "geoip_deprecated"
 	Frozen     Kind = "geoip_frozen"
+
+	RefreshFailed Kind = "geoip_refresh_failed"
 )
 
 // cacheDir is a variable so tests keep the real cache out of reach.
@@ -235,13 +243,16 @@ func LocateIn(ctx context.Context, ip, db string) (*Place, []Warning, error) {
 		warns = append(warns, Warning{Kind: Deprecated, Name: src.Name, Default: catalog.Default})
 	}
 	path := mmdbPath(dir, src, ipVersion)
-	if _, err := os.Stat(path); err != nil || needsUpdate(dir, src) {
-		frozen, err := download(ctx, dir, src)
-		if err != nil {
-			return nil, nil, err
-		}
-		warns = append(warns, frozen...)
+	var fetched []Warning
+	if _, statErr := os.Stat(path); statErr != nil {
+		fetched, err = download(ctx, dir, src)
+	} else if needsUpdate(dir, src) {
+		fetched, err = refresh(ctx, dir, src, path)
 	}
+	if err != nil {
+		return nil, nil, err
+	}
+	warns = append(warns, fetched...)
 	place, err := lookup(path, addr, src.Paths)
 	return place, warns, err
 }
@@ -282,6 +293,26 @@ func find(rec map[string]any, path string) any {
 	return v
 }
 
+// refresh is geolocation.py _refresh: it downloads a newer database, and when
+// that fails while the one at path still reads, keeps that one with a warning
+// and tries the source again in a day. A caller that gave up gets the error.
+func refresh(ctx context.Context, dir string, s Source, path string) ([]Warning, error) {
+	warns, err := download(ctx, dir, s)
+	if err == nil {
+		return warns, nil
+	}
+	age, unreadable := buildAge(path)
+	if unreadable != nil || ctx.Err() != nil {
+		return nil, err
+	}
+	// needsUpdate throttles on this file's mtime.
+	now := time.Now()
+	if touch := os.Chtimes(mmdbPath(dir, s, "ipv4"), now, now); touch != nil && !errors.Is(touch, os.ErrNotExist) {
+		return nil, fmt.Errorf("geoip: %w", touch)
+	}
+	return []Warning{{Kind: RefreshFailed, Name: s.Name, Days: int(age / day), Err: err.Error()}}, nil
+}
+
 // download is download_mmdb: every database of the source, each from the first
 // of its URLs that works. A fresh build older than frozenDays is returned as a warning.
 func download(ctx context.Context, dir string, s Source) ([]Warning, error) {
@@ -314,8 +345,21 @@ func download(ctx context.Context, dir string, s Source) ([]Warning, error) {
 
 // fetch writes the database at url to dest atomically: through a temp file
 // beside it, so a concurrent launch never reads a half-written one. Python's
-// webdl uses no proxy, and neither does this.
+// webdl uses no proxy, and neither does this. A file that does not open as a
+// database (an error page, or one cut short) never replaces dest.
 func fetch(ctx context.Context, url, dest string, extract bool) (err error) {
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	stall := time.AfterFunc(readTimeout, func() {
+		cancel(fmt.Errorf("%s: no data for %v", url, readTimeout))
+	})
+	defer stall.Stop()
+	defer func() {
+		// The transport says only "context canceled".
+		if err != nil && ctx.Err() != nil {
+			err = context.Cause(ctx)
+		}
+	}()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
@@ -336,7 +380,8 @@ func fetch(ctx context.Context, url, dest string, extract bool) (err error) {
 		tmp.Close()
 		os.Remove(tmp.Name())
 	}()
-	if _, err := io.Copy(tmp, resp.Body); err != nil {
+	stall.Stop()
+	if _, err := io.Copy(tmp, stallReader{resp.Body, stall}); err != nil {
 		return err
 	}
 	if extract {
@@ -347,7 +392,23 @@ func fetch(ctx context.Context, url, dest string, extract bool) (err error) {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
+	if _, err := buildAge(tmp.Name()); err != nil {
+		return fmt.Errorf("%s: not a database: %w", url, err)
+	}
 	return os.Rename(tmp.Name(), dest)
+}
+
+// stallReader arms stall only while the next piece of r is awaited: the time
+// the disk takes is not the server's silence.
+type stallReader struct {
+	r     io.Reader
+	stall *time.Timer
+}
+
+func (s stallReader) Read(p []byte) (int, error) {
+	s.stall.Reset(readTimeout)
+	defer s.stall.Stop()
+	return s.r.Read(p)
 }
 
 // extractFirstMMDB replaces the zip in f with its first *.mmdb.

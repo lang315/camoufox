@@ -331,7 +331,8 @@ class RepoConfig:
         }
         pattern = self.pattern.replace('.', r'\.')
         regex = re.sub(r'\{(\w+)\}', lambda m: replacements.get(m[1], m[0]), pattern)
-        return re.compile(regex)
+        # The whole name: a release may ship <package>.zip.sha256 beside it
+        return re.compile(f'{regex}$')
 
     def is_version_supported(self, version: 'Version', is_prerelease: bool = False) -> bool:
         """
@@ -1040,6 +1041,12 @@ ProgressCallback: TypeAlias = 'Callable[[int, int], None]'
 # GitHub's release-asset host has answered 504 for longer than 14 s (#421).
 DOWNLOAD_RETRY_DELAYS = (5, 10, 20, 40)
 
+# Seconds to wait to connect, and then for each next piece of the response. With
+# no bound, a server that stops sending holds the launch that asked for the file
+# forever. Neither limits a whole download.
+CONNECT_TIMEOUT_S = 10.0
+READ_TIMEOUT_S = 30.0
+
 
 def _get_with_retry(url: str, headers: Dict[str, str]) -> requests.Response:
     """requests.get(), retried on a connection error, a 429 or a 5xx.
@@ -1049,7 +1056,9 @@ def _get_with_retry(url: str, headers: Dict[str, str]) -> requests.Response:
     """
     for delay in (*DOWNLOAD_RETRY_DELAYS, None):
         try:
-            response = requests.get(url, stream=True, headers=headers)
+            response = requests.get(
+                url, stream=True, headers=headers, timeout=(CONNECT_TIMEOUT_S, READ_TIMEOUT_S)
+            )
         except requests.ConnectionError:
             if delay is None:
                 raise

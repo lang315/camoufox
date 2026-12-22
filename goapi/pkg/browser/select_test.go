@@ -162,3 +162,12 @@ func TestParseSemverRefusesWhatItCannotRead(t *testing.T) {
 		t.Errorf("parseSemver(0.5.8b1) = %v, want an error", got)
 	}
 }
+
+// A release may ship <package>.zip.sha256 beside a package; only the whole name is one.
+func TestPatternDoesNotTakeAChecksumForThePackage(t *testing.T) {
+	re := Repo{Pattern: "{name}-{version}-{build}-{os}.{arch}.zip"}.pattern(Platform{"lin", "x86_64"})
+	const pkg = "camoufox-150.0.2-beta.25-lin.x86_64.zip"
+	if !re.MatchString(pkg) || re.MatchString(pkg+".sha256") {
+		t.Errorf("%s matches the package %v, its checksum %v", re, re.MatchString(pkg), re.MatchString(pkg+".sha256"))
+	}
+}

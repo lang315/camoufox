@@ -3,14 +3,46 @@
 import os
 import time
 import warnings
+from pathlib import Path
 
 import pytest
 from yaml import safe_dump
 
 from camoufox import geolocation
+from camoufox.exceptions import UnknownIPLocation
 
 DEFAULT = "GeoIP AIO by daijro"
 DEPRECATED = "MaxMind GeoLite2"
+
+
+def _mmdb(age_days=0):
+    """A MaxMind database (format 2) holding no address, built `age_days` ago."""
+
+    def text(value):
+        return bytes([0x40 | len(value)]) + value.encode()
+
+    def uint(kind, value, size):
+        head = [kind << 5 | size] if kind < 8 else [size, kind - 7]
+        return bytes(head) + value.to_bytes(size, "big")
+
+    fields = {
+        "node_count": uint(6, 1, 1),
+        "record_size": uint(5, 24, 1),
+        "ip_version": uint(5, 4, 1),
+        "binary_format_major_version": uint(5, 2, 1),
+        "binary_format_minor_version": uint(5, 0, 1),
+        "database_type": text("test"),
+        "description": b"\xe0",
+        "languages": b"\x00\x04",
+        "build_epoch": uint(9, int(time.time() - age_days * 86400), 8),
+    }
+    tree = b"\x00\x00\x01" * 2 + bytes(16)  # one node, both records "no data"
+    body = b"".join(text(k) + v for k, v in fields.items())
+    return tree + b"\xab\xcd\xefMaxMind.com" + bytes([0xE0 | len(fields)]) + body
+
+
+def _serves(data):
+    return lambda url, buffer, **kw: buffer.write(data)
 
 
 @pytest.fixture(autouse=True)
@@ -95,7 +127,7 @@ def test_save_records_explicit_choice(cache):
 def test_refresh_keeps_an_explicit_choice(cache, monkeypatch):
     # `camoufox fetch` and the weekly refresh download without naming a source
     _saved(cache, name=DEPRECATED, explicit=True)
-    monkeypatch.setattr(geolocation, "webdl", lambda url, buffer, **kw: buffer.write(b"x"))
+    monkeypatch.setattr(geolocation, "webdl", _serves(_mmdb()))
     monkeypatch.setattr(geolocation, "_build_age_days", lambda path: 1)
     geolocation.download_mmdb()
     assert geolocation.load_geoip_config()["name"] == DEPRECATED
@@ -146,9 +178,11 @@ def test_the_database_takes_its_directory_permissions_not_the_staging_files(cach
     # 3.13 that directory is owner-only on Windows, and a file moved out of it
     # keeps that ACL, so another account or elevation level could not read the
     # database. An owner-only staged file reproduces that here.
+    database = _mmdb()
+
     def unzip(zip_file, extract_path, **kw):
         fd = os.open(os.path.join(extract_path, "geoip.mmdb"), os.O_WRONLY | os.O_CREAT, 0o600)
-        os.write(fd, b"db")
+        os.write(fd, database)
         os.close(fd)
 
     monkeypatch.setattr(geolocation, "webdl", lambda url, buffer, **kw: buffer.write(b"zip"))
@@ -159,6 +193,74 @@ def test_the_database_takes_its_directory_permissions_not_the_staging_files(cach
     mmdb = geolocation.get_mmdb_path("ipv4")
     umask = os.umask(0)
     os.umask(umask)
-    assert mmdb.read_bytes() == b"db"
+    assert mmdb.read_bytes() == database
     assert mmdb.stat().st_mode & 0o777 == 0o666 & ~umask
     assert not list(mmdb.parent.glob(".*.tmp"))
+
+
+def _stale_database(data):
+    """The default source's database holding `data`, due for a refresh."""
+    config = geolocation.load_geoip_config()
+    path = geolocation.get_mmdb_path("ipv4", config)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    os.utime(path, (time.time() - 2 * 86400,) * 2)
+    return config, path
+
+
+def _offline(*args, **kwargs):
+    raise ConnectionError("source unavailable")
+
+
+def test_a_failed_refresh_keeps_the_local_database_and_says_how_old_it_is(monkeypatch):
+    database = _mmdb(age_days=20)
+    config, path = _stale_database(database)
+    monkeypatch.setattr(geolocation, "webdl", _offline)
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        # The lookup reached the local database, which holds no address
+        with pytest.raises(UnknownIPLocation):
+            geolocation.get_geolocation("203.0.113.7")
+
+    assert [w.category for w in caught] == [RuntimeWarning]
+    message = str(caught[0].message)
+    assert "source unavailable" in message and "built 20 days ago" in message
+    assert path.read_bytes() == database
+    # The source is tried again in a day, not by every launch
+    assert geolocation.needs_update(config) is False
+
+
+@pytest.mark.parametrize("local", [None, b"half a database"], ids=["none", "unreadable"])
+def test_a_failed_download_with_no_usable_database_raises(monkeypatch, local):
+    if local is not None:
+        _stale_database(local)
+    monkeypatch.setattr(geolocation, "webdl", _offline)
+    with pytest.raises(ConnectionError, match="source unavailable"):
+        geolocation.get_geolocation("203.0.113.7")
+
+
+@pytest.mark.parametrize("source", [DEFAULT, DEPRECATED], ids=["zipped", "bare"])
+@pytest.mark.parametrize(
+    "served",
+    [b"<html>Service unavailable</html>", _mmdb()[:30]],
+    ids=["not a database", "truncated"],
+)
+def test_a_bad_download_never_replaces_the_database(cache, monkeypatch, served, source):
+    def unzip(zip_file, extract_path, **kw):
+        zip_file.seek(0)
+        (Path(extract_path) / "geoip.mmdb").write_bytes(zip_file.read())
+
+    _saved(cache, name=source, explicit=True)
+    database = _mmdb(age_days=20)
+    _, path = _stale_database(database)
+    monkeypatch.setattr(geolocation, "webdl", _serves(served))
+    monkeypatch.setattr(geolocation, "unzip", unzip)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        with pytest.raises(UnknownIPLocation):
+            geolocation.get_geolocation("203.0.113.7")
+    assert path.read_bytes() == database
+    # A source the user chose is deprecated here, and warns of that too
+    assert [w.category for w in caught if w.category is not FutureWarning] == [RuntimeWarning]
+    assert not list(path.parent.glob(".*.tmp"))

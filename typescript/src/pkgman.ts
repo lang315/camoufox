@@ -74,6 +74,33 @@ function githubHeaders(url: string): Record<string, string> {
 const NETWORK_RETRY_DELAYS_MS = [5000, 10000, 20000, 40000];
 
 /**
+ * How long a download waits for a response to start, and then for each next
+ * piece of it, as pkgman.py's READ_TIMEOUT_S does; connecting has fetch()'s own
+ * ten seconds. Not a limit on the whole download.
+ */
+const READ_TIMEOUT_MS = 30_000;
+
+/** Aborts `signal` when wait() is not followed by arrived() in time. */
+function stallGuard(url: string) {
+	const controller = new AbortController();
+	let timer: NodeJS.Timeout | undefined;
+	const arrived = () => clearTimeout(timer);
+	const wait = () => {
+		arrived();
+		timer = setTimeout(
+			() =>
+				controller.abort(
+					new Error(
+						`Could not download ${url}: no data for ${READ_TIMEOUT_MS / 1000} s`,
+					),
+				),
+			READ_TIMEOUT_MS,
+		);
+	};
+	return { signal: controller.signal, wait, arrived };
+}
+
+/**
  * fetch(), retried when the request fails without any response or gets a 429
  * or a 5xx, and naming the URL and cause when it gives up. Node's own error is
  * only "fetch failed", which says neither what was being downloaded nor why
@@ -85,18 +112,24 @@ const NETWORK_RETRY_DELAYS_MS = [5000, 10000, 20000, 40000];
  * fetch` right after the browser download, before any byte of the GeoIP
  * request was answered. A 429 or 5xx is the host being briefly down, and the
  * last one is returned for the caller to raise; any other HTTP error is a real
- * answer, never retried.
+ * answer, never retried, and neither is a response that did not start in time.
  */
-async function request(url: string, init: RequestInit): Promise<Response> {
+async function request(
+	url: string,
+	init: RequestInit,
+	stall?: ReturnType<typeof stallGuard>,
+): Promise<Response> {
 	for (let attempt = 0; ; attempt++) {
 		const last = attempt >= NETWORK_RETRY_DELAYS_MS.length;
 		try {
-			const response = await fetch(url, init);
+			stall?.wait();
+			const response = await fetch(url, { ...init, signal: stall?.signal });
 			if (last || (response.status !== 429 && response.status < 500)) {
 				return response;
 			}
 			await response.body?.cancel();
 		} catch (error) {
+			if (stall?.signal.aborted) throw error;
 			if (last) {
 				const cause = (error as { cause?: { code?: string; message?: string } })
 					.cause;
@@ -108,6 +141,8 @@ async function request(url: string, init: RequestInit): Promise<Response> {
 					{ cause: error },
 				);
 			}
+		} finally {
+			stall?.arrived();
 		}
 		await new Promise((resolve) =>
 			setTimeout(resolve, NETWORK_RETRY_DELAYS_MS[attempt]),
@@ -555,7 +590,8 @@ export class RepoConfig {
 			/\{(\w+)\}/g,
 			(match, key) => replacements[key] ?? match,
 		);
-		return new RegExp(`^${regex}`);
+		// The whole name: a release may ship <package>.zip.sha256 beside it
+		return new RegExp(`^${regex}$`);
 	}
 
 	/**
@@ -1361,7 +1397,8 @@ export async function webdl(
 	buffer: Writable | null = null,
 	{ progressCallback }: { progressCallback?: ProgressCallback } = {},
 ): Promise<Buffer> {
-	const response = await request(url, { headers: githubHeaders(url) });
+	const stall = stallGuard(url);
+	const response = await request(url, { headers: githubHeaders(url) }, stall);
 	raiseForStatus(response, url);
 
 	const totalSize = Number.parseInt(
@@ -1388,7 +1425,11 @@ export async function webdl(
 		if (!response.body) {
 			throw new Error(`Response from ${url} had no body`);
 		}
+		// Armed only while the next piece is awaited: the time the disk takes
+		// to accept a chunk is not the server's silence.
+		stall.wait();
 		for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
+			stall.arrived();
 			if (buffer) {
 				// A stream that already failed (disk full) never drains: surface
 				// its error instead of waiting on it. When it is merely slow,
@@ -1410,8 +1451,10 @@ export async function webdl(
 				const pct = (downloaded / totalSize) * 100;
 				process.stdout.write(`\r${desc}: ${pct.toFixed(0)}%`);
 			}
+			stall.wait();
 		}
 	} finally {
+		stall.arrived();
 		progressBar?.stop();
 	}
 	if (!progressCallback && !bar) {

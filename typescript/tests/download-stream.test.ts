@@ -116,3 +116,73 @@ it("a network failure names the URL and its cause", async () => {
 	);
 	expect(fetchMock).toHaveBeenCalledTimes(5);
 });
+
+/** A fetch() answered by `head`, erroring as fetch() does when aborted. */
+function stubFetch(head: (signal: AbortSignal) => Promise<Response>): void {
+	vi.stubGlobal("fetch", (_url: string, init: RequestInit) =>
+		head(init.signal as AbortSignal),
+	);
+}
+
+/** Rejects when `signal` aborts, never otherwise. */
+const silence = (signal: AbortSignal | undefined) =>
+	new Promise<never>((_, reject) => {
+		signal?.addEventListener("abort", () => reject(signal.reason));
+	});
+
+it.each([
+	"no response",
+	"headers and no body",
+	"a body that stops",
+])("fails a download with %s", async (stall) => {
+	const { webdl } = await import("../src/pkgman.js");
+	stubFetch(async (signal) => {
+		if (stall === "no response") return silence(signal);
+		return new Response(
+			new ReadableStream({
+				start(controller) {
+					if (stall === "a body that stops") {
+						controller.enqueue(new Uint8Array(10));
+					}
+					signal?.addEventListener("abort", () =>
+						controller.error(signal.reason),
+					);
+				},
+			}),
+		);
+	});
+	vi.useFakeTimers();
+	let failed: string | undefined;
+	webdl("https://example.invalid/geoip.mmdb", "x", false).catch(
+		(error: Error) => {
+			failed = error.message;
+		},
+	);
+	await vi.advanceTimersByTimeAsync(30_000);
+	expect(failed).toContain("no data for 30 s");
+});
+
+it("does not cut a slow download that keeps arriving", async () => {
+	const { webdl } = await import("../src/pkgman.js");
+	stubFetch(async (signal) => {
+		let sent = 0;
+		return new Response(
+			new ReadableStream({
+				pull: (controller) =>
+					new Promise<void>((resolve) => {
+						setTimeout(() => {
+							if (signal?.aborted) controller.error(signal.reason);
+							else if (sent++ < 5) controller.enqueue(new Uint8Array(1));
+							else controller.close();
+							resolve();
+						}, 20_000);
+					}),
+			}),
+		);
+	});
+	vi.useFakeTimers();
+	const done = webdl("https://example.invalid/geoip.mmdb", "x", false);
+	// Two minutes in all, never 30 s without a byte
+	await vi.advanceTimersByTimeAsync(120_000);
+	expect((await done).length).toBe(5);
+});

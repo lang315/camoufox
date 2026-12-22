@@ -12,6 +12,26 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #797: launches that failed although they could work
+
+**Resolved by:** #797. Refs #791.
+
+**Symptom.** Found by comparing with camoucore (#791). A launch behind a proxy raised when the weekly GeoIP refresh failed, although last week's database was on disk. A download from a server that stopped sending held the launch. Python failed the host GPU probe after 30 s on a slow machine, inside the probe's 120 s bound. Python 3.15 installed the package and could not draw an identity. An asset `<package>.zip.sha256` matched as the package.
+
+**Root cause.**
+
+- All three launchers downloaded a stale database before the lookup and let the error out (`get_geolocation`, `getGeolocation`, `LocateIn`). The new file went over the old one unchecked, and a bare `.mmdb` source was written straight into it (Python, TypeScript).
+- `webdl()` called `requests.get` with no timeout; `fetch()` in Node waits five minutes; goapi used `http.DefaultClient`, bounded only by the caller's context.
+- `_read_host_gpu` called `firefox.launch` without `timeout`, so Playwright's own 30 s applied. TypeScript and goapi already pass the probe's bound.
+- `python = "^3.11"` admits 3.15, where fpgen 1.3.0 raises `binascii.Error: Incomplete Base85 group`.
+- The asset pattern was anchored at the start only.
+
+**Fix.** A failed refresh keeps a database that still reads, warns how old its data is (`geoip_refresh_failed`) and tries again in a day; with none it raises. A download replaces the database only when it opens as one, in one step. A download fails after 30 s without the response or its next piece; the whole download has no limit. The probe's browser launch gets the probe's bound (`host-gpu-probe-timeout`). Python is `>=3.11,<3.15`. The pattern matches whole names.
+
+**Evidence.** New tests in each launcher, red on `ff17e056` and green with the fix; each key line was then broken again and its test turned red. No browser was launched: the probe's test replaces Playwright.
+
+**What misled the investigation.** `python/tests` refuses every download in `conftest.py`, so a first version of the stall test was red for that refusal and not for the stall. A mutation that removed the database check left the test green, because the default source is a zip and the served junk already failed to unzip.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.

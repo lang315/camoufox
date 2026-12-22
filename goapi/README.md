@@ -187,7 +187,8 @@ draw. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFon
 `gfx.bundled-fonts.activate` to 0 (over a caller's value), prints a leak warning, and fails the launch without
 `WithFonts`.
 
-**GeoIP.** `WithGeoIP(true)` places the public IP (through the proxy, or the host's own connection); `WithGeoIPAddress("8.8.8.8")`
+**GeoIP.** The database downloads on first use and is refreshed once it is a week old; a failed refresh keeps the local
+copy, with a warning. `WithGeoIP(true)` places the public IP (through the proxy, or the host's own connection); `WithGeoIPAddress("8.8.8.8")`
 places the given IPv4 or IPv6 address instead, as Python's `geoip="<ip>"` does, with no public-IP lookup and that address as
 the WebRTC IP. It fails with `ErrInvalidIP` for a string that is no address and `ErrUnknownIPLocation` for one the database lacks;
 an empty address is `WithGeoIP(false)`. `WithGeoIPDatabase("MaxMind GeoLite2")` names the database every lookup of the launch reads
