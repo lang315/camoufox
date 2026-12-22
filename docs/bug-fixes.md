@@ -14,6 +14,8 @@ later change should read first.
 
 ## #811: goapi's `WithUserDataDir` failed on Linux for a directory that did not exist
 
+**Resolved by:** #811.
+
 **Symptom.** On Linux, `Launch` with `WithUserDataDir` naming a new directory failed with `camoufox: Browser.enable: juggler: EOF`. The same launch worked on Windows. First seen in `camoufox mcp --profile` (Tests run 50996489002, job 157447407337).
 
 **Root cause.** `Launch` passed the path to `-profile` and made no directory. Firefox creates a missing one on Windows and macOS, but its Linux `XRE_GetFileFromPath` (`toolkit/profile/nsToolkitProfileService.cpp`) calls `realpath`, which fails for a path that does not exist, so the browser exits at startup. Every earlier test passed an existing directory.
@@ -35,6 +37,7 @@ later change should read first.
 **Fix.** The loop goes on polling on `isContextGone`, until its own timeout or the caller's context ends it.
 
 **Evidence.** `TestWaitForSurvivesANavigation` answers the first poll of a scripted browser with that error: red before the fix (`client never sent Runtime.callFunction`), green with it.
+
 ## #792: an available area outside its screen, and a 1366-wide Mac
 
 **Resolved by:** #792. Found by the audit in #791.
