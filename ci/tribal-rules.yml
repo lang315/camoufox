@@ -1001,6 +1001,24 @@ rules:
       module: camoufox.utils
       has_callables: [spoofs_window_dimensions, attach_no_viewport_default]
 
+  - id: maximized-linux-window-keeps-its-recorded-height
+    title: A headless Linux window recorded shorter than its screen is maximized at that height; upstream fills the screen
+    check: automated
+    evidence:
+      - "issue #788, the 18b9d659 sync: upstream maximizes a window as wide as the screen and at least 0.9 of its height, and it then fills the available area"
+      - "Tests run 50984980152: the config claimed window.outerHeight 1061, the page read 1080 headless and 1061 headful"
+      - "2454 Linux Firefox draws of the pinned fpgen model, before the launcher clamps: 1305 meet that rule, and 667 of them are shorter than availHeight, most often by 32, 44, 26 and 30 px with availHeight equal to height"
+    rationale: >-
+      Filling the screen would change the height of 27 % of the Linux draws, and
+      make headless and headful present different windows. Not maximizing them
+      keeps the height and adds the shadow GNOME draws around a normal window
+      (outerWidth - innerWidth is 52), where the records have 0. So the window is
+      maximized and ClaimedMaximizedHeight (window-frame-headless.patch) takes
+      the claimed height for the work area's, as under a panel that availHeight
+      does not report. Only a claimed window that meets the rule does so: a
+      smaller one that is maximized later fills the available area. Upstream's
+      guard expects 1080 for a 1920x1043 window; a sync keeps the fork's 1043.
+
   - id: filled-window-never-refuses
     title: A filled window axis is fitted; only a size that is set raises (#671)
     check: manual   # python/tests/test_preset_window.py, typescript/tests/preset-window.test.ts, goapi/preset_window_test.go

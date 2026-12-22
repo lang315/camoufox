@@ -98,17 +98,39 @@ w.setTimeout(() => {
 }, 6000);
 """
 
+# The same window, maximized after that and read once two reads agree.
+LATER = """
+const done = arguments[arguments.length - 1];
+const w = Services.wm.getMostRecentWindow("navigator:browser");
+w.setTimeout(() => {
+  w.maximize();
+  const end = Date.now() + 10000;
+  let last = null;
+  const read = () => {
+    const b = w.gBrowser.selectedBrowser.getBoundingClientRect();
+    const got = {maximized: w.windowState === w.STATE_MAXIMIZED, outer: [w.outerWidth, w.outerHeight],
+                 sides: Math.round(w.outerWidth - b.width)};
+    const now = JSON.stringify(got);
+    if ((got.maximized && now === last) || Date.now() > end) { done(got); return; }
+    last = now;
+    w.setTimeout(read, 150);
+  };
+  read();
+}, 6000);
+"""
+
 
 def window(width: int, height: int) -> dict:
     return {**LINUX, "screen.width": 1920, "screen.height": 1080, "screen.availWidth": 1920,
             "screen.availHeight": 1080, "window.outerWidth": width, "window.outerHeight": height}
 
 
-def frames(binary: Path, config: dict, script: str = JS) -> dict:
+def frames(binary: Path, config: dict, script: str = JS, dpr: int = 1) -> dict:
     port = free_port()
     profile = tempfile.mkdtemp(prefix="gnome-frame-")
     Path(profile, "user.js").write_text(f'user_pref("marionette.port", {port});\n'
-                                        'user_pref("browser.shell.checkDefaultBrowser", false);\n',
+                                        'user_pref("browser.shell.checkDefaultBrowser", false);\n'
+                                        + (f'user_pref("layout.css.devPixelsPerPx", "{dpr}");\n' if dpr != 1 else ""),
                                         encoding="utf-8")
     env = {k: v for k, v in marionette_env().items()
            if k not in ("DISPLAY", "WAYLAND_DISPLAY", "WAYLAND_SOCKET", "MOZ_HEADLESS") and not k.startswith("CAMOU_")}
@@ -149,12 +171,20 @@ def main() -> int:
     if "error" in windows or windows["toolbar normal"] == FRAMES["toolbar normal"]:
         failures.append(f"a Windows identity: {windows}")
     # As wide as the screen, real Linux windows are maximized and have no shadow.
-    for size, want in (((1920, 1043), {"maximized": True, "outer": [1920, 1080], "sides": 0}),
-                       ((1600, 900), {"maximized": False, "outer": [1600, 900], "sides": 52})):
-        got = frames(binary, window(*size), STARTUP)
-        print(f"  a {size[0]}x{size[1]} window on a 1920x1080 screen: {got}")
+    # Under a panel they are shorter than availHeight, and keep that height; one
+    # recorded smaller fills the available area once it is maximized.
+    for size, script, dpr, want in (
+            ((1920, 1043), STARTUP, 1, {"maximized": True, "outer": [1920, 1043], "sides": 0}),
+            ((1920, 1043), STARTUP, 2, {"maximized": True, "outer": [1920, 1043], "sides": 0}),
+            ((1920, 1080), STARTUP, 1, {"maximized": True, "outer": [1920, 1080], "sides": 0}),
+            ((1600, 900), STARTUP, 1, {"maximized": False, "outer": [1600, 900], "sides": 52}),
+            ((1600, 900), LATER, 1, {"maximized": True, "outer": [1920, 1080], "sides": 0})):
+        name = (f"a {size[0]}x{size[1]} window on a 1920x1080 screen at dpr {dpr}"
+                + (", maximized later" if script is LATER else ""))
+        got = frames(binary, {**window(*size), "window.devicePixelRatio": dpr}, script, dpr)
+        print(f"  {name}: {got}")
         if got != want:
-            failures.append(f"a {size[0]}x{size[1]} window on a 1920x1080 screen: {got}, expected {want}")
+            failures.append(f"{name}: {got}, expected {want}")
     # A page asked to be smaller than that window keeps its size.
     for asked, outer in (({"window.innerWidth": 1200, "window.innerHeight": 700}, [1252, 837]),
                          ({"window.innerHeight": 700}, [1920, 837])):

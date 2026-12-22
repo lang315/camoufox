@@ -1,9 +1,9 @@
 diff --git a/widget/ClaimedWindowFrame.h b/widget/ClaimedWindowFrame.h
 new file mode 100644
-index 0000000..c43f226
+index 0000000..a2da4a3
 --- /dev/null
 +++ b/widget/ClaimedWindowFrame.h
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,183 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -155,11 +155,40 @@ index 0000000..c43f226
 +  return Margin(px(23 + titlebar), px(26), px(29), px(26));
 +}
 +
++// The height a maximized window fills of an available area, all in the
++// widget's own units. Half of the recorded Linux windows that fill their screen
++// are shorter than its availHeight, most often by 26 to 44 px, as under a panel
++// that availHeight does not report. So where the claimed window is such a one,
++// its height is the work area's; any other fills the available area.
++// CamoufoxWindow.sys.mjs (fillsClaimedScreen) starts a window maximized by the
++// same rule: change both. CSS px, as there, because a panel's device pixels do
++// not follow from its CSS size by rounding alone (MaskConfig::PanelPixels).
++inline int32_t ClaimedMaximizedHeight(int32_t aAvailWidth, int32_t aAvailHeight,
++                                      double aDevicePixelsPerUnit) {
++  const int32_t width = MaskConfig::GetInt32("window.outerWidth").value_or(0);
++  const int32_t height = MaskConfig::GetInt32("window.outerHeight").value_or(0);
++  const int32_t innerWidth =
++      MaskConfig::GetInt32("window.innerWidth").value_or(0);
++  if (!ClaimsGnomeFrame() || (innerWidth && innerWidth != width) ||
++      MaskConfig::GetInt32("window.innerHeight").value_or(0)) {
++    return aAvailHeight;
++  }
++  const double scale =
++      MaskConfig::GetDouble("window.devicePixelRatio").value_or(1.0) /
++      aDevicePixelsPerUnit;
++  const auto availHeight = std::lround(aAvailHeight / scale);
++  if (width < std::lround(aAvailWidth / scale) || height < 0.9 * availHeight ||
++      height >= availHeight) {
++    return aAvailHeight;
++  }
++  return int32_t(std::lround(height * scale));
++}
++
 +}  // namespace mozilla::widget
 +
 +#endif  // mozilla_widget_ClaimedWindowFrame_h
 diff --git a/widget/headless/HeadlessLookAndFeelGTK.cpp b/widget/headless/HeadlessLookAndFeelGTK.cpp
-index d6e94f0..c7319cc 100644
+index d6e94f0..136e86f 100644
 --- a/widget/headless/HeadlessLookAndFeelGTK.cpp
 +++ b/widget/headless/HeadlessLookAndFeelGTK.cpp
 @@ -128,7 +128,16 @@ nsresult HeadlessLookAndFeel::NativeGetInt(IntID aID, int32_t& aResult) {
@@ -181,7 +210,7 @@ index d6e94f0..c7319cc 100644
      case IntID::GTKCSDMinimizeButton:
        aResult = 0;
 diff --git a/widget/headless/HeadlessWidget.cpp b/widget/headless/HeadlessWidget.cpp
-index 0979e7f..15e0006 100644
+index 0979e7f..2b6cb9f 100644
 --- a/widget/headless/HeadlessWidget.cpp
 +++ b/widget/headless/HeadlessWidget.cpp
 @@ -4,6 +4,7 @@
@@ -261,19 +290,21 @@ index 0979e7f..15e0006 100644
    }
  }
  
-@@ -316,11 +357,15 @@ void HeadlessWidget::ApplySizeModeSideEffects() {
+@@ -316,11 +357,17 @@ void HeadlessWidget::ApplySizeModeSideEffects() {
      case nsSizeMode_Maximized: {
        nsCOMPtr<nsIScreen> screen = GetWidgetScreen();
        if (screen) {
 +        // Camoufox: a maximized window fills the work area, its frame
-+        // hanging over the edges, not the whole screen from its origin.
++        // hanging over the edges, not the whole screen from its origin. The
++        // screen's desktop pixels are device pixels here (HeadlessScreenHelper).
          int32_t left, top, width, height;
          if (NS_SUCCEEDED(
 -                screen->GetRectDisplayPix(&left, &top, &width, &height))) {
 -          MoveInternal(0, 0);
 -          ResizeInternal(width, height, true);
 +                screen->GetAvailRectDisplayPix(&left, &top, &width, &height))) {
-+          LayoutDeviceIntRect rect(left, top, width, height);
++          LayoutDeviceIntRect rect(left, top, width,
++                                   ClaimedMaximizedHeight(width, height, 1.0));
 +          rect.Inflate(ClientMargin(nsSizeMode_Maximized));
 +          MoveInternal(rect.x, rect.y);
 +          ResizeInternal(rect.width, rect.height, true);
@@ -281,7 +312,7 @@ index 0979e7f..15e0006 100644
        }
        break;
 diff --git a/widget/headless/HeadlessWidget.h b/widget/headless/HeadlessWidget.h
-index b9f4166..d8783d7 100644
+index b9f4166..ae9246f 100644
 --- a/widget/headless/HeadlessWidget.h
 +++ b/widget/headless/HeadlessWidget.h
 @@ -69,6 +69,11 @@ class HeadlessWidget final : public nsIWidget {

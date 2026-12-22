@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #788: a headless Linux window reported a height its config did not claim
+
+**Resolved by:** #788. The decision is `maximized-linux-window-keeps-its-recorded-height` in `ci/tribal-rules.yml`.
+
+**Symptom.** `typescript (browser)` in Tests run 50984980152, on the 18b9d659 sync: `window.outerHeight: expected 1080 to be 1061`. The config claimed 1061. The page read 1080 headless and 1061 under Xvfb. It never reached main.
+
+**Root cause.** Upstream opens a headless Linux window maximized when it is as wide as the claimed screen and at least 0.9 of its height (`fillsClaimedScreen` in `CamoufoxWindow.sys.mjs`), because such a window has no shadow around it. `HeadlessWidget::ApplySizeModeSideEffects` then gave a maximized window the whole available area. In 667 of 1305 such draws the recorded window is shorter than that.
+
+**Fix.** The window is still maximized, and `ClaimedMaximizedHeight` (`window-frame-headless.patch`) gives it the claimed height where the claimed window meets that rule. Rejected: expecting the available height in the test (headless and headful would differ), writing that height into the config (it replaces the record), and not maximizing (the page reads `outerWidth - innerWidth` 52 where the records have 0).
+
+**Evidence.** `gnome-window-frame-headless.py` expects a 1920x1043 window to read 1920x1043, at `devicePixelRatio` 1 and 2, with no side frame. Upstream's version of the guard asserts 1080 for the same window and passed in that run, which is the red. A 1600x900 window that is maximized later still fills 1920x1080.
+
+**What misled the investigation.** Upstream's own guard was green, because it asserts the height that replaces the recorded one. Only a test that compares the page with the config saw it.
+
 ## #788: goapi kept the iframes of a document its page had left
 
 **Resolved by:** #788.

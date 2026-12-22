@@ -1256,6 +1256,17 @@ def test_goapi_hit_tests_only_in_its_myuri_port_and_every_myuri_pin_agrees():
         f"myuri is pinned to different releases: {pins}" + explain("humanize-smart-actions-are-myuris"))
 
 
+def test_a_maximized_linux_window_keeps_its_recorded_height():
+    """Rule: maximized-linux-window-keeps-its-recorded-height."""
+    patch = (REPO_ROOT / "browser" / "patches" / "window-frame-headless.patch").read_text(encoding="utf-8")
+    guard = (REPO_ROOT / "browser" / "tests" / "playwright" / "patches" / "gnome-window-frame-headless.py").read_text(
+        encoding="utf-8"
+    )
+    why = explain("maximized-linux-window-keeps-its-recorded-height")
+    assert "ClaimedMaximizedHeight(width, height, 1.0)" in patch, why
+    assert '"outer": [1920, 1043]' in guard, why
+
+
 def test_the_browser_reads_a_region_less_locale_from_navigator_language():
     patch = (REPO_ROOT / "browser" / "patches" / "locale-spoofing.patch").read_text(encoding="utf-8")
     window = (REPO_ROOT / "browser" / "additions" / "browser" / "modules" / "CamoufoxWindow.sys.mjs").read_text(

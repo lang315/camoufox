@@ -145,7 +145,9 @@ function applyWindowPosition(win) {
 // around it (outerWidth - innerWidth is 0, the most common record). Stretched
 // over the screen instead, a normal window would keep the shadow GNOME draws.
 // Only headless takes the claimed screen for its work area; a desktop's window
-// manager maximizes to the real one.
+// manager maximizes to the real one. A window recorded shorter than the
+// available area keeps its height: ClaimedMaximizedHeight
+// (widget/ClaimedWindowFrame.h) has this rule too, so change both.
 function fillsClaimedScreen(win, outerWidth, outerHeight, innerWidth, innerHeight) {
   const platform = ChromeUtils.camouGetString("navigator.platform") || win.navigator.platform;
   return platform.startsWith("Linux") &&
