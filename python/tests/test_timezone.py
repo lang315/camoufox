@@ -62,6 +62,14 @@ def test_a_context_takes_a_known_zone(context, zone):
     assert f'w.setTimezone("{zone}")' in fingerprint['init_script']
 
 
+@pytest.mark.parametrize('kwargs', [{'timezone': 'Europe/Paris'}, {'config_overrides': {'timezone': 'Europe/Paris'}}])
+def test_a_presets_unknown_zone_does_not_matter_once_replaced(kwargs):
+    preset = {**get_random_preset(os='linux'), 'timezone': 'Mars/Olympus_Mons'}
+    fingerprint = generate_context_fingerprint(preset=preset, **kwargs)
+    assert fingerprint['context_options']['timezone_id'] == 'Europe/Paris'
+    assert 'Mars/Olympus_Mons' not in fingerprint['init_script']
+
+
 @pytest.mark.parametrize('context', [_by_argument, _by_override, _by_preset])
 def test_an_empty_zone_in_a_context_claims_none(context):
     """The browser would crash on it, so it must not reach the browser."""

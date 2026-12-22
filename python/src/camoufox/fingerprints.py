@@ -2007,12 +2007,11 @@ def generate_context_fingerprint(
         if claimed != cpu_arch:
             raise cpu_mismatch(cpu_arch, f'this identity claims an {claimed} CPU')
 
-    # A preset's zone reaches the init script and config's the context options.
-    for zone in (preset.get('timezone'), config.get('timezone')):
-        if zone:
-            from .utils import validate_timezone  # utils imports this module
+    # The one zone the init script and the context options take, a preset's included.
+    if config.get('timezone'):
+        from .utils import validate_timezone  # utils imports this module
 
-            validate_timezone(zone)
+        validate_timezone(config['timezone'])
 
     # Build the values dict for the init script (works for both paths)
     init_values: Dict[str, Any] = {

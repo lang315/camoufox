@@ -160,11 +160,6 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 			return nil, fmt.Errorf("camoufox: draw the context's GPU: %w", err)
 		}
 	}
-	if cfg.Timezone != "" { // a preset's
-		if err := config.ValidateTimezone(cfg.Timezone); err != nil {
-			return nil, err
-		}
-	}
 	seedUncoveredCanvas(cfg, b.canvasCovered, nil)
 	// Again now the GPU is final: an Apple Silicon one drawn beside a count below 8 starts at 8.
 	b.fitCores(cfg, fingerprint.OSFromPlatform(cfg.NavigatorPlatform))
@@ -180,6 +175,11 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	// identity's (#803).
 	if plan.timezone == "" {
 		plan.timezone = cfg.Timezone
+	}
+	if plan.timezone != "" {
+		if err := config.ValidateTimezone(plan.timezone); err != nil {
+			return nil, err
+		}
 	}
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.

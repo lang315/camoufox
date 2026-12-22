@@ -24,6 +24,9 @@ func TestAContextHasOneZone(t *testing.T) {
 		Screen:    fingerprint.PresetScreen{Width: 1920, Height: 1080, ColorDepth: 24},
 		Timezone:  "UTC",
 	}
+	unknown := preset
+	unknown.Timezone = "Mars/Olympus_Mons"
+	planOf(t, b, WithContextPreset(unknown), WithContextProxy(proxy.Proxy{Server: "http://127.0.0.1:1"}))
 	for zone, opts := range map[string][]ContextOption{
 		"UTC":           {WithContextPreset(preset)},
 		"Europe/Berlin": {WithContextPreset(preset), WithContextProxy(proxy.Proxy{Server: "http://127.0.0.1:1"})},

@@ -2296,9 +2296,8 @@ export function generateContextFingerprint({
 			throw cpuMismatch(cpu_arch, `this identity claims an ${claimed} CPU`);
 	}
 
-	// A preset's zone reaches the init script and config's the context options.
-	for (const zone of [resolvedPreset.timezone, config.timezone])
-		if (pyTruthy(zone)) validateTimezone(zone);
+	// The one zone the init script and the context options take, a preset's included.
+	if (pyTruthy(config.timezone)) validateTimezone(config.timezone);
 
 	const initValues: InitValues = {
 		canvasSeed: config["canvas:seed"],

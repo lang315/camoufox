@@ -73,6 +73,18 @@ describe.each(Object.entries(contexts))("a context's %s zone", (_, context) => {
 	});
 });
 
+it.each([
+	{ timezone: "Europe/Paris" },
+	{ config_overrides: { timezone: "Europe/Paris" } },
+])("a preset's unknown zone does not matter once %j replaces it", (opts) => {
+	const fp = generateContextFingerprint({
+		preset: { ...getRandomPreset("linux")!, timezone: "Mars/Olympus_Mons" },
+		...opts,
+	});
+	expect(fp.context_options.timezoneId).toBe("Europe/Paris");
+	expect(fp.init_script).not.toContain("Mars/Olympus_Mons");
+});
+
 it("an empty zone in a launch preset claims none", () => {
 	const config = fromPreset({ ...getRandomPreset("linux")!, timezone: "" });
 	expect(config).not.toHaveProperty("timezone");
