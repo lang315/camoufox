@@ -154,7 +154,8 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `mozlog=true` uploads a `MOZ_LOG` capture (`mozlog-<target>`) of the
   fingerprint and fifty-contexts journeys (#171). `e2e/probes/` holds one-off
   measurements, not collected by pytest: `emoji_timing.py` is #165's and
-  `other_names_stall.py` is #253's; `patch_guard.py` runs the three patch-guard
+  `other_names_stall.py` is #253's,
+  `headless_context_outer_width.py` is #788's; `patch_guard.py` runs the three patch-guard
   groups on the build (#416). Run one by hand against a binary, or on all
   three OSes with `gh workflow run e2e.yml --repo <fork> -f run_id=<build> -f probe=other_names_stall.py`
   (a probe that takes `--zip`).
