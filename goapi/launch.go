@@ -1583,6 +1583,10 @@ func (b *Browser) teardown() {
 	}
 }
 
+// Done is closed once the connection to the browser ends: by Close, or because
+// the browser exited.
+func (b *Browser) Done() <-chan struct{} { return b.conn.Done() }
+
 // Info returns the result of Browser.getInfo (userAgent + version)
 // captured at launch.
 func (b *Browser) Info() juggler.BrowserGetInfoResult { return b.info }

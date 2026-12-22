@@ -1,6 +1,7 @@
 // Command camoufox manages the Camoufox browsers in the cache the Python and
 // TypeScript launchers share, as `python -m camoufox` does: fetch, list, choose
-// and remove builds, and print what WithVirtualGPU needs a machine set up with.
+// and remove builds, print what WithVirtualGPU needs a machine set up with, and
+// serve a browser to an MCP client (mcp).
 //
 //	go install github.com/lang315/camoufox/goapi/cmd/camoufox@latest
 //
@@ -24,7 +25,12 @@ import (
 )
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+	stdout := os.Stdout
+	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+		// stdout carries the protocol: whatever else prints goes to stderr.
+		os.Stdout = os.Stderr
+	}
+	os.Exit(run(os.Args[1:], os.Stdin, stdout, os.Stderr))
 }
 
 const usage = `Usage: camoufox <command> [arguments]
@@ -40,10 +46,14 @@ Commands:
   sync                  list the builds of every repository (--spoof-os, --spoof-arch)
   gpu-setup [gpu]       print a root script that sets this machine up for WithVirtualGPU
   gpu-xorg-config [gpu] print the Xorg config WithVirtualGPU needs
+  mcp                   serve a browser to an MCP client over stdio (mcp -h: flags)
 `
 
 // run is the command line: it returns the exit status.
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "mcp" {
+		return runMCP(args[1:], stdin, stdout, stderr)
+	}
 	env, err := browser.NewEnv(stdout, confirmer(stdin, stdout))
 	if err != nil {
 		fmt.Fprintf(stderr, "Error: %v\n", err)

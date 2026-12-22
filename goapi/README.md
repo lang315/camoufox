@@ -616,6 +616,7 @@ launchers installed is used as it is, and one goapi installed is theirs.
 | `camoufox sync [--spoof-os os] [--spoof-arch arch]` | lists the builds of every repository into `repo_cache.json` |
 | `camoufox version` | the packages (this library and Go), the browser in use, the GeoIP database and the storage the cache takes |
 | `camoufox gpu-setup [gpu]`, `camoufox gpu-xorg-config [gpu]` | print the root script and the Xorg config `WithVirtualGPU` needs |
+| `camoufox mcp [flags]` | serves a browser to an MCP client over stdio ([below](#mcp-server)) |
 
 A question reads a line from standard input as `click.confirm` does, with a default of no: `y` or `yes`
 is yes, `n`, `no` or an empty line is no, and anything else prints `Error: invalid input` and asks again.
@@ -637,6 +638,77 @@ What differs from Python's command:
   is not Python's.
 - Where Python prints a failure and exits 0 (`set` with an unknown specifier, `remove` of a build that is not
   installed), so does this command.
+
+## MCP server
+
+`camoufox mcp` is a [Model Context Protocol](https://modelcontextprotocol.io/specification) server over stdio,
+for an agent on the same machine. It is a general browser, with no tool for a particular site. Give the client
+the path of the Go binary (`go env GOPATH`, then `bin`): the Python package installs a `camoufox` command of its
+own, which has no `mcp`.
+
+```json
+{
+  "mcpServers": {
+    "camoufox": {
+      "command": "/home/me/go/bin/camoufox",
+      "args": ["mcp", "--profile", "/home/me/camoufox-profile"],
+      "env": {}
+    }
+  }
+}
+```
+
+On Windows the command is `C:\\Users\\me\\go\\bin\\camoufox.exe`, with backslashes doubled as JSON wants.
+
+| Flag | Does |
+|---|---|
+| `--executable-path path` | the browser to run; without it `CAMOUFOX_EXECUTABLE_PATH`, else the paired build, downloaded on first use |
+| `--os windows\|macos\|linux` | the identity's OS; any without it |
+| `--proxy server` | `http://host:port` or `socks5://host:port`. Credentials go in `CAMOUFOX_PROXY_USERNAME` and `CAMOUFOX_PROXY_PASSWORD` (the client's `env`), because other users of a machine can read a command line. A proxy turns geoip on, as `WithProxy` does |
+| `--profile dir` | keeps cookies and identity between runs; without it both are thrown away |
+| `--xvfb` | Linux: a headful browser on an Xvfb of its own, in place of headless |
+| `--cookie-values` | the `cookies` tool returns values as well |
+
+| Tool | Arguments | Does |
+|---|---|---|
+| `navigate` | `url` | loads it in the current tab |
+| `snapshot` | | the URL, title, visible text, and the elements a person can act on, each with a `ref` |
+| `click` | `ref` | clicks the element |
+| `type` | `ref`, `text` | focuses the element and inserts the text at its cursor |
+| `scroll` | `dx`, `dy` | scrolls the window |
+| `screenshot` | | a PNG of the viewport |
+| `evaluate` | `expression` | evaluates JavaScript in the isolated world |
+| `tabs` | `action` (`list`, `new`, `select`, `close`), `url`, `tab` | lists and manages tabs; popups are listed too |
+| `cookies` | | names, domains, paths and flags |
+| `wait` | `selector` and `state` (`visible`), or `ms` (at most 30000) | waits |
+
+The browser starts on the first tool call and lives as long as the process: its tabs and refs carry over from one
+call to the next, in both eras of the protocol, although the 2026-07-28 one is itself stateless. It closes when
+stdin closes or the process gets an interrupt or `SIGTERM`. Tool calls run one at a time, each for at most a
+minute, the browser's start excluded. A browser that exits is reported to the next call, and the one after that
+starts a new browser. A page's `alert`, `confirm` and `prompt` are dismissed. Only protocol messages go to
+stdout; warnings go to stderr.
+
+The protocol revisions served are 2026-07-28, and 2025-11-25, 2025-06-18 and 2024-11-05 through `initialize`.
+2025-03-26 is not: it alone requires JSON-RPC batches. A client that asks for it is offered 2025-11-25.
+
+**The profile.** `--profile dir` holds `profile/`, the browser's, and `identity.json` (mode 0600): the fpgen
+fingerprint and the seed drawn on the first run. Later runs present the same machine, with the Firefox version of
+the browser that then runs. A directory with files and no readable `identity.json` is refused, not given a new
+identity, and so is a second process on one directory, or an `--os` other than the identity's. Delete the
+directory to start over. The directory holds live cookies; on Windows the file mode restricts nothing, so keep it
+where only your account reads. Each run prints the warning a caller's own fingerprint gets.
+
+**Limits.** A page can carry text that tries to steer the agent. So `navigate` and a new tab take `http`, `https`
+and `about:blank` only, `cookies` leaves values out, and `evaluate` refuses `mw:`. These reduce the exposure and
+do not remove it: `evaluate` can still read a cookie that is not `HttpOnly`, or a page's storage, and send it
+anywhere, and `navigate` reaches `localhost` and the local network. Do not give the server a profile signed in to
+anything the agent's task does not need.
+
+- `snapshot` returns at most 200 elements and 20,000 characters of text, with `truncated` set when it cut. It does
+  not read frames or shadow roots, and never a password field's value. It writes nothing to the page.
+- `type` inserts text and sends no key, so no Enter: submit a form by clicking its button.
+- A ref holds until the next snapshot, navigation or change of tab.
 
 ## Licence
 

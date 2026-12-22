@@ -47,7 +47,9 @@ func (p *Page) waitState(ctx context.Context, selector string, opts WaitForOptio
 
 	for {
 		el, matched, err := p.checkState(ctx, selector, opts.State)
-		if err != nil {
+		// A navigation takes the document the poll asked in; the next poll
+		// asks the new one.
+		if err != nil && !isContextGone(err) {
 			return nil, err
 		}
 		if matched {

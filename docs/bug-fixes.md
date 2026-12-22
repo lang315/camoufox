@@ -12,6 +12,18 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: goapi's `WaitFor` failed when the page navigated while it waited
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading `WaitFor` for the MCP server's `wait` tool, which follows a `click` that loads a page: a wait that overlaps a navigation fails with `Failed to find execution context` instead of waiting for the element on the new page.
+
+**Root cause.** `waitState` (`goapi/wait.go`) returned any error of a poll. A navigation destroys the execution context a poll asks in, and `Page.Evaluate` already treats that error as "ask again" (`isContextGone`); the wait loop did not.
+
+**Fix.** The loop goes on polling on `isContextGone`, until its own timeout or the caller's context ends it.
+
+**Evidence.** `TestWaitForSurvivesANavigation` answers the first poll of a scripted browser with that error: red before the fix (`client never sent Runtime.callFunction`), green with it.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.
