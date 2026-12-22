@@ -721,6 +721,8 @@ anything the agent's task does not need.
 
 - `snapshot` returns at most 200 elements and 20,000 characters of text, with `truncated` set when it cut. It does
   not read frames or shadow roots, and never a password field's value. It writes nothing to the page.
+- A tab busy in a script is listed without URL and title. `navigate` may not get it away from that page and
+  then times out; close it with `tabs`.
 - `type` inserts text and sends no key, so no Enter: submit a form by clicking its button.
 - A ref belongs to the tab it was read in: `click` and `type` act there, whichever tab is current. It holds until
   that tab's next snapshot or navigation.
