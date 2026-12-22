@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #820: the screen-geometry tests failed on a zoomed draw
+
+**Resolved by:** #820.
+
+**Symptom.** 4 tests of `typescript/tests/screen-geometry.test.ts` failed in one of two local runs.
+
+**Root cause.** `drawn()` named the screen of a random fingerprint and kept its `window.devicePixelRatio`. A ratio holding a browser zoom (2.22) makes the launcher move to a display mode and rescale that screen. No product code was at fault.
+
+**Fix.** The helper sets the ratio to 1 with the screen, in Python and TypeScript.
+
+**Evidence.** With the draw's ratio forced to 2.22: 3 Python and 4 TypeScript tests fail before the fix, all pass with it.
+
+**What misled the investigation.** Only the TypeScript copy had failed; Python's has the same helper.
+
 ## #798: the npm launcher reread the GeoIP database and warned in Python syntax
 
 **Resolved by:** #798. Found by the audit in #791.
