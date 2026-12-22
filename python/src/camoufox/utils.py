@@ -4,12 +4,12 @@ import os
 import platform
 import re
 import shutil
-from functools import wraps
+from functools import lru_cache, wraps
 from os import environ, fspath
 from os.path import realpath
 from pathlib import Path
 from pprint import pprint
-from typing import Any, Callable, Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, Callable, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import orjson
@@ -547,6 +547,8 @@ def validate_config(config_map: Dict[str, str], path: Optional[Path] = None) -> 
                 f"Invalid type for property {key}. Expected {expected_type}, got {type(value).__name__}"
             )
 
+        if key == 'timezone':
+            validate_timezone(value)
         if key == 'voices':
             validate_voices(value)
         if key == 'voices:speechd':
@@ -575,6 +577,28 @@ def validate_type(value: Any, expected_type: str) -> bool:
         return isinstance(value, dict)
     else:
         return False
+
+
+@lru_cache(maxsize=None)
+def _timezones() -> FrozenSet[str]:
+    path = Path(__file__).parent / 'timezones.json'
+    return frozenset(json.loads(path.read_text(encoding='utf-8'))['zones'])
+
+
+def validate_timezone(zone: Any) -> None:
+    """
+    Raises unless ICU, which the browser resolves `timezone` with, knows the
+    zone: a name in its list, spelled exactly, or a GMT offset. A browser given
+    any other crashes without naming the value.
+    """
+    if isinstance(zone, str) and (
+        zone in _timezones()
+        or re.fullmatch(r'GMT[+-]([01]?[0-9]|2[0-3])(:?[0-5][0-9])?', zone, re.I)
+    ):
+        return
+    raise InvalidPropertyType(
+        f"Invalid timezone {zone!r}: expected an IANA name, spelled exactly, such as 'Europe/Paris' or 'UTC'."
+    )
 
 
 # The five fields MaskConfig::MVoices() requires of every `voices` entry. It

@@ -1997,8 +1997,9 @@ rules:
     check: manual   # goapi/extra_keys_test.go, goapi/empty_values_test.go, goapi/pkg/config/decode_test.go
     evidence:
       - "issue #705, maintainer comment: a key in Config.Extra that has a named field is moved into that field when the launch starts, as Python keeps every key the caller sets; set both ways it is refused with an error naming both; a value the field does not hold fails loudly, naming the key and the field's type; a key properties.json marks removed is not promoted"
-      - "issue #728: an empty value (voices [], timezone \"\") counts as unset, so it is no second setting of a field"
-      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale:, mediaDevices: or webGl: key, a preset's keys, cssMedia: and others) is still a key the caller set, which Python's is_domain_set, setdefault and merge_into keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #728: an empty value (voices [], locale:region \"\") counts as unset, so it is no second setting of a field"
+      - "issue #728, the exception: an empty value the caller sets (voices [], a locale:, mediaDevices: or webGl: key, a preset's keys, cssMedia: and others) is still a key the caller set, which Python's is_domain_set, setdefault and merge_into keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #787: an empty timezone is not kept but refused with ErrInvalidPropertyType, in all three launchers: the browser takes \"\" as a claimed zone, cannot load it and crashes"
     rationale: >-
       Every reader of the launch config reads the named fields, and a drawn
       field replaces the key of the same name in Extra, so a key left there was

@@ -242,13 +242,15 @@ value coherence keeps as the caller set it, `WithBlockImages`, `WithBlockWebGL`,
 and a value of another type than its field holds, go to `Config.Extra`, as `launch_options()` passes the keys of its
 `config` dict. A float with no fraction (`1920.0`) is an integer. The launch checks the caller's config against the
 build's `properties.json`, as `validate_config` does, and returns `ErrInvalidPropertyType` for a value of another type
-than the property declares, a `voices` entry that lacks a field, or a malformed `voices:speechd`. A key the build does
+than the property declares, a `voices` entry that lacks a field, a malformed `voices:speechd`, or a `timezone` that is
+not an IANA name, spelled exactly (`Europe/Paris`), or a GMT offset (`GMT+5:30`); a preset's zone is held to the same rule,
+at launch and in `NewContext`. A key the build does
 not know, or has removed, passes unchecked. A build with no
 `properties.json` fails the launch. A launch moves a key in `Extra` that `Config` has a field for into that field, so
 `Extra: {"navigator.hardwareConcurrency": 2}` is read and kept as `NavigatorHardwareConcurrency` is. Setting both fails
 the launch, naming both; an empty `Extra` value (`""`, `[]`) is as unset as an empty field for that check, so it does not. A key the
 caller sets empty is kept as Python keeps it, and no draw fills it: `"voices": []` leaves the identity no voices, a
-`mediaDevices:` key stops the device draw, a `timezone` or `locale:` key stops geoip's, and `navigator.appVersion`,
+`mediaDevices:` key stops the device draw, a `timezone` or `locale:` key stops geoip's (an empty `timezone` is no zone, and fails the launch), and `navigator.appVersion`,
 `cssMedia:*`, `screen:orientation`, the `webGl:` and `webGl2:` keys and `webrtc:ipv4` stay as set. A JSON `Config` holds
 such a value in `Extra`, and an empty list or map in a field (`Voices: []config.Voice{}`) is recorded there at launch;
 a string field set to `""` in Go reads as unset, so set it through `Extra`. `fonts: []` is drawn, as Python does. A value the
@@ -534,7 +536,7 @@ if errors.Is(err, camoufox.ErrInvalidOS) { /* ... */ }
 | `ErrInvalidProxy` | `InvalidProxy` | a proxy `Server` does not parse |
 | `ErrInvalidOS` | `InvalidOS` | `WithOS` names an OS that is not lowercase, or not `windows`, `macos` or `linux` |
 | `ErrInvalidAddonPath` | `InvalidAddonPath` (a `FileNotFoundError`) | a `WithAddons` path is not a directory, or has no `manifest.json` |
-| `ErrInvalidPropertyType` | `InvalidPropertyType` | a `WithConfig` value is not of the type `properties.json` declares |
+| `ErrInvalidPropertyType` | `InvalidPropertyType` | a `WithConfig` value is not of the type `properties.json` declares, or a `timezone` is not one ICU loads |
 | `ErrNonFirefoxFingerprint` | `NonFirefoxFingerprint` | a `WithFingerprint` is not desktop Firefox's |
 | `ErrCamoufoxNotInstalled` | `CamoufoxNotInstalled` | the installed build `Launch` found has no executable |
 | `ErrMissingRelease` | `MissingRelease` | no release of the default repository holds a build for this OS and CPU in the supported range |

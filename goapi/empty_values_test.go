@@ -49,7 +49,6 @@ func TestPlanLaunchKeepsACallersEmptyValue(t *testing.T) {
 		{"WebRTC IPv6 address", "webrtc:ipv6", `""`, nil, []Option{WithGeoIPAddress("2a01:4f8::1")}, nil},
 		{"navigator language", "navigator.language", `""`, nil, geo, []string{"locale:language", "locale:region"}},
 		{"accept language", "headers.Accept-Language", `""`, nil, geo, []string{"locale:language", "locale:region"}},
-		{"timezone", "timezone", `""`, nil, geo, nil},
 		{"locale", "locale:language", `""`, nil, geo, []string{"locale:region", "locale:script"}},
 	} {
 		viaExtra := &config.Config{Extra: map[string]any{c.key: json.RawMessage(c.value)}}
@@ -100,7 +99,7 @@ func TestPlanLaunchKeepsACallersEmptyValueOverAPreset(t *testing.T) {
 		Timezone: "Asia/Tokyo",
 	}
 	for _, key := range []string{
-		"navigator.platform", "navigator.oscpu", "webGl:vendor", "webGl:renderer", "timezone",
+		"navigator.platform", "navigator.oscpu", "webGl:vendor", "webGl:renderer",
 	} {
 		p, err := planExtra(t, &config.Config{Extra: map[string]any{key: ""}}, WithOS("macos"), WithPreset(preset))
 		if err != nil {

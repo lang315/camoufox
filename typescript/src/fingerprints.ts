@@ -32,6 +32,7 @@ import {
 	supported as cpuAffinitySupported,
 	hostCoreCount,
 } from "./cpu_affinity.js";
+import { InvalidPropertyType } from "./exceptions.js";
 import { validateIP, validIPv4 } from "./ip.js";
 import { normalizeLocale } from "./locales.js";
 import { LAUNCHER_CONSTANTS, LOCAL_DATA, loadDataFile } from "./paths.js";
@@ -45,6 +46,7 @@ import {
 	num,
 	orjsonDumps,
 	PyFloat,
+	pyRepr,
 	pyStr,
 	pySum,
 	pySumFloats,
@@ -70,6 +72,28 @@ type Config = Record<string, any>;
 
 export const SUPPORTED_OS = ["linux", "macos", "windows"] as const;
 export type SupportedOS = (typeof SUPPORTED_OS)[number];
+
+let timezones: Set<string> | undefined;
+
+/**
+ * Throws unless ICU, which the browser resolves `timezone` with, knows the zone:
+ * a name in its list, spelled exactly, or a GMT offset. A browser given any
+ * other crashes without naming the value.
+ */
+export function validateTimezone(zone: unknown): void {
+	timezones ??= new Set(
+		loadDataFile<{ zones: string[] }>("timezones.json").zones,
+	);
+	if (
+		typeof zone === "string" &&
+		(timezones.has(zone) ||
+			/^GMT[+-]([01]?[0-9]|2[0-3])(:?[0-5][0-9])?$/i.test(zone))
+	)
+		return;
+	throw new InvalidPropertyType(
+		`Invalid timezone ${pyRepr(zone)}: expected an IANA name, spelled exactly, such as 'Europe/Paris' or 'UTC'.`,
+	);
+}
 
 /** The fpgen -> Camoufox config mapping. */
 export const FPGEN_DATA: Readonly<Record<string, Record<string, string>>> =
@@ -2243,6 +2267,10 @@ export function generateContextFingerprint({
 		if (claimed !== cpu_arch)
 			throw cpuMismatch(cpu_arch, `this identity claims an ${claimed} CPU`);
 	}
+
+	// A preset's zone reaches the init script and config's the context options.
+	for (const zone of [resolvedPreset.timezone, config.timezone])
+		if (pyTruthy(zone)) validateTimezone(zone);
 
 	const initValues: InitValues = {
 		canvasSeed: config["canvas:seed"],

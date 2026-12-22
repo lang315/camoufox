@@ -1,0 +1,66 @@
+/**
+ * A zone ICU cannot load crashes the browser without naming the value, so the
+ * launcher refuses it before launch. Port of python/tests/test_timezone.py.
+ */
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { InvalidPropertyType } from "../src/exceptions.js";
+import {
+	generateContextFingerprint,
+	getRandomPreset,
+} from "../src/fingerprints.js";
+import { validateConfig } from "../src/utils.js";
+import "./fpgen-setup.js";
+
+// validateConfig reads properties.json from beside the executable.
+const EXECUTABLE = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"../../browser/settings/camoufox",
+);
+
+const message = (zone: string) =>
+	`Invalid timezone '${zone}': expected an IANA name, spelled exactly, such as 'Europe/Paris' or 'UTC'.`;
+
+describe("launch config", () => {
+	it.each([
+		"Mars/Olympus_Mons",
+		"europe/paris",
+		"GMT+24",
+		"",
+	])("refuses %j", (zone) => {
+		const run = () => validateConfig({ timezone: zone }, EXECUTABLE);
+		expect(run).toThrow(InvalidPropertyType);
+		expect(run).toThrow(message(zone));
+	});
+
+	it.each(["Europe/Paris", "UTC", "GMT+5:30", "gmt-03"])("takes %j", (zone) => {
+		expect(() => validateConfig({ timezone: zone }, EXECUTABLE)).not.toThrow();
+	});
+});
+
+const contexts = {
+	argument: (zone: string) =>
+		generateContextFingerprint({ os: "linux", timezone: zone }),
+	override: (zone: string) =>
+		generateContextFingerprint({
+			os: "linux",
+			config_overrides: { timezone: zone },
+		}),
+	preset: (zone: string) =>
+		generateContextFingerprint({
+			preset: { ...getRandomPreset("linux")!, timezone: zone },
+		}),
+};
+
+describe.each(Object.entries(contexts))("a context's %s zone", (_, context) => {
+	it.each(["Mars/Olympus_Mons", "europe/paris"])("refuses %j", (zone) => {
+		expect(() => context(zone)).toThrow(message(zone));
+	});
+
+	it.each(["Europe/Paris", "UTC", "GMT+5:30"])("takes %j", (zone) => {
+		const fp = context(zone);
+		expect(fp.context_options.timezoneId).toBe(zone);
+		expect(fp.init_script).toContain(`w.setTimezone("${zone}")`);
+	});
+});

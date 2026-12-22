@@ -816,6 +816,12 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	// canvas_noise follows the locale's warning, as in launch_options.
 	emitLeakWarnings(warn, launchWarnings(cfg, nil, lc.canvasCovered && !lc.iKnow)...)
 
+	// Again for a preset's or geoip's zone, as validate_config sees the whole config.
+	if cfg.Timezone != "" {
+		if err := config.ValidateTimezone(cfg.Timezone); err != nil {
+			return nil, err
+		}
+	}
 	setWindowsKeyboard(cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	envVars, err := cfg.EnvVars(hostOS)
 	if err != nil {

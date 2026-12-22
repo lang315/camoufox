@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #787: a `timezone` ICU cannot load crashed the browser without naming it
+
+**Resolved by:** #787. Refs daijro/camoufox#1252.
+
+**Symptom.** With `config={"timezone": "Mars/Olympus_Mons"}`, a misspelled zone or an empty one, no launcher objected. Until the cfb337ba sync the browser fell back to the host's zone, a silent leak. Since it, the process that formats `document.lastModified` crashes (`timezone_invalid`), and Playwright reports only that the page or the browser closed.
+
+**Root cause.** The sync's `TimezoneManager::ExplodeLocalTime` (`timezone-spoofing.patch`) crashes rather than answer in the host's zone, which is right for an anti-detect browser, but the launchers checked only that `timezone` is a string. Upstream's own launcher gained the check in camoucore 0.8.3, which a sync here leaves out (`fork-keeps-its-launchers`).
+
+**Fix.** `validate_timezone` (`validateTimezone`, goapi's `config.ValidateTimezone`) refuses a zone that is neither in `timezones.json`, spelled exactly, nor a GMT offset, for the launch config, a preset and a context, and the error names it. The list is ICU's names without `Factory` and `Etc/Unknown`; compared with Firefox 159's `intl/tzdata/source/zoneinfo64.txt` (2026e), nothing else differs. The check is stricter than ICU in one more form: an offset with seconds (`GMT+05:30:15`).
+
+**Evidence.** The new tests, before the check: Python 10 failed, 13 passed; TypeScript 10 failed, 13 passed; goapi `error <nil>, want ErrInvalidPropertyType`. With it: 23 passed, 23 passed, `ok`. The browser half is guarded by `timezone-local-time.py`.
+
+**What misled the investigation.** Nothing in the merge pointed at the launchers: upstream's commit that adds the crash and the one that adds the launcher check are weeks apart, and the second reads as a version bump of a package the fork does not use.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.
