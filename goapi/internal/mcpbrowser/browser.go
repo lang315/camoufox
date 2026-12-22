@@ -194,6 +194,7 @@ func (b *Browser) current(ctx context.Context) (*camoufox.Page, error) {
 	if slices.Contains(pages, b.page) {
 		return b.page, nil
 	}
+	gone := b.page
 	if len(pages) > 0 {
 		b.page = pages[len(pages)-1]
 	} else {
@@ -202,6 +203,9 @@ func (b *Browser) current(ctx context.Context) (*camoufox.Page, error) {
 			return nil, err
 		}
 		b.page = p
+	}
+	if gone != nil {
+		return nil, fmt.Errorf("the current tab %s closed; tab %s is now the current one", gone.TargetID(), b.page.TargetID())
 	}
 	return b.page, nil
 }
