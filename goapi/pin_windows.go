@@ -1,6 +1,8 @@
 package camoufox
 
 import (
+	"errors"
+	"fmt"
 	"math/bits"
 	"syscall"
 	"unsafe"
@@ -13,9 +15,13 @@ var (
 
 // pinProcess restricts h to count of its cores. A process inherits its parent's
 // affinity, so whatever h starts runs on them too. A pin that fails leaves h
-// unpinned, as cpu_affinity.pin does.
+// unpinned with a warning, as cpu_affinity.pin_driver does.
 func pinProcess(h syscall.Handle, count int) {
 	before := processMask(h)
+	if before == 0 {
+		warnUnpinned(count, errors.New("the affinity mask of the process could not be read"))
+		return
+	}
 	if count >= bits.OnesCount(uint(before)) {
 		return
 	}
@@ -23,7 +29,9 @@ func pinProcess(h syscall.Handle, count int) {
 	for _, c := range pickCores(coresOfMask(before), count) {
 		mask |= 1 << c
 	}
-	procSetProcessAffinityMask.Call(uintptr(h), mask)
+	if ok, _, err := procSetProcessAffinityMask.Call(uintptr(h), mask); ok == 0 {
+		warnUnpinned(count, fmt.Errorf("Windows refused the affinity mask: %w", err))
+	}
 }
 
 // processMask is the cores h may run on, one bit each, or 0 if unreadable.

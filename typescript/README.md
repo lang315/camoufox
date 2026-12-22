@@ -396,7 +396,7 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 | `main_world_eval` | `boolean` | `false` | Allow `page.evaluate("mw:...")` and `mw:` init scripts to run in the page's own world. `page.evaluateHandle("mw:...")` returns a node of the page's document (detached or in a closed shadow root too) as a handle in the isolated world, and a primitive as a value; taking the handle runs no page code. Any other object, a symbol, and a node of another document are refused. |
 | `allow_addon_new_tab` | `boolean` | `false` | Let addons open tabs. |
 | `enable_cache` | `boolean` | `false` | Keep Firefox's page and request caches. Uses more memory. |
-| `pin_cpu_cores` | `boolean` | `false` | Linux and Windows: pin the browser to as many cores as `navigator.hardwareConcurrency` claims. Costs CPU and serializes concurrent launches. |
+| `pin_cpu_cores` | `boolean` | `false` | Linux and Windows: pin the browser to as many cores as `navigator.hardwareConcurrency` claims. Costs CPU and serializes concurrent launches. A pin the system refuses (a restricted container) is a `LeakWarning`, and the launch goes on unpinned. |
 | `fingerprint` | fpgen fingerprint object | drawn | Use this fpgen fingerprint instead of drawing one. Warns. One with no outer window size gets it from the available screen. |
 | `fingerprint_preset` | `boolean \| object` | `undefined` | Opt into a recorded real-device preset instead of fpgen: `true` picks a random bundled one, an object uses that one. One with no window size gets it from the available screen. |
 | `ff_version` | `number` | the browser's own | Firefox version to claim. Warns: a mismatch with the engine is detectable. |

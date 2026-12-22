@@ -159,7 +159,8 @@ one it decodes from JSON, because the named field would read it as unset. A pres
 **Core count.** A page times parallel workers and measures the cores the browser may use, so
 `navigator.hardwareConcurrency` is the host's count, snapped down into the counts real machines ship with
 (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32). `WithPinCPUCores(true)`, Python's `pin_cpu_cores=True`, keeps the
-drawn count instead, capped by the host's, on Linux and Windows. It is off by default. A launched Apple Silicon Mac
+drawn count instead, capped by the host's, on Linux and Windows. It is off by default. A pin the system refuses (a restricted
+container) prints a `LeakWarning`, and the launch goes on unpinned. A launched Apple Silicon Mac
 claims a count Apple ships: one Apple does not ship becomes the next lower one (18 is 16, 22 is 20), and one below 8
 becomes 8. A Mac's pinned draw lands on a count a Mac reports: a 22 drawn, or capped by the host, becomes 20. A count
 you set stays. A launched Apple Silicon Mac on a host with fewer than 8 logical CPUs claims 8 and prints a
