@@ -167,6 +167,10 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 		return nil, err
 	}
 
+	if co.preset == nil {
+		fingerprint.PresentUbuntuFirefox(cfg)
+	}
+
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.
 	v := initValues{

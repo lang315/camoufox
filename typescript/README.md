@@ -14,6 +14,8 @@ parts agree with each other, and hands it to the browser, which spoofs it in
 C++. With a proxy it also matches timezone, locale, geolocation and the
 WebRTC IP to the proxy's exit IP.
 
+A drawn Linux identity is Ubuntu's Firefox (`X11; Ubuntu; Linux x86_64`), matching its fonts and voices; a user agent from `config`, a preset or a saved fingerprint is kept.
+
 It is a port of the Python package ([`python/`](https://github.com/daijro/camoufox/tree/main/python)) and does not call
 Python. Both launchers read the same `properties.json`, write the same
 `CAMOU_CONFIG`, share one browser install directory, and draw the same

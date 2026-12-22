@@ -46,3 +46,14 @@ func setAppVersion(cfg *config.Config, ua string) {
 		cfg.NavigatorAppVersion = appVersionFromUserAgent(ua)
 	}
 }
+
+// PresentUbuntuFirefox makes a drawn Linux identity Ubuntu's Firefox, whose
+// fonts and voices it has: fingerprints.py present_ubuntu_firefox. Call it after
+// every seeded draw, because IdentitySeed hashes the user agent.
+func PresentUbuntuFirefox(cfg *config.Config) {
+	ua := strings.Replace(cfg.NavigatorUserAgent, "(X11; Linux x86_64;", "(X11; Ubuntu; Linux x86_64;", 1)
+	if ua != cfg.NavigatorUserAgent {
+		cfg.NavigatorUserAgent = ua
+		cfg.NavigatorAppVersion = appVersionFromUserAgent(ua)
+	}
+}

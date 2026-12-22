@@ -1701,6 +1701,23 @@ function setAppVersion(config: Config): void {
 	if (derived) config["navigator.appVersion"] = derived;
 }
 
+/**
+ * A drawn Linux identity is Ubuntu's Firefox, whose fonts and voices it has
+ * (ci/tribal-rules.yml drawn-linux-identity-is-ubuntus-firefox). Call it after
+ * every seeded draw: identitySeed() hashes the user agent.
+ */
+export function presentUbuntuFirefox(config: Config): void {
+	const ua = String(config["navigator.userAgent"] ?? "");
+	const ubuntu = ua.replace(
+		"(X11; Linux x86_64;",
+		"(X11; Ubuntu; Linux x86_64;",
+	);
+	if (ubuntu !== ua) {
+		config["navigator.userAgent"] = ubuntu;
+		setAppVersion(config);
+	}
+}
+
 function oscpuFromPlatform(plat: string): string | null {
 	if (plat === "MacIntel") return "Intel Mac OS X 10.15";
 	if (plat === "Win32") return "Windows NT 10.0; Win64; x64";
@@ -2177,6 +2194,8 @@ export function generateContextFingerprint({
 			delete webglFp.webGl2Enabled;
 			Object.assign(config, webglFp);
 		}
+
+		presentUbuntuFirefox(config);
 
 		nav = {
 			platform: config["navigator.platform"],

@@ -1600,6 +1600,20 @@ def _set_app_version(config: Dict[str, Any]) -> None:
         config['navigator.appVersion'] = derived
 
 
+def present_ubuntu_firefox(config: Dict[str, Any]) -> None:
+    """A drawn Linux identity is Ubuntu's Firefox, whose fonts and voices it has
+    (ci/tribal-rules.yml drawn-linux-identity-is-ubuntus-firefox).
+
+    Call it after every seeded draw: identity_seed() hashes the user agent, so
+    an earlier rewrite would move them all.
+    """
+    ua = str(config.get('navigator.userAgent', ''))
+    ubuntu = ua.replace('(X11; Linux x86_64;', '(X11; Ubuntu; Linux x86_64;', 1)
+    if ubuntu != ua:
+        config['navigator.userAgent'] = ubuntu
+        _set_app_version(config)
+
+
 def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None) -> Dict[str, Any]:
     """
     Convert a real fingerprint preset to CAMOU_CONFIG format.
@@ -1927,6 +1941,8 @@ def generate_context_fingerprint(
                     raise cpu_mismatch(cpu_arch, f'no {_target_os} GPU fpgen recorded can stand beside it ({exc})') from exc
             webgl_fp.pop('webGl2Enabled')
             config.update(webgl_fp)
+
+        present_ubuntu_firefox(config)
 
         # Build source dicts from the fingerprint config for init_values
         nav = {

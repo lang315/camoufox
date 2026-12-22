@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #800: a drawn Linux identity had Ubuntu's fonts and Mozilla's user agent
+
+**Resolved by:** #800.
+
+**Symptom.** 271 of 300 drawn Linux identities in Python had a user agent without `Ubuntu;`, Mozilla's own build, beside Ubuntu's fonts and voices.
+
+**Root cause.** The user agent is fpgen's draw, and most of its Linux Firefox rows are Mozilla's build, while the fonts and voices come from Camoufox's Ubuntu catalogues.
+
+**Fix.** After every seeded draw, `present_ubuntu_firefox` (`presentUbuntuFirefox`, `PresentUbuntuFirefox`) adds `Ubuntu; ` to a drawn `X11; Linux x86_64` user agent and derives `navigator.appVersion` again. A user agent from the caller, a preset or a saved fingerprint is kept. Rewriting before the draws was rejected: `identity_seed` hashes the user agent, so every seeded value would move.
+
+**Evidence.** Red on `f100f9d9` at the launch and context entry points: `python/tests/test_drawn_linux_user_agent.py`, `typescript/tests/drawn-linux-user-agent.test.ts`, `goapi/ubuntu_ua_test.go`. Old against new code with the same seeds, 300 launches and 300 contexts per launcher: only `navigator.userAgent`, `navigator.appVersion` and the context options and init script built from them differ.
+
+**What misled the investigation.** Nothing: `_set_app_version` already kept a distro token.
+
 ## #792: an available area outside its screen, and a 1366-wide Mac
 
 **Resolved by:** #792. Found by the audit in #791.
