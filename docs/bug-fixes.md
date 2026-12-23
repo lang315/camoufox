@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #823: a removed iframe's `screen.orientation` answered where stock throws
+
+**Resolved by:** #823.
+
+**Symptom.** Found by reading while fixing #821. A page that keeps an iframe's `screen.orientation` and removes the iframe read the identity's `type` and `angle`; stock Firefox throws `NS_ERROR_UNEXPECTED` for both. One `try`/`catch` told the two apart.
+
+**Root cause.** `screen-orientation-spoofing.patch` returned the config's value before `ScreenOrientation::GetType` and `GetAngle` looked for the document's browsing context. A removed iframe's document has none, and that is where stock throws. The launchers set both keys on every launch.
+
+**Fix.** Both getters do stock's work first, its throw included, and then return the config's value, which each reads once per process (#821).
+
+**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. The build with the fix is **pending**. `getter-cost-parity.py` times `screen.orientation.angle` too.
+
+**What misled the investigation.** The guard existed and was green: it compared four values with recorded numbers, and orientation was not among them. With the stock arm, `colorDepth` and `pixelDepth` were red on that build too, which looked like a second bug: the build is of the cfb337ba sync, and upstream's fix for those two came with 18b9d659.
+
 ## #821: `screen.orientation.type` cost over twice stock's on Windows
 
 **Resolved by:** #821.
@@ -22,7 +36,7 @@ later change should read first.
 
 **Fix.** The value is resolved to an `OrientationType` once per process, which is safe because `CAMOU_CONFIG` is parsed once and no per-context store or setter holds an orientation. It is returned after stock's own work, as `WorkerNavigator::GlobalPrivacyControl` does. Returning it first was rejected: a getter that skips stock's work can fall under the guard's lower bound (half of stock's cost), as `screen.width` once did. An unset key still gives stock's answer, and an unknown value still gives `portrait-primary`.
 
-**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without a browsing context and RFP. Browser measurements are **pending**: no build has this change yet, so neither the upper nor the lower bound has been measured with it.
+**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. Browser measurements are **pending**: no build has this change yet, so neither the upper nor the lower bound has been measured with it.
 
 **What misled the investigation.** The guard used this getter as its unspoofed control (#787, below), and its verdict changes between runs on one build because the cost sits near the limit.
 
