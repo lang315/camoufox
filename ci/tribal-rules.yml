@@ -409,7 +409,13 @@ rules:
       the lists uBO ships on, without the regional list of the UI language.
       ubo-lists-frozen.py guards that a first run starts no download, and the
       de-DE e2e (test_a_hanging_filter_list_download_does_not_hold_pages) that
-      a page is not held.
+      a page is not held. Compiling the bundled lists still held every launch
+      for seconds, so since #787 a release also bundles the engine uBO saves
+      after compiling them (its selfie, fetch-ubo.py seed), which a first run
+      loads instead; ubo-seeded-start.py guards it. It serves only the pinned
+      selection. A Linux build generates it, and Windows and macOS packages get
+      it by `fetch-ubo.py inject` at release; a package without it compiles as
+      before.
 
       The lists are also why every launch holds page requests for seconds.
       A launch has a fresh profile and so no saved filter state, and uBO
@@ -915,6 +921,7 @@ rules:
       - "daijro/camoufox#1154: the wiring followed camoucore's flattened layout"
       - "issue #539: keep the launchers, or fork camoucore and port the fork's launcher changes to it; the maintainer chose to keep them"
       - "the c7bc2136 sync (#539) merged upstream through #1154 with python/ and typescript/ kept, and took only #1153's README logo"
+      - "the cfb337ba sync (#787): upstream moved the wrapper to packages/ and its shared CI modules to a pinned camoucore checkout (ci/browser-ci-ref, ci/_bootstrap.py); the fork keeps its own ci/_util.py, suite.py, summarize.py, versions.py and results.py"
     rationale: >-
       The fork's launchers carry its own fixes and install its own browser
       (repos.yml), and porting them into a camoucore fork would rewrite both
@@ -922,12 +929,30 @@ rules:
       fixes now land in CamouBrowser/camoucore, not here: a sync reads
       camoucore's changes since the last one and ports what applies by hand.
       A sync takes upstream's browser, build and CI changes, and leaves out the
-      camoucore wiring: the wrapper (camoufox/, camoufox_pin/, npm/, the root
-      pyproject.toml), the driver action, ci/check_wrapper.py,
-      ci/check_no_driver.py, browser/INTERFACE and
-      browser/scripts/_camoufox_package.py, and every path rewritten from
-      python/src or typescript/ to the installed driver. A later sync adds new
-      files there without a conflict, so this rule checks for them.
+      camoucore wiring: the wrapper (packages/, and before it camoufox/,
+      camoufox_pin/, npm/ and the root pyproject.toml), the driver, wrapper and
+      browser-libs actions, ci/check_wrapper.py, ci/check_no_driver.py,
+      ci/check_driver_ref.py, ci/driver-ref, ci/browser-ci-ref,
+      ci/_bootstrap.py, browser/INTERFACE, browser/scripts/_camoufox_package.py,
+      and every path rewritten from python/src or typescript/ to the installed
+      driver. A later sync adds new files there without a conflict, and can
+      merge an import of camoucore into a file the fork kept, so this rule
+      checks for both.
+
+  - id: fork-keeps-the-camoufox-name
+    title: The fork stays Camoufox; upstream's rename to Camoucat is rewritten before a merge
+    check: automated
+    evidence:
+      - "issue #787: upstream renamed the project Camoucat (the browser, its files, its environment variables and its packages) between ab137593 and cfb337ba"
+      - "the cfb337ba sync (#787): with the name rewritten on both sides of the merge, 45 files conflicted, none of them over the name alone"
+    rationale: >-
+      The binary, CAMOU_CONFIG's neighbours, the cache folders, the packages
+      and the release assets the fork's launchers look for are named Camoufox,
+      and its users have them installed. python3 -m ci.upstream_sync <commit>
+      rewrites the name in upstream's tree, and in the merge base's, before the
+      three-way merge, so the rename is neither a conflict nor a silent change.
+      Upstream's artwork for the new name stays out. Only that tool, its test,
+      this file and docs/ name Camoucat.
 
   # -------------------------------------------------------------------------
   # Teardown
@@ -1273,6 +1298,23 @@ rules:
       one model for every OS; only the shortcut modifier follows the OS. The
       engine presses Shift itself, so the browser's auto-Shift must not add a
       second one.
+
+  # -------------------------------------------------------------------------
+  # Patches
+  # -------------------------------------------------------------------------
+
+  - id: patches-are-committed-byte-for-byte
+    title: Git never converts the line endings of a patch
+    check: automated
+    evidence:
+      - "daijro/camoufox#1138: windows-version-info-vendor.patch applied locally, then failed every CI build with 'Hunk #1 FAILED at 1 (different line endings)' on ipc/app/module.ver"
+    rationale: >-
+      A patch is a diff of Firefox's exact bytes, and some Firefox files
+      (ipc/app/module.ver) end their lines in CRLF. Under the repo's
+      `text=auto eol=lf`, git stripped the CRs from such a hunk on commit, so
+      the patch applied from the working copy it was written to and failed on
+      every fresh checkout. browser/patches is `-text` in .gitattributes, so
+      git stores and checks out each patch exactly as `make diff` wrote it.
 
   # -------------------------------------------------------------------------
   # Config schema
@@ -1959,8 +2001,9 @@ rules:
     check: manual   # goapi/extra_keys_test.go, goapi/empty_values_test.go, goapi/pkg/config/decode_test.go
     evidence:
       - "issue #705, maintainer comment: a key in Config.Extra that has a named field is moved into that field when the launch starts, as Python keeps every key the caller sets; set both ways it is refused with an error naming both; a value the field does not hold fails loudly, naming the key and the field's type; a key properties.json marks removed is not promoted"
-      - "issue #728: an empty value (voices [], timezone \"\") counts as unset, so it is no second setting of a field"
-      - "issue #728, the exception: an empty value the caller sets (voices [], timezone \"\", a locale:, mediaDevices: or webGl: key, a preset's keys, cssMedia: and others) is still a key the caller set, which Python's is_domain_set, setdefault and merge_into keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #728: an empty value (voices [], locale:region \"\") counts as unset, so it is no second setting of a field"
+      - "issue #728, the exception: an empty value the caller sets (voices [], a locale:, mediaDevices: or webGl: key, a preset's keys, cssMedia: and others) is still a key the caller set, which Python's is_domain_set, setdefault and merge_into keep, so the launch draws nothing over it; fonts [] is drawn, as in Python"
+      - "issue #787: an empty timezone is not kept but refused with ErrInvalidPropertyType, in all three launchers: the browser takes \"\" as a claimed zone, cannot load it and crashes"
     rationale: >-
       Every reader of the launch config reads the named fields, and a drawn
       field replaces the key of the same name in Extra, so a key left there was
@@ -2236,6 +2279,21 @@ rules:
       where llvm.sh adds it. llvm.sh stays because dropping it for Ubuntu's
       clang-18 would change the compiler that builds the browser from 18.1.8
       to 18.1.3, and only a cold build could verify that.
+
+  - id: binaries-name-their-vendor
+    title: Pages see stock Firefox; the Windows binaries' version resources name Camoufox
+    check: manual   # browser/scripts/package.py vendor_claims, on every Windows package
+    evidence:
+      - "daijro/camoufox#1008: Windows Defender flags the release as Trojan:Win32/Bearfoos.A!ml"
+      - "upstream's v159.0-beta.43: camoufox.exe and every other Mozilla-built file unsigned, with CompanyName Mozilla Corporation or Mozilla Foundation"
+      - "browser/patches/windows-version-info-vendor.patch"
+    rationale: >-
+      navigator.userAgent, appName, product and vendor are what a page reads,
+      and they stay exactly stock Firefox's. A PE version resource is not
+      readable from a page; antivirus and the person who owns the binary read
+      it, and an unsigned file calling itself Mozilla's is an impersonation.
+      CompanyName comes from MOZ_APP_VENDOR and no trademark line is claimed;
+      the copyright line still credits the Mozilla developers, whose code it is.
 
   - id: a-mac-has-its-own-screen-floor
     title: A macOS identity below 1280x800 takes that screen whole; other OSes keep the 1366x768 floor (#792)

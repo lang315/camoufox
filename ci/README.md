@@ -21,7 +21,7 @@ resolve ── static ─────────────── lint, tribal
                                           ├─ playwright × 6 shards   (upstream suite + our own)
                                           ├─ native ───────── leaks, contexts, crash recovery
                                           ├─ sundial ──────── stealth grade
-                                          └─ growth × 7 shards  memory growth, one test per runner
+                                          └─ growth × 2 shards  memory growth
                                   │
                                summary ──► one comment on the PR ──► gate: "All tests passed"
 ```
@@ -30,7 +30,8 @@ A push to `main` whose tree a passing pull request run already tested (nothing
 else merged in between) runs none of that again. `resolve` finds the run
 (`ci.carry`), `carry-browser` takes over the browser it tested, `sundial` runs
 against it, since a pull request from a fork has no credential for it, and
-`summary` reports the carried results with this run's grade. Each pull request
+`summary` reports the carried results with this run's grade, the newest of each
+from every attempt of the run (`ci.carry --results`). Each pull request
 run records the tree it tested as a `tested-tree-<tree>` artifact. A push that
 lands any other tree, or whose run's browser has expired (three days), is tested
 in full.
@@ -50,10 +51,10 @@ in full.
 | `build-tester` | `ci.run_build_tester` | The raw binary against the anti-detect checks ([README](../browser/tests/build-tester/README.md)) |
 | `typescript-browser` | `ci.run_typescript --browser` | The npm launcher against a real browser |
 | `goapi` | `ci.run_goapi` | The Go launcher against a real browser. `goapi.yml` runs the package without one, where those tests skip; here `CAMOUFOX_BIN` is set and a test that finds no browser fails. `e2e.yml` runs it on every leg too (#310), prints how long each Launch, NewContext and NewPage took, and uploads every launched browser's output as `goapi-logs-<target>` when the gate fails (#454) |
-| `observer` | `ci.run_observer` | The tracking observer's scripts (`browser/tests/build-tester/observer/test_*.py`), one process each; a missing browser or `marionette_driver` fails the gate. `e2e.yml` runs it on every leg too (#310) |
+| `observer` | `ci.run_observer` | The tracking observer's scripts (`browser/tests/build-tester/observer/test_*.py`), one process each; a missing browser or `marionette_driver` fails the gate. A part a script prints as `NOT APPLICABLE:` is recorded as that. `e2e.yml` runs it on every leg too (#310) |
 | `playwright` | `ci.run_playwright --shard i/6` | Upstream playwright-python's suite, plus [`browser/tests/playwright/camoufox/`](../browser/tests/playwright/camoufox/README.md) |
 | `native` | `ci.run_native --subset browser` | Leaks, context isolation, crash recovery ([below](#camoufoxs-own-suite)) |
-| `growth` | `ci.run_native --subset growth --shard i/7` | Memory growth, one test per runner |
+| `growth` | `ci.run_native --subset growth --shard i/2` | Memory growth, in two shards |
 | `carry-browser` | | A carried push to `main`: the pull request run's browser, cached for `main` when it was built, its recorded digest checked and relayed |
 | `sundial` | `ci.run_sundial` | The stealth grade ([below](#stealth-grade)) |
 | `summary` | `ci.summarize` | Folds every result into one table and a pull request comment. Each result artifact's name ends with the attempt (`results-<job>-attempt<N>`), because the download keeps one artifact per name, so a re-run job's result reaches the summary and replaces the first attempt's |
@@ -159,7 +160,7 @@ authority on what fails; a local run is a hypothesis.
 | Leaks | Launching and killing browsers leaves no file descriptors, sockets, child processes or X11 lock files, and the cost does not grow with launch count |
 | Contexts versus browsers | Two contexts in one browser get different fingerprints; two pages in one context get the same one |
 | Crashes | Killing the browser, the X server, a content process or the driver mid-run leaves nothing behind, and the next launch works (`test_crash_recovery.py`) |
-| Memory growth | One mechanism (iframes, canvas readback, WebGL contexts, workers, script compilation, font measurement) driven N and 4N times grows by a bounded amount (`test_memory_growth.py`, the `growth` job) |
+| Memory growth | One mechanism (iframes, canvas readback, WebGL contexts, workers, script compilation, font measurement) driven N and 4N times, under each identity OS, retains a bounded amount once collected (`test_memory_growth.py`, the `growth` job) |
 | Settled decisions | Every mechanically checkable rule in [`ci/tribal-rules.yml`](tribal-rules.yml) (`test_tribal_rules.py`) |
 | Cache isolation | The suite runs with its launcher cache in a temp root, and a cache path outside it aborts the run before any test (`test_cache_isolation.py`, #489) |
 | GPU display | `headless="virtual-gpu"` renders on the card `CAMOUFOX_GPU` names, the identity claims that card, and the Xorg server exits with the browser (`test_gpu_display.py`). No runner has a GPU, so the `gpu` subset is run by hand and is not part of `all` |
@@ -237,7 +238,7 @@ Each tier gates the next, so a lint failure never reaches the build:
 | 1 unit | pythonlib, typescript | about a minute |
 | 2 browser | build (browser sources changed) or fetch (they did not); on daijro/camoufox also five preflights | minutes to hours |
 | 3a smoke | patch guards, skiplist audit, build-tester, typescript-browser, goapi, observer, install | about 15 min |
-| 3b full | Playwright × 6, native, growth × 7, stealth | about 40 min |
+| 3b full | Playwright × 6, native, growth × 2, stealth | about 40 min |
 | 4 gate | the required check | seconds |
 
 | Mechanism | Effect |
@@ -288,10 +289,11 @@ releases a month rather than one per merge. Each library release is paired with
 exactly one browser build.
 
 ```
-1st and 15th ─► plan ─► build-library ─► promote-browser ─► publish-pypi ─► publish-npm ─► tag-library ─► cut
- (schedule)    (newest prerelease,        paired → stable     0.5.8            0.5.8 @latest   v0.5.8         │
-                no open regression)                                                                         │
-     ┌──────────────────────────────────────────────────────────────────────────────────────────────────────┘
+1st and 15th ─► plan ──────────────► hand-off ─────────────────────► cut
+ (schedule)    (newest library      (tags vX.Y.Z at the              │
+                prerelease, no open  prerelease's commit and         │
+                regression)          dispatches on the tag)          │
+     ┌───────────────────────────────────────────────────────────────┘
      ▼
 dispatch on main ─► ubo ─► tests ─► plan ─┬─► build-browser ─► publish-browser ─┐
                   (AMO's  (tests.yml,     │   (only if its      v156.0.1-beta.N  │
@@ -300,16 +302,16 @@ dispatch on main ─► ubo ─► tests ─► plan ─┬─► build-browser 
                                           └─► build-library ─────────────────────┘   0.5.9bN          0.5.9-beta.N    v0.5.9bN
                                               (only if what it ships changed)        (pip: --pre)     @next
 
-git tag v0.5.8 <tested main commit> && git push origin v0.5.8
+tag v0.5.8 (pushed, or dispatched on by the train; runs that commit's own workflow and ci/)
                ─► plan ─► build-library ─► promote-browser ─► publish-pypi ─► publish-npm
                   (checks)                 paired → stable       0.5.8           0.5.8 @latest
 ```
 
 | Rule | Detail |
 |---|---|
-| The train | The scheduled run promotes the newest library prerelease tag (`v0.5.8bN`) at the commit it was cut from, as `v0.5.8`, then its `cut` job dispatches `release.yml` on `main`. With no prerelease since the last promotion it promotes nothing; a cut with nothing changed publishes nothing. |
+| The train | The scheduled run finds the newest library prerelease tag (`v0.5.8bN`), creates its stable tag (`v0.5.8`) at the commit it was cut from, and dispatches `release.yml` on that tag; then its `cut` job dispatches `release.yml` on `main`. The promotion runs in the tag's run, so it uses the workflow and `ci/` of the commit it releases, never main's, which may have changed since. With no prerelease since the last promotion it promotes nothing; a cut with nothing changed publishes nothing. |
 | A regression holds the train | While an issue labelled `regression` is open, the promotion fails and says which issues hold it; the cut still runs. The label must exist, so an empty answer means "none open", not "nobody could mark one". |
-| Out of cycle | Run the Release workflow by hand on `main` (`gh workflow run release.yml --ref main`) to cut a prerelease now. Push a tag to promote by hand. |
+| Out of cycle | Run the Release workflow by hand on `main` (`gh workflow run release.yml --ref main`) to cut a prerelease now. To promote one now, push its stable tag (`vX.Y.Z`, the prerelease's version without `bN`) at the commit its `vX.Y.ZbN` tag points to. |
 | Only a tested commit is released | A cut calls `tests.yml` on its commit and continues only if it passes. A promotion requires `All tests passed` on its commit. |
 | The browser is built only when its sources changed | `ci.browser_inputs.source_digest()` hashes the browser's sources. Each browser release carries a `manifest.json` with that digest, its commit, and the browser interface it speaks (`CONSTRAINTS.INTERFACE` in `python/src/camoufox/__version__.py`). A matching release is reused; otherwise `plan` takes the next unused `beta.N`. Nothing is committed: `ci.release set-build` writes the number into the build's tree. |
 | uBlock Origin | Every browser package bundles the uBO release pinned in [`browser/scripts/data/ubo.json`](../browser/scripts/data/ubo.json) under `addons/UBO/` ([`browser/scripts/fetch-ubo.py`](../browser/scripts/fetch-ubo.py)), and both launchers load it from there. A cut reads the pin once, in the `ubo` job before `tests`, and hands it to the tests and every build, so the browser ships the uBO it was tested with. Tests runs outside a release use the same pin, so a uBO release on AMO changes nothing until a reviewed PR bumps it (#425). `fetch-ubo.py newest` prints the candidate's `version`, `url` and `sha256`; the bump fails loudly in `freeze_lists` if uBO moved a default it edits, and it is a compiled input (`ci/browser_inputs.py`), so it costs a cold build. Its `manifest.json` (`ubo`) and release notes name it. A reused browser keeps the uBO it was built with. |
@@ -330,6 +332,7 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_prepare` | | `make setup-minimal`, `dir`, `mozbootstrap` |
 | `python3 -m ci.run_build` | | The browser build and package for linux x86_64; `--target`, `--arch` for another |
 | `python3 -m ci.run_build --target windows --arch x86_64 --preflight` | | Preflight one target |
+| `python3 -m ci.upstream_sync <commit>` | | Merges an upstream commit into a clean branch with upstream's name for the browser rewritten to the fork's; it leaves the merge uncommitted |
 | `python3 -m ci.run_pythonlib` | | `python/`'s tests |
 | `python3 -m ci.run_typescript` | | `typescript/`'s tests |
 | `python -m ci.run_conformance` | | goapi against the launch goldens (Linux; the interpreter that has pythonlib installed) |
@@ -337,14 +340,14 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_goapi --binary <bin>` | yes | `goapi/`'s tests, browser-driven ones included |
 | `python3 -m ci.run_observer --binary <bin>` | yes | The observer's `test_*.py`; needs `pip install -r browser/tests/build-tester/requirements.txt` |
 | `python3 -m ci.run_install --tmpdir /mnt/tmpfs --browser <bin>` | yes | Packed packages, a real fetch, and a launch, click and typing through each installed package; the tmpdir must be its own filesystem |
-| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Ten guards are Linux-only by subject (`LINUX_ONLY`) and three do not apply on one platform (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard` on Windows, and `driven-wheel-notches-macos`, which needs a macOS identity): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
+| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Thirteen guards are Linux-only by subject (`LINUX_ONLY`) and five do not apply on one platform or both (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard` and `timezone-local-time` on Windows, `ubo-seeded-start` and `driven-wheel-notches-macos`, which needs a macOS identity, on either): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
 | `python3 -m ci.run_patch_guards --binary <bin> --only stock-gpu-parity` | yes | WebGL and WebGPU against stock Firefox of the same version, downloaded into `.ci-work` ([upgrade step](../docs/patch-upgrading-guide.md#browser-owned-gpu-values)). A hardware host GPU must be one fpgen recorded, the launcher's own test (`utils.plan_rendering`); a software renderer is not gated. Fails with "host GPU ... was never recorded by fpgen" (the hosted macOS runner: stock says `Apple Inc.`, fpgen has `Apple`) |
 | `python3 -m ci.run_build_tester --binary <bin>` | yes | build-tester |
 | `python3 -m ci.run_skiplist_audit --binary <bin>` | yes | Every skiplist entry still fails |
 | `python3 -m ci.run_playwright --binary <bin>` | yes | The Playwright suite; `--shard 3/6` for one shard |
 | `python3 -m ci.run_native --subset rules` | | Settled decisions |
 | `python3 -m ci.run_native --subset browser --binary <bin>` | yes | Leaks, contexts, crashes |
-| `python3 -m ci.run_native --subset growth --binary <bin>` | yes | Memory growth; `--shard 3/7` for one test |
+| `python3 -m ci.run_native --subset growth --binary <bin>` | yes | Memory growth; `--shard 1/2` for half |
 | `CAMOUFOX_GPU=<pci> python3 -m ci.run_native --subset gpu --binary <bin>` | yes | `headless="virtual-gpu"` on a real GPU |
 | `python3 -m ci.run_sundial --binary <bin>` | yes | The stealth grade (needs the credential) |
 | `python3 -m ci.summarize --results-dir .ci-work/results` | | The summary table |

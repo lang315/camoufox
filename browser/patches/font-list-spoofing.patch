@@ -248,10 +248,10 @@ index 0000000000..444abf354c
 +
 +#endif  // mozilla_dom_FontListManager_h
 diff --git a/dom/base/moz.build b/dom/base/moz.build
-index 9390f8248d..05cd010137 100644
+index 3534aca435..d3c404a9e5 100644
 --- a/dom/base/moz.build
 +++ b/dom/base/moz.build
-@@ -558,6 +558,13 @@ SOURCES += [
+@@ -560,6 +560,13 @@ SOURCES += [
      "nsPluginArray.cpp",
  ]
  
@@ -266,7 +266,7 @@ index 9390f8248d..05cd010137 100644
  # CharacterDataBuffer.cpp
  if CONFIG["INTEL_ARCHITECTURE"]:
 diff --git a/dom/base/nsGlobalWindowInner.cpp b/dom/base/nsGlobalWindowInner.cpp
-index abe00c4267..ab01bbbc75 100644
+index f50585837c..8b2016a26a 100644
 --- a/dom/base/nsGlobalWindowInner.cpp
 +++ b/dom/base/nsGlobalWindowInner.cpp
 @@ -21,6 +21,7 @@
@@ -277,7 +277,7 @@ index abe00c4267..ab01bbbc75 100644
  #include "Units.h"
  #include "VRManagerChild.h"
  #include "WindowDestroyedEvent.h"
-@@ -7793,6 +7794,14 @@ void nsGlobalWindowInner::SetCanvasSeed(uint32_t seed, ErrorResult& aRv) {
+@@ -7839,6 +7840,14 @@ void nsGlobalWindowInner::SetCanvasSeed(uint32_t seed, ErrorResult& aRv) {
    RoverfoxStorageManager::RemoveSetter("setCanvasSeed");
  }
  
@@ -293,10 +293,10 @@ index abe00c4267..ab01bbbc75 100644
      bool aGranted) {
    // Invalidate cached StorageAllowed field so that calls to GetLocalStorage
 diff --git a/dom/base/nsGlobalWindowInner.h b/dom/base/nsGlobalWindowInner.h
-index 63f6686a9d..16cc82ca8d 100644
+index ffe96c9330..e5b6bd3fb4 100644
 --- a/dom/base/nsGlobalWindowInner.h
 +++ b/dom/base/nsGlobalWindowInner.h
-@@ -695,6 +695,9 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
+@@ -703,6 +703,9 @@ class nsGlobalWindowInner final : public mozilla::dom::EventTarget,
  
    void UpdateSharedWorkerTimezoneOverride(const nsAString& aTimezoneOverride);
  
@@ -307,7 +307,7 @@ index 63f6686a9d..16cc82ca8d 100644
    void Alert(nsIPrincipal& aSubjectPrincipal, mozilla::ErrorResult& aError);
    void Alert(const nsAString& aMessage, nsIPrincipal& aSubjectPrincipal,
 diff --git a/dom/webidl/Window.webidl b/dom/webidl/Window.webidl
-index e4677248a6..0ca98bd277 100644
+index dbb9b443cd..770fa83f6d 100644
 --- a/dom/webidl/Window.webidl
 +++ b/dom/webidl/Window.webidl
 @@ -941,6 +941,12 @@ partial interface Window {
@@ -324,7 +324,7 @@ index e4677248a6..0ca98bd277 100644
  // finding on a page.
  partial interface Window {
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
-index 79bfbaa6e4..8ffce3433e 100644
+index afd35c880c..0683b413e9 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp
 +++ b/gfx/thebes/gfxFcPlatformFontList.cpp
 @@ -11,6 +11,7 @@
@@ -335,7 +335,7 @@ index 79bfbaa6e4..8ffce3433e 100644
  #include "mozilla/Preferences.h"
  #include "mozilla/Sprintf.h"
  #include "mozilla/StaticPrefs_gfx.h"
-@@ -2549,7 +2550,26 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2553,7 +2554,26 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
                   : FontVisibility::User;
    cacheKey.Append(':');
    cacheKey.AppendInt(int(vis));
@@ -362,7 +362,7 @@ index 79bfbaa6e4..8ffce3433e 100644
      if (cached->IsEmpty()) {
        return false;
      }
-@@ -2819,10 +2839,90 @@ gfxPlatformFontList::PrefFontList* gfxFcPlatformFontList::FindGenericFamilies(
+@@ -2823,10 +2843,90 @@ gfxPlatformFontList::PrefFontList* gfxFcPlatformFontList::FindGenericFamilies(
      }
    }
  
@@ -454,10 +454,10 @@ index 79bfbaa6e4..8ffce3433e 100644
            RefPtr<FcPattern> genericPattern = dont_AddRef(FcPatternCreate());
            FcPatternAddString(genericPattern, FC_FAMILY,
 diff --git a/gfx/thebes/gfxFcPlatformFontList.h b/gfx/thebes/gfxFcPlatformFontList.h
-index a8f8103d24..07082b08f3 100644
+index 77feff2956..b71bef753d 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.h
 +++ b/gfx/thebes/gfxFcPlatformFontList.h
-@@ -313,6 +313,16 @@ class gfxFcPlatformFontList final : public gfxPlatformFontList {
+@@ -314,6 +314,16 @@ class gfxFcPlatformFontList final : public gfxPlatformFontList {
      mGenericMappings.Clear();
    }
  
@@ -1247,10 +1247,10 @@ index 164c33448d..7cd9d3efbb 100644
  }
  
 diff --git a/gfx/thebes/gfxPlatformFontList.h b/gfx/thebes/gfxPlatformFontList.h
-index bdd4b52666..701750be08 100644
+index 7c4948214f..5f1826ea02 100644
 --- a/gfx/thebes/gfxPlatformFontList.h
 +++ b/gfx/thebes/gfxPlatformFontList.h
-@@ -662,6 +662,65 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -667,6 +667,65 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
        FontVisibilityProvider* aFontVisibilityProvider,
        const nsACString& aLowercaseFamily);
  
@@ -1316,7 +1316,7 @@ index bdd4b52666..701750be08 100644
    static void FontWhitelistPrefChanged(const char* aPref, void* aClosure);
  
    bool AddWithLegacyFamilyName(const nsACString& aLegacyName,
-@@ -671,11 +730,73 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -676,11 +735,73 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
    static const char* GetGenericName(
        mozilla::StyleGenericFontFamily aGenericType);
  
@@ -1391,7 +1391,7 @@ index bdd4b52666..701750be08 100644
    // Return whether the given font-family record should be visible to CSS,
    // in a context with the given FontVisibility setting.
    bool IsVisibleToCSS(const gfxFontFamily& aFamily,
-@@ -1084,6 +1205,36 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -1089,6 +1210,36 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
                             size_t(FontVisibility::Count)>
        mCodepointsWithNoFonts MOZ_GUARDED_BY(mLock);
  
@@ -1429,10 +1429,10 @@ index bdd4b52666..701750be08 100644
    // on pages with lots of problems
    mozilla::EnumeratedArray<FontVisibility, FontFamily,
 diff --git a/gfx/thebes/gfxTextRun.cpp b/gfx/thebes/gfxTextRun.cpp
-index 77699420a4..512ee54363 100644
+index 20a08075b9..209517bea1 100644
 --- a/gfx/thebes/gfxTextRun.cpp
 +++ b/gfx/thebes/gfxTextRun.cpp
-@@ -34,13 +34,22 @@
+@@ -35,13 +35,22 @@
  #include "nsStyleUtil.h"
  #include "nsUnicodeProperties.h"
  #include "mozilla/dom/Document.h"
@@ -1456,7 +1456,7 @@ index 77699420a4..512ee54363 100644
  using namespace mozilla;
  using namespace mozilla::gfx;
  using namespace mozilla::intl;
-@@ -1875,19 +1884,27 @@ gfxFontGroup::gfxFontGroup(FontVisibilityProvider* aFontVisibilityProvider,
+@@ -1879,19 +1888,27 @@ gfxFontGroup::gfxFontGroup(FontVisibilityProvider* aFontVisibilityProvider,
    // We don't use SetUserFontSet() here, as we want to unconditionally call
    // EnsureFontList() rather than only do UpdateUserFonts() if it changed.
  
@@ -1497,7 +1497,7 @@ index 77699420a4..512ee54363 100644
    }
  }
  
-@@ -1933,6 +1950,8 @@ class DeferredClearResolvedFonts final : public nsIRunnable {
+@@ -1937,6 +1954,8 @@ class DeferredClearResolvedFonts final : public nsIRunnable {
  NS_IMPL_ISUPPORTS(DeferredClearResolvedFonts, nsIRunnable)
  
  void gfxFontGroup::EnsureFontList() {
@@ -1506,7 +1506,7 @@ index 77699420a4..512ee54363 100644
    // Ensure resolved font instances are valid; discard them if necessary.
    auto* pfl = gfxPlatformFontList::PlatformFontList();
    if (mFontListGeneration != pfl->GetGeneration()) {
-@@ -2004,6 +2023,43 @@ void gfxFontGroup::EnsureFontList() {
+@@ -2008,6 +2027,43 @@ void gfxFontGroup::EnsureFontList() {
      }
    }
  
@@ -1550,7 +1550,7 @@ index 77699420a4..512ee54363 100644
    mFontListGeneration = pfl->GetGeneration();
    mResolvedFonts = true;
  }
-@@ -2180,6 +2236,16 @@ static nsAutoCString FamilyListToString(
+@@ -2184,6 +2240,16 @@ static nsAutoCString FamilyListToString(
  }
  
  already_AddRefed<gfxFont> gfxFontGroup::GetDefaultFont() {
@@ -1567,7 +1567,7 @@ index 77699420a4..512ee54363 100644
    if (mDefaultFont) {
      return do_AddRef(mDefaultFont);
    }
-@@ -2224,21 +2290,40 @@ already_AddRefed<gfxFont> gfxFontGroup::GetDefaultFont() {
+@@ -2228,21 +2294,40 @@ already_AddRefed<gfxFont> gfxFontGroup::GetDefaultFont() {
        fontlist::FontList* list = pfl->SharedFontList();
        numFonts = list->NumFamilies();
        fontlist::Family* families = list->Families();
@@ -1621,7 +1621,7 @@ index 77699420a4..512ee54363 100644
            }
          }
        }
-@@ -2289,11 +2374,23 @@ already_AddRefed<gfxFont> gfxFontGroup::GetDefaultFont() {
+@@ -2293,11 +2378,23 @@ already_AddRefed<gfxFont> gfxFontGroup::GetDefaultFont() {
      MOZ_CRASH_UNSAFE(msg);
    }
  
@@ -1645,7 +1645,7 @@ index 77699420a4..512ee54363 100644
    EnsureFontList();
  
    uint32_t count = mFonts.Length();
-@@ -3539,7 +3636,36 @@ already_AddRefed<gfxFont> gfxFontGroup::FindFontForChar(
+@@ -3543,7 +3640,36 @@ already_AddRefed<gfxFont> gfxFontGroup::FindFontForChar(
                               ? mFontVisibilityProvider->GetFontVisibility()
                               : FontVisibility::User;
    auto* pfl = gfxPlatformFontList::PlatformFontList();
@@ -1683,7 +1683,7 @@ index 77699420a4..512ee54363 100644
        (!StaticPrefs::gfx_font_rendering_fallback_unassigned_chars() &&
         GetGeneralCategory(aCh) == HB_UNICODE_GENERAL_CATEGORY_UNASSIGNED)) {
      if (candidateFont) {
-@@ -3596,6 +3722,13 @@ already_AddRefed<gfxFont> gfxFontGroup::FindFontForChar(
+@@ -3600,6 +3726,13 @@ already_AddRefed<gfxFont> gfxFontGroup::FindFontForChar(
  
    // -- otherwise look for other stuff
    font = WhichSystemFontSupportsChar(aCh, aNextCh, aRunScript, presentation);
@@ -1697,7 +1697,7 @@ index 77699420a4..512ee54363 100644
    if (font) {
      if (CheckCandidate(font, FontMatchType::Kind::kSystemFallback)) {
        return font.forget();
-@@ -4006,6 +4139,17 @@ bool gfxFontGroup::ContainsUserFont(const gfxUserFontEntry* aUserFont) {
+@@ -4010,6 +4143,17 @@ bool gfxFontGroup::ContainsUserFont(const gfxUserFontEntry* aUserFont) {
  
  already_AddRefed<gfxFont> gfxFontGroup::WhichPrefFontSupportsChar(
      uint32_t aCh, uint32_t aNextCh, FontPresentation aPresentation) {
@@ -1715,7 +1715,7 @@ index 77699420a4..512ee54363 100644
    eFontPrefLang charLang;
    gfxPlatformFontList* pfl = gfxPlatformFontList::PlatformFontList();
  
-@@ -4049,6 +4193,29 @@ already_AddRefed<gfxFont> gfxFontGroup::WhichPrefFontSupportsChar(
+@@ -4053,6 +4197,29 @@ already_AddRefed<gfxFont> gfxFontGroup::WhichPrefFontSupportsChar(
          continue;
        }
  
@@ -1745,7 +1745,7 @@ index 77699420a4..512ee54363 100644
        // if a pref font is used, it's likely to be used again in the same text
        // run. the style doesn't change so the face lookup can be cached rather
        // than calling FindOrMakeFont repeatedly.  speeds up FindFontForChar
-@@ -4113,6 +4280,10 @@ already_AddRefed<gfxFont> gfxFontGroup::WhichPrefFontSupportsChar(
+@@ -4117,6 +4284,10 @@ already_AddRefed<gfxFont> gfxFontGroup::WhichPrefFontSupportsChar(
  already_AddRefed<gfxFont> gfxFontGroup::WhichSystemFontSupportsChar(
      uint32_t aCh, uint32_t aNextCh, Script aRunScript,
      FontPresentation aPresentation) {
@@ -1756,8 +1756,59 @@ index 77699420a4..512ee54363 100644
    FontVisibility visibility;
    return gfxPlatformFontList::PlatformFontList()->SystemFindFontForChar(
        mFontVisibilityProvider, aCh, aNextCh, aRunScript, aPresentation, &mStyle,
+diff --git a/gfx/thebes/gfxUserFontSet.cpp b/gfx/thebes/gfxUserFontSet.cpp
+index ef04e92585..24830ce693 100644
+--- a/gfx/thebes/gfxUserFontSet.cpp
++++ b/gfx/thebes/gfxUserFontSet.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "gfxUserFontSet.h"
+ 
++#include "FontVisibilityProvider.h"
+ #include "gfxOTSUtils.h"
+ #include "gfxPlatform.h"
+ #include "gfxPlatformFontList.h"
+@@ -16,6 +17,8 @@
+ #include "mozilla/ServoStyleSet.h"
+ #include "mozilla/StaticPrefs_gfx.h"
+ #include "mozilla/dom/FontFaceSetImpl.h"
++#include "mozilla/dom/FontListManager.h"
++#include "mozilla/dom/RoverfoxStorageManager.h"
+ #include "mozilla/dom/WorkerCommon.h"
+ #include "mozilla/gfx/2D.h"
+ #include "mozilla/glean/GfxMetrics.h"
+@@ -491,6 +494,29 @@ void gfxUserFontEntry::DoLoadNextSrc(bool aIsContinue) {
+             fe = nullptr;
+           }
+         }
++        // Camoufox per-context: the same check against the context's own font
++        // list, which the global one above knows nothing about (#759). The
++        // context is the font set's principal's: a worker has no document, and
++        // a src after a failed url() loads on the main thread for it. Chrome
++        // is exempt, as in MaskedFontListAppliesTo.
++        if (fe) {
++          FontVisibilityProvider* provider =
++              fontSet->GetFontVisibilityProvider();
++          RefPtr<gfxFontSrcPrincipal> principal =
++              fontSet->GetStandardFontLoadPrincipal();
++          const uint32_t ctx =
++              principal ? mozilla::dom::RoverfoxStorageManager::UserContextId(
++                              principal->NodePrincipal())
++                        : 0;
++          if (ctx != 0 && !(provider && provider->IsChrome())) {
++            nsAutoCString familyKey(fe->FamilyName());
++            ToLowerCase(familyKey);
++            if (!mozilla::dom::FontListManager::IsFontAllowed(ctx,
++                                                              familyKey)) {
++              fe = nullptr;
++            }
++          }
++        }
+         // Note that we've attempted a local lookup, even if it failed,
+         // as this means we are dependent on any updates to the font list.
+         mSeenLocalSource = true;
 diff --git a/layout/style/FontFaceSet.cpp b/layout/style/FontFaceSet.cpp
-index 638454ab5e..bd00e605b3 100644
+index a25930c9f1..9e412e5ebb 100644
 --- a/layout/style/FontFaceSet.cpp
 +++ b/layout/style/FontFaceSet.cpp
 @@ -26,6 +26,10 @@

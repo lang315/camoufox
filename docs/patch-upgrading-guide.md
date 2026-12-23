@@ -259,7 +259,7 @@ mouseOrPointerEvent.convertToPointer = aOptions.mConvertToPointer;
 
 ```bash
 # Search across the codebase
-grep -r "FunctionName" camoufox-<version>/ --include="*.cpp"
+grep -r "FunctionName" browser/camoufox-<version>-<release>/ --include="*.cpp"
 ```
 
 ### Type 4: New Parameter Added to Function Calls
@@ -501,6 +501,7 @@ grep -r "class Navigator" . --include="*.h"
 
 - [ ] Bump `browser/upstream.sh`, run `python3 scripts/remote_settings.py pin`, and run `make dir` to list the failing patches
 - [ ] Refresh `python/src/camoufox/shipped-locales.json` from `browser/locales/shipped-locales` at the new tag, and regenerate the goapi locale tables ([`geoip-locale-draw-keeps-the-languages-firefox-ships`](../ci/tribal-rules.yml)); `ci/tests/test_shipped_locales.py` fails until you do
+- [ ] After `make dir`, run `python3 python/scripts/icu-timezones.py browser/camoufox-<version>-<release>` from the repo root: it writes the zones the launchers accept, for all three; `ci/tests/test_timezones.py` fails until you do
 - [ ] Delete the [backports](../browser/patches/patch-dependencies.md#backports) the new Firefox ships
 - [ ] For each: `make clean`, apply its dependencies, `make first-checkpoint`, `make patch` it
 - [ ] Port each reject to the new Firefox code

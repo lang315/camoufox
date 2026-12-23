@@ -2,12 +2,15 @@ package config
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"fmt"
 	"math"
 	"os"
+	"regexp"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/lang315/camoufox/goapi/internal/errs"
 )
@@ -136,11 +139,44 @@ func pyTypeName(v any) string {
 // voices entry (utils.py VOICE_FIELDS).
 var voiceFields = []string{"lang", "name", "voiceUri", "isDefault", "isLocalService"}
 
-// shapeError is validate_voices and validate_speechd_voices: the voices keys
-// the browser skips, or leaves the host's voices exposed for, when they are
-// not of the shape it reads.
+// timezones.json is pythonlib's copy: the names ICU knows.
+//
+//go:embed data/timezones.json
+var rawTimezones []byte
+
+var timezones = sync.OnceValue(func() map[string]bool {
+	var file struct{ Zones []string }
+	if err := json.Unmarshal(rawTimezones, &file); err != nil {
+		panic(err) // embedded at build time
+	}
+	zones := make(map[string]bool, len(file.Zones))
+	for _, z := range file.Zones {
+		zones[z] = true
+	}
+	return zones
+})
+
+var gmtOffset = regexp.MustCompile(`(?i)^GMT[+-]([01]?[0-9]|2[0-3])(:?[0-5][0-9])?$`)
+
+// ValidateTimezone is utils.py validate_timezone: the browser crashes, without
+// naming the value, on a zone ICU cannot load.
+func ValidateTimezone(zone string) error {
+	if timezones()[zone] || gmtOffset.MatchString(zone) {
+		return nil
+	}
+	return errs.Tag(errs.InvalidPropertyType, fmt.Errorf(
+		"config: invalid timezone '%s': expected an IANA name, spelled exactly, such as 'Europe/Paris' or 'UTC'", zone))
+}
+
+// shapeError is validate_timezone, validate_voices and validate_speechd_voices:
+// a zone the browser cannot load, and the voices keys it skips, or leaves the
+// host's voices exposed for, when they are not of the shape it reads.
 func shapeError(key string, v any) error {
 	switch key {
+	case "timezone":
+		if zone, ok := v.(string); ok { // hasType reports another type
+			return ValidateTimezone(zone)
+		}
 	case "voices":
 		list, ok := v.([]any)
 		if !ok {

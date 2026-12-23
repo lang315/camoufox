@@ -7,6 +7,7 @@ against a stand-in for stock Firefox that exits, hangs or reports.
 """
 
 import importlib.util
+import json
 import shutil
 import sys
 import tempfile
@@ -15,7 +16,9 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "browser/tests/playwright/patches/getter-cost-parity.py"
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "browser/tests/playwright/patches/getter-cost-parity.py"
+PROPERTIES = ROOT / "browser/settings/properties.json"
 
 
 @pytest.fixture(scope="module")
@@ -24,6 +27,16 @@ def guard():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_a_control_is_a_getter_the_browser_does_not_spoof(guard):
+    """screen.orientation.type was a control while every launch spoofed it, so its
+    config read was scaled out of every other window getter's cost."""
+    keys = {p["property"].replace(":", ".") for p in json.loads(PROPERTIES.read_text(encoding="utf-8"))
+            if "removed" not in p}
+    assert "screen.orientation" in keys
+    spoofed = [c for c in guard.CONTROLS if c in keys or c.rsplit(".", 1)[0] in keys]
+    assert guard.CONTROLS and not spoofed
 
 
 def test_a_getter_three_times_its_control_against_stock_at_one_times_is_slower(guard):
