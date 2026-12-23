@@ -55,12 +55,15 @@ be listed there.
 | `timezone-spoofing.patch` | `timezone` |
 | `touchscreen-fingerprint-spoofing.patch` | `navigator.maxTouchPoints` |
 | `virtual-display-claimed-screen.patch` | `screen.width`, `screen.height`, `screen.avail*` (the X screen reports the claimed screen when it is smaller) |
-| `voice-spoofing.patch` | `voices`, `voices:speechd`, `voices:blockIfNotDefined` |
+| `pointer-lock-unadjusted.patch` | `navigator.platform` (the document's context's, through `NavigatorManager::GetSpoofedOS()`) |
+| `voice-spoofing.patch` | `voices`, `voices:speechd`, `voices:blockIfNotDefined`, `navigator.platform` (which OS's speech timing a voice has, through `MaskConfig::GetSpoofedOS()`) |
 | `webauthn-client-capabilities.patch` | the presenting context's OS via `NavigatorManager::GetSpoofedOS()` (no config key) |
+| `webauthn-uvpaa-macos.patch` | `navigator.platform` (the window's context's, through `NavigatorManager::GetSpoofedOS()`) |
 | `webgl-spoofing.patch` | `webGl:*`, `webGl2:*` |
 | `webrtc-ip-spoofing.patch` | `navigator.platform` (the host socket's port range). The per-context addresses are `webrtc_ipv4_<ctx>` and `webrtc_ipv6_<ctx>` in `RoverfoxStorageManager`, set by `setWebRTCIPv4`/`setWebRTCIPv6` |
 | `webrtc-ip-spoofing2.patch` | `webrtc:localipv4`, `webrtc:localipv6` |
 | `webrtc-launch-ip-fallback.patch` | `webrtc:ipv4`, `webrtc:ipv6`, read when a context set no address of its own (#163) |
+| `window-frame-headless.patch` | `navigator.platform` (through `GetSpoofedOS()`), `window.devicePixelRatio`, `window.outerWidth`, `window.outerHeight`, `window.innerWidth`, `window.innerHeight` |
 | `windows-keyboard.patch` | `input:windowsKeyboard` (launch-wide: the shortcut tables and GTK's key handling are process-level) |
 | `zz-stock-cost-parity.patch` | `navigator.hardwareConcurrency`, `navigator.maxTouchPoints`, `screen.*` (re-orders the getters above so stock's work runs first) |
 
@@ -83,9 +86,11 @@ already set up, and do not add the include or `LOCAL_INCLUDES` themselves:
 | `cross-process-storage.patch` | `font-list-spoofing.patch` for `FontListManager::OnFontListStored()`, which its storage-pref callback calls |
 | `font-substitutes-gate.patch` | `font-hijacker.patch` for `MaskConfig.hpp` in `gfx/thebes/gfxDWriteFontList.cpp`; `font-list-spoofing.patch` for `gfxPlatformFontList::CamouIsFamilyAllowed()` and `FontListManager::ContextIdFor()`; `navigator-spoofing.patch` for `NavigatorManager::GetSpoofedOS()` |
 | `timezone-spoofing.patch` | `cross-process-storage.patch` for `RoverfoxStorageManager::UserContextId(const nsINode*)` in `dom/base/Document.cpp` and `dom/xslt/xslt/txEXSLTFunctions.cpp`; `playwright/0-playwright.patch` for `nsDocShell::OverrideTimezone()`, which notes the context's zone for `TimezoneManager` so that `document.lastModified` and `Date` agree |
-| `font-system-fonts-css2.patch`, `system-ui-font-spoofing.patch`, `webauthn-client-capabilities.patch`, `webrtc-ip-spoofing.patch`, `zz-stock-cost-parity.patch` | `navigator-spoofing.patch` for `NavigatorManager::GetSpoofedOS()` |
+| `font-system-fonts-css2.patch`, `pointer-lock-unadjusted.patch`, `system-ui-font-spoofing.patch`, `webauthn-client-capabilities.patch`, `webauthn-uvpaa-macos.patch`, `webrtc-ip-spoofing.patch`, `zz-stock-cost-parity.patch` | `navigator-spoofing.patch` for `NavigatorManager::GetSpoofedOS()` |
 | `per-context-http-user-agent.patch` | `navigator-spoofing.patch` for `NavigatorManager::GetUserAgent()` (exported as `mozilla/dom/NavigatorManager.h`); `cross-process-storage.patch` for reading the context's value in the parent and worker processes |
 | `virtual-display-claimed-screen.patch` | `windows-keyboard.patch` for `/camoucfg` in `widget/gtk/moz.build` |
+| `window-frame-headless.patch` | `headless-claimed-screen.patch` for `/camoucfg` in `widget/headless/moz.build` |
+| `webauthn-uvpaa-macos.patch` | `webauthn-client-capabilities.patch` for `/camoucfg` in `dom/webauthn/moz.build` |
 | `windows-keyboard.patch` | `touchscreen-fingerprint-spoofing.patch` for `/camoucfg` in `dom/events/moz.build` |
 | `zz-stock-cost-parity.patch` | `cross-process-storage.patch` for `RoverfoxStorageManager::Generation()`; `screen-spoofing.patch` for `ScreenDimensionManager` in `dom/base/nsScreen.cpp` |
 | `zzz-font-face-log.patch` | `anti-font-fingerprinting.patch` for `gfxFontGroup::mUserContextId`; `font-list-spoofing.patch` for `CAMOU_LOG_FONTLIST()` in `gfx/thebes/gfxTextRun.cpp`. It sorts after every other patch, so it applies last |

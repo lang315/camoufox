@@ -372,6 +372,10 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
 `WithRequireGPU` applies to it only.
 
+`WithHeadless(true)` draws on the host's GPU on Windows and macOS, and in software on Linux. There,
+`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` has it draw on the GPU of that render node; the browser
+ignores the variable when `DISPLAY` or `WAYLAND_DISPLAY` is set.
+
 ## One browser, many identities
 
 `NewContext` with any `ContextOption` gives the context its own identity, as Python's `NewContext`: a device drawn for it, or a preset's, handed to the browser by an init script that runs before any page script, with its own user agent, viewport, timezone and locale. `NewContext(ctx)` with no option presents the launch's identity.

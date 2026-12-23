@@ -456,6 +456,28 @@ describe.skipIf(!MODEL.ok)("WebGPU", () => {
 	});
 });
 
+it("the probe keeps the render node a caller names", async () => {
+	// The browser draws a headless page on CAMOU_HEADLESS_RENDER_NODE, so a probe
+	// without it read llvmpipe and the identity claimed the wrong GPU (#788).
+	const launch = vi.spyOn(firefox, "launch").mockResolvedValue({
+		newPage: async () => ({ evaluate: async () => null }),
+		close: async () => {},
+	} as any);
+	await hostGpu(
+		"/nonexistent/camoufox-node",
+		true,
+		{
+			CAMOU_CONFIG_1: "{}",
+			CAMOU_HEADLESS_RENDER_NODE: "/dev/dri/renderD128",
+		},
+		{},
+	);
+
+	expect(launch.mock.calls[0]?.[0]?.env).toEqual({
+		CAMOU_HEADLESS_RENDER_NODE: "/dev/dri/renderD128",
+	});
+});
+
 it("the probe ignores what the launcher adds to the environment", async () => {
 	// hostIdentity probes with the launch's env and prefs, which carry CAMOU_*,
 	// FONTCONFIG_FILE and prefs that choose no device; that must hit

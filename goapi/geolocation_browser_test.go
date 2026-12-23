@@ -69,6 +69,9 @@ func geoServer(t *testing.T) string {
 		switch r.URL.Path {
 		case "/position":
 			fmt.Fprint(w, geoPage)
+		case "/embeds-position":
+			fmt.Fprintf(w, `<!doctype html><title></title><iframe allow="geolocation" src="http://%s/position"></iframe>`,
+				strings.Replace(r.Host, "127.0.0.1", "localhost", 1))
 		case "/watch-later":
 			fmt.Fprint(w, lateWatchPage)
 		default:
@@ -158,6 +161,39 @@ func TestContextPositionWinsOverLaunchPosition(t *testing.T) {
 
 	other := openOrigin(t, ctx, newContext(t, ctx, b), origin)
 	checkGeo(t, ctx, other, origin+"/position", "granted", launchAt)
+}
+
+// #788: a cross-site iframe has a process of its own, and the context's position
+// is an override in each process. An iframe without it answers the launch's.
+func TestContextPositionReachesACrossSiteIframe(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	origin := geoServer(t)
+	b := launchForGeo(t, ctx, launchPosition())
+	bc := newContext(t, ctx, b)
+	setContextPosition(t, ctx, bc)
+	p := openOrigin(t, ctx, bc, origin, "geolocation")
+	if err := p.Goto(ctx, origin+"/embeds-position"); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []struct{ id, text string }{{"state", "granted"}, {"position", contextAt}} {
+		var got any
+		for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+			for _, f := range p.Frames() {
+				if strings.HasPrefix(f.URL(), "http://localhost:") {
+					// The frame's context can go while it loads; the next round reads the new one.
+					got, _ = f.Evaluate(ctx, fmt.Sprintf(`document.getElementById(%q)?.textContent || ""`, want.id))
+				}
+			}
+			if got != nil && got != "" {
+				break
+			}
+		}
+		if got != want.text {
+			t.Errorf("the cross-site iframe's %s = %v, want %q", want.id, got, want.text)
+		}
+	}
 }
 
 // watchUntil starts the page's watch and waits for its nth answer, then returns

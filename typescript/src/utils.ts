@@ -2473,6 +2473,14 @@ export async function launchOptions({
 		);
 	}
 
+	// Another OS's identity on a Windows host: every process indexes the bundled
+	// fonts first, about 3 s of CPU, and site isolation starts one per site. Keep
+	// a page's sites in one process until #345 is fixed
+	// (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
+	if (targetOs !== "win" && utilsDeps.hostOsKey() === "win") {
+		setInto(firefox_user_prefs, "fission.webContentIsolationStrategy", 0);
+	}
+
 	// Per-character font fallback, synchronous for a linux identity and for any
 	// identity of another OS than the host's: with async fallback on, the first
 	// measurement of a character only one bundled family provides returns the

@@ -945,6 +945,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
 	setLookAndFeel(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
+	setSiteIsolation(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
@@ -1037,6 +1038,16 @@ func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
 		style = 4
 	}
 	setDefault(prefs, "widget.non-native-theme.scrollbar.style", style)
+}
+
+// setSiteIsolation keeps a page's sites in one process for another OS's identity on
+// a Windows host, as utils.py does: every process there indexes the bundled fonts
+// first, about 3 s of CPU, and site isolation starts one per site. It goes when
+// #345 is fixed (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
+func setSiteIsolation(prefs map[string]any, osDir, hostOS string) {
+	if osDir != "windows" && hostOS == "windows" {
+		setDefault(prefs, "fission.webContentIsolationStrategy", 0)
+	}
 }
 
 // setLookAndFeel pins the scrollbars and the wheel to the claimed OS, as utils.py

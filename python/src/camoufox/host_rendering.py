@@ -45,6 +45,8 @@ FEATURE_BLOCKED_DEVICE = 4
 # that do choose one would miss the drivers' own selectors and claim a stale
 # GPU; missing a name here costs one more probe.
 _LAUNCHER_ENV = ('CAMOU_', 'FONTCONFIG_FILE', 'MOZ_LOG')
+# The one CAMOU_ variable that does: the GPU a headless Linux browser draws on.
+_RENDER_NODE_ENV = 'CAMOU_HEADLESS_RENDER_NODE'
 
 Gpu = Tuple[str, str]
 
@@ -103,7 +105,7 @@ def host_gpu(
     return _host_gpu(
         str(executable_path),
         bool(headless),
-        tuple(sorted((k, str(v)) for k, v in env.items() if not k.startswith(_LAUNCHER_ENV))),
+        tuple(sorted((k, str(v)) for k, v in env.items() if k == _RENDER_NODE_ENV or not k.startswith(_LAUNCHER_ENV))),
         tuple(sorted((k, prefs[k]) for k in GPU_PREFS if k in prefs)),
     )
 

@@ -157,3 +157,25 @@ def test_scrollbars_on_a_windows_host_are_left_alone(launch, monkeypatch):
 def test_caller_scrollbar_style_wins(launch):
     _, prefs = launch(WIN_UA, firefox_user_prefs={SCROLLBAR_STYLE: 2})
     assert prefs[SCROLLBAR_STYLE] == 2
+
+
+ISOLATION = "fission.webContentIsolationStrategy"
+
+
+@pytest.mark.parametrize("ua", [MAC_UA, LIN_UA])
+def test_another_os_on_a_windows_host_shares_a_process_between_sites(launch, monkeypatch, ua):
+    # Every process there indexes the bundled fonts first, seconds of CPU (#345).
+    monkeypatch.setattr(utils, "_host_os_key", lambda: "win")
+    _, prefs = launch(ua)
+    assert prefs[ISOLATION] == 0
+    _, prefs = launch(ua, firefox_user_prefs={ISOLATION: 1})
+    assert prefs[ISOLATION] == 1
+
+
+@pytest.mark.parametrize("host, ua", [
+    ("win", WIN_UA), ("lin", MAC_UA), ("lin", LIN_UA), ("lin", WIN_UA), ("mac", LIN_UA), ("mac", MAC_UA),
+])
+def test_every_other_launch_keeps_firefox_site_isolation(launch, monkeypatch, host, ua):
+    monkeypatch.setattr(utils, "_host_os_key", lambda: host)
+    _, prefs = launch(ua)
+    assert ISOLATION not in prefs

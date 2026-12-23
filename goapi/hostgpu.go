@@ -32,6 +32,10 @@ const readGPU = `(() => {
 // to its own MOZ_LOG_FILE would otherwise probe every time (#497).
 var launcherEnv = []string{"CAMOU_", "FONTCONFIG_FILE", "MOZ_LOG"}
 
+// renderNodeEnv is the one CAMOU_ variable that does: the GPU a headless Linux
+// browser draws on.
+const renderNodeEnv = "CAMOU_HEADLESS_RENDER_NODE="
+
 // hostGPU is host_rendering.host_gpu: the GPU this machine's browser reports
 // with no identity applied, or nil without WebGL. A package var, so tests and
 // the conformance replay pin it. Set in init: the probe is itself a launch.
@@ -119,7 +123,8 @@ func probeEnv(lc *launchConfig) []string {
 		base = os.Environ()
 	}
 	env := slices.DeleteFunc(slices.Clone(base), func(e string) bool {
-		return slices.ContainsFunc(launcherEnv, func(p string) bool { return strings.HasPrefix(e, p) })
+		return !strings.HasPrefix(e, renderNodeEnv) &&
+			slices.ContainsFunc(launcherEnv, func(p string) bool { return strings.HasPrefix(e, p) })
 	})
 	if lc.virtualDisplay != "" {
 		env = withoutWayland(env)

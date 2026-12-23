@@ -127,7 +127,7 @@ WORKER_WEBGL = [e for e in WEBGL if e not in ROUND_TRIP]
 WINDOW = [
     "screen.width", "screen.height", "screen.availWidth", "screen.availHeight",
     "screen.colorDepth", "screen.pixelDepth", "devicePixelRatio",
-    "screenX", "screen.orientation.type",
+    "screenX", "screen.orientation.type", "screen.orientation.angle",
     "navigator.hardwareConcurrency", "navigator.globalPrivacyControl",
     "navigator.maxTouchPoints", *WEBGL,
     "C.measureText('mmmmmmmmmmlli').width",

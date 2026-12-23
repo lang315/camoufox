@@ -49,7 +49,8 @@ from helpers import default_route_ipv4, resolve_binary  # noqa: E402
 
 from camoufox import DefaultAddons  # noqa: E402
 
-PAGE = b"<!doctype html><title>page</title>"
+# No favicon: the direct page's could arrive late enough to count as the proxied page's.
+PAGE = b"<!doctype html><title>page</title><link rel=icon href=data:,>"
 # Long enough for a preconnect behind a finished load to reach the listener.
 SETTLE_SECONDS = 1
 # How long the direct dns-prefetch link may take to reach the resolver's log before the guard gives up.

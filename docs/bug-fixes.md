@@ -20,6 +20,108 @@ later change should read first.
 - **Evidence**: four tests in `ci/tests/test_ci.py` with a faked `http_json` fail on the old code (a short list instead of the table, `v1.74.0` instead of `v1.62.0`, no `SystemExit`) and pass now.
 - **What misled**: run 51230253044, with the same code, chose `v1.62.0`, so the resolver looked right.
 
+## #788: every new site took about 3 s on a Windows host with another OS's identity
+
+**Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
+
+**Symptom.** With site isolation back in a driven browser, `driven-cross-site-frames.py` needed minutes on Windows. A launch with `os="linux"` took 2.8 to 2.9 s for each new site, and 8.0 to 8.5 s for a page with four cross-site iframes, against 0.03 to 0.12 s on the build before the sync.
+
+**Root cause.** With a Linux or macOS identity on Windows every process builds DirectWrite's index of the bundled fonts before its first layout (`gfxDWriteFontList.cpp`, #345). Before the sync Juggler kept a page's sites in one process, so only the first page paid. Site isolation starts a process per site.
+
+**Fix.** The three launchers default `fission.webContentIsolationStrategy` to 0 for that host and identity (`windows-host-shares-a-process-between-sites` in `ci/tribal-rules.yml`). Spare processes (`dom.ipc.processPrelaunch.enabled`) were measured and left off: the four-iframe page still took 3.5 to 3.7 s, because there are three of them.
+
+**Evidence.** Run 51279369938 on Windows build 51230241036: the response came after 10 ms and the commit after 2.8 s, all of it process start. With `gfx.bundled-fonts.activate` 0 and nothing else changed, a new site took 0.13 to 0.18 s. Red to green in run 51292512222, same build, three launches of each: with the pref back at 1 the third and fourth sites took 2.8 to 2.9 s and the four-iframe page 7.8 to 7.9 s, with a new process for each site. With the launchers' default no process was started, the sites took 0.03 to 0.3 s and the page 0.14 to 0.31 s, apart from waits of 0.9 to 5.5 s that fell on at most two of a launch's pages. A wait of that kind is in the build before the sync too (run 51279369938). It fits uBlock Origin's hold on page requests while it compiles its lists (`ubo-lists-pinned-to-bundled`), which was not proven. All 111 guards that apply on Windows passed in the same run.
+
+**What misled the investigation.** The guard run printed one timeout for one guard, which looked like that guard's own fault. It had a fault, and the slow navigation under it showed only when phases were timed on both builds.
+
+## #788: three patch guards were red on Windows, and the browser was not at fault
+
+**Resolved by:** #788.
+
+**Symptom.** The first full guard run on a Windows build of the 18b9d659 sync (e2e run 51255371685): `context-hevc.py` failed 8 checks, `driven-cross-site-frames.py` ran into its 600 s limit, and `headless-gpu-webrender.py` found software WebRender.
+
+**Root cause.** Each guard expected something stock Firefox does not do on that host.
+
+- On Windows Firefox takes HEVC as supported until its GPU process has reported its codecs (`RemoteMediaManagerChild::Supports`). Headless had no GPU process before `layers.gpu-process.allow-headless`, so the guess was never corrected, and the guard took it for the host's answer.
+- With no position override and location denied in Windows, Firefox asks the person at the machine, and the request's `timeout` starts only after the answer. The read after the override was cleared never came back.
+- Firefox refuses a hosted runner's GPU, with a window too.
+
+**Fix.** `context-hevc.py` takes the host's answer once it is final. `driven-cross-site-frames.py` ends that one read after 5 s, and still needs the same page to have read the override first. `headless-gpu-webrender.py` compares headless with stock Firefox with a window on the same host, feature by feature. On a host that decodes no HEVC only the launch that claims yes tells a context's own answer from the launch's, and on one whose GPU is refused the last guard does not check hardware drawing.
+
+**Evidence.** Stock with a window went from supported to not supported after 189 and 194 ms, stock headless never did, and with that pref on it did after 174 and 133 ms. Stock, Playwright's Firefox and both Camoufox builds gave no answer to the cleared read, and all of them did with `geo.prompt.open_system_prefs` off (run 51268622977). The fixed guards are green on build 51230241036. `headless-gpu-webrender.py` is red on the build before the sync, and `context-hevc.py` is red when a context's own state is left out (run 51279369938).
+
+**What misled the investigation.** `context-hevc.py` had been green on Windows, on a guess.
+
+## #823: a removed iframe's `screen.orientation` answered where stock throws
+
+**Resolved by:** #823.
+
+**Symptom.** Found by reading while fixing #821. A page that keeps an iframe's `screen.orientation` and removes the iframe read the identity's `type` and `angle`; stock Firefox throws `NS_ERROR_UNEXPECTED` for both. One `try`/`catch` told the two apart.
+
+**Root cause.** `screen-orientation-spoofing.patch` returned the config's value before `ScreenOrientation::GetType` and `GetAngle` looked for the document's browsing context. A removed iframe's document has none, and that is where stock throws. The launchers set both keys on every launch.
+
+**Fix.** Both getters do stock's work first, its throw included, and then return the config's value, which each reads once per process (#821).
+
+**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. Green on Windows build 51230241036, in e2e run 51255371685. `getter-cost-parity.py` times `screen.orientation.angle` too: at most 1.06x stock's cost there, scaled by the control (run 51268622977).
+
+**What misled the investigation.** The guard existed and was green: it compared four values with recorded numbers, and orientation was not among them. With the stock arm, `colorDepth` and `pixelDepth` were red on that build too, which looked like a second bug: the build is of the cfb337ba sync, and upstream's fix for those two came with 18b9d659.
+
+## #821: `screen.orientation.type` cost over twice stock's on Windows
+
+**Resolved by:** #821.
+
+**Symptom.** `getter-cost-parity.py` on Windows build 50993558062: `window screen.orientation.type: 111 ns vs stock 44 ns` (e2e run 51062803288), 2.28x once scaled by the control. The limit is 2x. Run 51014471585 read 89 against 39 ns on the same build, 1.74x scaled, and two runs between them were green.
+
+**Root cause.** Since `821979a0` every launch sets `screen:orientation`, and `ScreenOrientation::GetType` called `MaskConfig::GetString` on each read, which returns a new `std::string`. `landscape-primary` has 17 characters, over the 15 that MSVC's and libstdc++'s strings hold without a heap allocation, and it was then compared with the names. This is read in the code; the allocation was not timed on its own.
+
+**Fix.** The value is resolved to an `OrientationType` once per process, which is safe because `CAMOU_CONFIG` is parsed once and no per-context store or setter holds an orientation. It is returned after stock's own work, as `WorkerNavigator::GlobalPrivacyControl` does. Returning it first was rejected: a getter that skips stock's work can fall under the guard's lower bound (half of stock's cost), as `screen.width` once did. An unset key still gives stock's answer, and an unknown value still gives `portrait-primary`.
+
+**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. On Windows build 51230241036 the guard is green on both bounds (e2e runs 51255371685 and 51268622977). In the second, `screen.orientation.type` took 40.0 ns against stock's 32.3, 1.09x once scaled, and 39.4 ns, 1.05x, in a context with its own identity.
+
+**What misled the investigation.** The guard used this getter as its unspoofed control (#787, below), and its verdict changes between runs on one build because the cost sits near the limit.
+
+## #788: a headless Linux window reported a height its config did not claim
+
+**Resolved by:** #788. The decision is `maximized-linux-window-keeps-its-recorded-height` in `ci/tribal-rules.yml`.
+
+**Symptom.** `typescript (browser)` in Tests run 50984980152, on the 18b9d659 sync: `window.outerHeight: expected 1080 to be 1061`. The config claimed 1061. The page read 1080 headless and 1061 under Xvfb. It never reached main.
+
+**Root cause.** Upstream opens a headless Linux window maximized when it is as wide as the claimed screen and at least 0.9 of its height (`fillsClaimedScreen` in `CamoufoxWindow.sys.mjs`), because such a window has no shadow around it. `HeadlessWidget::ApplySizeModeSideEffects` then gave a maximized window the whole available area. In 667 of 1305 such draws the recorded window is shorter than that.
+
+**Fix.** The window is still maximized, and `ClaimedMaximizedHeight` (`window-frame-headless.patch`) gives it the claimed height where the claimed window meets that rule. Rejected: expecting the available height in the test (headless and headful would differ), writing that height into the config (it replaces the record), and not maximizing (the page reads `outerWidth - innerWidth` 52 where the records have 0).
+
+**Evidence.** `gnome-window-frame-headless.py` expects a 1920x1043 window to read 1920x1043, at `devicePixelRatio` 1 and 2, with no side frame. Upstream's version of the guard asserts 1080 for the same window and passed in that run, which is the red. A 1600x900 window that is maximized later still fills 1920x1080.
+
+**What misled the investigation.** Upstream's own guard was green, because it asserts the height that replaces the recorded one. Only a test that compares the page with the config saw it.
+
+## #788: goapi kept the iframes of a document its page had left
+
+**Resolved by:** #788.
+
+**Symptom.** Found by reading during the 18b9d659 sync, then by the test below. After a navigation `Page.Frames()` could still list the last document's iframes, whose execution contexts are gone.
+
+**Root cause.** Since the sync, `PageHandler._forgetFramesIn` drops a frame's children when its next document commits and sends the client no `Page.frameDetached` for them, because Playwright drops them itself at that event. goapi removed a frame only on `Page.frameDetached`.
+
+**Fix.** goapi's `Page.navigationCommitted` and `Page.frameDetached` handlers forget the frame's descendants (`dropChildFramesLocked`), as Playwright does.
+
+**Evidence.** `TestACommittedDocumentDropsTheFramesOfTheLast`, red without the change: after a frame's own navigation, and after a frame was removed, the list still held the frame that was inside it. Green with it.
+
+**What misled the investigation.** goapi's page-level state looked complete: it handles every execution context that is destroyed, which Juggler still reports one by one. Only the frame list depends on what the client does by itself. The first fix covered the commit alone; a removed cross-site iframe leaves its inner frames in the same way.
+
+## #788: the GPU probe dropped the render node a caller names
+
+**Resolved by:** #788. Refs #791 (the launchers do not set the variable themselves).
+
+**Symptom.** Found by reading. With `CAMOU_HEADLESS_RENDER_NODE` in the launch's `env`, a headless Linux browser of this version draws on that GPU, and the identity would have claimed `llvmpipe`.
+
+**Root cause.** The probe that reads the host's GPU runs without the variables the launcher adds, and drops every `CAMOU_*` one. This is the only one of them that chooses a device, and it is new in 18b9d659.
+
+**Fix.** Python, TypeScript and goapi keep that one variable in the probe's environment, and so in its cache key.
+
+**Evidence.** One test per launcher, red before: the probe's environment was empty. Green after. Not measured on a GPU: no hosted runner has one.
+
+**What misled the investigation.** Nothing: the maintainer's reading in the issue named it.
+
 ## #811: goapi's `Connection` recorded why it ended with no synchronisation
 
 - **Symptom**: `go test -race` reports a data race on `Connection.closeErr` when a write fails while other calls are pending; those calls read `juggler: connection closed` instead of the write's error.
@@ -114,6 +216,7 @@ later change should read first.
 **Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: Windows e2e run 51018166739, job 157513965772, on build 50993558062: 665 passed, 0 failed, 5 skipped (the two tests above and three that generate vectors).
 
 **What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
+
 
 ## #820: the screen-geometry tests failed on a zoomed draw
 
@@ -2134,7 +2237,7 @@ The alternative was a Go generator seeded from the identity. It is stable per id
 - A watch already running when a position is first set stays on the earlier service until another request is allowed on the same `navigator.geolocation`.
 - A `PermissionStatus` the page created before a later `set_geolocation` keeps its state.
 - A service or shared worker without an ancestor window reads the OS permission as before.
-- The override lives in the top document's process. Juggler keeps cross-site iframes in that process (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state.
+- The override lives in the top document's process. Juggler kept cross-site iframes in that process until #788 (`fission.webContentIsolationStrategy=0`, set in `browser/additions/juggler/components/Juggler.js`); with that pref changed, an out-of-process iframe gets neither the context's position nor its granted state. Since #788 the pref keeps Firefox's value and `content/main.js` runs for every local root, so the iframe's own process sets the override too (`TestContextPositionReachesACrossSiteIframe`, [frames-and-processes.md](frames-and-processes.md)).
 
 ## #571: a headful goapi window was not bounded by the host's monitor
 

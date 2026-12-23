@@ -114,12 +114,12 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   ```bash
   python3 -m ci.run_patch_guards --binary /path/to/camoufox-bin
   ```
-  The runner works on Linux, macOS and Windows. Thirteen guards are Linux-only by
+  The runner works on Linux, macOS and Windows. Fourteen guards are Linux-only by
   subject (`ipv4-only-network`, `webgl-live-state`, `webgl-renderer-pair`,
   `occluded-window-active`, `pointer-lock-offscreen`,
   `virtual-display-window-visible`, `driven-drag-gtk`, `headless-software-webgl`, `css-device-size-fractional`,
   `startup-size-frame-extents`, `emoji-fallback-font-faces`, `headless-claimed-screen`,
-  `home-directory-hidden`); `system-font-alias-stall` does not run on macOS, `windows-keyboard`
+  `home-directory-hidden`, `gnome-window-frame-headless`); `system-font-alias-stall` does not run on macOS, `windows-keyboard`
   and `timezone-local-time` not on Windows, and `ubo-seeded-start` on neither. On those platforms
   they are reported as "not applicable" with the reason, never as passes. No hosted
   Windows or macOS display fits a macOS identity, so there `driven-wheel-notches-macos`
@@ -154,7 +154,8 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `mozlog=true` uploads a `MOZ_LOG` capture (`mozlog-<target>`) of the
   fingerprint and fifty-contexts journeys (#171). `e2e/probes/` holds one-off
   measurements, not collected by pytest: `emoji_timing.py` is #165's and
-  `other_names_stall.py` is #253's; `patch_guard.py` runs the three patch-guard
+  `other_names_stall.py` is #253's,
+  `headless_context_outer_width.py` is #788's; `patch_guard.py` runs the three patch-guard
   groups on the build (#416). Run one by hand against a binary, or on all
   three OSes with `gh workflow run e2e.yml --repo <fork> -f run_id=<build> -f probe=other_names_stall.py`
   (a probe that takes `--zip`).
