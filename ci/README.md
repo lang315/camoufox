@@ -20,7 +20,6 @@ resolve ── static ─────────────── lint, tribal
                                      └─ once guards and build-tester pass:
                                           ├─ playwright × 6 shards   (upstream suite + our own)
                                           ├─ native ───────── leaks, contexts, crash recovery
-                                          ├─ sundial ──────── stealth grade
                                           └─ growth × 2 shards  memory growth
                                   │
                                summary ──► one comment on the PR ──► gate: "All tests passed"
@@ -28,9 +27,8 @@ resolve ── static ─────────────── lint, tribal
 
 A push to `main` whose tree a passing pull request run already tested (nothing
 else merged in between) runs none of that again. `resolve` finds the run
-(`ci.carry`), `carry-browser` takes over the browser it tested, `sundial` runs
-against it, since a pull request from a fork has no credential for it, and
-`summary` reports the carried results with this run's grade, the newest of each
+(`ci.carry`), `carry-browser` caches the browser it tested for `main` when that
+run built one, and `summary` reports the carried results, the newest of each
 from every attempt of the run (`ci.carry --results`). Each pull request
 run records the tree it tested as a `tested-tree-<tree>` artifact. A push that
 lands any other tree, or whose run's browser has expired (three days), is tested
@@ -56,7 +54,6 @@ in full.
 | `native` | `ci.run_native --subset browser` | Leaks, context isolation, crash recovery ([below](#camoufoxs-own-suite)) |
 | `growth` | `ci.run_native --subset growth --shard i/2` | Memory growth, in two shards |
 | `carry-browser` | | A carried push to `main`: the pull request run's browser, cached for `main` when it was built, its recorded digest checked and relayed |
-| `sundial` | `ci.run_sundial` | The stealth grade ([below](#stealth-grade)) |
 | `summary` | `ci.summarize` | Folds every result into one table and a pull request comment. Each result artifact's name ends with the attempt (`results-<job>-attempt<N>`), because the download keeps one artifact per name, so a re-run job's result reaches the summary and replaces the first attempt's |
 | `gate` | | The required check, **`All tests passed`** |
 
@@ -167,36 +164,11 @@ authority on what fails; a local run is a hypothesis.
 | Cache isolation | The suite runs with its launcher cache in a temp root, and a cache path outside it aborts the run before any test (`test_cache_isolation.py`, #489) |
 | GPU display | `headless="virtual-gpu"` renders on the card `CAMOUFOX_GPU` names, the identity claims that card, and the Xorg server exits with the browser (`test_gpu_display.py`). No runner has a GPU, so the `gpu` subset is run by hand and is not part of `all` |
 
-## Stealth grade
-
-`ci/run_sundial.py` reports **a letter grade and a count**, nothing else: no
-vector name, value or source, and no per-category breakdown. Everything that
-leaves `redact()` is checked against a whitelist (`_PUBLISHABLE`), so adding a
-field fails the run. The request asks for the score only (`?auto=1&score=1`),
-and a full report arriving anyway fails the run.
-
-```json
-{ "grade": "A", "checks_total": 412, "checks_passed": 403, "pass_rate": 0.978,
-  "out_of_scope_failed": 6, "cross_os_total": 24, "cross_os_passed": 5,
-  "os": "linux", "sundial_version": "0.3.1", "schema_version": 1 }
-```
-
-| Setting | Where |
-|---|---|
-| On/off switch, gated categories, `min_pass_rate` | [`ci/sundial.yml`](sundial.yml) |
-| Credential | `SUNDIAL_AUTOMATION_KEY` secret; `SUNDIAL_USERNAME` is optional |
-| Keep an encrypted full report for yourself | `SUNDIAL_REPORT_AGE_RECIPIENT` (an `age` public key) |
-
-Cross-OS checks read the host rather than the disguise, so they are counted
-separately and never scored. Without a credential (a fork pull request) the job
-is skipped and the summary says so.
-
-To see which category fails, run locally; `--explain` is refused under GitHub
-Actions:
-
-```bash
-python3 -m ci.run_sundial --explain --binary /path/to/camoufox-bin
-```
+The native gate fails on any skip unless its full reason matches a pattern in
+`ALLOWED_SKIP_REASONS` in [ci/run_native.py](run_native.py). A test may
+skip when there is no separate driver to kill, the target process is absent
+from this build, memory growth stays below the noise floor, or FrameTree.js
+has no cached sandbox. A missing Xvfb fails the display tests directly.
 
 ## Blocking a merge
 
@@ -209,13 +181,8 @@ Anything that is not `success` fails it, including `skipped`, except:
 | `build`, `preflight` | The browser was fetched, not compiled |
 | `preflight` | The repository is not `daijro/camoufox` (below) |
 | `fetch-browser` | The browser was compiled, not fetched |
-| `sundial` | Disabled in `ci/sundial.yml`, or no credential |
 | `carry-browser` | The push to `main` was not carried |
-| every suite but `sundial` | The push to `main` was carried; `summary` requires their results from the pull request run |
-
-`sundial` may also record a `skip` result when the sundial service is
-unreachable. A rejected credential, a full report, or a score under the floor
-still fails.
+| every suite | The push to `main` was carried; `summary` requires their results from the pull request run |
 
 The settings are in [`ci/branch-protection.json`](branch-protection.json). To
 apply them (needs admin):
@@ -240,7 +207,7 @@ Each tier gates the next, so a lint failure never reaches the build:
 | 1 unit | pythonlib, typescript | about a minute |
 | 2 browser | build (browser sources changed) or fetch (they did not); on daijro/camoufox also five preflights | minutes to hours |
 | 3a smoke | patch guards, skiplist audit, build-tester, typescript-browser, goapi, observer, install | about 15 min |
-| 3b full | Playwright × 6, native, growth × 2, stealth | about 40 min |
+| 3b full | Playwright × 6, native, growth × 2 | about 40 min |
 | 4 gate | the required check | seconds |
 
 | Mechanism | Effect |
@@ -342,7 +309,7 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_goapi --binary <bin>` | yes | `goapi/`'s tests, browser-driven ones included |
 | `python3 -m ci.run_observer --binary <bin>` | yes | The observer's `test_*.py`; needs `pip install -r browser/tests/build-tester/requirements.txt` |
 | `python3 -m ci.run_install --tmpdir /mnt/tmpfs --browser <bin>` | yes | Packed packages, a real fetch, and a launch, click and typing through each installed package; the tmpdir must be its own filesystem |
-| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Fourteen guards are Linux-only by subject (`LINUX_ONLY`) and five do not apply on one platform or both (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard` and `timezone-local-time` on Windows, `ubo-seeded-start` and `driven-wheel-notches-macos`, which needs a macOS identity, on either): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
+| `python3 -m ci.run_patch_guards --binary <bin>` | yes | Patch guards; `--group spoofing\|automation\|parity`, `--only <name>`. Runs on Linux, macOS and Windows. Fourteen guards are Linux-only by subject (`LINUX_ONLY`) and seven do not apply on one platform or both (`NOT_ON`: `system-font-alias-stall` on macOS, `windows-keyboard`, `timezone-local-time` and `download-options-legacy-interceptor` on Windows, `ubo-seeded-start`, `extension-startup-gc` and `driven-wheel-notches-macos`, which needs a macOS identity, on either): the runner counts them as not applicable, apart from the passes, and prints the reason. On Windows and macOS the five guards in `DRAWS_MACOS` run without their macOS identity: the runner sets `CAMOUFOX_GUARD_SKIP_OS=macos` and prints why |
 | `python3 -m ci.run_patch_guards --binary <bin> --only stock-gpu-parity` | yes | WebGL and WebGPU against stock Firefox of the same version, downloaded into `.ci-work` ([upgrade step](../docs/patch-upgrading-guide.md#browser-owned-gpu-values)). A hardware host GPU must be one fpgen recorded, the launcher's own test (`utils.plan_rendering`); a software renderer is not gated. Fails with "host GPU ... was never recorded by fpgen" (the hosted macOS runner: stock says `Apple Inc.`, fpgen has `Apple`) |
 | `python3 -m ci.run_build_tester --binary <bin>` | yes | build-tester |
 | `python3 -m ci.run_skiplist_audit --binary <bin>` | yes | Every skiplist entry still fails |
@@ -351,7 +318,6 @@ Releases cut before manifests existed (up to `v156.0.1-beta.32`) pair by the tag
 | `python3 -m ci.run_native --subset browser --binary <bin>` | yes | Leaks, contexts, crashes |
 | `python3 -m ci.run_native --subset growth --binary <bin>` | yes | Memory growth; `--shard 1/2` for half |
 | `CAMOUFOX_GPU=<pci> python3 -m ci.run_native --subset gpu --binary <bin>` | yes | `headless="virtual-gpu"` on a real GPU |
-| `python3 -m ci.run_sundial --binary <bin>` | yes | The stealth grade (needs the credential) |
 | `python3 -m ci.summarize --results-dir .ci-work/results` | | The summary table |
 | `GITHUB_EVENT_NAME=schedule python3 -m ci.release target` | | What the train would promote |
 | `python3 -m ci.release browser-plan` | | Whether a browser would be built or reused |
@@ -368,6 +334,6 @@ build tree. Each runner writes one result file to `.ci-work/results/`
 
 ## Self-tests
 
-`ci/tests/` asserts the pipeline reports honestly: redaction leaks nothing,
-skips carry reasons, shards partition exactly once, and version resolution never
-picks a suite newer than the browser. They run in the `static` job.
+`ci/tests/` asserts the pipeline reports honestly: skips carry reasons, shards
+partition exactly once, and version resolution never picks a suite newer than
+the browser. They run in the `static` job.

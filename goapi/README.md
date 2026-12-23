@@ -373,8 +373,8 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithRequireGPU` applies to it only.
 
 `WithHeadless(true)` draws on the host's GPU on Windows and macOS, and in software on Linux. There,
-`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` has it draw on the GPU of that render node; the browser
-ignores the variable when `DISPLAY` or `WAYLAND_DISPLAY` is set.
+`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` has it draw on the GPU of that render node, with
+or without a display; an empty value is software.
 
 ## One browser, many identities
 

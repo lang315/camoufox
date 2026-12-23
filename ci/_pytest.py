@@ -117,6 +117,26 @@ def parse_junit(path: Path) -> Dict[str, str]:
     return outcomes
 
 
+def parse_junit_skip_reasons(path: Path, outcomes: Dict[str, str]) -> Dict[str, str]:
+    """junit XML -> {skipped test id: the reason it skipped}.
+
+    parse_junit reports only the outcome, but the native gate decides whether a
+    skip is allowed by its reason: a runner without Xvfb must fail instead of
+    reading as green. pytest writes that reason as the `<skipped>` element's
+    message. Outcomes still come from parse_junit, so a test that skipped and
+    then passed is a pass here too.
+    """
+    reasons: Dict[str, str] = {}
+    for case in ET.parse(path).getroot().iter("testcase"):
+        skipped = case.find("skipped")
+        if skipped is None:
+            continue
+        tid = junit_test_id(case.get("classname", ""), case.get("name", ""))
+        if outcomes.get(tid) == "skip":
+            reasons[tid] = (skipped.get("message") or "").strip()
+    return reasons
+
+
 def _has_plugin(python: Path, module: str) -> bool:
     return run([str(python), "-c", f"import {module}"]).ok
 

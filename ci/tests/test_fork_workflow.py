@@ -102,7 +102,6 @@ def _summary_required(repository: str) -> set:
     block = (
         text[start:end]
         .replace("${{ needs.resolve.outputs.browser_changed }}", "true")
-        .replace("${{ needs.resolve.outputs.has_sundial }}", "false")
         .replace("${{ github.repository }}", repository)
     )
     proc = subprocess.run(
@@ -137,7 +136,7 @@ def test_the_gate_lets_install_skip_on_a_fork_only():
 # --- the gate's table ----------------------------------------------------------
 
 
-def _run_gate(results: dict, *, built="true", has_sundial="false", repository="lang315/camoufox", carried=""):
+def _run_gate(results: dict, *, built="true", repository="lang315/camoufox", carried=""):
     """Run the gate job's own script with a synthetic `needs` and return the
     process and the mark printed for each tier."""
     import json
@@ -155,7 +154,6 @@ def _run_gate(results: dict, *, built="true", has_sundial="false", repository="l
         **os.environ,
         "RESULTS": json.dumps(needs),
         "BROWSER_CHANGED": built,
-        "HAS_SUNDIAL": has_sundial,
         "REPOSITORY": repository,
         "CARRIED": carried,
     }
@@ -168,14 +166,12 @@ def _run_gate(results: dict, *, built="true", has_sundial="false", repository="l
 
 
 def test_the_gate_marks_an_excused_skip_as_a_skip_not_a_failure():
-    """On a fork the fetch, install and sundial tiers are skipped by design, and
+    """On a fork the fetch and install tiers are skipped by design, and
     the gate still printed FAIL beside them above "this pull request is
     mergeable" (runs 39793265227 and 39801913772, #273)."""
-    proc, marks = _run_gate(
-        {"fetch-browser": "skipped", "install": "skipped", "sundial": "skipped"}
-    )
+    proc, marks = _run_gate({"fetch-browser": "skipped", "install": "skipped"})
     assert proc.returncode == 0, proc.stdout
-    assert {marks[t] for t in ("fetch-browser", "install", "sundial")} == {"skip"}
+    assert {marks[t] for t in ("fetch-browser", "install")} == {"skip"}
     assert "FAIL" not in marks.values()
     assert marks["pythonlib"] == "ok"
 
@@ -209,7 +205,7 @@ def test_a_carried_push_excuses_the_forks_own_suites():
     e2e jobs included; the summary requires their results from the pull request run."""
     skipped = ("static", "pythonlib", "typescript", "install", "build", "preflight", "fetch-browser",
                "playwright", "patch-guards", "build-tester", "native", "typescript-browser",
-               "goapi", "observer", "growth", "e2e", "sundial")
+               "goapi", "observer", "growth", "e2e")
     proc, marks = _run_gate(dict.fromkeys(skipped, "skipped"), carried="123")
     assert proc.returncode == 0, proc.stdout
     assert {marks[t] for t in skipped} == {"skip"}

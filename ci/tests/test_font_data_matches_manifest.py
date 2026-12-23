@@ -1,7 +1,7 @@
 """fonts.json and essential-fonts.json against the manifest they are generated from (#400).
 
 Fork-only, like test_font_units.py. browser/scripts/gen-fonts-json.py writes both files from the
-pinned font bundle and scripts/data/font-manifests.json, and regenerating needs the 843 MB
+pinned font bundle and scripts/data/font-manifests.json, and regenerating needs the 1.13 GB
 bundle, so no test here can regenerate. These checks need only the manifest: a name the manifest
 no longer lists, or a floor entry that is not common to every base, means the files were not
 regenerated after the manifest or the generator changed. #400 found 29 localized "System Font"
