@@ -63,7 +63,7 @@ def aliases(reportable):
 async def main() -> int:
     from camoufox.async_api import AsyncCamoufox
 
-    reportable = set(json.loads((CAMOUFOX / "fonts.json").read_text())["lin"])
+    reportable = set(json.loads((CAMOUFOX / "fonts.json").read_text(encoding="utf-8"))["lin"])
     pairs = aliases(reportable)
     names = {name for name, _ in pairs}
     targets = sorted({target for _, target in pairs} - names)

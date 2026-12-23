@@ -3,13 +3,13 @@
 
 WHY IT IS NOT IN GIT
 --------------------
-The bundle is ~2.1 GB of font binaries. Committing it, even compressed, is the
+The bundle is ~2.6 GB of font binaries. Committing it, even compressed, is the
 wrong trade:
 
   * GitHub rejects any file over 100 MiB, so a single archive would have to be
-    split into ~9 parts (the bundle is ~770 MB as .tar.xz).
+    split into ~12 parts (the bundle is ~1.13 GB as .tar.xz).
   * An xz archive cannot be delta-compressed, so EVERY font update would append
-    another ~770 MB blob to history, permanently, paid by anyone who clones the
+    another ~1.13 GB blob to history, permanently, paid by anyone who clones the
     repo to fix a typo.
 
 Release assets allow 2 GB per file, so one asset holds the whole bundle with no
@@ -75,7 +75,7 @@ def already_extracted(spec):
     """True when bundle/fonts/ was unpacked from exactly the pinned archive.
 
     Lets `--extract` gate anything that needs the fonts present (scripts/stage-fonts.sh
-    runs before every `make run`) without re-decompressing 2.1 GB, or even
+    runs before every `make run`) without re-decompressing 2.6 GB, or even
     needing the archive to still be on disk. A bundle bump changes the sha256,
     so the stale tree is replaced rather than trusted.
     """

@@ -12,10 +12,10 @@ kept by hand and must name fonts the bundle has.
 
 ## Getting the bundle
 
-The bundle is **a release asset, not repo content** — 1513 faces, 2.16 GB
-extracted, 843 MB as `.tar.xz`. It cannot live in git: GitHub caps a tracked
+The bundle is **a release asset, not repo content** — 1616 faces, 2.6 GB
+extracted, 1.13 GB as `.tar.xz`. It cannot live in git: GitHub caps a tracked
 file at 100 MiB (`Apple Color Emoji.ttc` alone is 183 MiB) and an `.xz` archive
-cannot be delta-compressed, so every font update would append another ~843 MB
+cannot be delta-compressed, so every font update would append another ~1.1 GB
 blob to history forever. Release assets allow 2 GB per file, which fits the
 whole bundle with no splitting and no LFS. It is the same trust model the build
 already uses for the Firefox source itself.
@@ -51,18 +51,18 @@ reads.
 
 | group | faces | read by |
 |-------|------:|---------|
-| `LMW` | 328 | all three |
+| `LMW` | 326 | all three |
 | `LM`  |  92 | Linux + macOS |
-| `LW`  |  71 | Linux + Windows |
-| `MW`  |  48 | macOS + Windows |
-| `L`   | 301 | Linux only |
-| `M`   | 311 | macOS only |
-| `W`   | 362 | Windows only |
+| `LW`  |  81 | Linux + Windows |
+| `MW`  |  53 | macOS + Windows |
+| `L`   | 344 | Linux only |
+| `M`   | 353 | macOS only |
+| `W`   | 367 | Windows only |
 
-An OS reads the four groups its letter appears in: Linux `L+LM+LMW+LW` (792
-faces), macOS `LM+LMW+M+MW` (779), Windows `LMW+LW+MW+W` (809). Storing a full
-copy per OS instead made 41% of the bundle byte-identical duplicates (2955 files
-/ 3.96 GB became 1513 / 2.16 GB) while leaving every OS's set unchanged.
+An OS reads the four groups its letter appears in: Linux `L+LM+LMW+LW` (843
+faces), macOS `LM+LMW+M+MW` (824), Windows `LMW+LW+MW+W` (827). A full copy per
+OS made 41% of the first bundle byte-identical duplicates (2955 files / 3.96 GB
+became 1513 / 2.16 GB).
 
 The Linux and Windows packages ship **all seven groups**, so the fingerprint is
 built from the fonts actually available. The macOS package ships every group
@@ -120,9 +120,10 @@ character class, so those rejects silently matched nothing.
 
 **1. Everything reported must be renderable.** Every family the launcher may
 report for an OS must be one the packaged browser can draw under that OS's
-bundled fontconfig. `font-hijacker.patch` prunes lookups by family name *after*
-fontconfig substitution, so a reported name fontconfig cannot resolve measures
-as the fallback — a **reverse leak**. The old `fonts.json[mac]` carried 70 such
+bundled fontconfig. `font-hijacker.patch` prunes lookups by family name both
+before and after fontconfig substitution, so a reported name fontconfig cannot
+resolve measures as the fallback — a **reverse leak** — and on a Linux host an
+alias renders only when the launch's list claims the alias itself. The old `fonts.json[mac]` carried 70 such
 names (Hiragino etc.); the current lists carry none.
 
 **2. Nothing outside an OS's groups may be reachable.** The converse, and the
@@ -131,12 +132,12 @@ render a macOS-only face, or an emoji/CJK glyph can fall back to Segoe UI Emoji
 or PingFang on a machine claiming Linux. No reported name reveals this, and no
 draw test can see it — it is checked directly, by asking fontconfig for every
 file it can reach under each OS's conf and requiring all of them to sit inside
-that OS's own groups (810 / 780 / 793 faces, including browser-shipped
+that OS's own groups (828 / 825 / 844 faces, including browser-shipped
 `TwemojiMozilla.ttf`).
 
 The reverse direction of invariant 1 is deliberately loose: an OS renders more
-families than it ever reports (536 published vs 335 reported on Windows, 879 vs
-538 on macOS, 600 vs 358 on Linux; `gen-fonts-json.py --dump-union` lists the
+families than it ever reports (536 published vs 335 reported on Windows, 1055 vs
+538 on macOS, 653 vs 358 on Linux; `gen-fonts-json.py --dump-union` lists the
 gap). Those are names a real OS never presents as a family — weight-variant
 subfamilies DirectWrite folds into their parent ("Barlow Black"), the bare
 `Sitka` / `Segoe UI Variable` umbrella names, and CJK families a stock install
@@ -175,12 +176,14 @@ python3 browser/scripts/verify-fonts.py             # must pass before committin
 
 Deliberate choices:
 
-- **Windows aliases are unconditional and always reported.** The 13
+- **Windows aliases are unconditional and always reported.** The
   GDI-substitution / Light-Semilight rules (`Courier -> Courier New`,
   `Helvetica -> Arial`, `Calibri Light -> Calibri`, ...) are unconditional in
   `browser/bundle/fontconfig/windows/fonts.conf` because there is no per-launch
   fontconfig hook, and the names are in `essential-fonts.json`'s Windows list. That matches
-  reality: every Windows install resolves all of them.
+  reality: every Windows install resolves all of them. Four conf rules have no
+  reported name yet, so no drawn identity can render them: `Script` and
+  `Franklin Gothic` on Windows, `PingFang MO` and `GB18030 Bitmap` on macOS.
 - **macOS TTC weight names are reported.** The confs rewrite `American
   Typewriter Semibold`, `Futura Bold`, `STIX Two Math Regular`, ... to their base
   family. A real Mac registers those as families but `fc-scan` cannot see them,
@@ -197,9 +200,11 @@ Deliberate choices:
   macOS base).
 - **`Twemoji Mozilla` is reportable on Linux** (a CreepJS Linux marker, and
   Firefox exposes its bundled font to content). Not reported on macOS.
-- One name renders for every Linux identity but is not always reported
-  (`Noto Sans Canadian Aboriginal Regular`) because a real Ubuntu does not report
-  it. `verify-fonts.py` warns rather than fails.
+- **On a Linux host an alias renders only when the launch claims it.** `Century`
+  resolves to C059, and a list with C059 alone does not draw it. Stock Firefox
+  does draw it ([`fonts-gating.md`](fonts-gating.md), "What this does not close").
+  `browser/tests/playwright/patches/font-alias-allowlist.py` claims the targets
+  of the Linux `<alias>` rules without the aliases, and none may render.
 
 ## The per-launch draw (`fingerprints._generate_random_font_subset`)
 
@@ -301,8 +306,8 @@ cd python && python3 -m pytest -q -k "font or humanize or launch_environment"
 
 The full run checks, per OS: `fonts.json[os]` ⊆ what `fc-list` publishes (aliases
 resolved via `fc-match`), no file reachable outside that OS's groups, generics
-resolve to a reportable family, essential / variant / marker ⊆ `fonts.json`,
-every OS version that reports an alias's target reports the alias, 20 draws stay
+resolve to a reportable family, an unknown family resolves to the default sans,
+essential / variant / marker ⊆ `fonts.json`, 20 draws stay
 inside `fonts.json`, each face stored exactly once, no subfolders, and no
 basename collisions within a package's group set. The release runs the full
 check; every pull request runs `--quick` on the fonts its build carries.

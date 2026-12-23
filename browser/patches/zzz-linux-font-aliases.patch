@@ -1,8 +1,8 @@
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index 6317f39..1a6e9b7 100644
+index ede3b60..f267917 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
-@@ -2169,6 +2169,18 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
+@@ -2270,6 +2270,18 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
    nsAutoCString keyName(aFamily);
    BuildKeyNameFromFontName(keyName);
  
@@ -22,20 +22,10 @@ index 6317f39..1a6e9b7 100644
        aFontVisibilityProvider
            ? aFontVisibilityProvider->ShouldResistFingerprinting(
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
-index 10e8d1f..fc83344 100644
+index c8710f8..86e0edd 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp
 +++ b/gfx/thebes/gfxFcPlatformFontList.cpp
-@@ -2502,7 +2502,8 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
-   // Camoufox: the spoofed font list is checked against the family the page
-   // named, before fontconfig substitutes another for it (Century -> C059), so
-   // an alias renders only when the list claims it, as the family itself would.
--  if (MaskedFontListBlocks(aFontVisibilityProvider, familyName)) {
-+  // The context's own list is asked too: the substitute is all the base sees.
-+  if (!CamouIsFamilyAllowed(aFontVisibilityProvider, familyName)) {
-     return false;
-   }
- 
-@@ -2905,11 +2906,16 @@ gfxPlatformFontList::PrefFontList* gfxFcPlatformFontList::FindGenericFamilies(
+@@ -2896,11 +2896,16 @@ gfxPlatformFontList::PrefFontList* gfxFcPlatformFontList::FindGenericFamilies(
                camouGeneric = StyleGenericFontFamily::Serif;
              } else if (aGeneric.EqualsLiteral("monospace")) {
                camouGeneric = StyleGenericFontFamily::Monospace;
@@ -54,7 +44,7 @@ index 10e8d1f..fc83344 100644
                if (gfxPlatformFontList::FindAndAddFamiliesLocked(
                        aFontVisibilityProvider, StyleGenericFontFamily::None,
 diff --git a/gfx/thebes/gfxPlatformFontList.cpp b/gfx/thebes/gfxPlatformFontList.cpp
-index a4d99f4..7187d25 100644
+index a4d99f4..b81f8a6 100644
 --- a/gfx/thebes/gfxPlatformFontList.cpp
 +++ b/gfx/thebes/gfxPlatformFontList.cpp
 @@ -1324,6 +1324,11 @@ static const char* const kCamouSerifRow[] = {
@@ -165,24 +155,20 @@ index a4d99f4..7187d25 100644
  bool gfxPlatformFontList::FindAndAddFamiliesLocked(
      FontVisibilityProvider* aFontVisibilityProvider,
      StyleGenericFontFamily aGeneric, const nsACString& aFamily,
-@@ -2162,6 +2236,35 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2162,6 +2236,31 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
    nsAutoCString key;
    GenerateFontListKey(aFamily, key);
  
 +#ifndef MOZ_WIDGET_GTK
 +  // Camoufox (#325): a Linux claim asks for what fontconfig would give the
 +  // name, never for the Apple or Microsoft face the flat package holds under
-+  // it. A name the list does not claim is a miss, alias or not. Every target the
-+  // gates admit is added, in fontconfig's order, as
++  // it. Every target the gates admit is added, in fontconfig's order, as
 +  // gfxFcPlatformFontList::FindAndAddFamiliesLocked does; none admitted is a
 +  // miss, which is what the Linux host draws too (the list's default font).
 +  // A target that is itself a key is skipped, so the recursion cannot re-enter
 +  // this block.
 +  if (SystemUISpoofedOS(aFontVisibilityProvider) == MaskConfig::SpoofedOS::Linux) {
 +    if (const char* const* targets = CamouLinuxAliasTargets(key)) {
-+      if (!CamouIsFamilyAllowed(aFontVisibilityProvider, key)) {
-+        return false;
-+      }
 +      bool found = false;
 +      for (; *targets; ++targets) {
 +        const nsDependentCString target(*targets);
@@ -201,7 +187,7 @@ index a4d99f4..7187d25 100644
    bool allowHidden = bool(aFlags & FindFamiliesFlags::eSearchHiddenFamilies);
    FontVisibility visibilityLevel =
        aFontVisibilityProvider ? aFontVisibilityProvider->GetFontVisibility()
-@@ -3051,7 +3154,7 @@ void gfxPlatformFontList::AddGenericFonts(
+@@ -3051,7 +3150,7 @@ void gfxPlatformFontList::AddGenericFonts(
        nsAutoCString camouKey, camouStep;
        bool camouAnswered = false;
        if (CamouGenericCandidate(aFontVisibilityProvider, aGenericType, camouKey,
@@ -211,10 +197,10 @@ index a4d99f4..7187d25 100644
          if (FindAndAddFamiliesLocked(aFontVisibilityProvider,
                                       StyleGenericFontFamily::None, camouKey,
 diff --git a/gfx/thebes/gfxPlatformFontList.h b/gfx/thebes/gfxPlatformFontList.h
-index 3a5e0dc..e3e9cb8 100644
+index 0cc37a1..6eb490a 100644
 --- a/gfx/thebes/gfxPlatformFontList.h
 +++ b/gfx/thebes/gfxPlatformFontList.h
-@@ -723,7 +723,8 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -718,7 +718,8 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
    // holds.
    bool CamouGenericCandidate(FontVisibilityProvider* aFontVisibilityProvider,
                               mozilla::StyleGenericFontFamily aGeneric,

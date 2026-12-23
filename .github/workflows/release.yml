@@ -254,8 +254,8 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Fetch the font bundle
-        # The bundle is a release asset, not repo content (~2.16 GB extracted,
-        # 843 MB as .tar.xz -- see browser/scripts/fetch-fonts.py). Without this
+        # The bundle is a release asset, not repo content (~2.6 GB extracted,
+        # 1.13 GB as .tar.xz -- see browser/scripts/fetch-fonts.py). Without this
         # the package would ship with NO fonts while
         # python/src/camoufox/fonts.json still reports hundreds of families,
         # which is a reverse leak in the shipped browser. After the dependency

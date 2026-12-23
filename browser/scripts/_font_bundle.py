@@ -14,7 +14,7 @@ def require_bundle(bundle):
         return
     sys.exit(
         f'font bundle not present at {fonts}.\n'
-        f'It ships as a release asset rather than repo content (~2.1 GB); run:\n'
+        f'It ships as a release asset rather than repo content (~2.6 GB); run:\n'
         f'    make fonts-extract\n'
         f'See scripts/fetch-fonts.py for why it is not in git.'
     )
