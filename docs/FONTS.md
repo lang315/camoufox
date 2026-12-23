@@ -59,10 +59,18 @@ The browser uses the whole table or none of it. When a file name or a size in
 before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
 `CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
 
-A new font bundle needs a new table, and packaging fails without it. On Windows,
-in a Visual Studio command prompt, with the `fonts` folder of a package made from
-that bundle (or the bundle's groups in one folder, renamed as `package.py` does,
-with Firefox's `TwemojiMozilla.ttf`):
+Two changes need a new table, and Windows packaging fails until it is there: a new
+font bundle, and a Firefox update that changes `TwemojiMozilla.ttf`, which ships in
+the same folder. No package exists at that point to take the `fonts` folder from,
+so make one:
+
+- for a new `TwemojiMozilla.ttf`, take the `fonts` folder of the last Windows
+  package and replace that file with `browser/fonts/TwemojiMozilla.ttf` of the new
+  Firefox source;
+- for a new bundle, put the files of all its groups in one folder, renamed as
+  `ascii_name` in `package.py` does, with that same `TwemojiMozilla.ttf`.
+
+Then, on Windows, in a Visual Studio command prompt:
 
 ```
 cd browser\scripts
