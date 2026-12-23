@@ -43,6 +43,38 @@ Publishing a new bundle: rebuild the archive, `python3 browser/scripts/fetch-fon
 Font-bundle tags do not match `release.yml`'s `vX.Y.Z` trigger, so they do not
 start a release, and they carry no `manifest.json`, so no library pairs with them.
 
+## The Windows font table
+
+On Windows, DirectWrite would open and parse every bundled file in each process
+of a Linux or macOS identity, about 3 s of CPU each time
+([#345](https://github.com/lang315/camoufox/issues/345)). The browser builds the
+same collection from `browser/scripts/data/windows-font-table.tsv` instead, which
+a Windows package carries beside `camoufox.exe`. The first line holds the format's
+version and the sha256 of the bundle. A `file` row holds a name and a size, a
+`face` row a file, the index in it, the axis values, weight, stretch, style, and
+the family and face names in every language.
+
+The browser uses the whole table or none of it. When a file name or a size in
+`fonts/` differs, or on a Windows older than 10 1709, it reads the files as
+before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
+`CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
+
+A new font bundle needs a new table, and packaging fails without it. On Windows,
+in a Visual Studio command prompt, with the `fonts` folder of a package made from
+that bundle (or the bundle's groups in one folder, renamed as `package.py` does,
+with Firefox's `TwemojiMozilla.ttf`):
+
+```
+cd browser\scripts
+cl /EHsc /O2 /std:c++17 /utf-8 windows-font-table.cpp dwrite.lib
+windows-font-table write C:\path\to\fonts data\windows-font-table.tsv <sha256 in data\font-bundle.json>
+windows-font-table check C:\path\to\fonts data\windows-font-table.tsv
+```
+
+`verify-fonts.py` compares the table's pin and files with the bundle on every pull
+request, and `windows-bundled-font-table.py` compares the collections and checks
+that the browser took the table.
+
 ## Layout: each face stored once
 
 A face used by several OSes is stored **once**, in a directory named for the set

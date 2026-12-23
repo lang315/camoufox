@@ -119,7 +119,7 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `occluded-window-active`, `pointer-lock-offscreen`,
   `virtual-display-window-visible`, `driven-drag-gtk`, `headless-software-webgl`, `css-device-size-fractional`,
   `startup-size-frame-extents`, `emoji-fallback-font-faces`, `headless-claimed-screen`,
-  `home-directory-hidden`, `gnome-window-frame-headless`); `system-font-alias-stall` does not run on macOS, `windows-keyboard`,
+  `home-directory-hidden`, `gnome-window-frame-headless`); `windows-bundled-font-table` runs on Windows only; `system-font-alias-stall` does not run on macOS, `windows-keyboard`,
   `timezone-local-time` and `download-options-legacy-interceptor` not on Windows, and `ubo-seeded-start`
   and `extension-startup-gc` on neither. On those platforms
   they are reported as "not applicable" with the reason, never as passes. No hosted

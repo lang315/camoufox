@@ -175,6 +175,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "viewport-no-rdm",
         "virtual-display-window-visible",
         "webauthn-uvpaa-macos",
+        "windows-bundled-font-table",
         "windows-crt-math",
         "windows-exe-manifest",
         "windows-keyboard",
@@ -228,8 +229,14 @@ _NO_MACOS_ON = {
 }
 _NO_SEED = "a build of this OS has no uBlock Origin selfie until the release adds the one a Linux build generated"
 
+_WINDOWS_FONTS = "only a Windows browser builds its bundled fonts from the table"
+
 NOT_ON = {
+    "linux": {
+        "windows-bundled-font-table": _WINDOWS_FONTS,
+    },
     "darwin": {
+        "windows-bundled-font-table": _WINDOWS_FONTS,
         "system-font-alias-stall":
             "its count reads the host's font universe, and its ratio alone cannot go red on this host",
         "driven-wheel-notches-macos": _NO_MACOS_ON["darwin"],
