@@ -624,7 +624,8 @@ rules:
       context, so a GPU name over software pixels never happens on a real
       machine, and a machine with a broken GPU driver reports llvmpipe too. It
       reads as a server, which is better than a contradiction. On another OS,
-      or with another GPU (one the caller or a preset names, or a host GPU
+      or with another GPU (one the caller or a preset names that the host probe
+      does not read, or a host GPU
       fpgen never recorded, which has no WebGL data to claim), nothing can
       agree, and Firefox 156's private windows do not hide pixels, so the
       launchers turn on privacy.resistFingerprinting's canvas targets through

@@ -503,7 +503,7 @@ That is the default. These options override it:
 |---|---|
 | `canvas_noise=False` on another OS | 🔴 Not stock Firefox either: the pixels show the real OS, with this fork's seeded canvas noise on them |
 | `canvas_noise=True` on the host's OS | 🟡 Looks like LibreWolf with no need to |
-| `webgl_config` naming a GPU other than the host's | 🟡 Canvas noise is turned on, as on another OS; with `canvas_noise=False`, 🔴 WebGL reports one GPU while the pixels come from another, with this fork's seeded canvas noise on them |
+| `webgl_config` naming a GPU other than the host's (naming the host's own is the default case) | 🟡 Canvas noise is turned on, as on another OS; with `canvas_noise=False`, 🔴 WebGL reports one GPU while the pixels come from another, with this fork's seeded canvas noise on them |
 
 `canvas_noise` is set per browser, not per context. Without it, every `NewContext()`
 claims the host's OS. Details are in
