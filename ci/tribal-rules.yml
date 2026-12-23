@@ -2328,6 +2328,22 @@ rules:
       Every generated launch fails there, so installing is worse than refusing.
       The ceiling moves with the fpgen release that works on 3.15.
 
+  - id: windows-basic-render-driver-is-not-applicable
+    title: The goapi host-GPU tests are not applicable on Windows' Microsoft Basic Render Driver in a spelling fpgen did not record (#817)
+    check: manual   # goapi TestOnlyWindowsBasicRenderDriverIsNotApplicable
+    evidence:
+      - "run 50991276065, job 157422574845: a hosted Windows runner renders on 'Microsoft Basic Render Driver', a GPU fpgen never recorded, so TestAContextOfAnotherOSFailsOnAHostRenderedBrowser and TestAnIdentityOnTheHostsOSClaimsTheHostsGPU stop at their precondition"
+      - "issue #817, the decision comment"
+    rationale: >-
+      AGENTS.md fails a missing prerequisite rather than skip it. These two tests
+      are excepted on this driver: the hosted Windows runner of the cited runs
+      renders on it in a spelling fpgen did not record, so they could only stay
+      red there and hide a new Windows failure. The match is the renderer, not CI
+      or the OS alone. A spelling of this driver that fpgen did record runs both
+      tests, as does any other recorded GPU. An unrecorded hardware GPU still
+      fails them, and a host with no WebGL still fails
+      TestAnIdentityOnTheHostsOSClaimsTheHostsGPU.
+
   - id: drawn-linux-identity-is-ubuntus-firefox
     title: A drawn Linux identity presents Ubuntu's Firefox in all three launchers (#800)
     check: manual   # python/tests/test_drawn_linux_user_agent.py, typescript/tests/drawn-linux-user-agent.test.ts, goapi/ubuntu_ua_test.go

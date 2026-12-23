@@ -82,7 +82,7 @@ def provenance():
     return out
 
 
-_SNAP_JS = ("try{var {getCollector}=ChromeUtils.importESModule("
+SNAPSHOT_JS = ("try{var {getCollector}=ChromeUtils.importESModule("
             "'resource://gre/modules/TrackingObserver.sys.mjs');var c=getCollector();"
             "return c?JSON.stringify(c.snapshot()):'[]';}catch(e){return 'ERR:'+e;}")
 _COOKIE_JS = ("try{let o=[];for(let c of Services.cookies.cookies){o.push({name:c.name,host:c.host});}"
@@ -156,7 +156,7 @@ class Session:
     def snapshot(self):
         time.sleep(1.2)  # let the observer's 500ms actor drain feed the parent Collector
         with self.m.using_context("chrome"):
-            raw = self.m.execute_script(_SNAP_JS)
+            raw = self.m.execute_script(SNAPSHOT_JS)
         if raw.startswith("ERR:"): raise RuntimeError("snapshot: " + raw)
         out = []
         for r in json.loads(raw):
