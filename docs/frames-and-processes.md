@@ -3,6 +3,16 @@
 A driven browser isolates sites and keeps pages in the bfcache, as stock Firefox
 does. A page can tell when either is off, so Juggler works with both.
 
+One launch keeps a page's sites in one process: a Linux or macOS identity on a
+Windows host. The launchers set `fission.webContentIsolationStrategy` to 0 there
+(over the build's default, which is Firefox's), because every process on that
+host first indexes the bundled fonts: a new site took 2.8 to 2.9 s, and a page
+with four cross-site iframes 8.0 to 8.5 s. A page can tell, as described at the
+top of `driven-cross-site-frames.py`. It lasts until
+[#345](https://github.com/lang315/camoufox/issues/345) is fixed
+(`windows-host-shares-a-process-between-sites` in `ci/tribal-rules.yml`).
+A value of yours in `firefox_user_prefs` is kept.
+
 ## One set of agents per local root
 
 Firefox gives a cross-site iframe a process of its own. `content/main.js`
@@ -62,4 +72,6 @@ Init scripts do not run again. The document is as it was left, and so are the
 worlds the driver made in it.
 
 Tests: `driven-cross-site-frames.py` and `driven-bfcache.py` in
-`browser/tests/playwright/patches/`.
+`browser/tests/playwright/patches/`. The first reads which process a frame is in
+from `/proc`, so only on Linux: no guard reports a shared process on Windows or
+macOS.

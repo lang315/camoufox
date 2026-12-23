@@ -12,6 +12,46 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #828: the resolver picked a Playwright suite above pythonlib's ceiling
+
+- **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.
+- **Cause**: `firefox_pinned_by()` returned `None` for any exception, so a failed request dropped a tag without a word. `resolve()` tested above the ceiling when no suite was left below it. `pins()` also read only the 10 newest tags before the ceiling filter, and `v1.62.0` was already the 10th. That requests failed in that run is inferred: nothing logged them.
+- **Fix**: only a 404 leaves a tag out; any other error uses the built-in table and logs it. `pins()` applies the ceiling before its limit, to the table too. No suite below the ceiling is a `SystemExit` naming it.
+- **Evidence**: four tests in `ci/tests/test_ci.py` with a faked `http_json` fail on the old code (a short list instead of the table, `v1.74.0` instead of `v1.62.0`, no `SystemExit`) and pass now.
+- **What misled**: run 51230253044, with the same code, chose `v1.62.0`, so the resolver looked right.
+
+## #788: every new site took about 3 s on a Windows host with another OS's identity
+
+**Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
+
+**Symptom.** With site isolation back in a driven browser, `driven-cross-site-frames.py` needed minutes on Windows. A launch with `os="linux"` took 2.8 to 2.9 s for each new site, and 8.0 to 8.5 s for a page with four cross-site iframes, against 0.03 to 0.12 s on the build before the sync.
+
+**Root cause.** With a Linux or macOS identity on Windows every process builds DirectWrite's index of the bundled fonts before its first layout (`gfxDWriteFontList.cpp`, #345). Before the sync Juggler kept a page's sites in one process, so only the first page paid. Site isolation starts a process per site.
+
+**Fix.** The three launchers default `fission.webContentIsolationStrategy` to 0 for that host and identity (`windows-host-shares-a-process-between-sites` in `ci/tribal-rules.yml`). Spare processes (`dom.ipc.processPrelaunch.enabled`) were measured and left off: the four-iframe page still took 3.5 to 3.7 s, because there are three of them.
+
+**Evidence.** Run 51279369938 on Windows build 51230241036: the response came after 10 ms and the commit after 2.8 s, all of it process start. With `gfx.bundled-fonts.activate` 0 and nothing else changed, a new site took 0.13 to 0.18 s. Red to green in run 51292512222, same build, three launches of each: with the pref back at 1 the third and fourth sites took 2.8 to 2.9 s and the four-iframe page 7.8 to 7.9 s, with a new process for each site. With the launchers' default no process was started, the sites took 0.03 to 0.3 s and the page 0.14 to 0.31 s, apart from waits of 0.9 to 5.5 s that fell on at most two of a launch's pages. A wait of that kind is in the build before the sync too (run 51279369938). It fits uBlock Origin's hold on page requests while it compiles its lists (`ubo-lists-pinned-to-bundled`), which was not proven. All 111 guards that apply on Windows passed in the same run.
+
+**What misled the investigation.** The guard run printed one timeout for one guard, which looked like that guard's own fault. It had a fault, and the slow navigation under it showed only when phases were timed on both builds.
+
+## #788: three patch guards were red on Windows, and the browser was not at fault
+
+**Resolved by:** #788.
+
+**Symptom.** The first full guard run on a Windows build of the 18b9d659 sync (e2e run 51255371685): `context-hevc.py` failed 8 checks, `driven-cross-site-frames.py` ran into its 600 s limit, and `headless-gpu-webrender.py` found software WebRender.
+
+**Root cause.** Each guard expected something stock Firefox does not do on that host.
+
+- On Windows Firefox takes HEVC as supported until its GPU process has reported its codecs (`RemoteMediaManagerChild::Supports`). Headless had no GPU process before `layers.gpu-process.allow-headless`, so the guess was never corrected, and the guard took it for the host's answer.
+- With no position override and location denied in Windows, Firefox asks the person at the machine, and the request's `timeout` starts only after the answer. The read after the override was cleared never came back.
+- Firefox refuses a hosted runner's GPU, with a window too.
+
+**Fix.** `context-hevc.py` takes the host's answer once it is final. `driven-cross-site-frames.py` ends that one read after 5 s, and still needs the same page to have read the override first. `headless-gpu-webrender.py` compares headless with stock Firefox with a window on the same host, feature by feature. On a host that decodes no HEVC only the launch that claims yes tells a context's own answer from the launch's, and on one whose GPU is refused the last guard does not check hardware drawing.
+
+**Evidence.** Stock with a window went from supported to not supported after 189 and 194 ms, stock headless never did, and with that pref on it did after 174 and 133 ms. Stock, Playwright's Firefox and both Camoufox builds gave no answer to the cleared read, and all of them did with `geo.prompt.open_system_prefs` off (run 51268622977). The fixed guards are green on build 51230241036. `headless-gpu-webrender.py` is red on the build before the sync, and `context-hevc.py` is red when a context's own state is left out (run 51279369938).
+
+**What misled the investigation.** `context-hevc.py` had been green on Windows, on a guess.
+
 ## #823: a removed iframe's `screen.orientation` answered where stock throws
 
 **Resolved by:** #823.
@@ -22,7 +62,7 @@ later change should read first.
 
 **Fix.** Both getters do stock's work first, its throw included, and then return the config's value, which each reads once per process (#821).
 
-**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. The build with the fix is **pending**. `getter-cost-parity.py` times `screen.orientation.angle` too.
+**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. Green on Windows build 51230241036, in e2e run 51255371685. `getter-cost-parity.py` times `screen.orientation.angle` too: at most 1.06x stock's cost there, scaled by the control (run 51268622977).
 
 **What misled the investigation.** The guard existed and was green: it compared four values with recorded numbers, and orientation was not among them. With the stock arm, `colorDepth` and `pixelDepth` were red on that build too, which looked like a second bug: the build is of the cfb337ba sync, and upstream's fix for those two came with 18b9d659.
 
@@ -36,7 +76,7 @@ later change should read first.
 
 **Fix.** The value is resolved to an `OrientationType` once per process, which is safe because `CAMOU_CONFIG` is parsed once and no per-context store or setter holds an orientation. It is returned after stock's own work, as `WorkerNavigator::GlobalPrivacyControl` does. Returning it first was rejected: a getter that skips stock's work can fall under the guard's lower bound (half of stock's cost), as `screen.width` once did. An unset key still gives stock's answer, and an unknown value still gives `portrait-primary`.
 
-**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. Browser measurements are **pending**: no build has this change yet, so neither the upper nor the lower bound has been measured with it.
+**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. On Windows build 51230241036 the guard is green on both bounds (e2e runs 51255371685 and 51268622977). In the second, `screen.orientation.type` took 40.0 ns against stock's 32.3, 1.09x once scaled, and 39.4 ns, 1.05x, in a context with its own identity.
 
 **What misled the investigation.** The guard used this getter as its unspoofed control (#787, below), and its verdict changes between runs on one build because the cost sits near the limit.
 
@@ -81,6 +121,102 @@ later change should read first.
 **Evidence.** One test per launcher, red before: the probe's environment was empty. Green after. Not measured on a GPU: no hosted runner has one.
 
 **What misled the investigation.** Nothing: the maintainer's reading in the issue named it.
+
+## #811: goapi's `Connection` recorded why it ended with no synchronisation
+
+- **Symptom**: `go test -race` reports a data race on `Connection.closeErr` when a write fails while other calls are pending; those calls read `juggler: connection closed` instead of the write's error.
+- **Cause**: the read loop assigned `closeErr` outside `closeOnce`, while a pending `Call` or `Err` read it after `closed` was closed by whoever got there first. `Close` with calls pending could already do this; closing on a failed write added a second way.
+- **Fix**: `closeErr` is set inside `closeOnce`, before `closed` is closed, so the first to end the connection records the reason, and `Err` reads it only once `closed` is closed.
+- **Evidence**: `TestTheReasonForClosingIsWrittenOnce` under `-race`: `WARNING: DATA RACE` and `call: juggler: connection closed` before, green after. CI runs `go test` without `-race`, so there the test only checks the error each call reads.
+
+## #811: goapi's `Page.Close` returned while `Pages()` still listed the page
+
+- **Symptom**: `camoufox mcp`'s `tabs` list failed with `cannot find session with id` right after a new tab that failed to load, seen once on a hosted Linux runner (run 51119612814).
+- **Cause**: Juggler answers `Page.close` before `Browser.detachedFromTarget`, and only that event removed the page from its context. A list taken in between asked a session that was gone.
+- **Fix**: `Page.Close` removes the page once the browser accepts the close. The polling loop `CloseTab` had for this is gone. `Close` and the detach handler also call `finish` before `dropPage`: `publish` checks `closed` and then appends, so the other order could list a dropped page again, and after a detach nothing would remove it. That ordering was found by reading; it was not reproduced and has no test of its own.
+- **Evidence**: `TestAClosedPageIsNotListed` answers `Page.close` and never detaches: `after Close returned, 1 pages listed` before, green after.
+- **What misled**: the close of a tab on request waited for the list to drop it, so only the failed-load path showed it.
+
+## #811: a call a browser's exit failed could return before `Done` was closed
+
+**Resolved by:** #811.
+
+**Symptom.** Found in review: `camoufox mcp` waited 200 ms after every failed tool call to learn whether the browser had exited.
+
+**Root cause.** `Connection.readLoop` (`goapi/pkg/juggler/dispatcher.go`) failed the pending calls first and closed `Done` as it returned, so a caller could see its error while the connection still looked alive. A failed pipe write returned its error and left the connection open, with part of a frame possibly written.
+
+**Fix.** `readLoop` closes `Done` and nothing else: `Call` already waits on it. A failed write closes the connection. The wait is gone.
+
+**Red to green.** `TestDoneIsClosedBeforeAPendingCallFails` (`Done waited for the pending calls`) and `TestAFailedWriteClosesTheConnection` (`the connection is still open`) before, pass after.
+
+## #811: goapi's `QuerySelectorAll` leaked the handle of its list
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading while bounding the MCP snapshot: every `QuerySelectorAll` left one handle to the node list alive in the page's execution context until the page navigated.
+
+**Root cause.** `QuerySelectorAll` (`goapi/element.go`) got the node list as a handle, fetched each element from it, and did not dispose of the list.
+
+**Fix.** `QuerySelectorFirst`, which `QuerySelectorAll` now calls, disposes of it.
+
+**Red to green.** `TestQuerySelectorFirstFetchesNoMoreThanAsked` expects the `Runtime.disposeObject`.
+
+## #811: goapi's `WithUserDataDir` failed on Linux for a directory that did not exist
+
+**Resolved by:** #811.
+
+**Symptom.** On Linux, `Launch` with `WithUserDataDir` naming a new directory failed with `camoufox: Browser.enable: juggler: EOF`. The same launch worked on Windows. First seen in `camoufox mcp --profile` (Tests run 50996489002, job 157447407337).
+
+**Root cause.** `Launch` passed the path to `-profile` and made no directory. Firefox creates a missing one on Windows and macOS, but its Linux `XRE_GetFileFromPath` (`toolkit/profile/nsToolkitProfileService.cpp`) calls `realpath`, which fails for a path that does not exist, so the browser exits at startup. Every earlier test passed an existing directory.
+
+**Fix.** `Launch` creates a caller's directory (0700) before it starts the browser, as Playwright does for a persistent context.
+
+**Red to green.** `TestLaunchCreatesANewUserDataDir` (no browser): `the user data dir was not made` before, pass after.
+
+**What misled.** `Browser.enable: juggler: EOF` reads as a protocol failure; it is the browser exiting.
+
+## #811: goapi's `WaitFor` failed when the page navigated while it waited
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading `WaitFor` for the MCP server's `wait` tool, which follows a `click` that loads a page: a wait that overlaps a navigation fails with `Failed to find execution context` instead of waiting for the element on the new page.
+
+**Root cause.** `waitState` (`goapi/wait.go`) returned any error of a poll. A navigation destroys the execution context a poll asks in, and `Page.Evaluate` already treats that error as "ask again" (`isContextGone`); the wait loop did not.
+
+**Fix.** The loop goes on polling on `isContextGone`, until its own timeout or the caller's context ends it.
+
+**Evidence.** `TestWaitForSurvivesANavigation` answers the first poll of a scripted browser with that error: red before the fix (`client never sent Runtime.callFunction`), green with it.
+
+**What misled.** Nothing: the failure was found by reading the code, not from a report.
+
+## #794: naming the host's own GPU added canvas noise
+
+**Resolved by:** #794.
+
+**Symptom.** `launch_options(os=<host>, webgl_config=<the host's GPU>)` turned on the random canvas readback and warned, although the canvas is that GPU's own.
+
+**Root cause.** `plan_rendering` (and `planRendering` in TypeScript and goapi) took a boolean "a GPU is named" and covered every named GPU without comparing it with the host probe's answer.
+
+**Fix.** The planner takes the names the identity will claim. With the canvas mode left to the launcher and WebGL on, a single recorded pair equal to the probe's is claimed uncovered; anything else, a failed probe included, is covered as before. The config's `webGl:*` names are kept over `webgl_config`'s device, so both must be the host's.
+
+**Evidence.** Before the fix, with a faked probe: Python 7 failures, TypeScript 6, goapi 3 subtests (`WithWebGLConfig`, `config`, `a failed probe`). All pass after it. Not measured on a real GPU.
+
+**What misled the investigation.** A preset naming an AMD iGPU is dropped beside some drawn core counts, so a preset test built on it could pass without the preset; the tests name an NVIDIA GPU.
+
+## #817: the Windows goapi step was red on every branch
+
+**Resolved by:** #817. Test-only.
+
+**Symptom.** The `goapi browser tests` step of the Windows e2e leg failed 14 test names with no `goapi` change (run 50991276065, job 157422574845), so a new Windows failure was easy to miss.
+
+**Root cause.** Four, unrelated. (1) Nine tests launched a fake browser named `camoufox-bin`, and `exec.LookPath` on Windows finds only a file with an executable extension. (2) `TestCommandsMatchPythonlib` put a native `<cache>` into vectors recorded on Linux and left the `/` under it. (3) Two tests need a GPU fpgen recorded, and the hosted runner renders on `Microsoft Basic Render Driver` in a spelling fpgen did not record. (4) `TestElementPrimitives` ran against a release older than its fix (#637).
+
+**Fix.** (1) `ExeName` names every fake browser; the golden bundle, which Python and TypeScript read too, is copied and the executable added to the copy. (2) Only the path recorded under `<cache>` takes the host's separator. Replacing every `/` would break a build's name (`official/stable/152.0-beta.30`), and normalising the launcher's output would pass a wrong separator. (3) The two tests are not applicable under Windows on that driver in a spelling fpgen did not record (`windows-basic-render-driver-is-not-applicable` in `ci/tribal-rules.yml`). (4) No change; a build that holds the fix passes.
+
+**Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: Windows e2e run 51018166739, job 157513965772, on build 50993558062: 665 passed, 0 failed, 5 skipped (the two tests above and three that generate vectors).
+
+**What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
+
 
 ## #820: the screen-geometry tests failed on a zoomed draw
 

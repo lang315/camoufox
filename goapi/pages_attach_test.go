@@ -141,3 +141,21 @@ func TestUnawaitedPageDuringNewPageIsKept(t *testing.T) {
 		})
 	}
 }
+
+// The browser answers Page.close before it detaches the target, so a caller
+// that lists the pages next must not be handed the closed one.
+func TestAClosedPageIsNotListed(t *testing.T) {
+	h := newAttachHarness(t)
+	h.attach("t1", "s1")
+	h.waitReported(t, 1)
+	done := make(chan error, 1)
+	go func() { done <- h.reported()[0].Close(context.Background()) }()
+	id := h.awaitRequest(t, "Page.close")
+	h.send(fmt.Sprintf(`{"id":%d,"sessionId":"s1","result":{}}`, int64(id)))
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if left := h.bc.Pages(); len(left) != 0 {
+		t.Errorf("after Close returned, %d pages listed", len(left))
+	}
+}

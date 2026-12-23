@@ -538,7 +538,14 @@ func isContextGone(err error) bool {
 // Close shuts the page down via Page.close.
 func (p *Page) Close(ctx context.Context) error {
 	defer p.finish()
-	return p.session.Call(ctx, "Page.close", map[string]any{"runBeforeUnload": false}, nil)
+	if err := p.session.Call(ctx, "Page.close", map[string]any{"runBeforeUnload": false}, nil); err != nil {
+		return err
+	}
+	// The browser detaches the target after it replies. finish comes first, so
+	// a publish still pending sees the page closed and does not list it again.
+	p.finish()
+	p.bc.dropPage(p)
+	return nil
 }
 
 // finish releases what the page owns: its event handlers and its closed

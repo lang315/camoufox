@@ -3,6 +3,7 @@
 package camoufox
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -226,6 +227,9 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 			return nil, fmt.Errorf("camoufox: create profile dir: %w", err)
 		}
 		ownsProfileDir = true
+	} else if err := os.MkdirAll(profileDir, 0o700); err != nil {
+		// Firefox on Linux refuses a -profile that does not exist.
+		return nil, fmt.Errorf("camoufox: create user data dir: %w", err)
 	}
 	defer func() {
 		if ownsProfileDir && !launched {
@@ -720,13 +724,30 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 		warnKeptIncoherent(warn, dropped)
-		// A GPU the caller or a preset named, as plan_rendering's named_gpu.
-		namedGPU := lc.webglConfig != nil || cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
+		// The names the caller or a preset gave, as plan_rendering's named_gpus.
+		// The config's are kept over WithWebGLConfig's device, so both must be
+		// the host's.
+		var namedGPUs []gpu
+		claimed := gpu{cfg.WebGLVendor, cfg.WebGLRenderer}
+		if pin := lc.webglConfig; pin != nil {
+			namedGPUs = append(namedGPUs, *pin)
+			claimed = gpu{cmp.Or(claimed[0], pin[0]), cmp.Or(claimed[1], pin[1])}
+		}
+		if claimed[0] != "" && claimed[1] != "" {
+			namedGPUs = append(namedGPUs, claimed)
+		}
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
-			targetOS, hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
-			func() (*gpu, error) { return hostGPU(ctx, lc) },
+			targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
+			func() (*gpu, error) {
+				h, err := hostGPU(ctx, lc)
+				// planRendering covers a named GPU the probe cannot confirm.
+				if err != nil && len(namedGPUs) > 0 {
+					fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
+				}
+				return h, err
+			},
 		)
 		if err != nil {
 			return nil, err
@@ -734,7 +755,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
 		}
-		// Not namedGPU: any named renderer fixes the CPU, while named_gpu decides the canvas only.
+		// Not namedGPUs: any named renderer fixes the CPU, while named_gpus decides the canvas only.
 		gpuDrawn = lc.webglConfig == nil && cfg.WebGLRenderer == "" && lc.claimedHostGPU == nil
 		if !webglOff {
 			// The device behind the named, claimed or drawn GPU, as the webgl
@@ -924,6 +945,7 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
 	setLookAndFeel(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
+	setSiteIsolation(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it
@@ -1016,6 +1038,16 @@ func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
 		style = 4
 	}
 	setDefault(prefs, "widget.non-native-theme.scrollbar.style", style)
+}
+
+// setSiteIsolation keeps a page's sites in one process for another OS's identity on
+// a Windows host, as utils.py does: every process there indexes the bundled fonts
+// first, about 3 s of CPU, and site isolation starts one per site. It goes when
+// #345 is fixed (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
+func setSiteIsolation(prefs map[string]any, osDir, hostOS string) {
+	if osDir != "windows" && hostOS == "windows" {
+		setDefault(prefs, "fission.webContentIsolationStrategy", 0)
+	}
 }
 
 // setLookAndFeel pins the scrollbars and the wheel to the claimed OS, as utils.py
@@ -1533,8 +1565,8 @@ func (b *Browser) subscribeAttach() {
 		delete(b.pages, d.TargetID)
 		b.mu.Unlock()
 		if p != nil {
-			p.bc.dropPage(p)
 			p.finish()
+			p.bc.dropPage(p)
 		}
 	})
 }
@@ -1619,6 +1651,10 @@ func (b *Browser) teardown() {
 		_ = os.RemoveAll(b.profileDir)
 	}
 }
+
+// Done is closed once the connection to the browser ends: by Close, or because
+// the browser exited.
+func (b *Browser) Done() <-chan struct{} { return b.conn.Done() }
 
 // Info returns the result of Browser.getInfo (userAgent + version)
 // captured at launch.

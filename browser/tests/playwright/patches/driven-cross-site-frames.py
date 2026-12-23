@@ -216,8 +216,11 @@ def settings(browser, port):
     page.go_back()
     seen = page.evaluate(OVERRIDES)
     yield "a page from the cache has them as they are now", seen == {**want, "print": False, "dark": True}, seen
-    where = """() => new Promise(done => navigator.geolocation.getCurrentPosition(
-        at => done(at.coords.latitude), error => done('none'), {timeout: 1500, maximumAge: 0}))"""
+    # Without an override Firefox may ask the person at the machine for the OS's location permission (a host that
+    # denies it, as hosted Windows does), and the request's own timeout starts only after the answer. Stock waits too.
+    # "no answer" counts only for the cleared read: the same page has to have read the override first.
+    where = """() => new Promise(done => { setTimeout(done, 5000, 'no answer'); navigator.geolocation.getCurrentPosition(
+        at => done(at.coords.latitude), error => done('none'), {timeout: 1500, maximumAge: 0}) })"""
     context.grant_permissions(["geolocation"])
     context.set_geolocation({"latitude": 12.5, "longitude": 1})
     page.goto(top + "next")

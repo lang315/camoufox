@@ -1454,29 +1454,47 @@ export type HostIdentity = [TargetOS | null, Gpu | null];
  * Whether the canvas is covered, and the host GPU the identity claims.
  *
  * The canvas renders on the host, so the identity claims the host's GPU when it
- * can: on the host's OS, with no GPU named, a GPU or software renderer fpgen has
- * recorded there. With WebGL off no GPU is claimed. Any other identity
- * contradicts the pixels, so the canvas is covered unless the caller chose
- * canvas_noise: false.
+ * can: on the host's OS, a GPU or software renderer fpgen has recorded there,
+ * with no GPU named or (canvasNoise unset) only that one named. With WebGL off
+ * no GPU is claimed. Any other identity contradicts the pixels, so the canvas
+ * is covered unless the caller chose canvas_noise: false.
  */
 export async function planRendering(
 	targetOs: string | null,
 	canvasNoise: boolean | null | undefined,
-	namedGpu: boolean,
+	namedGpus: Gpu[],
 	webglDisabled: boolean,
 	probe: () => Promise<Gpu | null>,
 ): Promise<[boolean, Gpu | null]> {
 	if (canvasNoise) return [true, null];
-	if (targetOs && targetOs === utilsDeps.hostOsKey() && !namedGpu) {
-		const host = webglDisabled ? null : await probe();
-		if (host === null) return [false, null];
-		const recorded = await utilsDeps.firefoxGpus(targetOs);
-		if (
-			recorded.some(
-				([vendor, renderer]) => vendor === host[0] && renderer === host[1],
-			)
+	if (targetOs && targetOs === utilsDeps.hostOsKey()) {
+		const isRecorded = async (gpu: Gpu) =>
+			(await utilsDeps.firefoxGpus(targetOs)).some(
+				([vendor, renderer]) => vendor === gpu[0] && renderer === gpu[1],
+			);
+		const [named] = namedGpus;
+		if (!named) {
+			const host = webglDisabled ? null : await probe();
+			if (host === null) return [false, null];
+			if (await isRecorded(host)) return [false, host];
+		} else if (
+			canvasNoise == null &&
+			!webglDisabled &&
+			namedGpus.every(([v, r]) => v === named[0] && r === named[1]) &&
+			(await isRecorded(named))
 		) {
-			return [false, host];
+			let host: Gpu | null = null;
+			try {
+				host = await probe();
+			} catch (error) {
+				FallbackWarning.warn(
+					"Probing the host's GPU",
+					"the canvas placeholder",
+					error,
+				);
+			}
+			if (host && host[0] === named[0] && host[1] === named[1])
+				return [false, host];
 		}
 	}
 	return [canvasNoise == null, null];
@@ -1500,12 +1518,13 @@ export async function hostIdentity(
 ): Promise<HostIdentity | null> {
 	const prefs = fromOptions.firefoxUserPrefs ?? {};
 	if (canvasNoise != null || hasCanvasPlaceholder(prefs)) return null;
-	// Without the placeholder, the launch claimed the host's OS and no named GPU.
+	// Without the placeholder, the launch claimed the host's OS, and either no
+	// named GPU or the host's own: the probe answers for both.
 	const hostOs = utilsDeps.hostOsKey();
 	const [covered, gpu] = await planRendering(
 		hostOs,
 		undefined,
-		false,
+		[],
 		webglPrefOff(prefs),
 		() =>
 			utilsDeps.hostGpu(
@@ -2454,6 +2473,14 @@ export async function launchOptions({
 		);
 	}
 
+	// Another OS's identity on a Windows host: every process indexes the bundled
+	// fonts first, about 3 s of CPU, and site isolation starts one per site. Keep
+	// a page's sites in one process until #345 is fixed
+	// (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
+	if (targetOs !== "win" && utilsDeps.hostOsKey() === "win") {
+		setInto(firefox_user_prefs, "fission.webContentIsolationStrategy", 0);
+	}
+
 	// Per-character font fallback, synchronous for a linux identity and for any
 	// identity of another OS than the host's: with async fallback on, the first
 	// measurement of a character only one bundled family provides returns the
@@ -2747,11 +2774,20 @@ export async function launchOptions({
 
 	// block_webgl, or the caller's own pref: either turns WebGL off for the plan.
 	const webglOff = Boolean(block_webgl) || webglPrefOff(firefox_user_prefs);
+	// The names the caller or a preset gave. mergeInto keeps the config's over
+	// webgl_config's device, so both must be the host's.
+	const device: any[] = pyTruthy(webgl_config) ? (webgl_config as Gpu) : [];
+	const claimed = [
+		config["webGl:vendor"] ?? device[0],
+		config["webGl:renderer"] ?? device[1],
+	];
+	const namedGpus = [device, claimed].filter(
+		(pair) => pyTruthy(pair[0]) && pyTruthy(pair[1]),
+	) as Gpu[];
 	const [coverCanvas, host] = await planRendering(
 		targetOs,
 		canvas_noise,
-		pyTruthy(webgl_config) ||
-			(pyTruthy(config["webGl:vendor"]) && pyTruthy(config["webGl:renderer"])),
+		namedGpus,
 		webglOff,
 		() =>
 			utilsDeps.hostGpu(resolvedExecutable, headless, env, firefox_user_prefs),

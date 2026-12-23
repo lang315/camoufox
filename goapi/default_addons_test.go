@@ -5,7 +5,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 )
@@ -15,9 +14,7 @@ import (
 func planWithBundle(t *testing.T, bundled bool, opts ...Option) (addons []string, ubo, warned string) {
 	t.Helper()
 	exe, _ := fakeBundle(t)
-	if runtime.GOOS == "windows" {
-		exe += ".exe"
-	}
+	exe = ExeName(exe)
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}

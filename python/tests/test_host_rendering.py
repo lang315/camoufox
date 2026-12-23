@@ -11,6 +11,7 @@ import sys
 import time
 import warnings
 from contextlib import contextmanager
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -19,7 +20,7 @@ import orjson  # noqa: E402
 import pytest  # noqa: E402
 
 from camoufox import host_rendering, sync_api, utils  # noqa: E402
-from camoufox._warnings import LeakWarning  # noqa: E402
+from camoufox._warnings import FallbackWarning, LeakWarning  # noqa: E402
 from camoufox.host_rendering import (  # noqa: E402
     BASELINE_OVERRIDES_PREF,
     CANVAS_PLACEHOLDER_TARGETS,
@@ -110,13 +111,80 @@ class TestHostOs:
 
         assert not placeholder(options)
 
-    def test_a_pinned_gpu_is_kept_without_a_probe_and_covers_the_canvas(self):
+    @pytest.mark.parametrize(
+        "named",
+        [
+            {"webgl_config": OTHER_GPU},
+            {"config": {"webGl:vendor": OTHER_GPU[0], "webGl:renderer": OTHER_GPU[1]}},
+            {"fingerprint_preset": {
+                "navigator": {
+                    "platform": "Linux x86_64",
+                    "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+                },
+                "webgl": {"unmaskedVendor": OTHER_GPU[0], "unmaskedRenderer": OTHER_GPU[1]},
+            }},
+        ],
+        ids=["webgl_config", "config", "preset"],
+    )
+    # An NVIDIA GPU: a preset's AMD iGPU is dropped beside some core counts.
+    def test_naming_the_hosts_own_gpu_claims_it_without_noise(self, named):
+        with on_host(OTHER_GPU), warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            options, config = launch(os="linux", i_know_what_im_doing=False, **named)
+            identity = utils.host_identity(options, None)
+
+        assert (config["webGl:vendor"], config["webGl:renderer"]) == OTHER_GPU
+        assert not placeholder(options)
+        assert not [w for w in caught if "canvas_noise=False" in str(w.message)]
+        assert identity == ("lin", OTHER_GPU)
+
+    def test_contexts_of_a_launch_naming_the_hosts_gpu_refuse_another(self):
+        with on_host(HOST_GPU):
+            options, _ = launch(os="linux", webgl_config=HOST_GPU)
+            browser = SimpleNamespace(_camoufox_host_identity=utils.host_identity(options, None))
+
+        with pytest.raises(ValueError, match="canvas_noise=True"):
+            utils.context_identity(browser, None, {
+                "navigator": {"platform": "Linux x86_64"},
+                "webgl": {"unmaskedVendor": OTHER_GPU[0], "unmaskedRenderer": OTHER_GPU[1]},
+            })
+
+    def test_a_named_gpu_with_no_webgl_on_the_host_covers_the_canvas(self):
+        with on_host(None):
+            options, _ = launch(os="linux", webgl_config=HOST_GPU)
+
+        assert placeholder(options)
+
+    def test_a_failed_probe_covers_a_named_gpu_and_says_so(self):
+        def failing(*args):
+            raise RuntimeError("Host GPU probe failed")
+
+        with on_host(HOST_GPU), mock.patch.object(utils, "host_gpu", failing), warnings.catch_warnings(
+            record=True
+        ) as caught:
+            warnings.simplefilter("always")
+            options, _ = launch(os="linux", webgl_config=HOST_GPU)
+
+        assert placeholder(options)
+        assert any(issubclass(w.category, FallbackWarning) for w in caught)
+
+    def test_two_different_names_are_not_the_hosts_gpu(self):
+        # The config's names are the ones claimed, over webgl_config's device.
+        with on_host(HOST_GPU):
+            options, _ = launch(
+                os="linux", webgl_config=OTHER_GPU,
+                config={"webGl:vendor": HOST_GPU[0], "webGl:renderer": HOST_GPU[1]},
+            )
+
+        assert placeholder(options)
+
+    def test_a_pinned_gpu_that_is_not_the_hosts_covers_the_canvas(self):
         with on_host(HOST_GPU) as probes:
             options, config = launch(os="linux", webgl_config=OTHER_GPU)
 
         assert (config["webGl:vendor"], config["webGl:renderer"]) == OTHER_GPU
         assert placeholder(options)
-        assert probes == []
+        assert probes == [("/nonexistent/camoufox", False)]
 
     def test_a_named_gpu_in_the_config_covers_the_canvas(self):
         with on_host(HOST_GPU) as probes:
@@ -126,7 +194,7 @@ class TestHostOs:
 
         assert (config["webGl:vendor"], config["webGl:renderer"]) == OTHER_GPU
         assert placeholder(options)
-        assert probes == []
+        assert probes == [("/nonexistent/camoufox", False)]
 
     def test_a_pinned_gpu_stays_uncovered_on_request(self):
         with on_host(HOST_GPU):

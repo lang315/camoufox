@@ -12,8 +12,8 @@ A context's OS is its own only where the canvas allows it. On a launch that
 leaves the canvas uncovered, with `canvas_noise` left at its default,
 `new_context(os=<non-host>)` raises, because the canvas renders as the host
 ([`cross-os-canvas-is-the-rfp-placeholder`](../ci/tribal-rules.yml)). That is a
-launch on the host's OS that names no GPU and renders on a GPU fpgen has
-recorded there, or in software. Launch with `canvas_noise=True` to give a
+launch on the host's OS that names no GPU, or the host's own, and renders on a
+GPU fpgen has recorded there, or in software. Launch with `canvas_noise=True` to give a
 context another OS. An explicit `canvas_noise=False` lifts the check too: the
 context then claims another OS while its pixels are the host's, with this
 fork's seeded canvas noise on them.
@@ -188,7 +188,7 @@ A spoofed getter checks the per-context value first, then `CAMOU_CONFIG` through
 |---|---|
 | `fission.autostart = true` | Disabled Fission is detectable; cross-process storage makes per-context values work with it |
 
-`fission.webContentIsolationStrategy` keeps Firefox's value: a cross-site iframe has a process of its own ([frames-and-processes.md](frames-and-processes.md)), and init scripts set its context's values there. `dom.ipc.processCount` and `dom.ipc.processPrelaunch.enabled` are not overridden: a prelaunched process takes its context's values like any other (measured 2026-10-26, 3 contexts x 3 rounds).
+`fission.webContentIsolationStrategy` keeps Firefox's value: a cross-site iframe has a process of its own ([frames-and-processes.md](frames-and-processes.md)), and init scripts set its context's values there. The launchers set it to 0 for another OS's identity on a Windows host, until #345 is fixed. `dom.ipc.processCount` is not overridden. `dom.ipc.processPrelaunch.enabled` is off to save memory: a prelaunched process takes its context's values like any other (measured 2026-10-26, 3 contexts x 3 rounds).
 
 ## Patch details
 

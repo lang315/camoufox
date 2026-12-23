@@ -21,8 +21,11 @@ on the GPU. A -headless launch with no node
 stays on "WebRender (Software)", as stock headless does, and so does one naming
 a GPU that does not open. A host with no GPU (CI's) checks only those two.
 
-macOS and Windows need no node: a -headless launch uses the machine's GPU. It
-also runs the GPU process (layers.gpu-process.allow-headless in camoufox.cfg),
+macOS and Windows need no node: a -headless launch draws as a window does there,
+so it must report what stock Firefox of the same version reports with a window
+(--stock <firefox binary>, else downloaded as stock-gpu-parity does). On a host
+whose GPU Firefox refuses (hosted Windows) both draw in software, and the guard
+proves the GPU process only, not hardware drawing. Headless also runs the GPU process (layers.gpu-process.allow-headless in camoufox.cfg),
 which stock headless turns off: without it accelerated canvas and WebGPU are
 off there, so a page read CPU-drawn canvas pixels and got no WebGPU adapter.
 
@@ -38,11 +41,10 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import Marionette, free_port, marionette_args, marionette_env, resolve_binary  # noqa: E402
+from helpers import Marionette, free_port, marionette_args, marionette_env, resolve_binary, stock_firefox  # noqa: E402
 
 SPEC = Path(__file__).resolve().parent / "headless-software-webgl.py"
 FEATURES = ("HW_COMPOSITING", "WEBRENDER", "ACCELERATED_CANVAS2D")
-GPU_PROCESS_FEATURES = (*FEATURES, "GPU_PROCESS", "WEBGPU")
 
 # No host has this many GPUs.
 NO_SUCH_NODE = "/dev/dri/renderD191"
@@ -62,7 +64,8 @@ Troubleshoot.snapshot().then(s => {
 DISPLAY = {"DISPLAY": ":0", "WAYLAND_DISPLAY": "wayland-0"}
 
 
-def graphics(binary: Path, render_node: str | None, display: dict[str, str] | None = None) -> dict:
+def graphics(binary: Path, render_node: str | None, display: dict[str, str] | None = None,
+             headless: bool = True) -> dict:
     port = free_port()
     profile = tempfile.mkdtemp(prefix="headless-gpu-wr-")
     Path(profile, "user.js").write_text(f'user_pref("marionette.port", {port});\n'
@@ -74,7 +77,7 @@ def graphics(binary: Path, render_node: str | None, display: dict[str, str] | No
     env.update(display or {})
     if render_node:
         env["CAMOU_HEADLESS_RENDER_NODE"] = render_node
-    proc = subprocess.Popen([str(binary), "-headless", "-no-remote", "-profile", profile, *marionette_args(),
+    proc = subprocess.Popen([str(binary), *(["-headless"] if headless else []), "-no-remote", "-profile", profile, *marionette_args(),
                              "about:blank"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             start_new_session=True)
     try:
@@ -100,13 +103,25 @@ def render_nodes() -> list[str]:
 def main() -> int:
     binary = resolve_binary()
     if sys.platform in ("darwin", "win32"):
-        got = graphics(binary, None)
-        print(f"  headless: {got.get('wr')} {({f: got['features'].get(f) for f in GPU_PROCESS_FEATURES})}")
-        off = [f for f in GPU_PROCESS_FEATURES if got["features"].get(f) != "available"]
-        if got.get("wr") != "WebRender" or off:
-            print(f"FAIL: headless composites with {got.get('wr')!r}; off: {off}")
+        def seen(browser: Path, headless: bool) -> dict:
+            got = graphics(browser, None, headless=headless)
+            return {"compositor": got.get("wr"), **got["features"]}
+
+        got, stock = seen(binary, True), seen(stock_firefox(), False)
+        print(f"  headless:             {got}\n  stock with a window:  {stock}")
+        if stock["compositor"] is None or stock.get("GPU_PROCESS") != "available":
+            print("FAIL: SETUP-INVALID, stock Firefox reports no GPU process with a window on this host")
             return 1
-        print("PASS: headless composites on the GPU, in the GPU process, as a headed browser does")
+        wrong = [k for k in sorted({*got, *stock}) if got.get(k) != stock.get(k)]
+        if wrong:
+            print(f"FAIL: headless reports {({k: got.get(k) for k in wrong})}, "
+                  f"stock with a window {({k: stock.get(k) for k in wrong})}")
+            return 1
+        if stock["compositor"] == "WebRender":
+            print("PASS: headless composites on the GPU, in the GPU process, as stock does with a window")
+        else:
+            print(f"PASS: headless runs the GPU process and draws as stock does with a window; this host's GPU is "
+                  f"refused to both ({stock['WEBRENDER']}), so hardware drawing is not checked here")
         return 0
     failures = []
     seen = {}

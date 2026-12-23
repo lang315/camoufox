@@ -11,8 +11,8 @@ import (
 )
 
 // plan_rendering's branches (#196, #581): the host branch probes only for an
-// identity on the host's OS with no GPU named and WebGL on, and claims a GPU
-// fpgen recorded.
+// identity on the host's OS with WebGL on, and claims a GPU fpgen recorded. A
+// named one it claims only when the probe reads the same.
 func TestRenderingPlanFollowsPlanRendering(t *testing.T) {
 	on, off := true, false
 	recorded := &gpu{"AMD", "Radeon HD 3200 Graphics, or similar"}
@@ -22,7 +22,8 @@ func TestRenderingPlanFollowsPlanRendering(t *testing.T) {
 		name          string
 		target        string
 		placeholder   *bool
-		named, webgl0 bool
+		named         []gpu
+		webgl0        bool
 		probe         *gpu
 		err           error
 		probes, cover bool
@@ -31,7 +32,13 @@ func TestRenderingPlanFollowsPlanRendering(t *testing.T) {
 		{name: "placeholder forced", target: "linux", placeholder: &on, cover: true},
 		{name: "another OS", target: "windows", cover: true},
 		{name: "another OS, opted out", target: "windows", placeholder: &off},
-		{name: "a named GPU", target: "linux", named: true, cover: true},
+		{name: "the host's GPU named", target: "linux", named: []gpu{*recorded}, probe: recorded, probes: true, host: recorded},
+		{name: "the host's GPU named, opted out", target: "linux", placeholder: &off, named: []gpu{*recorded}},
+		{name: "the host's GPU named, WebGL off", target: "linux", named: []gpu{*recorded}, webgl0: true, cover: true},
+		{name: "another GPU named", target: "linux", named: []gpu{{"ATI Technologies Inc.", "Radeon HD 3200 Graphics, or similar"}}, probe: recorded, cover: true},
+		{name: "an unrecorded GPU named", target: "linux", named: []gpu{*unrecorded}, probe: unrecorded, cover: true},
+		{name: "two GPUs named", target: "linux", named: []gpu{*recorded, *unrecorded}, probe: recorded, cover: true},
+		{name: "a named GPU, failed probe", target: "linux", named: []gpu{*recorded}, err: probeErr, probes: true, cover: true},
 		{name: "WebGL off", target: "linux", webgl0: true},
 		{name: "no WebGL on the host", target: "linux", probes: true},
 		{name: "a recorded host GPU", target: "linux", probe: recorded, probes: true, host: recorded},
@@ -44,9 +51,14 @@ func TestRenderingPlanFollowsPlanRendering(t *testing.T) {
 			probed = true
 			return c.probe, c.err
 		})
-		if !errors.Is(err, c.err) || probed != c.probes || cover != c.cover || !reflect.DeepEqual(host, c.host) {
+		// A named GPU's probe failure covers the canvas instead of failing.
+		wantErr := c.err
+		if len(c.named) > 0 {
+			wantErr = nil
+		}
+		if !errors.Is(err, wantErr) || probed != c.probes || cover != c.cover || !reflect.DeepEqual(host, c.host) {
 			t.Errorf("%s: covered %v, host %v, err %v, probed %v; want %v, %v, %v, %v",
-				c.name, cover, host, err, probed, c.cover, c.host, c.err, c.probes)
+				c.name, cover, host, err, probed, c.cover, c.host, wantErr, c.probes)
 		}
 	}
 }

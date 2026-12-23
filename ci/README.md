@@ -69,7 +69,9 @@ in full.
 Playwright trails Firefox and skips versions, so the suite's Firefox is often a
 release or two behind the browser. That is the normal case; the summary says
 which rule picked the tag. The ceiling exists because `camoufox.server` imports
-a private Playwright API and every Playwright minor may change Juggler.
+a private Playwright API and every Playwright minor may change Juggler. A tag
+without a `browsers.json` is skipped; any other failed request uses the built-in
+table of pins and logs the error. No suite below the ceiling fails the resolve.
 
 ```bash
 python3 -m ci.versions --json

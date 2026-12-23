@@ -80,3 +80,32 @@ func TestLaunchPrefsCarryTheWindowsIdentity(t *testing.T) {
 		t.Errorf("use_ucrt_math = %v on a %s host, want %v", prefs["javascript.options.use_ucrt_math"], config.HostOS(), want)
 	}
 }
+
+// On a Windows host every process of another OS's identity indexes the bundled
+// fonts first, seconds of CPU (#345), so utils.py keeps a page's sites in one
+// process there. Every other launch keeps Firefox's site isolation, and a
+// caller's value is kept.
+func TestAnotherOSOnAWindowsHostSharesAProcessBetweenSites(t *testing.T) {
+	const isolation = "fission.webContentIsolationStrategy"
+	for _, c := range []struct {
+		osDir, host string
+		want        any
+	}{
+		{"linux", "windows", 0},
+		{"macos", "windows", 0},
+		{"windows", "windows", nil},
+		{"macos", "linux", nil},
+		{"linux", "linux", nil},
+		{"windows", "linux", nil},
+		{"linux", "macos", nil},
+		{"macos", "macos", nil},
+	} {
+		if got := launchPrefs(&launchConfig{}, generatedConfig(t, c.osDir), c.host)[isolation]; got != c.want {
+			t.Errorf("%s on %s: %v, want %v", c.osDir, c.host, got, c.want)
+		}
+	}
+	caller := &launchConfig{firefoxUserPrefs: map[string]any{isolation: 1}}
+	if got := launchPrefs(caller, generatedConfig(t, "linux"), "windows")[isolation]; got != 1 {
+		t.Errorf("a caller's value became %v", got)
+	}
+}

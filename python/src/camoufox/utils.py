@@ -9,7 +9,7 @@ from os import environ, fspath
 from os.path import realpath
 from pathlib import Path
 from pprint import pprint
-from typing import Any, Callable, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
+from typing import AbstractSet, Any, Callable, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import orjson
@@ -1251,26 +1251,37 @@ def attach_context_defaults(browser: Any, no_viewport_default: bool) -> None:
 def plan_rendering(
     target_os: str,
     canvas_noise: Optional[bool],
-    named_gpu: bool,
+    named_gpus: AbstractSet[Gpu],
     webgl_disabled: bool,
     probe: Callable[[], Optional[Gpu]],
 ) -> Tuple[bool, Optional[Gpu]]:
     """Whether the canvas is covered, and the host GPU the identity claims.
 
     The canvas renders on the host, so the identity claims what Firefox reports
-    there when it can: on the host's OS, with no GPU named, a GPU or software
-    renderer fpgen has recorded there. With WebGL off no GPU is claimed. Any
-    other identity contradicts the pixels, so the canvas is covered unless the
-    caller chose canvas_noise=False.
+    there when it can: on the host's OS, a GPU or software renderer fpgen has
+    recorded there, with no GPU named or (canvas_noise=None) only that one
+    named. With WebGL off no GPU is claimed. Any other identity contradicts the
+    pixels, so the canvas is covered unless the caller chose canvas_noise=False.
     """
     if canvas_noise:
         return True, None
-    if target_os == _host_os_key() and not named_gpu:
-        host = None if webgl_disabled else probe()
-        if host is None:
-            return False, None
-        if host in firefox_gpus(target_os):
-            return False, host
+    if target_os == _host_os_key():
+        if not named_gpus:
+            host = None if webgl_disabled else probe()
+            if host is None:
+                return False, None
+            if host in firefox_gpus(target_os):
+                return False, host
+        elif canvas_noise is None and not webgl_disabled and len(named_gpus) == 1:
+            (named,) = named_gpus
+            if named in firefox_gpus(target_os):
+                try:
+                    host = probe()
+                except Exception as e:
+                    FallbackWarning.warn("Probing the host's GPU", 'the canvas placeholder', e)
+                    host = None
+                if host == named:
+                    return False, host
     return canvas_noise is None, None
 
 
@@ -1288,10 +1299,11 @@ def host_identity(from_options: Dict[str, Any], canvas_noise: Optional[bool]) ->
     prefs = from_options.get('firefox_user_prefs', {})
     if canvas_noise is not None or has_canvas_placeholder(prefs):
         return None
-    # Without the placeholder, the launch claimed the host's OS and no named GPU.
+    # Without the placeholder, the launch claimed the host's OS, and either no
+    # named GPU or the host's own: the probe answers for both.
     host_os = _host_os_key()
     covered, gpu = plan_rendering(
-        host_os, None, False, webgl_pref_off(prefs),
+        host_os, None, set(), webgl_pref_off(prefs),
         lambda: host_gpu(from_options['executable_path'], from_options['headless'], from_options['env'], prefs),
     )
     return None if covered else (host_os, gpu)
@@ -2057,6 +2069,13 @@ def launch_options(
         overlay = firefox_user_prefs.get('ui.useOverlayScrollbars')
         firefox_user_prefs.setdefault('widget.non-native-theme.scrollbar.style', 5 if overlay else 4)
 
+    # Another OS's identity on a Windows host: every process indexes the bundled
+    # fonts first, about 3 s of CPU, and site isolation starts one per site. Keep
+    # a page's sites in one process until #345 is fixed
+    # (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
+    if target_os != 'win' and _host_os_key() == 'win':
+        firefox_user_prefs.setdefault('fission.webContentIsolationStrategy', 0)
+
 
     # Per-character font fallback, synchronous for a linux identity and for any
     # identity of another OS than the host's. Gecko's GlobalFontFallback walks
@@ -2338,10 +2357,15 @@ def launch_options(
 
     # block_webgl, or the caller's own pref: either turns WebGL off for the plan.
     webgl_off = bool(block_webgl) or webgl_pref_off(firefox_user_prefs)
+    # The names the caller or a preset gave. merge_into keeps the config's over
+    # webgl_config's device, so both must be the host's.
+    device = tuple(webgl_config) if webgl_config else (None, None)
+    claimed = (config.get('webGl:vendor', device[0]), config.get('webGl:renderer', device[1]))
+    named_gpus = {pair for pair in (device, claimed) if all(pair)}
     cover_canvas, host = plan_rendering(
         target_os,
         canvas_noise,
-        bool(webgl_config or (config.get('webGl:vendor') and config.get('webGl:renderer'))),
+        named_gpus,
         webgl_off,
         lambda: host_gpu(browser_binary, headless, env, firefox_user_prefs),
     )

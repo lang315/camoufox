@@ -206,7 +206,11 @@ come from the real OS, driver and GPU, whatever the identity claims.
   working GPU driver, as on most servers) claims its software renderer, such as
   `llvmpipe` on Linux. Firefox reads the name and the pixels from one GL context,
   so a machine with a broken driver reports the software renderer too, and a GPU
-  name over software pixels never happens on a real machine.
+  name over software pixels never happens on a real machine. Naming that same
+  GPU yourself (`webgl_config`, a preset's GPU, or both `webGl:vendor` and
+  `webGl:renderer` in `config`) changes nothing: the launcher reads the host's
+  once and claims it. With `canvas_noise` set, or if the read fails (a
+  `FallbackWarning`), a named GPU counts as another one.
 - **On another OS, or with another GPU** (`webgl_config`, a preset's GPU, or a
   host GPU fpgen never recorded), the pixels would show the real one. Camoufox
   then turns on the canvas protection of `privacy.resistFingerprinting`, and

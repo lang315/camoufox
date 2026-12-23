@@ -626,7 +626,8 @@ rules:
       context, so a GPU name over software pixels never happens on a real
       machine, and a machine with a broken GPU driver reports llvmpipe too. It
       reads as a server, which is better than a contradiction. On another OS,
-      or with another GPU (one the caller or a preset names, or a host GPU
+      or with another GPU (one the caller or a preset names that the host probe
+      does not read, or a host GPU
       fpgen never recorded, which has no WebGL data to claim), nothing can
       agree, and Firefox 156's private windows do not hide pixels, so the
       launchers turn on privacy.resistFingerprinting's canvas targets through
@@ -2346,6 +2347,22 @@ rules:
       Every generated launch fails there, so installing is worse than refusing.
       The ceiling moves with the fpgen release that works on 3.15.
 
+  - id: windows-basic-render-driver-is-not-applicable
+    title: The goapi host-GPU tests are not applicable on Windows' Microsoft Basic Render Driver in a spelling fpgen did not record (#817)
+    check: manual   # goapi TestOnlyWindowsBasicRenderDriverIsNotApplicable
+    evidence:
+      - "run 50991276065, job 157422574845: a hosted Windows runner renders on 'Microsoft Basic Render Driver', a GPU fpgen never recorded, so TestAContextOfAnotherOSFailsOnAHostRenderedBrowser and TestAnIdentityOnTheHostsOSClaimsTheHostsGPU stop at their precondition"
+      - "issue #817, the decision comment"
+    rationale: >-
+      AGENTS.md fails a missing prerequisite rather than skip it. These two tests
+      are excepted on this driver: the hosted Windows runner of the cited runs
+      renders on it in a spelling fpgen did not record, so they could only stay
+      red there and hide a new Windows failure. The match is the renderer, not CI
+      or the OS alone. A spelling of this driver that fpgen did record runs both
+      tests, as does any other recorded GPU. An unrecorded hardware GPU still
+      fails them, and a host with no WebGL still fails
+      TestAnIdentityOnTheHostsOSClaimsTheHostsGPU.
+
   - id: drawn-linux-identity-is-ubuntus-firefox
     title: A drawn Linux identity presents Ubuntu's Firefox in all three launchers (#800)
     check: manual   # python/tests/test_drawn_linux_user_agent.py, typescript/tests/drawn-linux-user-agent.test.ts, goapi/ubuntu_ua_test.go
@@ -2358,3 +2375,21 @@ rules:
       every identity. A user agent from the caller, a preset or a saved
       fingerprint is that source's claim and is kept, so pinned identities do
       not move.
+
+  - id: windows-host-shares-a-process-between-sites
+    title: Another OS's identity on a Windows host keeps a page's sites in one process until #345 is fixed (#788)
+    check: manual   # python/tests/test_windows_identity.py, typescript/tests/launch.test.ts, goapi/windows_identity_test.go
+    evidence:
+      - "run 51279369938, Windows build 51230241036, os=linux: a new site took 2.8 to 2.9 s and a page with four cross-site iframes 8.0 to 8.5 s; a new process cost 2.7 to 3.1 CPU-seconds, and 0.12 to 0.19 with the bundled fonts off"
+      - "run 51273842096, same build: with fission.webContentIsolationStrategy 0 the first two sites took 0.1 to 0.3 s"
+      - "issue #345: every process of such a launch builds DirectWrite's index of the bundled fonts"
+      - "#788, maintainer decision 2026-12-23"
+    rationale: >-
+      Site isolation starts a process per site, so every new site paid for that
+      index, and a page reads the wait in its own navigation timing. With the
+      pref at 0 a page can tell that a cross-site iframe shares its process, as
+      it could in every driven browser before #788. It is the lesser cost for
+      now, not a wanted state: remove the default from all three launchers when
+      #345 is fixed. A Windows identity there, and every other host, keep
+      Firefox's site isolation, and a caller's value is kept. No guard reports a
+      shared process on Windows: driven-cross-site-frames.py reads it from /proc.

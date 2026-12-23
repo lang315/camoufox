@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -20,8 +21,13 @@ func hostHidingPlan(t *testing.T, hostOS string, opts ...Option) *launchPlan {
 	// The golden bundle has the fontconfig files a Linux host's plan reads; its runtime conf goes to a scratch cache.
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
-	exe, err := filepath.Abs(filepath.Join("..", "ci", "golden", "launch", "bundle", "camoufox-bin"))
-	if err != nil {
+	// A copy, so the fake browser can carry a name Windows runs: the bundle is Python's and TypeScript's too.
+	bundle := t.TempDir()
+	if err := os.CopyFS(bundle, os.DirFS(filepath.Join("..", "ci", "golden", "launch", "bundle"))); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(bundle, ExeName("camoufox-bin"))
+	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := planLaunch(context.Background(), newLaunchConfig(append([]Option{WithExecutablePath(exe),
