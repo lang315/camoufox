@@ -458,6 +458,16 @@ as `font-family`:
   35952837490. Native Windows is measured by the same guard, which PASSes on
   every row (see "Native Windows after #149 and #150" below).
 
+A third check, in `gfxUserFontSet::DoLoadNextSrc`, asks the context's list again
+with the context of the font set's principal (daijro/camoufox#759). The two gates
+above read the thread's context id, which only a synchronous `FontFace.load()` in
+a window sets: a worker's `local()`, and one tried after a `url()` source failed,
+ran at context 0 and saw the launch mask alone.
+`browser/tests/playwright/patches/context-font-local-routes.py` guards those routes.
+This check asks for the matched face's family, so a caller's list with a weight's name and
+not its family (`Yu Gothic UI Semilight` without `Yu Gothic UI`, on Windows) measures
+as present while `local()` refuses it; no drawn list has the one without the other.
+
 `browser/tests/playwright/patches/local-font-source.py` guards all of it. It covers both the
 `FontFace` and the CSS `@font-face` rule paths, and it fails when a status
 disagrees with what renders.

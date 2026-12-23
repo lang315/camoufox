@@ -15,7 +15,7 @@ keeps working either way, it just stops being hidden.
 
 Run against a specific build:
     CAMOUFOX_EXECUTABLE_PATH=/path/to/camoufox-bin python browser/tests/playwright/patches/isolated-evaluate.py
-(without the env var it uses the camoufox-managed browser download.)
+(without the env var it uses the in-tree build.)
 Against an unpackaged objdir build, run `make -C browser stage-fonts` first: these launch
 through AsyncCamoufox, which sets FONTCONFIG_FILE, and a build with no bundled
 fonts fails startup in a way that surfaces as a confusing TargetClosedError.

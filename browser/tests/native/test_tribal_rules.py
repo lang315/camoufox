@@ -380,8 +380,8 @@ def _dependency_files():
     out = []
     for pattern in ("**/requirements*.txt", "**/pyproject.toml", "**/setup.cfg"):
         for path in REPO_ROOT.glob(pattern):
-            parts = set(path.parts)
-            if "node_modules" in parts or ".venv" in parts or "venv" in parts or ".claude" in parts:
+            parts = set(path.relative_to(REPO_ROOT).parts)
+            if parts & {"node_modules", ".venv", "venv", ".claude", ".ci-work"}:
                 continue
             # Skip the generated Firefox tree and any fetched upstream checkout.
             if any(p.startswith("camoufox-1") or p.startswith("playwright-python-") for p in path.parts):
@@ -520,10 +520,29 @@ def test_the_fork_keeps_its_launchers_and_none_of_the_camoucore_wiring():
     """Rule: fork-keeps-its-launchers."""
     kept = [p for p in ("python/pyproject.toml", "python/src/camoufox", "typescript/package.json", "typescript/src")
             if not (REPO_ROOT / p).exists()]
-    wiring = [p for p in ("camoufox", "camoufox_pin", "npm", "pyproject.toml", ".github/actions/driver",
-                          "ci/check_wrapper.py", "ci/check_no_driver.py", "browser/INTERFACE",
+    wiring = [p for p in ("camoufox", "camoufox_pin", "npm", "packages", "pyproject.toml", ".github/actions/driver",
+                          ".github/actions/wrapper", ".github/actions/browser-libs",
+                          "ci/check_wrapper.py", "ci/check_no_driver.py", "ci/check_driver_ref.py", "ci/driver-ref",
+                          "ci/browser-ci-ref", "ci/_bootstrap.py", "browser/INTERFACE",
                           "browser/scripts/_camoufox_package.py") if (REPO_ROOT / p).exists()]
+    wiring += _tracked_files_matching(r"(from|import|files\(.) *camoucore")
     assert not kept and not wiring, f"missing: {kept}, merged from upstream: {wiring}" + explain("fork-keeps-its-launchers")
+
+
+def _tracked_files_matching(pattern):
+    found = subprocess.run(["git", "grep", "-lIiE", pattern], cwd=REPO_ROOT, capture_output=True, text=True)
+    assert found.returncode in (0, 1), found.stderr
+    return found.stdout.splitlines()
+
+
+def test_the_fork_keeps_the_camoufox_name():
+    """Rule: fork-keeps-the-camoufox-name."""
+    renamed = "camou" + "cat"
+    paths = subprocess.run(["git", "ls-files"], cwd=REPO_ROOT, capture_output=True, text=True, check=True).stdout
+    named = {p for p in paths.splitlines() if renamed in p.lower()} | set(_tracked_files_matching(renamed))
+    allowed = {"ci/upstream_sync.py", "ci/tests/test_upstream_sync.py", "ci/tribal-rules.yml"}
+    named = sorted(p for p in named - allowed if not p.startswith("docs/"))
+    assert not named, f"upstream's name is in {named}" + explain("fork-keeps-the-camoufox-name")
 
 
 # ---------------------------------------------------------------------------
@@ -785,7 +804,8 @@ def test_a_sandbox_held_over_a_page_window_is_nuked_not_just_dropped():
 def _added_lines(patch: Path, target: str) -> str:
     """The lines a patch adds to one file of the Firefox tree."""
     added = []
-    for diff in re.split(r"^diff --git ", patch.read_text(encoding="utf-8"), flags=re.M)[1:]:
+    # windows-version-info-vendor.patch quotes a Latin-1 Firefox file.
+    for diff in re.split(r"^diff --git ", patch.read_text(encoding="utf-8", errors="replace"), flags=re.M)[1:]:
         if diff.split("\n", 1)[0].endswith(f" b/{target}"):
             added += [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
     return "\n".join(added)
@@ -1087,6 +1107,22 @@ def test_no_config_key_is_ever_deleted():
         "keys deleted from browser/settings/properties.json (last declared in the commit shown); "
         f"mark them \"removed\" instead: {sorted(deleted.items())}"
         + explain("config-keys-are-never-deleted")
+    )
+
+
+def test_git_keeps_every_patch_byte_for_byte():
+    """Rule: patches-are-committed-byte-for-byte."""
+    patches = subprocess.run(
+        ["git", "ls-files", "browser/patches"], cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+    ).stdout
+    attrs = subprocess.run(
+        ["git", "check-attr", "--stdin", "text"], input=patches,
+        cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    converted = [line.split(": ")[0] for line in attrs if not line.endswith(": text: unset")]
+    assert patches and not converted, (
+        f"git converts the line endings of {converted}; mark browser/patches `-text` in .gitattributes"
+        + explain("patches-are-committed-byte-for-byte")
     )
 
 
