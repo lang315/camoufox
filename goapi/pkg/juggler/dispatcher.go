@@ -120,8 +120,16 @@ func NewConnection(p *Pipe) *Connection {
 // Done returns a channel that is closed when the connection is torn down.
 func (c *Connection) Done() <-chan struct{} { return c.closed }
 
-// Err returns the terminal read error, if any.
-func (c *Connection) Err() error { return c.closeErr }
+// Err returns why the connection ended, once it has: nil after Close or a clean
+// end of the pipe.
+func (c *Connection) Err() error {
+	select {
+	case <-c.closed:
+		return c.closeErr
+	default:
+		return nil
+	}
+}
 
 // Call sends a request and blocks until a matching response arrives
 // or the context is canceled. sessionID may be empty for root-session
@@ -155,6 +163,8 @@ func (c *Connection) Call(ctx context.Context, sessionID, method string, params 
 		Params:    rawParams,
 	}
 	if err := c.pipe.SendJSON(envelope); err != nil {
+		// Part of a frame may be written: nothing can follow it.
+		c.close(err)
 		return nil, err
 	}
 	c.note('>', &envelope)
@@ -282,32 +292,42 @@ func (c *Connection) Off(sub Subscription) {
 
 // Close terminates the read loop and the underlying pipe.
 func (c *Connection) Close() error {
+	c.close(nil)
+	return nil
+}
+
+// close ends the connection for reason, unless it has already ended.
+func (c *Connection) close(reason error) {
 	c.closeOnce.Do(func() {
+		c.closeErr = reason
 		close(c.closed)
 		if c.pipe != nil {
 			_ = c.pipe.Close()
 		}
 	})
-	return nil
 }
 
+// readLoop ends by closing closed, which fails every pending call: a caller
+// whose call the browser's exit failed therefore sees Done closed.
 func (c *Connection) readLoop() {
+	var reason error
 	defer func() {
-		c.closeOnce.Do(func() { close(c.closed) })
+		c.closeOnce.Do(func() {
+			c.closeErr = reason
+			close(c.closed)
+		})
 	}()
 	for {
 		msg, err := c.pipe.Recv()
 		if err != nil {
 			if !errors.Is(err, io.EOF) {
-				c.closeErr = err
+				reason = err
 			}
-			c.failPending(err)
 			return
 		}
 		var env rawEnvelope
 		if err := json.Unmarshal(msg, &env); err != nil {
-			c.closeErr = fmt.Errorf("juggler: decode envelope: %w (payload=%q)", err, msg)
-			c.failPending(c.closeErr)
+			reason = fmt.Errorf("juggler: decode envelope: %w (payload=%q)", err, msg)
 			return
 		}
 		c.note('<', &env)
@@ -355,22 +375,4 @@ func (c *Connection) dispatch(ev Event) {
 	for _, h := range handlers {
 		h(ev)
 	}
-}
-
-func (c *Connection) failPending(err error) {
-	c.pendingMu.Lock()
-	defer c.pendingMu.Unlock()
-	for id, ch := range c.pending {
-		select {
-		case ch <- &rawEnvelope{ID: id, Error: &ProtocolError{Message: fmtErr(err)}}:
-		default:
-		}
-	}
-}
-
-func fmtErr(err error) string {
-	if err == nil {
-		return "connection closed"
-	}
-	return err.Error()
 }

@@ -190,7 +190,8 @@ func (c *BrowserContext) publish(p *Page) {
 	})
 }
 
-// dropPage removes a page the browser detached from the context's list.
+// dropPage removes a closed or detached page from the context's list. Call
+// the page's finish first, or a pending publish can list it again.
 func (c *BrowserContext) dropPage(p *Page) {
 	c.pagesMu.Lock()
 	for i, q := range c.pages {
