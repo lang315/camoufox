@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>headless parity</title>
+<script>
+  // Every load reads screen and navigator. ?extra=canvas also reads a canvas back, so the
+  // test can make one side read a surface the other does not; ?read=none reads nothing.
+  const query = new URLSearchParams(location.search);
+  if (query.get("read") !== "none") {
+    screen.width;
+    navigator.userAgent;
+    // A sandboxed frame's principal is opaque: its record has a site new on every load.
+    const frame = document.createElement("iframe");
+    frame.sandbox = "allow-scripts";
+    frame.srcdoc = "<script>screen.width</scr" + "ipt>";
+    document.documentElement.append(frame);
+  }
+  if (query.get("extra") === "canvas") {
+    const c = document.createElement("canvas");
+    const x = c.getContext("2d");
+    x.fillText("x", 1, 1);
+    // Not toDataURL: under canvas noise it answers without reaching the observer.
+    x.getImageData(0, 0, 1, 1);
+  }
+</script>

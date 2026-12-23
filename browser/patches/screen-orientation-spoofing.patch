@@ -1,5 +1,5 @@
 diff --git a/dom/base/ScreenOrientation.cpp b/dom/base/ScreenOrientation.cpp
-index b3e8b28eb6..720fe75e61 100644
+index b3e8b28eb6..65bbd40157 100644
 --- a/dom/base/ScreenOrientation.cpp
 +++ b/dom/base/ScreenOrientation.cpp
 @@ -18,6 +18,7 @@
@@ -10,14 +10,15 @@ index b3e8b28eb6..720fe75e61 100644
  
  using namespace mozilla;
  using namespace mozilla::dom;
-@@ -761,9 +762,23 @@ uint16_t ScreenOrientation::DeviceAngle(CallerType aCallerType) const {
+@@ -761,6 +762,20 @@ uint16_t ScreenOrientation::DeviceAngle(CallerType aCallerType) const {
  
  OrientationType ScreenOrientation::GetType(CallerType aCallerType,
                                             ErrorResult& aRv) const {
 +  // camoufox: spoof orientation so the real host orientation does not leak
 +  // and stays coherent with the spoofed screen dimensions (#20). Read once per
 +  // process and returned after stock's work, so that the getter costs what
-+  // stock's does (timing parity, #821; see nsScreen::PixelDepth).
++  // stock's does (timing parity, #821; see nsScreen::PixelDepth) and throws
++  // where stock's does (a removed iframe's, #823).
 +  static const std::optional<OrientationType> sSpoofed =
 +      []() -> std::optional<OrientationType> {
 +    const auto v = MaskConfig::GetString("screen:orientation");
@@ -30,10 +31,6 @@ index b3e8b28eb6..720fe75e61 100644
    Document* doc = GetResponsibleDocument();
    BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
    if (!bc) {
-+    if (sSpoofed) return *sSpoofed;
-     aRv.Throw(NS_ERROR_UNEXPECTED);
-     return OrientationType::Portrait_primary;
-   }
 @@ -773,13 +788,18 @@ OrientationType ScreenOrientation::GetType(CallerType aCallerType,
            aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation) &&
        bc->GetOrientationLock() == hal::ScreenOrientation::None) {
@@ -48,10 +45,22 @@ index b3e8b28eb6..720fe75e61 100644
  
  uint16_t ScreenOrientation::GetAngle(CallerType aCallerType,
                                       ErrorResult& aRv) const {
-+  // camoufox: spoof orientation angle, coherent with screen:orientation (#20).
-+  if (auto v = MaskConfig::GetUint32("screen:orientationAngle")) {
-+    return static_cast<uint16_t>(*v);
-+  }
++  // camoufox: spoof orientation angle, coherent with screen:orientation (#20),
++  // read and returned as in GetType.
++  static const std::optional<uint32_t> sSpoofed =
++      MaskConfig::GetUint32("screen:orientationAngle");
    Document* doc = GetResponsibleDocument();
    BrowsingContext* bc = doc ? doc->GetBrowsingContext() : nullptr;
    if (!bc) {
+@@ -792,9 +812,9 @@ uint16_t ScreenOrientation::GetAngle(CallerType aCallerType,
+           aCallerType, GetRelevantGlobal(), RFPTarget::ScreenOrientation) &&
+       bc->GetOrientationLock() == hal::ScreenOrientation::None) {
+     CSSIntSize size = bc->TopInnerSizeSpoofedForRFP();
+-    return nsRFPService::ViewportSizeToAngle(size.width, size.height);
++    angle = nsRFPService::ViewportSizeToAngle(size.width, size.height);
+   }
+-  return angle;
++  return sSpoofed ? static_cast<uint16_t>(*sSpoofed) : angle;
+ }
+ 
+ // static
