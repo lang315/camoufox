@@ -120,10 +120,9 @@ character class, so those rejects silently matched nothing.
 
 **1. Everything reported must be renderable.** Every family the launcher may
 report for an OS must be one the packaged browser can draw under that OS's
-bundled fontconfig. `font-hijacker.patch` prunes lookups by family name both
-before and after fontconfig substitution, so a reported name fontconfig cannot
-resolve measures as the fallback — a **reverse leak** — and on a Linux host an
-alias renders only when the launch's list claims the alias itself. The old `fonts.json[mac]` carried 70 such
+bundled fontconfig. `font-hijacker.patch` prunes lookups by family name *after*
+fontconfig substitution, so a reported name fontconfig cannot resolve measures
+as the fallback — a **reverse leak**. The old `fonts.json[mac]` carried 70 such
 names (Hiragino etc.); the current lists carry none.
 
 **2. Nothing outside an OS's groups may be reachable.** The converse, and the
@@ -176,14 +175,12 @@ python3 browser/scripts/verify-fonts.py             # must pass before committin
 
 Deliberate choices:
 
-- **Windows aliases are unconditional and always reported.** The
+- **Windows aliases are unconditional and always reported.** The 13
   GDI-substitution / Light-Semilight rules (`Courier -> Courier New`,
   `Helvetica -> Arial`, `Calibri Light -> Calibri`, ...) are unconditional in
   `browser/bundle/fontconfig/windows/fonts.conf` because there is no per-launch
   fontconfig hook, and the names are in `essential-fonts.json`'s Windows list. That matches
-  reality: every Windows install resolves all of them. Four conf rules have no
-  reported name yet, so no drawn identity can render them: `Script` and
-  `Franklin Gothic` on Windows, `PingFang MO` and `GB18030 Bitmap` on macOS.
+  reality: every Windows install resolves all of them.
 - **macOS TTC weight names are reported.** The confs rewrite `American
   Typewriter Semibold`, `Futura Bold`, `STIX Two Math Regular`, ... to their base
   family. A real Mac registers those as families but `fc-scan` cannot see them,
@@ -200,11 +197,9 @@ Deliberate choices:
   macOS base).
 - **`Twemoji Mozilla` is reportable on Linux** (a CreepJS Linux marker, and
   Firefox exposes its bundled font to content). Not reported on macOS.
-- **On a Linux host an alias renders only when the launch claims it.** `Century`
-  resolves to C059, and a list with C059 alone does not draw it. Stock Firefox
-  does draw it ([`fonts-gating.md`](fonts-gating.md), "What this does not close").
-  `browser/tests/playwright/patches/font-alias-allowlist.py` claims the targets
-  of the Linux `<alias>` rules without the aliases, and none may render.
+- One name renders for every Linux identity but is not always reported
+  (`Noto Sans Canadian Aboriginal Regular`) because a real Ubuntu does not report
+  it. `verify-fonts.py` warns rather than fails.
 
 ## The per-launch draw (`fingerprints._generate_random_font_subset`)
 
@@ -307,7 +302,8 @@ cd python && python3 -m pytest -q -k "font or humanize or launch_environment"
 The full run checks, per OS: `fonts.json[os]` ⊆ what `fc-list` publishes (aliases
 resolved via `fc-match`), no file reachable outside that OS's groups, generics
 resolve to a reportable family, an unknown family resolves to the default sans,
-essential / variant / marker ⊆ `fonts.json`, 20 draws stay
+essential / variant / marker ⊆ `fonts.json`, every OS version that reports an
+alias's target reports the alias, 20 draws stay
 inside `fonts.json`, each face stored exactly once, no subfolders, and no
 basename collisions within a package's group set. The release runs the full
 check; every pull request runs `--quick` on the fonts its build carries.

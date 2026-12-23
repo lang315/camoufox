@@ -297,7 +297,7 @@ index a804e7154b..aca173f401 100644
    }
    *aHasCurrentFile = hasMore;
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
-index 849bb8831d..cfe9b24af4 100644
+index 849bb8831d..afd35c880c 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp
 +++ b/gfx/thebes/gfxFcPlatformFontList.cpp
 @@ -32,10 +32,12 @@
@@ -313,21 +313,7 @@ index 849bb8831d..cfe9b24af4 100644
  #include <unistd.h>
  
  #include "mozilla/intl/Locale.h"
-@@ -2496,6 +2498,13 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
-     }
-   }
- 
-+  // Camoufox: the spoofed font list is checked against the family the page
-+  // named, before fontconfig substitutes another for it (Century -> C059), so
-+  // an alias renders only when the list claims it, as the family itself would.
-+  if (MaskedFontListBlocks(aFontVisibilityProvider, familyName)) {
-+    return false;
-+  }
-+
-   // fontconfig allows conditional substitutions in such a way that it's
-   // difficult to distinguish an explicit substitution from other suggested
-   // choices. To sniff out explicit substitutions, compare the substitutions
-@@ -3113,9 +3122,31 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
+@@ -3113,9 +3115,31 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
        return;
      }
    }
