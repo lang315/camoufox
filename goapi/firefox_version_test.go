@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -23,11 +22,7 @@ func fakeBuild(t *testing.T, version string) string {
 
 func fakeBuildIn(t *testing.T, dir, version string) string {
 	t.Helper()
-	name := "camoufox"
-	if runtime.GOOS == "windows" {
-		name += ".exe" // LookPath finds only a file with an executable extension there
-	}
-	exe := filepath.Join(dir, name)
+	exe := filepath.Join(dir, camoufox.ExeName("camoufox"))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
