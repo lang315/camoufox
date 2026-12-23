@@ -83,7 +83,9 @@ A page reads the canvas and WebGL pixels the host renders, whatever the identity
 with no GPU named (no `WithPreset`, no `WithWebGLConfig`, no WebGL vendor and renderer in `WithConfig`) claims the GPU the
 browser reports on this machine. `Launch` reads it once per process, by starting the browser
 without an identity. When fpgen has recorded that GPU, the canvas keeps the fork's seeded noise.
-Any other identity gets `privacy.resistFingerprinting`'s random canvas placeholder and no noise
+A named GPU that equals the
+host's is claimed the same way; with `WithCanvasPlaceholder` set, or when reading the host's GPU fails (a line on the
+warning output), a named GPU counts as another one. Any other identity gets `privacy.resistFingerprinting`'s random canvas placeholder and no noise
 seed. `WithCanvasPlaceholder(false)` reads the host's canvas with the fork's seeded noise for any
 identity, and `true` covers every one. `Browser.CanvasCovered()` reports which the launch chose. WebGPU is enabled where Firefox ships it for the claimed
 device, with the host's adapter only when the identity claims the host's hardware GPU.
@@ -128,7 +130,7 @@ precisions, corrected for the shipped Firefox as `to_config` corrects them, with
 `webgl.enable-webgl2` set to whether the device has WebGL2. A GPU fpgen never recorded fails the
 launch, since no recorded data stands behind it. `WithWebGLConfig(vendor, renderer)` names the GPU as
 Python's `webgl_config` does: it needs `WithOS` or `WithCPU`, takes that GPU's recorded device and covers the
-canvas as any named GPU does. A vendor or renderer the Config or a preset already holds keeps its name over the
+canvas unless it is the host's own. A vendor or renderer the Config or a preset already holds keeps its name over the
 pinned device's parameters, so the two can then describe different GPUs, as in Python. With several `WithOS`
 names one is drawn, and the launch fails if the pair is not recorded there. With WebGL on, it also fails for a
 pair never recorded from Firefox on that OS and for a CPU the GPU contradicts. It cannot combine with

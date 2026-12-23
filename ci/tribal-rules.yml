@@ -626,7 +626,8 @@ rules:
       context, so a GPU name over software pixels never happens on a real
       machine, and a machine with a broken GPU driver reports llvmpipe too. It
       reads as a server, which is better than a contradiction. On another OS,
-      or with another GPU (one the caller or a preset names, or a host GPU
+      or with another GPU (one the caller or a preset names that the host probe
+      does not read, or a host GPU
       fpgen never recorded, which has no WebGL data to claim), nothing can
       agree, and Firefox 156's private windows do not hide pixels, so the
       launchers turn on privacy.resistFingerprinting's canvas targets through
@@ -2346,6 +2347,22 @@ rules:
     rationale: >-
       Every generated launch fails there, so installing is worse than refusing.
       The ceiling moves with the fpgen release that works on 3.15.
+
+  - id: windows-basic-render-driver-is-not-applicable
+    title: The goapi host-GPU tests are not applicable on Windows' Microsoft Basic Render Driver in a spelling fpgen did not record (#817)
+    check: manual   # goapi TestOnlyWindowsBasicRenderDriverIsNotApplicable
+    evidence:
+      - "run 50991276065, job 157422574845: a hosted Windows runner renders on 'Microsoft Basic Render Driver', a GPU fpgen never recorded, so TestAContextOfAnotherOSFailsOnAHostRenderedBrowser and TestAnIdentityOnTheHostsOSClaimsTheHostsGPU stop at their precondition"
+      - "issue #817, the decision comment"
+    rationale: >-
+      AGENTS.md fails a missing prerequisite rather than skip it. These two tests
+      are excepted on this driver: the hosted Windows runner of the cited runs
+      renders on it in a spelling fpgen did not record, so they could only stay
+      red there and hide a new Windows failure. The match is the renderer, not CI
+      or the OS alone. A spelling of this driver that fpgen did record runs both
+      tests, as does any other recorded GPU. An unrecorded hardware GPU still
+      fails them, and a host with no WebGL still fails
+      TestAnIdentityOnTheHostsOSClaimsTheHostsGPU.
 
   - id: drawn-linux-identity-is-ubuntus-firefox
     title: A drawn Linux identity presents Ubuntu's Firefox in all three launchers (#800)

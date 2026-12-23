@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -112,10 +111,7 @@ func TestPlanLaunchChecksAFingerprint(t *testing.T) {
 func plannedBuild(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "camoufox")
-	if runtime.GOOS == "windows" {
-		exe += ".exe" // LookPath finds only a file with an executable extension there
-	}
+	exe := filepath.Join(dir, ExeName("camoufox"))
 	if err := os.WriteFile(exe, nil, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -338,6 +334,7 @@ func TestPlanLaunchVirtualDisplayDropsWaylandDisplay(t *testing.T) {
 // not read lc.managedDisplay itself.
 func TestPlanLaunchWithManagedDisplayEqualsWithVirtualDisplay(t *testing.T) {
 	exe, _ := fakeBundle(t) // a Linux plan reads the bundle's fontconfig
+	exe = ExeName(exe)
 	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}

@@ -82,6 +82,35 @@ later change should read first.
 
 **What misled the investigation.** Nothing: the maintainer's reading in the issue named it.
 
+## #794: naming the host's own GPU added canvas noise
+
+**Resolved by:** #794.
+
+**Symptom.** `launch_options(os=<host>, webgl_config=<the host's GPU>)` turned on the random canvas readback and warned, although the canvas is that GPU's own.
+
+**Root cause.** `plan_rendering` (and `planRendering` in TypeScript and goapi) took a boolean "a GPU is named" and covered every named GPU without comparing it with the host probe's answer.
+
+**Fix.** The planner takes the names the identity will claim. With the canvas mode left to the launcher and WebGL on, a single recorded pair equal to the probe's is claimed uncovered; anything else, a failed probe included, is covered as before. The config's `webGl:*` names are kept over `webgl_config`'s device, so both must be the host's.
+
+**Evidence.** Before the fix, with a faked probe: Python 7 failures, TypeScript 6, goapi 3 subtests (`WithWebGLConfig`, `config`, `a failed probe`). All pass after it. Not measured on a real GPU.
+
+**What misled the investigation.** A preset naming an AMD iGPU is dropped beside some drawn core counts, so a preset test built on it could pass without the preset; the tests name an NVIDIA GPU.
+
+## #817: the Windows goapi step was red on every branch
+
+**Resolved by:** #817. Test-only.
+
+**Symptom.** The `goapi browser tests` step of the Windows e2e leg failed 14 test names with no `goapi` change (run 50991276065, job 157422574845), so a new Windows failure was easy to miss.
+
+**Root cause.** Four, unrelated. (1) Nine tests launched a fake browser named `camoufox-bin`, and `exec.LookPath` on Windows finds only a file with an executable extension. (2) `TestCommandsMatchPythonlib` put a native `<cache>` into vectors recorded on Linux and left the `/` under it. (3) Two tests need a GPU fpgen recorded, and the hosted runner renders on `Microsoft Basic Render Driver` in a spelling fpgen did not record. (4) `TestElementPrimitives` ran against a release older than its fix (#637).
+
+**Fix.** (1) `ExeName` names every fake browser; the golden bundle, which Python and TypeScript read too, is copied and the executable added to the copy. (2) Only the path recorded under `<cache>` takes the host's separator. Replacing every `/` would break a build's name (`official/stable/152.0-beta.30`), and normalising the launcher's output would pass a wrong separator. (3) The two tests are not applicable under Windows on that driver in a spelling fpgen did not record (`windows-basic-render-driver-is-not-applicable` in `ci/tribal-rules.yml`). (4) No change; a build that holds the fix passes.
+
+**Evidence.** Red: the job above, and locally `TestExpandCacheUsesTheHostsSeparatorInCachePathsOnly` and `TestOnlyWindowsBasicRenderDriverIsNotApplicable` before their helpers. Green: Windows e2e run 51018166739, job 157513965772, on build 50993558062: 665 passed, 0 failed, 5 skipped (the two tests above and three that generate vectors).
+
+**What misled the investigation.** Nothing failed outside Windows, and one red step held four causes.
+
+
 ## #820: the screen-geometry tests failed on a zoomed draw
 
 **Resolved by:** #820.
