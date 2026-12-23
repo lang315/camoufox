@@ -795,6 +795,23 @@ jobs:
           r.finish(results.PASS).save()
           "
 
+      # The bundled uBO's selfie, as a release ships it (fetch-ubo.py seed):
+      # without it every suite runs a uBO that holds a fresh profile's requests
+      # for 4-7 s at launch, which no user's does. One step for the built and
+      # the restored browser alike, after the build, so installing the
+      # launcher cannot reach the compile.
+      - run: pip install -e python
+      - uses: ./.github/actions/fpgen-model
+      - name: Seed the bundled uBlock Origin
+        run: |
+          set -euo pipefail
+          rm -rf seeded && mkdir seeded
+          zstd -d -c camoufox-dist.tar.zst | tar -C seeded -xf -
+          bash browser/scripts/seed-ubo.sh seeded/bin
+          tar -C seeded -cf - bin | zstd -3 -T0 -o camoufox-dist.tar.zst.new
+          mv -f camoufox-dist.tar.zst.new camoufox-dist.tar.zst
+          rm -rf seeded
+
       - name: Record the browser's digest
         run: python3 ci/dist_digest.py record
 
@@ -969,10 +986,13 @@ jobs:
           done
           mkdir -p pack/bin
           cp -a "$install_dir/." pack/bin/
-          # Releases from before uBlock Origin was bundled have none; give such
-          # a build this run's, as the build path does. A release that bundles
-          # one is tested with its own.
-          [ -e pack/bin/addons/UBO/manifest.json ] || python3 browser/scripts/fetch-ubo.py stage pack/bin
+          # Releases from before uBlock Origin was bundled, or before its
+          # selfie was (fetch-ubo.py seed), get this run's, seeded, as the build
+          # path does. A release that bundles a seeded one is tested with its own.
+          if [ ! -e pack/bin/addons/UBO/camoufox-seed/index.json ]; then
+            python3 browser/scripts/fetch-ubo.py stage pack/bin
+            bash browser/scripts/seed-ubo.sh pack/bin
+          fi
           tar -C pack -cf - bin | zstd -3 -T0 -o camoufox-dist.tar.zst
           ls -lh camoufox-dist.tar.zst
 
@@ -1406,13 +1426,11 @@ jobs:
   # ---------------------------------------------------------------------------
   growth:
     name: Memory growth ${{ matrix.shard }}
-    # Every mechanism is churned twice -- at n and 4n -- to measure whether
-    # growth scales with the count: ~38 minutes in one process, which kept this
-    # off pull requests. One test per runner (ci.run_native --shard) brings it
-    # to the length of a Playwright shard, so it runs on every pull request and
-    # is part of the merge gate. Seven shards for the seven tests in
-    # browser/tests/native/test_memory_growth.py; with more tests than shards a shard
-    # simply runs two.
+    # Every mechanism is churned twice -- at n and 4n -- under each identity OS,
+    # to measure whether growth scales with the count: ~6 minutes for the 19
+    # tests in browser/tests/native/test_memory_growth.py in one process. Two
+    # shards (ci.run_native --shard) keep it shorter than a Playwright shard, so
+    # it runs on every pull request and is part of the merge gate.
     needs: [resolve, build, fetch-browser, patch-guards, build-tester]
     if: >-
       always()
@@ -1423,7 +1441,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/7", "2/7", "3/7", "4/7", "5/7", "6/7", "7/7"]
+        shard: ["1/2", "2/2"]
     permissions:
       contents: read
     steps:
@@ -1440,7 +1458,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          # A shard's "3/7" cannot go in an artifact name.
+          # A shard's "1/2" cannot go in an artifact name.
           name: results-growth-${{ strategy.job-index }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
@@ -1556,13 +1574,9 @@ jobs:
       # First, so a suite this run repeats replaces the carried result.
       - name: The carried run's results
         if: needs.resolve.outputs.carried != ''
-        uses: actions/download-artifact@v4
-        with:
-          pattern: results-*
-          merge-multiple: true
-          path: .ci-work/results
-          run-id: ${{ needs.resolve.outputs.carried }}
-          github-token: ${{ github.token }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m ci.carry --results "${{ needs.resolve.outputs.carried }}" --into .ci-work/results
       - uses: actions/download-artifact@v4
         with:
           pattern: results-*

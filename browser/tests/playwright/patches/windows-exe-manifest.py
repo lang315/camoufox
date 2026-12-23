@@ -2,7 +2,7 @@ r"""
 Verify camoufox.exe embeds Firefox's application manifest.
 
 config/rules.mk embeds $(srcdir)/<program>.manifest, and browser/app only has
-firefox.exe.manifest, so --with-app-name=camoufox built a camoufox.exe with NO
+firefox.exe.manifest, so --with-app-name=camoufox would build a camoufox.exe with NO
 manifest: no Windows 10 supportedOS GUID, no Common-Controls v6 / mozglue
 side-by-side declaration, for the exe and every child process it launches.
 patches/windows-exe-manifest.patch adds browser/app/camoufox.exe.manifest as a

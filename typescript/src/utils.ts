@@ -58,6 +58,7 @@ import {
 	setCpuDefault,
 	setMediaDevicesDefaults,
 	targetOsFromPlatform,
+	validateTimezone,
 	WINDOWS_11_MARKER_FONTS,
 	warnAppleSiliconOverHost,
 } from "./fingerprints.js";
@@ -763,6 +764,9 @@ export function validateConfig(
 			);
 		}
 
+		if (key === "timezone") {
+			validateTimezone(value);
+		}
 		if (key === "voices:speechd") {
 			validateSpeechdVoices(value);
 		}

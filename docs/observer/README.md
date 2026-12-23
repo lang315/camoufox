@@ -44,7 +44,7 @@ const { getCollector } = ChromeUtils.importESModule(
 getCollector().snapshot();
 ```
 
-`browser/tests/build-tester/observer/harness.py` does this. CI runs its `test_*.py` scripts in the `observer` job (Linux) and on the Linux and macOS legs of `e2e.yml`; locally,
+`browser/tests/build-tester/observer/harness.py` does this. CI runs its `test_*.py` scripts in the `observer` job (Linux) and on the Linux, macOS and Windows legs of `e2e.yml`; locally,
 `python3 -m ci.run_observer --binary <camoufox-bin>` does the same, and `CFX_BIN` must name the binary when you run one script by hand. A page with its own
 chrome package would be visible to every web page
 (`additions-register-no-new-chrome-package` in `ci/tribal-rules.yml`), which is
@@ -56,6 +56,76 @@ why `about:observer` is not one.
   keyed by surface id (`1` canvas, `2` webgl, `3` webrtc, `4` navigator,
   `5` screen, `6` fonts, `7` audio).
 - **`requests`** — the network requests that site issued.
+
+## Headless against headful
+
+`browser/tests/build-tester/observer/headless_parity.py` answers one question:
+does a page's code read other surfaces, or contact other hosts, headless than
+headful? It loads the page twice, headful then headless, launched as the Python
+launcher launches them (`Camoufox(...)`, default addons included), and reads each
+side's records over Marionette, which runs beside Juggler on the same launch
+(`about:observer` loads in the parent process, which Playwright cannot drive). On Linux the headful side is `headless="virtual"`.
+
+```bash
+(cd browser/tests/build-tester && pip install -r requirements.txt)
+cd browser/tests/build-tester/observer
+python3 headless_parity.py --binary <camoufox-bin>   # the local page; default: the launcher's own build
+python3 headless_parity.py --live https://example.com/ --out ~/parity.json
+```
+
+Every output lists what the readout adds to the shipped launch: `CAMOU_OBSERVE=1`,
+one identity (of the host's OS) drawn once and passed as `fingerprint=`, the
+global random seeded alike before both launches, and Marionette (`--marionette`,
+`MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, `marionette.port`, with
+`remote.prefs.recommended=false`), whose session opens after the page settled.
+
+The surfaces of an add-on's own pages (the bundled uBlock Origin) are left out:
+they are not the page's code, and their origin is drawn per profile. The browser
+says which hosts are add-ons (`WebExtensionPolicy`), and the output lists their
+ids. Hosts an add-on contacts stay in the host list.
+
+The two launch configs are compared key by key. The launcher's own headless
+differences are the display variables (`DISPLAY`, `GDK_BACKEND`,
+`WAYLAND_DISPLAY`, `MOZ_ENABLE_WAYLAND`) and, when a headful window is drawn on a
+real monitor, the `window.*` geometry. Any other difference is `UNMEASURED`, the
+screen included: it is part of the identity.
+
+**A small monitor is `UNMEASURED`.** The launcher raises a drawn screen to at
+least 1366x768 (1280x800 for macOS) and, headful on a real monitor (Windows,
+macOS), cuts it to the monitor, so the two sides are two identities. The reason
+names the monitor, the floor and what differs; use a monitor of at least the
+floor. Linux's `headless="virtual"` has no monitor to fit.
+
+| Verdict | Exit | Meaning |
+|---|---|---|
+| `PASS` | 0 | Both sides recorded the same `(site, surface)` pairs. A host contacted on one side only is listed, not a failure. |
+| `FAIL` | 1 | A surface was seen in one mode only; the output names it. |
+| `UNMEASURED` | 3 | A side did not load, recorded no surface, was still recording at the deadline, had no desktop, or the launches differ in more than the display mode. |
+
+A `--live` URL gets one load per side and is refused when `CI` is set. Its
+details (sites, surface names, hosts, config key names; no URLs, values or page
+content) go to `--out`, outside the repository; standard output shows the verdict
+and counts.
+
+**Limits.** The observer sees seven surfaces, each as seen or not seen. `PASS`
+means no difference at that resolution. It does not mean the page cannot tell
+headless from headful, and everything under "What it CANNOT see" applies.
+The hosts come from the last 500 requests the observer keeps per site.
+
+**Settling.** Each side's observer is read 8 seconds after the load, then every
+2 seconds until two readings give the same surfaces and hosts. A page still
+adding to them 60 seconds later is `UNMEASURED`; one that waits longer than a
+reading to read something is not seen.
+
+**Opaque frames.** A sandboxed or `data:` frame has no site: the browser names it
+by an id new on every load. They are all listed as `{opaque}`, followed by
+`?<origin that created it>` when there is one (cut where the observer cuts a
+record), so two such frames of one origin are one entry.
+
+On a canvas-noise launch in particular, a page that reads the canvas only with
+`toDataURL`, in one mode only, still gets `PASS`: the observer does not record
+that call there (the same class of gap as #199, which covered `getImageData` and
+`readPixels`).
 
 ## What it CANNOT see (read this — silence is not safety)
 
@@ -71,6 +141,9 @@ blind to:
   `getBattery`, `navigator.connection`. These return the **real** device value
   without consulting any spoof config, so there is nothing to hook. This is the
   most important blind spot: it is exactly where the real value leaks.
+- **`toDataURL` under canvas noise** (`canvas_noise`, on when the identity claims
+  a GPU or OS that is not the host's): the call is answered with the placeholder
+  before the read is recorded. `getImageData` and `readPixels` are still recorded.
 - **Worker / OffscreenCanvas** reads that happen off the main thread with no
   owning document.
 

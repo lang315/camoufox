@@ -1,7 +1,7 @@
 Camoufox: embed Firefox's application manifest in camoufox.exe.
 
 config/rules.mk embeds $(srcdir)/<program>.manifest, and browser/app only has
-firefox.exe.manifest, so --with-app-name=camoufox has always produced a
+firefox.exe.manifest, so --with-app-name=camoufox would produce a
 camoufox.exe WITHOUT a manifest. With no Windows 10 supportedOS GUID the process
 (and every child: GPU, RDD, content run from the same exe) is treated as a
 pre-Windows-10 application and Gecko's Windows-10-gated paths switch off --
@@ -14,6 +14,7 @@ name="Firefox" (the manifest is not page-readable; identical is simplest).
 
 diff --git a/browser/app/camoufox.exe.manifest b/browser/app/camoufox.exe.manifest
 new file mode 100644
+index 0000000..995b2fc
 --- /dev/null
 +++ b/browser/app/camoufox.exe.manifest
 @@ -0,0 +1,47 @@

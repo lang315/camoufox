@@ -226,7 +226,7 @@ func TestCommandsMatchPythonlib(t *testing.T) {
 				}
 			}
 		}
-		want = normalize(upgradeHint.Replace(strings.ReplaceAll(want, "<cache>", cache)))
+		want = normalize(upgradeHint.Replace(expandCache(want, cache, string(filepath.Separator))))
 		// The vectors record an abort as a fact; the line that says so is each implementation's own
 		// (cli_test.go pins goapi's).
 		got := out.String()
