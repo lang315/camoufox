@@ -176,6 +176,11 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	if plan.timezone == "" {
 		plan.timezone = cfg.Timezone
 	}
+	if plan.timezone != "" {
+		if err := config.ValidateTimezone(plan.timezone); err != nil {
+			return nil, err
+		}
+	}
 	// A preset's own navigator, screen and GPU, as generate_context_fingerprint
 	// reads them from it; a drawn identity's from its config.
 	v := initValues{

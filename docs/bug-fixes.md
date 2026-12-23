@@ -136,6 +136,34 @@ later change should read first.
 
 **What misled the investigation.** A TypeScript test that faked `process.platform` before importing the launcher failed in `impit`, which picks its native binary by platform: the fake belongs after the imports.
 
+## #787: `getter-cost-parity` used a spoofed getter as its control
+
+**Resolved by:** #787. The cost itself is #821.
+
+**Symptom.** On the Windows build of the cfb337ba sync (e2e run 51014471585): `control window screen.orientation.type differs (89 vs 39 ns): the two browsers are not comparable here`. The guard had passed on Windows on 2026-12-07 (run 47889694318), with the same guard and the same `screen-orientation-spoofing.patch`.
+
+**Root cause.** Since `821979a0` every launch sets `screen:orientation`, and `ScreenOrientation::GetType` reads it from the config on each call. The control, a getter Camoufox leaves alone, had become a spoofed getter. It also scales the other window getters' costs, so its config read made the slower test up to 2.3x too lenient for them.
+
+**Fix.** `screen.orientation.type` is timed as a spoofed getter, and `navigator.onLine` is the control in a window too. No threshold changes.
+
+**Evidence.** With run 51014471585's own numbers no getter fails, and `screen.orientation.type` reads 1.74x (launch) and 1.68x (context) stock's cost after scaling, 29 ns over it where the limit is 2x and 30 ns. `test_a_control_is_a_getter_the_browser_does_not_spoof` is red with the old control.
+
+**What misled the investigation.** The message blames the machine. Linux stayed green, so the red looked like a slow Windows runner.
+
+## #787: a `timezone` ICU cannot load crashed the browser without naming it
+
+**Resolved by:** #787. Refs daijro/camoufox#1252.
+
+**Symptom.** With `config={"timezone": "Mars/Olympus_Mons"}`, a misspelled zone or an empty one, no launcher objected. Until the cfb337ba sync the browser fell back to the host's zone, a silent leak. Since it, the process that formats `document.lastModified` crashes (`timezone_invalid`), and Playwright reports only that the page or the browser closed.
+
+**Root cause.** The sync's `TimezoneManager::ExplodeLocalTime` (`timezone-spoofing.patch`) crashes rather than answer in the host's zone, which is right for an anti-detect browser, but the launchers checked only that `timezone` is a string. Upstream's own launcher gained the check in camoucore 0.8.3, which a sync here leaves out (`fork-keeps-its-launchers`).
+
+**Fix.** `validate_timezone` (`validateTimezone`, goapi's `config.ValidateTimezone`) refuses a zone that is neither in `timezones.json`, spelled exactly, nor a GMT offset, for the launch config, a preset and a context, and the error names it. A context's check reads the one zone it settles on, so a preset's unknown zone that the caller or the proxy's exit replaced is not refused. An empty zone is refused in the launch config only: in a preset or a context it claims no zone and never reaches the browser. The list is written from the pinned Firefox's `intl/tzdata/source/zoneinfo64.txt` by `python/scripts/icu-timezones.py`, without the placeholders `Factory` and `Etc/Unknown`, and `ci/tests/test_timezones.py` fails when `browser/upstream.sh` moves past it. The check is stricter than ICU in one more form: an offset with seconds (`GMT+05:30:15`).
+
+**Evidence.** The new tests, before the check: Python 10 failed, 13 passed; TypeScript 10 failed, 13 passed; goapi `error <nil>, want ErrInvalidPropertyType`. With it: 23 passed, 23 passed, `ok`. The browser half is guarded by `timezone-local-time.py`.
+
+**What misled the investigation.** Nothing in the merge pointed at the launchers: upstream's commit that adds the crash and the one that adds the launcher check are weeks apart, and the second reads as a version bump of a package the fork does not use.
+
 ## #784: a caller's locale did not get a launch past an exit with no shipped language
 
 **Resolved by:** #784. Refs #783.

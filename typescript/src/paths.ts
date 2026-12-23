@@ -78,6 +78,7 @@ export const DATA_FILES: readonly string[] = [
 	"repos.yml",
 	"shipped-locales.json",
 	"territoryInfo.xml",
+	"timezones.json",
 	"voice-manifests.json",
 	"voice-uris.json",
 	"warnings.yml",

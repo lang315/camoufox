@@ -91,10 +91,10 @@ zone differs from the process-wide one, because a realm override releases all
 JIT code; without it, the next page reports the launch value. The smoke guard
 asserts both directions for exactly this reason.
 
-The remaining limit comes from that skip. `setTimezone` also sets the
-process-wide zone (`JS::SetTimeZoneOverride`), so the process zone belongs to
-the last `setTimezone` call in that process, or to the launch's `timezone`
-before any. A document whose zone equalled the process zone when it loaded
+The remaining limit comes from that skip. `setTimezone` and a context's
+`timezone_id` also set the process-wide zone (`JS::SetTimeZoneOverride`), so the
+process zone belongs to the last of them in that process, or to the launch's
+`timezone` before any. A document whose zone equalled the process zone when it loaded
 carries no realm override, so it follows the process zone if another context
 later sets a different one.
 
