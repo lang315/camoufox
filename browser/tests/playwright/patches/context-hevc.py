@@ -18,8 +18,9 @@ mediaCapabilities.decodingInfo from the page's own script, and decodingInfo
 from a dedicated worker, which has no video element and no MediaSource.
 The non-HEVC control (VP9) must answer alike in every context.
 
-On Linux the host has no HEVC decoder, so "real" and "no" both read unsupported
-there; what tells them apart is measured only on a host that decodes HEVC.
+On Linux and on a hosted Windows runner the host decodes no HEVC, so "real" and
+"no" both read unsupported there: only the launch that claims yes shows that a
+"real" context leaves the claim, and a host that decodes HEVC tells the two apart.
 EME, addSourceBuffer and changeType read the same answer and are not probed.
 
     CAMOUFOX_EXECUTABLE_PATH=/path/to/camoufox-bin python browser/tests/playwright/patches/context-hevc.py
@@ -31,6 +32,7 @@ import platform
 import socketserver
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -106,6 +108,23 @@ def read(page, url):
             "setter": page.evaluate("document.documentElement.dataset.hevcSetter || null")}
 
 
+def read_settled(page, url):
+    """read(), once the host's answer is final. On Windows Firefox takes HEVC as
+    supported until its GPU process has reported its codecs
+    (RemoteMediaManagerChild::Supports), a few hundred ms into a session, so
+    "supported" counts there once it has held for 10 s. "Unsupported" is a report.
+    A host whose GPU process reported later than that would be read wrong. The page
+    has no signal of the report, and about:support's codec list has none either: it
+    merges every process's, and reads "HEVC NONE" with no GPU process at all."""
+    got = read(page, url)
+    deadline = time.monotonic() + 10
+    while (sys.platform == "win32" and time.monotonic() < deadline
+           and any(got[scope][codec]["decodingInfo"][0] for scope in ("window", "worker") for codec in HEVC)):
+        page.wait_for_timeout(250)
+        got = read(page, url)
+    return got
+
+
 def measure(url, config, states):
     """One launch, one context per state (None: unset), all open together, each
     read twice so a later context's setter cannot have moved an earlier one."""
@@ -128,7 +147,8 @@ def measure(url, config, states):
                     "const kind = typeof window.setHevcSupport; document.addEventListener("
                     "'DOMContentLoaded', () => { document.documentElement.dataset.hevcSetter = kind; });")
             pages[state] = context.new_page()
-        first = {state: read(page, url) for state, page in pages.items()}
+        first = {state: (read_settled if config is None or state == "real" else read)(page, url)
+                 for state, page in pages.items()}
         return first, {state: read(page, url) for state, page in pages.items()}
 
 
@@ -137,6 +157,7 @@ def main():
     failures = []
     try:
         real = measure(url, None, [None])[0][None]
+        print(f"  the host's answer, the reference for \"real\": {({s: real[s][HEVC[0]] for s in ('window', 'worker')})}")
         for launch_hevc in (True, False):
             label = f"launch claims {'yes' if launch_hevc else 'no'}"
             first, again = measure(url, claim(launch_hevc), [None, "yes", "no", "real"])

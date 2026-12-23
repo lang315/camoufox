@@ -12,6 +12,24 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #788: three patch guards were red on Windows, and the browser was not at fault
+
+**Resolved by:** #788.
+
+**Symptom.** The first full guard run on a Windows build of the 18b9d659 sync (e2e run 51255371685): `context-hevc.py` failed 8 checks, `driven-cross-site-frames.py` ran into its 600 s limit, and `headless-gpu-webrender.py` found software WebRender.
+
+**Root cause.** Each guard expected something stock Firefox does not do on that host.
+
+- On Windows Firefox takes HEVC as supported until its GPU process has reported its codecs (`RemoteMediaManagerChild::Supports`). Headless had no GPU process before `layers.gpu-process.allow-headless`, so the guess was never corrected, and the guard took it for the host's answer.
+- With no position override and location denied in Windows, Firefox asks the person at the machine, and the request's `timeout` starts only after the answer. The read after the override was cleared never came back.
+- Firefox refuses a hosted runner's GPU, with a window too.
+
+**Fix.** `context-hevc.py` takes the host's answer once it is final. `driven-cross-site-frames.py` ends that one read after 5 s, and still needs the same page to have read the override first. `headless-gpu-webrender.py` compares headless with stock Firefox with a window on the same host, feature by feature. On a host that decodes no HEVC only the launch that claims yes tells a context's own answer from the launch's, and on one whose GPU is refused the last guard does not check hardware drawing.
+
+**Evidence.** Stock with a window went from supported to not supported after 189 and 194 ms, stock headless never did, and with that pref on it did after 174 and 133 ms. Stock, Playwright's Firefox and both Camoufox builds gave no answer to the cleared read, and all of them did with `geo.prompt.open_system_prefs` off (run 51268622977). The fixed guards are green on build 51230241036. `headless-gpu-webrender.py` is red on the build before the sync, and `context-hevc.py` is red when a context's own state is left out (run 51279369938).
+
+**What misled the investigation.** `context-hevc.py` had been green on Windows, on a guess.
+
 ## #823: a removed iframe's `screen.orientation` answered where stock throws
 
 **Resolved by:** #823.
@@ -22,7 +40,7 @@ later change should read first.
 
 **Fix.** Both getters do stock's work first, its throw included, and then return the config's value, which each reads once per process (#821).
 
-**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. The build with the fix is **pending**. `getter-cost-parity.py` times `screen.orientation.angle` too.
+**Evidence.** `detached-window-stock-values.py` now runs one page in Camoufox and in stock Firefox and compares the removed frame's values. Red on Windows build 50993558062, twice each in e2e runs 51220499328 and 51223103342: `portrait-secondary` and 180 against `throws NS_ERROR_UNEXPECTED`. Green on Windows build 51230241036, in e2e run 51255371685. `getter-cost-parity.py` times `screen.orientation.angle` too: at most 1.06x stock's cost there, scaled by the control (run 51268622977).
 
 **What misled the investigation.** The guard existed and was green: it compared four values with recorded numbers, and orientation was not among them. With the stock arm, `colorDepth` and `pixelDepth` were red on that build too, which looked like a second bug: the build is of the cfb337ba sync, and upstream's fix for those two came with 18b9d659.
 
@@ -36,7 +54,7 @@ later change should read first.
 
 **Fix.** The value is resolved to an `OrientationType` once per process, which is safe because `CAMOU_CONFIG` is parsed once and no per-context store or setter holds an orientation. It is returned after stock's own work, as `WorkerNavigator::GlobalPrivacyControl` does. Returning it first was rejected: a getter that skips stock's work can fall under the guard's lower bound (half of stock's cost), as `screen.width` once did. An unset key still gives stock's answer, and an unknown value still gives `portrait-primary`.
 
-**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. Browser measurements are **pending**: no build has this change yet, so neither the upper nor the lower bound has been measured with it.
+**Evidence.** The old and the new `GetType`, compiled against `MaskConfig.hpp` with stand-ins for Firefox's types, give the same answer for an unset key, the four names, an unknown value, an empty string and a number, with and without RFP. On Windows build 51230241036 the guard is green on both bounds (e2e runs 51255371685 and 51268622977). In the second, `screen.orientation.type` took 40.0 ns against stock's 32.3, 1.09x once scaled, and 39.4 ns, 1.05x, in a context with its own identity.
 
 **What misled the investigation.** The guard used this getter as its unspoofed control (#787, below), and its verdict changes between runs on one build because the cost sits near the limit.
 
