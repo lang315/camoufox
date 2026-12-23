@@ -2,6 +2,7 @@ package camoufox
 
 import (
 	"math/rand/v2"
+	"slices"
 	"strings"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -11,9 +12,9 @@ import (
 // The rendering plan, as python/src/camoufox/utils.py plan_rendering and
 // host_rendering.py decide it (#196, #581). A page reads canvas and WebGL pixels
 // the host renders, whatever the identity claims. An identity on the host's OS
-// with no GPU named claims the GPU the host's browser reports, when fpgen
-// recorded it, and its canvas keeps the fork's seeded noise. Any other identity
-// contradicts the pixels, so its canvas readback becomes
+// with no GPU named, or the host's own named, claims the GPU the host's browser
+// reports, when fpgen recorded it, and its canvas keeps the fork's seeded noise.
+// Any other identity contradicts the pixels, so its canvas readback becomes
 // privacy.resistFingerprinting's random placeholder and no noise seed is sent.
 // WithCanvasPlaceholder(false) keeps the fork's seeded noise for any identity
 // (pythonlib's canvas_noise=False), and true covers every one.
@@ -44,15 +45,17 @@ func coversCanvas(placeholder *bool) bool {
 }
 
 // planRendering is plan_rendering: whether the canvas is covered, and the host
-// GPU the identity claims. probe launches the browser, so it runs only for an
-// identity on the host's OS with no GPU named and WebGL on. With WebGL off, or
-// none on the host, nothing is claimed and the canvas, rendered as the host's
-// OS, stays uncovered.
-func planRendering(targetOS, hostOS string, placeholder *bool, named, webglDisabled bool, probe func() (*gpu, error)) (bool, *gpu, error) {
+// GPU the identity claims. named holds the GPU names the caller or a preset
+// gave. probe launches the browser, so it runs only for an identity on the
+// host's OS with WebGL on, and no GPU named or, with no placeholder choice, one
+// fpgen recorded. With no GPU named, WebGL off or none on the host claims
+// nothing and leaves the canvas, rendered as the host's OS, uncovered. A named
+// GPU the probe does not confirm, a failed one included, is covered.
+func planRendering(targetOS, hostOS string, placeholder *bool, named []gpu, webglDisabled bool, probe func() (*gpu, error)) (bool, *gpu, error) {
 	if placeholder != nil && *placeholder {
 		return true, nil, nil
 	}
-	if targetOS == hostOS && !named {
+	if targetOS == hostOS && len(named) == 0 {
 		if webglDisabled {
 			return false, nil, nil
 		}
@@ -61,6 +64,12 @@ func planRendering(targetOS, hostOS string, placeholder *bool, named, webglDisab
 			return false, nil, err
 		}
 		if fingerprint.RecordedGPU(targetOS, host[0], host[1]) {
+			return false, host, nil
+		}
+	} else if targetOS == hostOS && placeholder == nil && !webglDisabled &&
+		!slices.ContainsFunc(named, func(g gpu) bool { return g != named[0] }) &&
+		fingerprint.RecordedGPU(targetOS, named[0][0], named[0][1]) {
+		if host, err := probe(); err == nil && host != nil && *host == named[0] {
 			return false, host, nil
 		}
 	}

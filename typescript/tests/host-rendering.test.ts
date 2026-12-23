@@ -134,7 +134,90 @@ describe.skipIf(!MODEL.ok)("the host's OS", () => {
 		expect(placeholder(options)).toBe(false);
 	});
 
-	it("a pinned GPU is kept without a probe and covers the canvas", async () => {
+	// An NVIDIA GPU: a preset's AMD iGPU is dropped beside some core counts.
+	it.each([
+		["webgl_config", { webgl_config: OTHER_GPU }],
+		[
+			"config",
+			{
+				config: {
+					"webGl:vendor": OTHER_GPU[0],
+					"webGl:renderer": OTHER_GPU[1],
+				},
+			},
+		],
+		[
+			"preset",
+			{
+				fingerprint_preset: {
+					navigator: {
+						platform: "Linux x86_64",
+						userAgent:
+							"Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0",
+					},
+					webgl: {
+						unmaskedVendor: OTHER_GPU[0],
+						unmaskedRenderer: OTHER_GPU[1],
+					},
+				},
+			},
+		],
+	])("naming the host's own GPU (%s) claims it without noise", async (_, named) => {
+		onHost(OTHER_GPU);
+		const { result, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({ env: { HOME }, os: "linux", ...named }),
+		);
+		const options = result as Record<string, any>;
+
+		expect(gpuOf(configOf(options))).toEqual(OTHER_GPU);
+		expect(placeholder(options)).toBe(false);
+		expect(
+			caught.filter((w) => w.message.includes("canvas_noise=False")),
+		).toEqual([]);
+		expect(await utils.hostIdentity(options, undefined)).toEqual([
+			"lin",
+			OTHER_GPU,
+		]);
+	});
+
+	it("a named GPU with no WebGL on the host covers the canvas", async () => {
+		onHost(null);
+		const { options } = await launch({ os: "linux", webgl_config: HOST_GPU });
+
+		expect(placeholder(options)).toBe(true);
+	});
+
+	it("a failed probe covers a named GPU and says so", async () => {
+		onHost(HOST_GPU);
+		deps.hostGpu = async () => {
+			throw new Error("Host GPU probe failed");
+		};
+		const { result, warnings: caught } = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				os: "linux",
+				webgl_config: HOST_GPU,
+				i_know_what_im_doing: true,
+			}),
+		);
+
+		expect(placeholder(result as Record<string, any>)).toBe(true);
+		expect(caught.map((w) => w.category)).toContain("FallbackWarning");
+	});
+
+	it("two different names are not the host's GPU", async () => {
+		// The config's names are the ones claimed, over webgl_config's device.
+		onHost(HOST_GPU);
+		const { options } = await launch({
+			os: "linux",
+			webgl_config: OTHER_GPU,
+			config: { "webGl:vendor": HOST_GPU[0], "webGl:renderer": HOST_GPU[1] },
+		});
+
+		expect(placeholder(options)).toBe(true);
+	});
+
+	it("a pinned GPU that is not the host's covers the canvas", async () => {
 		const probes = onHost(HOST_GPU);
 		const { options, config } = await launch({
 			os: "linux",
@@ -143,7 +226,7 @@ describe.skipIf(!MODEL.ok)("the host's OS", () => {
 
 		expect(gpuOf(config)).toEqual(OTHER_GPU);
 		expect(placeholder(options)).toBe(true);
-		expect(probes).toEqual([]);
+		expect(probes).toEqual([[BUNDLE_EXE, false]]);
 	});
 
 	it("a named GPU in the config covers the canvas", async () => {
@@ -155,7 +238,7 @@ describe.skipIf(!MODEL.ok)("the host's OS", () => {
 
 		expect(gpuOf(config)).toEqual(OTHER_GPU);
 		expect(placeholder(options)).toBe(true);
-		expect(probes).toEqual([]);
+		expect(probes).toEqual([[BUNDLE_EXE, false]]);
 	});
 
 	it("a pinned GPU stays uncovered on request", async () => {

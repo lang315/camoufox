@@ -79,6 +79,20 @@ later change should read first.
 
 **What misled.** Nothing: the failure was found by reading the code, not from a report.
 
+## #794: naming the host's own GPU added canvas noise
+
+**Resolved by:** #794.
+
+**Symptom.** `launch_options(os=<host>, webgl_config=<the host's GPU>)` turned on the random canvas readback and warned, although the canvas is that GPU's own.
+
+**Root cause.** `plan_rendering` (and `planRendering` in TypeScript and goapi) took a boolean "a GPU is named" and covered every named GPU without comparing it with the host probe's answer.
+
+**Fix.** The planner takes the names the identity will claim. With the canvas mode left to the launcher and WebGL on, a single recorded pair equal to the probe's is claimed uncovered; anything else, a failed probe included, is covered as before. The config's `webGl:*` names are kept over `webgl_config`'s device, so both must be the host's.
+
+**Evidence.** Before the fix, with a faked probe: Python 7 failures, TypeScript 6, goapi 3 subtests (`WithWebGLConfig`, `config`, `a failed probe`). All pass after it. Not measured on a real GPU.
+
+**What misled the investigation.** A preset naming an AMD iGPU is dropped beside some drawn core counts, so a preset test built on it could pass without the preset; the tests name an NVIDIA GPU.
+
 ## #817: the Windows goapi step was red on every branch
 
 **Resolved by:** #817. Test-only.

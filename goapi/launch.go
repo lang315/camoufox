@@ -3,6 +3,7 @@
 package camoufox
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -723,13 +724,30 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			return nil, err
 		}
 		warnKeptIncoherent(warn, dropped)
-		// A GPU the caller or a preset named, as plan_rendering's named_gpu.
-		namedGPU := lc.webglConfig != nil || cfg.WebGLVendor != "" && cfg.WebGLRenderer != ""
+		// The names the caller or a preset gave, as plan_rendering's named_gpus.
+		// The config's are kept over WithWebGLConfig's device, so both must be
+		// the host's.
+		var namedGPUs []gpu
+		claimed := gpu{cfg.WebGLVendor, cfg.WebGLRenderer}
+		if pin := lc.webglConfig; pin != nil {
+			namedGPUs = append(namedGPUs, *pin)
+			claimed = gpu{cmp.Or(claimed[0], pin[0]), cmp.Or(claimed[1], pin[1])}
+		}
+		if claimed[0] != "" && claimed[1] != "" {
+			namedGPUs = append(namedGPUs, claimed)
+		}
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
 		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
-			targetOS, hostOS, lc.canvasPlaceholder, namedGPU, webglOff,
-			func() (*gpu, error) { return hostGPU(ctx, lc) },
+			targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
+			func() (*gpu, error) {
+				h, err := hostGPU(ctx, lc)
+				// planRendering covers a named GPU the probe cannot confirm.
+				if err != nil && len(namedGPUs) > 0 {
+					fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
+				}
+				return h, err
+			},
 		)
 		if err != nil {
 			return nil, err
@@ -737,7 +755,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
 		}
-		// Not namedGPU: any named renderer fixes the CPU, while named_gpu decides the canvas only.
+		// Not namedGPUs: any named renderer fixes the CPU, while named_gpus decides the canvas only.
 		gpuDrawn = lc.webglConfig == nil && cfg.WebGLRenderer == "" && lc.claimedHostGPU == nil
 		if !webglOff {
 			// The device behind the named, claimed or drawn GPU, as the webgl

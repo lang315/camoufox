@@ -170,8 +170,8 @@ func WithCPU(c fingerprint.CPU) Option { return func(lc *launchConfig) { lc.cpu 
 // OSes one is drawn. The launch fails for a pair never recorded from Firefox
 // on that OS, unless WebGL is off. A vendor or renderer the Config or a preset
 // already holds keeps its name over the pinned device's parameters, so the two
-// can then describe different GPUs, as in Python. The canvas is covered, as for
-// any named GPU, unless WithCanvasPlaceholder(false).
+// can then describe different GPUs, as in Python. The canvas is covered, unless
+// the pair is the host's own or WithCanvasPlaceholder(false).
 func WithWebGLConfig(vendor, renderer string) Option {
 	return func(c *launchConfig) { c.webglConfig = &gpu{vendor, renderer} }
 }
@@ -473,9 +473,9 @@ func WithCanvasNoise(density float64, strengthLSB uint32) Option {
 // WithCanvasPlaceholder chooses whether canvas readback returns
 // privacy.resistFingerprinting's random placeholder (#196). By default the
 // rendering plan decides (rendering.go): an identity on the host's OS with no
-// GPU named claims the host's GPU and is not covered, and any other identity,
-// whose canvas the host's real pixels would contradict, is. false reads the
-// host's canvas with the fork's seeded noise for any identity (pythonlib's
+// GPU named, or the host's own, claims the host's GPU and is not covered, and
+// any other identity, whose canvas the host's real pixels would contradict, is.
+// false reads the host's canvas with the fork's seeded noise for any identity (pythonlib's
 // canvas_noise=False); true covers every identity.
 func WithCanvasPlaceholder(on bool) Option {
 	return func(c *launchConfig) { c.canvasPlaceholder = &on }
