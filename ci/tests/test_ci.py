@@ -28,7 +28,7 @@ import urllib.parse
 
 import pytest
 
-from ci import results
+from ci import results, versions
 from ci._util import CI_DIR as CI_ROOT
 from ci._pytest import junit_test_id
 from ci._util import opaque_id, parse_version, read_upstream_sh
@@ -459,6 +459,55 @@ def test_a_browser_older_than_every_suite_still_resolves(offline_pins, monkeypat
     out = resolve()
     assert out["playwright_tag"] == "v1.58.0"
     assert "oldest available" in out["note"]
+
+
+def _fake_playwright(monkeypatch, tags, *, ceiling=(1, 63, 0), errors=None):
+    """Answer the resolver's two requests from `tags` ({tag: firefox}), with no network."""
+    def http_json(url, **kwargs):
+        if url == versions.TAGS_API:
+            return [{"name": tag} for tag in tags]
+        tag = url.split("/playwright/")[1].split("/")[0]
+        if tag in (errors or {}):
+            raise errors[tag]
+        return {"browsers": [{"name": "firefox", "browserVersion": tags[tag]}]}
+
+    monkeypatch.setattr(versions, "http_json", http_json)
+    monkeypatch.setattr(versions, "client_ceiling", lambda: ceiling)
+
+
+TAGS = {"v1.62.0": "153.0", "v1.61.0": "151.0", "v1.57.0": "145.0"}
+
+
+def test_a_failed_lookup_uses_the_whole_built_in_table(monkeypatch, capsys):
+    """A list short of one tag picks another suite without saying so (#828)."""
+    _fake_playwright(monkeypatch, TAGS, errors={"v1.62.0": urllib.error.URLError("boom")})
+    assert versions.pins() == list(versions.FALLBACK_PINS)
+    assert "boom" in "".join(capsys.readouterr())
+
+
+def test_the_built_in_table_obeys_the_ceiling(monkeypatch):
+    _fake_playwright(monkeypatch, TAGS, ceiling=(1, 61, 0), errors={"v1.57.0": urllib.error.URLError("boom")})
+    assert versions.pins()[0][0] == "v1.60.0"
+
+
+def test_a_tag_without_browsers_json_is_left_out(monkeypatch):
+    missing = urllib.error.HTTPError("url", 404, "Not Found", None, None)
+    _fake_playwright(monkeypatch, TAGS, errors={"v1.61.0": missing})
+    assert versions.pins() == [("v1.62.0", "153.0"), ("v1.57.0", "145.0")]
+
+
+def test_releases_above_the_ceiling_do_not_push_the_right_suite_out(monkeypatch):
+    """The ceiling exists because `camoufox.server` imports a private Playwright
+    API, so a suite above it tests a client the shipped package forbids."""
+    newer = {f"v1.{minor}.0": "158.0" for minor in range(63, 75)}
+    _fake_playwright(monkeypatch, {**newer, **TAGS})
+    assert resolve(browser_version="158.0.1")["playwright_tag"] == "v1.62.0"
+
+
+def test_no_suite_below_the_ceiling_fails_the_resolve(monkeypatch):
+    _fake_playwright(monkeypatch, TAGS, ceiling=(1, 50, 0))
+    with pytest.raises(SystemExit, match=r"<1\.50\.0.*pyproject"):
+        resolve(browser_version="158.0.1")
 
 
 # ---------------------------------------------------------------------------
@@ -916,34 +965,6 @@ def test_build_tester_gets_an_absolute_binary_path(tmp_path, monkeypatch):
 
     _build_tester_run(tmp_path, monkeypatch, child)
     assert seen == [tmp_path / "camoufox-bin"]
-
-
-def test_version_resolution_honours_pythonlibs_playwright_ceiling():
-    """The resolver must not pick a client pythonlib refuses to install.
-
-    `camoufox.server` imports `playwright._impl._driver`, a private API, so
-    pythonlib pins a ceiling. Without this filter a Firefox bump silently moves
-    the suite above that ceiling, and whatever Juggler changed in between is
-    reported as a browser failure in a suite nobody shipping the package could
-    reproduce.
-
-    Pinned inputs, so this tests the rule and not today's release list.
-    """
-    from ci import versions
-
-    available = [("v1.64.0", "158.0"), ("v1.63.0", "156.0"), ("v1.62.0", "153.0")]
-    real_pins, real_ceiling = versions.pins, versions.client_ceiling
-    try:
-        versions.pins = lambda limit=10: list(available)
-        versions.client_ceiling = lambda: (1, 63, 0)
-        resolved = versions.resolve(browser_version="158.0.1")
-    finally:
-        versions.pins, versions.client_ceiling = real_pins, real_ceiling
-
-    assert resolved["playwright_tag"] == "v1.62.0", (
-        "resolved to a Playwright at or above pythonlib's ceiling; the suite would "
-        "install a client the shipped package forbids"
-    )
 
 
 def test_pythonlib_still_pins_a_playwright_ceiling():

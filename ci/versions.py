@@ -27,6 +27,7 @@ import argparse
 import json
 import re
 import sys
+import urllib.error
 from typing import Dict, List, Optional, Tuple
 
 from ._util import (
@@ -77,7 +78,10 @@ def firefox_pinned_by(tag: str) -> Optional[str]:
     """The Firefox browserVersion a Playwright tag ships against."""
     try:
         data = http_json(BROWSERS_JSON.format(ref=tag))
-    except Exception:
+    except urllib.error.HTTPError as exc:
+        # Only "this tag has no pin" leaves a tag out; a failed request must not.
+        if exc.code != 404:
+            raise
         return None
     for browser in data.get("browsers", []):
         if browser.get("name") == "firefox":
@@ -86,10 +90,16 @@ def firefox_pinned_by(tag: str) -> Optional[str]:
 
 
 def pins(limit: int = 10) -> List[Tuple[str, str]]:
-    """[(playwright tag, firefox version)], newest first, with a fallback."""
+    """[(playwright tag, firefox version)] below the client ceiling, newest first, with a fallback."""
+    ceiling = client_ceiling()
+
+    def allowed(tag: str) -> bool:
+        return not ceiling or parse_version(tag.lstrip("v")) < ceiling
+
     try:
         out = []
-        for tag in released_tags()[:limit]:
+        # The limit comes after the ceiling, so newer releases cannot push the right suite out.
+        for tag in [t for t in released_tags(limit=100) if allowed(t)][:limit]:
             firefox = firefox_pinned_by(tag)
             if firefox:
                 out.append((tag, firefox))
@@ -97,8 +107,8 @@ def pins(limit: int = 10) -> List[Tuple[str, str]]:
             return out
         log("no Playwright pins resolved from the network", level="WARN")
     except Exception as exc:  # noqa: BLE001
-        log(f"could not reach the Playwright tag list ({exc}); using the built-in table", level="WARN")
-    return list(FALLBACK_PINS)
+        log(f"could not read the Playwright pins ({exc}); using the built-in table", level="WARN")
+    return [(tag, firefox) for tag, firefox in FALLBACK_PINS if allowed(tag)]
 
 
 def client_ceiling() -> Optional[Tuple[int, int, int]]:
@@ -143,30 +153,13 @@ def resolve(
         note = f"pinned explicitly to {playwright_tag}, which targets Firefox {pinned or '?'}"
     else:
         ours = major(browser_version)
+        if not available:
+            ceiling = ".".join(map(str, client_ceiling()))
+            raise SystemExit(
+                f"no Playwright suite is below pythonlib's ceiling <{ceiling}; bump it in {PYPROJECT}"
+            )
         # Newest suite that is not ahead of the browser we are testing.
         eligible = [(t, f) for t, f in available if major(f) <= ours]
-
-        # ... and not above the client ceiling pythonlib pins. Dropping this
-        # filter does not fail loudly: the suite installs a client the shipped
-        # package forbids, and whatever Juggler changed in between reads as a
-        # browser bug.
-        ceiling = client_ceiling()
-        if ceiling and eligible:
-            allowed = [(t, f) for t, f in eligible if parse_version(t.lstrip("v")) < ceiling]
-            if allowed and allowed != eligible:
-                dropped = sorted({t for t, _ in eligible} - {t for t, _ in allowed})
-                log(
-                    f"ignoring {', '.join(dropped)}: at or above pythonlib's "
-                    f"playwright ceiling ({PYPROJECT})"
-                )
-                eligible = allowed
-            elif not allowed:
-                log(
-                    f"every suite not ahead of Firefox {ours} is at or above pythonlib's "
-                    f"playwright ceiling; testing above it. Bump the ceiling in {PYPROJECT} "
-                    "or expect protocol noise.",
-                    level="WARN",
-                )
 
         if eligible:
             chosen = max(eligible, key=lambda tf: parse_version(tf[1]))
