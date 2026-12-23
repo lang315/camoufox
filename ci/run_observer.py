@@ -3,7 +3,9 @@
 
 Each `test_*.py` in `browser/tests/build-tester/observer/` runs as its own
 process and its exit code is the verdict. A missing browser or a missing
-`marionette_driver` fails the gate; a suite that did not run has not passed.
+`marionette_driver` fails the gate; a suite that did not run has not passed. A part a
+script cannot run on this host is printed as `NOT APPLICABLE: <part>: <reason>` and
+recorded as that.
 
 Run:
     python3 -m ci.run_observer --binary path/to/camoufox-bin
@@ -53,9 +55,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         proc = run([sys.executable, script.name], cwd=OBSERVER, env={"CFX_BIN": str(binary)}, timeout=args.timeout)
         print(proc.combined(), flush=True)
         result.record(script.name, evidence.PASS if proc.ok else evidence.FAIL)
+        for line in proc.combined().splitlines():
+            # "NOT APPLICABLE: <scenario>: <reason>": a part the script could not run on this host.
+            if line.startswith("NOT APPLICABLE: "):
+                name, _, reason = line.removeprefix("NOT APPLICABLE: ").partition(": ")
+                result.record(f"{script.name}: {name}", evidence.NOT_APPLICABLE)
+                result.note(f"{script.name}: {name} not applicable: {reason}")
 
     tally = result.tally()
-    result.note(f"{tally.get('pass', 0)} passed, {tally.get('fail', 0)} failed ({tally['total']} collected)")
+    skipped = tally.get(evidence.NOT_APPLICABLE, 0)
+    result.note(f"{tally.get('pass', 0)} passed, {tally.get('fail', 0)} failed, {skipped} not applicable "
+                f"({tally['total']} collected)")
     status = evidence.PASS if tally.get("fail", 0) == 0 else evidence.FAIL
     result.finish(status).save(args.evidence_dir)
     return 0 if status == evidence.PASS else 1
