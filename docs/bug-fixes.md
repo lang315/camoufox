@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #828: the resolver picked a Playwright suite above pythonlib's ceiling
+
+- **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.
+- **Cause**: `firefox_pinned_by()` returned `None` for any exception, so a failed request dropped a tag without a word. `resolve()` tested above the ceiling when no suite was left below it. `pins()` also read only the 10 newest tags before the ceiling filter, and `v1.62.0` was already the 10th. That requests failed in that run is inferred: nothing logged them.
+- **Fix**: only a 404 leaves a tag out; any other error uses the built-in table and logs it. `pins()` applies the ceiling before its limit, to the table too. No suite below the ceiling is a `SystemExit` naming it.
+- **Evidence**: four tests in `ci/tests/test_ci.py` with a faked `http_json` fail on the old code (a short list instead of the table, `v1.74.0` instead of `v1.62.0`, no `SystemExit`) and pass now.
+- **What misled**: run 51230253044, with the same code, chose `v1.62.0`, so the resolver looked right.
+
 ## #788: every new site took about 3 s on a Windows host with another OS's identity
 
 **Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
@@ -113,6 +121,7 @@ later change should read first.
 **Evidence.** One test per launcher, red before: the probe's environment was empty. Green after. Not measured on a GPU: no hosted runner has one.
 
 **What misled the investigation.** Nothing: the maintainer's reading in the issue named it.
+
 ## #811: goapi's `Connection` recorded why it ended with no synchronisation
 
 - **Symptom**: `go test -race` reports a data race on `Connection.closeErr` when a write fails while other calls are pending; those calls read `juggler: connection closed` instead of the write's error.
