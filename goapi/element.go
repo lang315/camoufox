@@ -139,42 +139,50 @@ func (p *Page) EvaluateElement(ctx context.Context, expression string) (*Element
 
 // QuerySelectorAll returns every matching element as a slice of handles.
 func (p *Page) QuerySelectorAll(ctx context.Context, selector string) ([]*ElementHandle, error) {
+	found, _, err := p.QuerySelectorFirst(ctx, selector, math.MaxInt)
+	return found, err
+}
+
+// QuerySelectorFirst returns at most max of the matching elements, in document
+// order, and whether more matched. Each one costs a call to the browser.
+func (p *Page) QuerySelectorFirst(ctx context.Context, selector string, max int) ([]*ElementHandle, bool, error) {
 	ctxID, err := p.awaitMainContext(ctx, 5*time.Second)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	res, err := p.callFunction(ctx, ctxID,
 		`function(sel) { return Array.from(document.querySelectorAll(sel)); }`,
 		[]juggler.CallFunctionArgument{argString(selector)}, false)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if res.Result == nil || res.Result.ObjectID == "" {
-		return nil, nil
+		return nil, false, nil
 	}
 	// Pull the array length, then index each entry.
 	count, err := p.callFunction(ctx, ctxID,
 		`function(a) { return a.length; }`,
 		[]juggler.CallFunctionArgument{{ObjectID: res.Result.ObjectID}}, true)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	var n int
 	_ = json.Unmarshal(count.Result.Value, &n)
 	frameID := p.MainFrameID()
-	out := make([]*ElementHandle, 0, n)
-	for i := 0; i < n; i++ {
+	defer func() { _ = p.wrapObject(frameID, ctxID, res.Result.ObjectID).Dispose(ctx) }()
+	out := make([]*ElementHandle, 0, min(n, max))
+	for i := range min(n, max) {
 		idx, err := p.callFunction(ctx, ctxID,
 			`function(a, i) { return a[i]; }`,
 			[]juggler.CallFunctionArgument{{ObjectID: res.Result.ObjectID}, argNumber(float64(i))}, false)
 		if err != nil {
-			return out, err
+			return out, false, err
 		}
 		if idx.Result != nil && idx.Result.ObjectID != "" {
 			out = append(out, p.wrapObject(frameID, ctxID, idx.Result.ObjectID))
 		}
 	}
-	return out, nil
+	return out, n > max, nil
 }
 
 // Click scrolls the element into view and dispatches a real mouse

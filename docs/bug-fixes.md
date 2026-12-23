@@ -12,6 +12,73 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #811: goapi's `Connection` recorded why it ended with no synchronisation
+
+- **Symptom**: `go test -race` reports a data race on `Connection.closeErr` when a write fails while other calls are pending; those calls read `juggler: connection closed` instead of the write's error.
+- **Cause**: the read loop assigned `closeErr` outside `closeOnce`, while a pending `Call` or `Err` read it after `closed` was closed by whoever got there first. `Close` with calls pending could already do this; closing on a failed write added a second way.
+- **Fix**: `closeErr` is set inside `closeOnce`, before `closed` is closed, so the first to end the connection records the reason, and `Err` reads it only once `closed` is closed.
+- **Evidence**: `TestTheReasonForClosingIsWrittenOnce` under `-race`: `WARNING: DATA RACE` and `call: juggler: connection closed` before, green after. CI runs `go test` without `-race`, so there the test only checks the error each call reads.
+
+## #811: goapi's `Page.Close` returned while `Pages()` still listed the page
+
+- **Symptom**: `camoufox mcp`'s `tabs` list failed with `cannot find session with id` right after a new tab that failed to load, seen once on a hosted Linux runner (run 51119612814).
+- **Cause**: Juggler answers `Page.close` before `Browser.detachedFromTarget`, and only that event removed the page from its context. A list taken in between asked a session that was gone.
+- **Fix**: `Page.Close` removes the page once the browser accepts the close. The polling loop `CloseTab` had for this is gone. `Close` and the detach handler also call `finish` before `dropPage`: `publish` checks `closed` and then appends, so the other order could list a dropped page again, and after a detach nothing would remove it. That ordering was found by reading; it was not reproduced and has no test of its own.
+- **Evidence**: `TestAClosedPageIsNotListed` answers `Page.close` and never detaches: `after Close returned, 1 pages listed` before, green after.
+- **What misled**: the close of a tab on request waited for the list to drop it, so only the failed-load path showed it.
+
+## #811: a call a browser's exit failed could return before `Done` was closed
+
+**Resolved by:** #811.
+
+**Symptom.** Found in review: `camoufox mcp` waited 200 ms after every failed tool call to learn whether the browser had exited.
+
+**Root cause.** `Connection.readLoop` (`goapi/pkg/juggler/dispatcher.go`) failed the pending calls first and closed `Done` as it returned, so a caller could see its error while the connection still looked alive. A failed pipe write returned its error and left the connection open, with part of a frame possibly written.
+
+**Fix.** `readLoop` closes `Done` and nothing else: `Call` already waits on it. A failed write closes the connection. The wait is gone.
+
+**Red to green.** `TestDoneIsClosedBeforeAPendingCallFails` (`Done waited for the pending calls`) and `TestAFailedWriteClosesTheConnection` (`the connection is still open`) before, pass after.
+
+## #811: goapi's `QuerySelectorAll` leaked the handle of its list
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading while bounding the MCP snapshot: every `QuerySelectorAll` left one handle to the node list alive in the page's execution context until the page navigated.
+
+**Root cause.** `QuerySelectorAll` (`goapi/element.go`) got the node list as a handle, fetched each element from it, and did not dispose of the list.
+
+**Fix.** `QuerySelectorFirst`, which `QuerySelectorAll` now calls, disposes of it.
+
+**Red to green.** `TestQuerySelectorFirstFetchesNoMoreThanAsked` expects the `Runtime.disposeObject`.
+
+## #811: goapi's `WithUserDataDir` failed on Linux for a directory that did not exist
+
+**Resolved by:** #811.
+
+**Symptom.** On Linux, `Launch` with `WithUserDataDir` naming a new directory failed with `camoufox: Browser.enable: juggler: EOF`. The same launch worked on Windows. First seen in `camoufox mcp --profile` (Tests run 50996489002, job 157447407337).
+
+**Root cause.** `Launch` passed the path to `-profile` and made no directory. Firefox creates a missing one on Windows and macOS, but its Linux `XRE_GetFileFromPath` (`toolkit/profile/nsToolkitProfileService.cpp`) calls `realpath`, which fails for a path that does not exist, so the browser exits at startup. Every earlier test passed an existing directory.
+
+**Fix.** `Launch` creates a caller's directory (0700) before it starts the browser, as Playwright does for a persistent context.
+
+**Red to green.** `TestLaunchCreatesANewUserDataDir` (no browser): `the user data dir was not made` before, pass after.
+
+**What misled.** `Browser.enable: juggler: EOF` reads as a protocol failure; it is the browser exiting.
+
+## #811: goapi's `WaitFor` failed when the page navigated while it waited
+
+**Resolved by:** #811.
+
+**Symptom.** Found by reading `WaitFor` for the MCP server's `wait` tool, which follows a `click` that loads a page: a wait that overlaps a navigation fails with `Failed to find execution context` instead of waiting for the element on the new page.
+
+**Root cause.** `waitState` (`goapi/wait.go`) returned any error of a poll. A navigation destroys the execution context a poll asks in, and `Page.Evaluate` already treats that error as "ask again" (`isContextGone`); the wait loop did not.
+
+**Fix.** The loop goes on polling on `isContextGone`, until its own timeout or the caller's context ends it.
+
+**Evidence.** `TestWaitForSurvivesANavigation` answers the first poll of a scripted browser with that error: red before the fix (`client never sent Runtime.callFunction`), green with it.
+
+**What misled.** Nothing: the failure was found by reading the code, not from a report.
+
 ## #794: naming the host's own GPU added canvas noise
 
 **Resolved by:** #794.

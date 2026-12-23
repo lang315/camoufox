@@ -388,7 +388,8 @@ func WithRequireGPU(require bool) Option {
 
 // WithUserDataDir runs the browser against a caller-owned profile directory
 // instead of a throwaway one. State (cookies, localStorage, prefs) then
-// persists across launches, and goapi never deletes the directory.
+// persists across launches. Launch creates a directory that does not exist,
+// and goapi never deletes it.
 //
 // Without this, each Launch gets a fresh temp profile that Close removes.
 // That default exists because a shared profile links sessions that callers
