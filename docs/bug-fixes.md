@@ -12,6 +12,20 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #788: every new site took about 3 s on a Windows host with another OS's identity
+
+**Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
+
+**Symptom.** With site isolation back in a driven browser, `driven-cross-site-frames.py` needed minutes on Windows. A launch with `os="linux"` took 2.8 to 2.9 s for each new site, and 8.0 to 8.5 s for a page with four cross-site iframes, against 0.03 to 0.12 s on the build before the sync.
+
+**Root cause.** With a Linux or macOS identity on Windows every process builds DirectWrite's index of the bundled fonts before its first layout (`gfxDWriteFontList.cpp`, #345). Before the sync Juggler kept a page's sites in one process, so only the first page paid. Site isolation starts a process per site.
+
+**Fix.** The three launchers default `fission.webContentIsolationStrategy` to 0 for that host and identity (`windows-host-shares-a-process-between-sites` in `ci/tribal-rules.yml`). Spare processes (`dom.ipc.processPrelaunch.enabled`) were measured and left off: the four-iframe page still took 3.5 to 3.7 s, because there are three of them.
+
+**Evidence.** Run 51279369938 on Windows build 51230241036: the response came after 10 ms and the commit after 2.8 s, all of it process start. With `gfx.bundled-fonts.activate` 0 and nothing else changed, a new site took 0.13 to 0.18 s. With the launchers' default: **pending**.
+
+**What misled the investigation.** The guard run printed one timeout for one guard, which looked like that guard's own fault. It had a fault, and the slow navigation under it showed only when phases were timed on both builds.
+
 ## #788: three patch guards were red on Windows, and the browser was not at fault
 
 **Resolved by:** #788.

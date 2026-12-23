@@ -31,6 +31,17 @@ answers the six keys as Linux does, beside its own `navigator.platform`.
 from fpgen's mix, and a refusal would then come and go with the draw. Launch
 with the `os` whose behaviour the contexts need, or one browser per OS.
 
+## Another OS's identity on a Windows host
+
+A Linux or macOS identity there keeps a page's sites in one process, where stock
+Firefox isolates them: the launchers set `fission.webContentIsolationStrategy`
+to 0. A page can tell that a cross-site iframe shares its process. The reason is
+the time each new process takes to index the bundled fonts
+([#345](https://github.com/lang315/camoufox/issues/345)), and the default goes
+when that is fixed ([frames-and-processes.md](frames-and-processes.md)). A Windows
+identity on Windows is isolated as stock is. No guard reports a shared process on
+Windows.
+
 ## Narrowed, not closed: the sign of a NaN made at run time
 
 A NaN that the CPU makes, rather than one the engine writes as a constant, has the sign
