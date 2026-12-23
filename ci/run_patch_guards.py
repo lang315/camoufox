@@ -57,6 +57,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "fingerprint-setter-seal",
         "generic-monospace-launch-mask",
         "fallback-miss-while-cmaps-load",
+        "font-alias-allowlist",
         "legacy-family-names-first-measure",
         "local-font-source",
         "headless-claimed-screen",
@@ -74,6 +75,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "timezone-local-time",
         "timezone-stable",
         "touchscreen-digitizer",
+        "video-frame-canvas-protection",
         "webgl-live-state",
         "webgl-renderer-pair",
         "webgl-spoofed-limit-cost",
@@ -90,10 +92,13 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "closed-page-released",
         "context-process-isolation",
         "debug-logging-off",
+        "download-options-legacy-interceptor",
         "driver-stack-frames",
+        "extension-startup-gc",
         "fonts-ready-driver",
         "force-scope-access",
         "humanize",
+        "idle-window-trim",
         "input-ack-backstop",
         "isolated-evaluate",
         "long-press-no-link-preview",
@@ -110,6 +115,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "screenshot-canvas-release",
         "socks5-proxy-auth",
         "tab-switch-budget",
+        "tracing-frame-snapshots",
         "trusted-events",
         "ubo-lists-frozen",
         "ubo-speculative-loading",
@@ -166,6 +172,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "stock-parity-probes",
         "system-font-size-windows",
         "tracking-protection-lists",
+        "update-url-firefox-version",
         "viewport-no-rdm",
         "virtual-display-window-visible",
         "webauthn-uvpaa-macos",
@@ -189,8 +196,8 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
 # plays an X11 window manager setting _NET_FRAME_EXTENTS, emoji-fallback-font-faces
 # counts the mapped font files in /proc/<pid>/maps, headless-claimed-screen runs half
 # its arms on the virtual display, home-directory-hidden is about ~/.mozilla, the
-# legacy home Firefox looks for on Linux, and gnome-window-frame-headless is the GTK
-# build's headless widget.
+# legacy home Firefox looks for on Linux, gnome-window-frame-headless is the GTK
+# build's headless widget, and font-alias-allowlist reads fontconfig's aliases.
 # A guard that needs Xvfb only for a display is not here: it runs on the host's
 # display elsewhere. On any other platform the runner does not run a Linux-only
 # guard and counts it apart from the passes; on Linux a missing prerequisite
@@ -202,7 +209,7 @@ LINUX_ONLY = frozenset({
     "virtual-display-window-visible", "driven-drag-gtk", "headless-software-webgl",
     "css-device-size-fractional", "startup-size-frame-extents",
     "emoji-fallback-font-faces", "headless-claimed-screen", "home-directory-hidden",
-    "gnome-window-frame-headless",
+    "gnome-window-frame-headless", "font-alias-allowlist",
 })
 
 # Guards that do not run on one platform for a reason of that platform, counted
@@ -212,8 +219,10 @@ LINUX_ONLY = frozenset({
 # needs a macOS identity, and no recorded Mac screen fits a hosted Windows (1366x768) or
 # macOS (1280x720) display: the identity's screen would be capped to it (#677).
 # ubo-seeded-start needs the filter-list selfie that a Linux build generates; it is added
-# to a Windows or macOS package at release, after these guards. timezone-local-time sets
-# the host's zone through TZ, which Windows' C runtime does not read as an IANA name.
+# to a Windows or macOS package at release, after these guards, and extension-startup-gc
+# measures the garbage that reading it leaves. timezone-local-time sets the host's zone
+# through TZ, which Windows' C runtime does not read as an IANA name, and
+# download-options-legacy-interceptor speaks Juggler over inherited descriptors 3 and 4.
 _NO_MACOS_ON = {
     "darwin": "a hosted macOS display, 1280x720, fits no recorded Mac screen, so an identity's screen is capped to it",
     "win32": "no recorded Mac screen fits a hosted Windows display, so the identity's screen would be capped to it",
@@ -226,11 +235,14 @@ NOT_ON = {
             "its count reads the host's font universe, and its ratio alone cannot go red on this host",
         "driven-wheel-notches-macos": _NO_MACOS_ON["darwin"],
         "ubo-seeded-start": _NO_SEED,
+        "extension-startup-gc": _NO_SEED,
     },
     "win32": {
         "windows-keyboard": "a Windows host has the Windows keyboard natively, so there is nothing to compare",
         "driven-wheel-notches-macos": _NO_MACOS_ON["win32"],
         "ubo-seeded-start": _NO_SEED,
+        "extension-startup-gc": _NO_SEED,
+        "download-options-legacy-interceptor": "it wires Juggler's pipe with fcntl, which Windows does not have",
         "timezone-local-time": "it sets the host's zone through TZ, which Windows does not read as an IANA name",
     },
 }

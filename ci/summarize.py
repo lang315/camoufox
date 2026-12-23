@@ -8,15 +8,9 @@ Runs last in CI. Three jobs:
     before anything is judged.
   * **Decide.** A required suite that produced no result file is a failure, not
     a skip -- otherwise deleting a job would be the cheapest way to a green
-    tick. Anything that failed is a failure.
-
-    One narrow exception, opt-in per suite via `--allow-skip`: a suite that ran
-    and recorded SKIP with a reason. That exists for the stealth check, which
-    depends on a separate service -- when sundial is down the browser was never
-    measured, and blocking every merge in the repository on somebody else's
-    outage is the wrong answer. It is still not reported as a pass.
+    tick. Anything that failed or recorded a SKIP is a failure.
   * **Report.** Writes the Markdown that lands in the job summary and the pull
-    request. The stealth line is a grade and a count; it never names a vector.
+    request.
 
 It also validates `ci/skiplist.yml`: an entry with no reason fails the run,
 because a skiplist that can grow silently is a way to make any test disappear.
@@ -55,7 +49,7 @@ _ORDER = [
     "native_rules", "pythonlib", "typescript", "conformance", "install", "patches_apply", "build", "patch_guards",
     "patch_guards_spoofing", "patch_guards_automation", "patch_guards_parity",
     "skiplist_audit", "native_browser", "build_tester", "playwright", "typescript_browser",
-    "native_growth", "goapi_browser", "observer", "sundial",
+    "native_growth", "goapi_browser", "observer",
 ]
 
 
@@ -189,20 +183,8 @@ def render(merged: Dict[str, dict], required: List[str], problems: List[str], me
         tally = (record.get("metrics") or {}).get("tally") or {}
         if status == "skip":
             # A skipped suite has a reason and no numbers; the reason is the
-            # only useful thing to show, and showing a grade of "?" next to it
-            # would read as a measurement that came back empty.
+            # only useful thing to show.
             detail = (record.get("notes") or ["skipped"])[-1]
-        elif name == "sundial":
-            # Grade and counts only. Never a category, never a vector.
-            # Named distinctly from the shard `metrics` above so the self-test
-            # can hold just these reads to sundial's publishable whitelist.
-            sundial_metrics = record.get("metrics") or {}
-            detail = (
-                f"grade **{sundial_metrics.get('grade', '?')}** — "
-                f"{sundial_metrics.get('checks_passed', 0)}"
-                f"/{sundial_metrics.get('checks_total', 0)} "
-                f"in-scope checks passed"
-            )
         elif tally:
             failed = tally.get("fail", 0) + tally.get("error", 0)
             detail = f"{tally.get('pass', 0)} passed, {failed} failed, {tally.get('total', 0)} collected"
@@ -240,9 +222,7 @@ def render(merged: Dict[str, dict], required: List[str], problems: List[str], me
         "are re-run with it off; those count as passes and are reported above as "
         "main-world fallbacks, which is the size of the isolated-world gap. Tests "
         "Camoufox cannot pass by design are deselected via "
-        "[`ci/skiplist.yml`](ci/skiplist.yml) — each with a stated reason. The stealth "
-        "check reports a grade only; its per-vector detail is deliberately never "
-        "published.</sub>",
+        "[`ci/skiplist.yml`](ci/skiplist.yml) — each with a stated reason.</sub>",
     ]
     return "\n".join(lines)
 
@@ -260,12 +240,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--version-note", default="", help="how ci.versions chose the suite")
     parser.add_argument("--allow-failure", nargs="*", default=[],
                         help="suites whose failure is reported but not fatal")
-    parser.add_argument("--allow-skip", nargs="*", default=[],
-                        help=(
-                            "suites allowed to record a reasoned SKIP without failing the "
-                            "run. For a suite that depends on something outside this "
-                            "repository -- the stealth check needs sundial to be up."
-                        ))
     args = parser.parse_args(argv)
 
     records = results.load_all(args.results_dir)
@@ -285,11 +259,6 @@ def main(argv: Optional[List[str]] = None) -> int:
         if record.get("status") == results.PASS:
             continue
         note = (record.get("notes") or ["see the job log"])[-1]
-        if record.get("status") == results.SKIP and name in args.allow_skip:
-            # Reported, never silent: it is on the summary table with its reason
-            # and an explicit skip icon. What it is not is a merge block.
-            log(f"{name} was skipped: {note}", level="WARN")
-            continue
         if name in args.allow_failure:
             log(f"{name} failed but is advisory on this run", level="WARN")
             continue

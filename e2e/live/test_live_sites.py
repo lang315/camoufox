@@ -1,8 +1,8 @@
 """Journey 7: real public sites. Never on the PR gate (marker `live`).
 
 Detector pages print an aggregate only: a grade, or a count and a total. This
-repository is public, and per-vector detail stays out of it, the same rule
-ci/run_sundial.py follows. A network failure is a SKIP, never a PASS or a FAIL.
+repository is public, and per-vector detail stays out of it. A network failure
+is a SKIP, never a PASS or a FAIL.
 """
 
 import re

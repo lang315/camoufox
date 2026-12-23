@@ -223,7 +223,7 @@ host's only when the identity claims the host's GPU. Otherwise
 | `headless:` | What runs | Notes |
 |---|---|---|
 | `false` (default) | A normal window | Needs a display. |
-| `true` | Firefox headless | Camoufox patches the headless tells it knows about. Pages are drawn on the host's GPU on Windows and macOS. On Linux they are drawn in software, or on the GPU whose render node `CAMOU_HEADLESS_RENDER_NODE` names in `env` (`/dev/dri/renderD128`); the browser ignores it when `DISPLAY` or `WAYLAND_DISPLAY` is set. |
+| `true` | Firefox headless | Camoufox patches the headless tells it knows about. Pages are drawn on the host's GPU on Windows and macOS. On Linux they are drawn in software, or on the GPU whose render node `CAMOU_HEADLESS_RENDER_NODE` names in `env` (`/dev/dri/renderD128`); a display does not change that, and an empty value is software. |
 | `"virtual"` | A headed browser on a private Xvfb display | Linux only, needs `Xvfb` and `setpriv` (util-linux). Handled by `Camoufox()`, `NewBrowser()` and `launchServer()`. The display is 1x1 unless `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` (e.g. `1920x1080x24`) says otherwise. Xvfb has no GPU: canvas and WebGL render in software. |
 | `"virtual-gpu"` | A headed browser on a private, headless Xorg server bound to one GPU | Linux only, needs Xorg and the card's driver. Canvas and WebGL render on the card. Handled like `"virtual"`. |
 

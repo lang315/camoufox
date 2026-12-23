@@ -1,5 +1,5 @@
 diff --git a/gfx/ipc/GPUParent.cpp b/gfx/ipc/GPUParent.cpp
-index 910cfe8483..e581765cf1 100644
+index ed5fd156bf..bd8a63a936 100644
 --- a/gfx/ipc/GPUParent.cpp
 +++ b/gfx/ipc/GPUParent.cpp
 @@ -69,6 +69,9 @@
@@ -26,7 +26,7 @@ index 910cfe8483..e581765cf1 100644
    wr::RenderThread::Start(aWrNamespace);
    gfx::CanvasRenderThread::Start();
 diff --git a/gfx/thebes/CoreTextFontList.cpp b/gfx/thebes/CoreTextFontList.cpp
-index b6696c70c4..dd3772549d 100644
+index b6696c70c4..5d20ec9df3 100644
 --- a/gfx/thebes/CoreTextFontList.cpp
 +++ b/gfx/thebes/CoreTextFontList.cpp
 @@ -6,6 +6,7 @@
@@ -221,7 +221,7 @@ index 780964a875..4d356f5203 100644
    CTFontRef mDefaultFont;
  
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index a804e7154b..ec81e42dc7 100644
+index a804e7154b..aca173f401 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
 @@ -5,6 +5,7 @@
@@ -297,10 +297,10 @@ index a804e7154b..ec81e42dc7 100644
    }
    *aHasCurrentFile = hasMore;
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
-index 4b4d7b7382..cf4fa5077f 100644
+index 849bb8831d..cfe9b24af4 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp
 +++ b/gfx/thebes/gfxFcPlatformFontList.cpp
-@@ -37,10 +37,12 @@
+@@ -32,10 +32,12 @@
  #include "StandardFonts-linux.inc"
  #undef StandardFonts
  #include <cairo-ft.h>
@@ -313,7 +313,21 @@ index 4b4d7b7382..cf4fa5077f 100644
  #include <unistd.h>
  
  #include "mozilla/intl/Locale.h"
-@@ -3139,9 +3141,31 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
+@@ -2496,6 +2498,13 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+     }
+   }
+ 
++  // Camoufox: the spoofed font list is checked against the family the page
++  // named, before fontconfig substitutes another for it (Century -> C059), so
++  // an alias renders only when the list claims it, as the family itself would.
++  if (MaskedFontListBlocks(aFontVisibilityProvider, familyName)) {
++    return false;
++  }
++
+   // fontconfig allows conditional substitutions in such a way that it's
+   // difficult to distinguish an explicit substitution from other suggested
+   // choices. To sniff out explicit substitutions, compare the substitutions
+@@ -3113,9 +3122,31 @@ void gfxFcPlatformFontList::ActivateBundledFonts() {
        return;
      }
    }
@@ -523,10 +537,10 @@ index 54433dc950..ef04e92585 100644
          // as this means we are dependent on any updates to the font list.
          mSeenLocalSource = true;
 diff --git a/gfx/thebes/moz.build b/gfx/thebes/moz.build
-index ab172d9588..182d793f6b 100644
+index ab172d9588..aec1c758a2 100644
 --- a/gfx/thebes/moz.build
 +++ b/gfx/thebes/moz.build
-@@ -101,6 +101,7 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
+@@ -98,6 +98,7 @@ if CONFIG["MOZ_WIDGET_TOOLKIT"] == "android":
      ]
  elif CONFIG["MOZ_WIDGET_TOOLKIT"] in ("cocoa", "uikit"):
      EXPORTS += [
