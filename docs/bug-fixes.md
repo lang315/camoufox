@@ -30,6 +30,14 @@ later change should read first.
 
 **What misled the investigation.** A stock Firefox with a fresh profile took no input at all until the terms-of-use bypass prefs were set, so the first comparison read 0 px on every stock arm. `xrdb -merge` on an Xvfb with no other client is lost when `xrdb` exits, so the first `Xft.dpi` arm ran at a ratio of 1.
 
+## #824: browser tests missed their deadlines on the hosted Windows runner
+
+- **Symptom**: e2e run 51075269559, job 157706003637: four goapi launches in a row took 12 to 20 s (median 0.44 s), `TestDownloadOnDownload` failed its 10 s `goto` limit and `TestElementBoundingBox` its 30 s test context.
+- **Cause**: the runner, not the browser. About 9 minutes into a job the Storage Service (`StorSvc`) scans the disk, and file writes and browser steps stall for about a minute. A control with nothing of Camoufox in it (a 16 MiB file, written and read back) went from 0.1 s to as much as 8.5 s in the same seconds. GitHub disables the service on its Windows images because it "wakes up in 700-800 sec and scans all files" ([runner-images#8388](https://github.com/actions/runner-images/pull/8388); it was "the most significant Disk IO consumer", [#8164](https://github.com/actions/runner-images/issues/8164#issuecomment-1755098343)), but Server 2025 x64 keeps it since [5e69d9c2](https://github.com/actions/runner-images/commit/5e69d9c205ed456125b67b18e4c5ac9f62a79b02), which added WSL2 to that image and gives no reason. Our per-process I/O samples did not show the service's disk use.
+- **Fix**: the Windows leg of `e2e.yml` disables and stops `StorSvc` before anything else. No launcher change, no longer deadline, no retry.
+- **Evidence**: paired jobs that launched for 20 or 75 minutes beside the control. With the service running, a `goto` passed 10 s in 5 of 8 jobs (worst 15.3 s). With it disabled, in 3 jobs, the worst `goto` was 5.5 s and the worst launch 3.9 s. The rule fixed beforehand (no control write over 1.1 s and no step over 3 s in minutes 8 to 11) was **not** met: in those minutes one job still had four control writes of up to 2.0 s and a 4.1 s `goto` while Windows was installing updates, and another one write of 1.4 s during a Defender scan that followed its platform update. The 12 to 20 s launches were never reproduced (worst 6.9 s), and the link to the failed job rests on when its launches fell in the job.
+- **What misled**: the first measurement saw `TiWorker`, `TrustedInstaller` and Defender updates in the slow minutes, with one `svchost` unnamed, and blamed Windows update maintenance. Stopping that maintenance left the stall unchanged in 3 of 3 jobs; naming the services of each `svchost` showed `StorSvc`.
+
 ## #825: a canvas-noise launch's toDataURL went unrecorded
 
 **Fixed by:** PR #835, which records the read in `HTMLCanvasElement::ExtractData` (`canvas-spoofing.patch`). **Found by:** the headless comparison work (#812).
