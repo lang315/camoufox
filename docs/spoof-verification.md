@@ -4,14 +4,16 @@ Moved out of `CLAUDE.md`, which keeps the nine rules under the same numbers. The
 text below is a record of what was measured at the time, on the versions it names:
 check a code fact against the tree before you rely on it. Known to have changed since:
 
-- Lesson 1: `package-windows` now bundles the Windows fonts too.
+- Lesson 1: only `package-macos` leaves its own OS's fonts out; `package-windows`
+  and `package-linux` bundle all three sets.
 - Lesson 2: `FontFaceImpl::SetStatus` no longer consults `IsFontAllowed`, and
   `FontFace::Load()` is no longer rewritten to resolve immediately: it opens an
   `AutoFontListContext` of its own, so two entry points became three.
 - Lesson 3: codepoint fallback is gated now, by `font-hijacker.patch` and
   `font-list-spoofing.patch`.
-- Lesson 8: the Linux conf's generics now prefer Noto and DejaVu faces, which a win
-  list admits and a mac list refuses.
+- Lesson 8: the Linux conf's generics now prefer Noto and DejaVu faces. A mac list
+  refuses them, and so does a win list unless it drew the LibreOffice fonts
+  (`python/src/camoufox/font-groups.json`).
 
 Lessons from the #44 fonts work and after, most of which produced green CI and
 a wrong conclusion. They generalise; read them before asserting that a spoof is
