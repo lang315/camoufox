@@ -25,6 +25,7 @@ later change should read first.
 **Evidence.**
 - `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s.
 - Red on main's browser (run 51497229971): `{'getImageData, covered': 1, 'toDataURL, covered': 0, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
+- Green on the patched build (run 51520259863): `{'getImageData, covered': 1, 'toDataURL, covered': 1, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
 - The counts are drain windows with a read, so they show a missed read, not two records from one call.
 
 **What misled.** #199's entry said `toDataURL` and `toBlob` were recorded under the placeholder; only `toBlob` was. The covered-launch probe left `toDataURL` out so that it would not stand in for the other reads, and the probe that calls it runs without the placeholder, so no arm read a covered `toDataURL`. The fix's first build failed on `'AccessObserverDom.hpp' file not found` (run 51513131460): `camoucfg/moz.build` lists it under `EXPORTS`, but no `DIRS` builds that directory, so each directory that includes it needs its own `LOCAL_INCLUDES += ["/camoucfg"]`.
