@@ -122,11 +122,6 @@ by an id new on every load. They are all listed as `{opaque}`, followed by
 `?<origin that created it>` when there is one (cut where the observer cuts a
 record), so two such frames of one origin are one entry.
 
-On a canvas-noise launch in particular, a page that reads the canvas only with
-`toDataURL`, in one mode only, still gets `PASS`: the observer does not record
-that call there (the same class of gap as #199, which covered `getImageData` and
-`readPixels`).
-
 ## What it CANNOT see (read this — silence is not safety)
 
 The list below matters. A surface being
@@ -141,11 +136,12 @@ blind to:
   `getBattery`, `navigator.connection`. These return the **real** device value
   without consulting any spoof config, so there is nothing to hook. This is the
   most important blind spot: it is exactly where the real value leaks.
-- **`toDataURL` under canvas noise** (`canvas_noise`, on when the identity claims
-  a GPU or OS that is not the host's): the call is answered with the placeholder
-  before the read is recorded. `getImageData` and `readPixels` are still recorded.
 - **Worker / OffscreenCanvas** reads that happen off the main thread with no
   owning document.
+- **`toDataURL` / `toBlob` / `convertToBlob` on a WebGL canvas**, and
+  `toDataURL` / `toBlob` on a canvas element after `transferControlToOffscreen()`,
+  whichever thread draws it: these reach neither the 2D context's record nor
+  WebGL `readPixels`.
 
 Treat the rows as "spoofed-surface consultations," not "everything they read."
 
@@ -198,8 +194,8 @@ All seven per-access surfaces are wired end-to-end: canvas and webgl
 (`canvas-spoofing.patch`), audio (`audio-observer-hook.patch`), fonts
 (`font-list-spoofing.patch`), navigator (`navigator-spoofing.patch`), screen
 (`screen-spoofing.patch`), webrtc (`webrtc-ip-spoofing.patch`). Verified at
-runtime — see `browser/tests/build-tester/observer/REPORT.md:16-29` and the re-runnable assert
-in `browser/tests/build-tester/observer/test_observer_records.py:17-18`.
+runtime — see `browser/tests/build-tester/observer/REPORT.md:16-29` and the re-runnable
+"all surfaces recorded" check in `browser/tests/build-tester/observer/test_observer_records.py`.
 
 The engine-cached and un-spoofed surfaces remain outside the observer by
 construction, not as follow-on work: they consult no spoof config, so there is

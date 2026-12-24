@@ -486,6 +486,47 @@ index cc55e6899b..43ee75dce1 100644
  }
  
  UniquePtr<uint8_t[]> OffscreenCanvasDisplayHelper::GetImageBuffer(
+diff --git a/dom/html/HTMLCanvasElement.cpp b/dom/html/HTMLCanvasElement.cpp
+index e40c9fef90..74959d0ec4 100644
+--- a/dom/html/HTMLCanvasElement.cpp
++++ b/dom/html/HTMLCanvasElement.cpp
+@@ -4,6 +4,7 @@
+ 
+ #include "mozilla/dom/HTMLCanvasElement.h"
+ 
++#include "AccessObserverDom.hpp"
+ #include "ActiveLayerTracker.h"
+ #include "CanvasUtils.h"
+ #include "ClientWebGLContext.h"
+@@ -971,6 +972,15 @@ nsresult HTMLCanvasElement::ExtractData(JSContext* aCx,
+   CanvasUtils::ImageExtraction extractionBehaviour =
+       CanvasUtils::ImageExtractionResult(this, aCx, &aSubjectPrincipal);
+ 
++  // Camoufox tracking-observer: a covered toDataURL never asks the context for
++  // its pixels, so GetImageBuffer cannot record it (no-op when disarmed).
++  if (camoufox::AccessObserver::IsArmed() &&
++      extractionBehaviour == CanvasUtils::ImageExtraction::Placeholder &&
++      mCurrentContext &&
++      GetCurrentContextType() == CanvasContextType::Canvas2D) {
++    camoufox::RecordSurfaceFromDocument(OwnerDoc(), camoufox::SurfaceId::Canvas);
++  }
++
+   if (extractionBehaviour != CanvasUtils::ImageExtraction::Placeholder) {
+     auto size = GetWidthHeight();
+     auto usage = CanvasUsage::CreateUsage(false, GetCurrentContextType(),
+diff --git a/dom/html/moz.build b/dom/html/moz.build
+index 0a91baabcb..c4da5ae00a 100644
+--- a/dom/html/moz.build
++++ b/dom/html/moz.build
+@@ -206,6 +206,8 @@ UNIFIED_SOURCES += [
+ 
+ include("/ipc/chromium/chromium-config.mozbuild")
+ 
++LOCAL_INCLUDES += ["/camoucfg"]
++
+ LOCAL_INCLUDES += [
+     "!/dist/include/libwebrtc_overrides",
+     "/caps",
 diff --git a/dom/webidl/Window.webidl b/dom/webidl/Window.webidl
 index a736c1d37a..e4677248a6 100644
 --- a/dom/webidl/Window.webidl

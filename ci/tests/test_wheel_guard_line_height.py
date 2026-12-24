@@ -82,7 +82,7 @@ def notch_reading(line, rounded, dpr=1, lines=3):
     return got
 
 
-# Stock Firefox 159.0 and this browser read the same lines at each ratio a Linux identity draws (run 51594649701):
+# Stock Firefox 159.0 and this browser read the same lines at each ratio a Linux identity draws (run 51597322230):
 # a whole number of device pixels, and a scroll that is off the exact product by float rounding.
 @pytest.mark.parametrize("step, rounded, dpr, scrolled", [
     (51, 17, 1, 102),
