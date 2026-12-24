@@ -6,9 +6,12 @@ check a code fact against the tree before you rely on it. Known to have changed 
 
 - Lesson 1: `package-windows` now bundles the Windows fonts too.
 - Lesson 2: `FontFaceImpl::SetStatus` no longer consults `IsFontAllowed`, and
-  `FontFace::Load()` is no longer rewritten to resolve immediately.
+  `FontFace::Load()` is no longer rewritten to resolve immediately: it opens an
+  `AutoFontListContext` of its own, so two entry points became three.
 - Lesson 3: codepoint fallback is gated now, by `font-hijacker.patch` and
   `font-list-spoofing.patch`.
+- Lesson 8: the Linux conf's generics now prefer Noto and DejaVu faces, which a win
+  list admits and a mac list refuses.
 
 Lessons from the #44 fonts work and after, most of which produced green CI and
 a wrong conclusion. They generalise; read them before asserting that a spoof is

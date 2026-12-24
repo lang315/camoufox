@@ -77,7 +77,8 @@ and its traps written down there. A settled decision still goes in
 
 Edit the tree and regenerate the patch, as `AGENTS.md` says. The one exception is a
 merge conflict inside a `.patch` file, as in an upstream sync, where you write the
-hunk by hand: balance its context lines and dry-run it as described here.
+hunk by hand: balance its context lines and dry-run it as described here
+(`fork-hand-writes-hunks-only-for-conflicts` in `ci/tribal-rules.yml`).
 
 **Balance the context lines in every hunk you hand-write.** GNU `patch` (what
 `browser/scripts/patch.py` shells out to) charges the *difference* between leading and trailing
@@ -209,7 +210,8 @@ not evidence about Windows or macOS when a spoof is host- or platform-sensitive,
 and a probe by family name never exercises codepoint fallback. State what a guard
 cannot see next to what it proves.
 
-**4. A reference is only a control if it is guaranteed to differ.** A cross-thread,
+**4. A reference is only a control if it is guaranteed to differ.** One that can equal
+the value under test proves nothing. A cross-thread,
 cross-process, cross-world or cross-context reference is not a control unless
 something establishes that the two sides are comparable; the client library's
 version is part of that. Before trusting a red or a green, state what would
@@ -237,7 +239,8 @@ process-global cache on the same lookup before calling the gate complete.
 
 **8. Measure the font universe that ships, not the one the runner has.** Set
 `FONTCONFIG_FILE` the way `python/src/camoufox/utils.py:_generate_fontconfig` does,
-and say which font universe a font measurement was taken in. The smoke guard pins
+say which font universe a font measurement was taken in, and check that it is the one
+the product ships. The smoke guard pins
 the Linux conf, while a shipped session picks the conf by the spoofed OS: say so with
 any result taken from it.
 
@@ -269,8 +272,8 @@ the healthy count** and a non-zero one is a finding.
 - Every PR must be tied to a GitHub issue and pass the full pipeline (see `CONTRIBUTING.md` and `ci/README.md`).
 - `gh` here resolves to upstream `daijro/camoufox` and 403s on writes: pass
   `--repo lang315/camoufox` on every call.
-- This fork has no branch protection and no auto-merge, whatever `AGENTS.md` and
-  `CONTRIBUTING.md` say about a required check: `gh pr merge --auto` merges at once. Wait for `All tests passed` on the
+- This fork has no branch protection and no auto-merge, whatever the repo's docs
+  say about a required check: `gh pr merge --auto` merges at once. Wait for `All tests passed` on the
   PR head, then merge without `--auto`.
 - `gh run view --log` truncates long (smoke) logs with no marker; read a job with
   `gh api --allow-escape-sequences repos/<fork>/actions/jobs/<job-id>/logs`.
