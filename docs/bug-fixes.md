@@ -12,6 +12,37 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #345: another OS's identity on a Windows host started and opened tabs slowly
+
+**Resolved by:** the PR that refs #345.
+
+**Symptom.** With `os="linux"` or `os="macos"` on Windows the first page took about 12 s, against 2 s for a Windows identity, and a new tab 5.5 s against 0.4 s (run 51460746293, without uBlock Origin). Each page process used about 3 s of CPU before its first layout.
+
+**Root cause.** Such an identity turns on the 1616 bundled font files. `gfxDWriteFontList::CreateBundledFontsCollection` gave them to `CreateCustomFontCollection`, and DirectWrite opened and parsed every file, in every process. A Windows identity uses the system collection and pays nothing.
+
+**Fix.** DirectWrite needs five properties of a face to build the same collection: family name, face name, weight, stretch and style. `browser/scripts/data/windows-font-table.tsv` holds them, written by DirectWrite itself (`windows-font-table.cpp`), and `BundledFontTable.hpp` builds a font set from it without opening a file. When a file name or size in the folder differs, the browser reads the files as before and logs why. [FONTS.md](FONTS.md#the-windows-font-table) says when to make a new table.
+
+Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (runs 51402919678 and 51409297882):
+
+- `IDWriteFontSetBuilder1::AddFontFile` still parses the files: 15% faster.
+- A font set with every property of a face took 0.9 to 1.0 s, against 0.18 s with the five.
+- Making single faces from file and index saves another 0.17 s, but needs new fields in the shared font list and a second path wherever a face is made.
+
+**Evidence.**
+
+- The collection has the same 825 families and 7615 fonts, in the same order, with 0 differences in names, metrics, axes and glyphs. Six deliberate breaks of the table are each reported (run 51423198178). In the browser every font name of a Linux and a macOS identity (358 and 538) draws the same on both builds (run 51460746293).
+- `windows-bundled-font-table.py` is red on the build before the fix, 51291986730 (run 51423198178), and green on build 51429824231 (run 51460746018).
+- With uBlock Origin and its compiled lists, as a release ships, medians of 8 interleaved rounds (run 51469029426): the first page went from 15.9 to 2.8 s and a new tab from 7.1 to 1.5 s (Linux) and 1.8 s (macOS). A Windows identity on the same runner took 2.3 and 0.56 s.
+- A new tab is still slower than a Windows identity's. Building the font set costs about 0.2 s in a process, a new tab starts two, and in the first seconds they compete with the browser's own startup. After 8 s of rest a new tab takes 0.77 against 0.43 s (run 51479030204).
+- 360 launches of the build, no hang and no failure (run 51469029426).
+
+**What misled the investigation.**
+
+- An uninterrupted wait of 5 to 6 s stayed on one page per launch and looked like fonts. It was uBlock Origin compiling its filter lists: a raw build does not carry the compiled ones. Without them 24 of 24 launches waited, a Windows identity's too, and with them 0 of 24 (run 51469029426). Measure with `fetch-ubo.py inject`.
+- `system-font-alias-stall.py`'s first layout became 225 ms longer, as if the cost had moved there. The parent does the same font work for it as before. The page now comes about 8 s sooner, while the browser is still starting, and shares the parent's main thread with that. 12 s after launch both builds take 1.98 s (run 51479210139).
+- A debugger that takes stacks stops the browser: 21 s of one 21.7 s launch were the capture.
+- The first Windows-identity launch on a fresh runner draws 781 of 4020 text samples differently from every later launch of either build. An A/B of faces needs a second launch of the old build as its control.
+
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 
 - **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.
