@@ -99,8 +99,11 @@ def _socket_dir_unwritable() -> bool:
 
 def _abstract_name_held(number: int) -> bool:
     name = f"@/tmp/.X11-unix/X{number}"
-    with open(PROC_NET_UNIX, encoding="utf-8", errors="replace") as sockets:
-        return any(line.split()[-1:] == [name] for line in sockets)
+    try:
+        with open(PROC_NET_UNIX, encoding="utf-8", errors="replace") as sockets:
+            return any(line.split()[-1:] == [name] for line in sockets)
+    except OSError:
+        return False  # the server's own error is then raised
 
 
 def _tail(stderr: Optional[BinaryIO]) -> str:

@@ -30,8 +30,7 @@ const (
 	screenEnvVar        = "CAMOUFOX_VIRTUAL_DISPLAY_SIZE"
 	compositeEnvVar     = "CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE"
 	displayNotSupported = "camoufox: Virtual display is only supported on Linux."
-	// WSLg mounts /tmp/.X11-unix read-only (#833); the measurement is on the
-	// Python twin. There Xvfb gets only its abstract socket, on an explicit
+	// WSLg mounts /tmp/.X11-unix read-only (#833). There Xvfb gets only its abstract socket, on an explicit
 	// number from this range (displayfd-not-lockfile-scan in ci/tribal-rules.yml).
 	firstReadonlyDisplay = 99
 	lastReadonlyDisplay  = 199
@@ -163,7 +162,7 @@ func startAbstract(ctx context.Context, srv xServer) (*virtualDisplay, error) {
 	args := srv.args
 	for n := firstReadonlyDisplay; n <= lastReadonlyDisplay; n++ {
 		num := strconv.Itoa(n)
-		if exists(filepath.Join(x11Dir, ".X11-unix", "X"+num)) || exists(filepath.Join(x11Dir, ".X"+num+"-lock")) {
+		if fileExists(filepath.Join(x11Dir, ".X11-unix", "X"+num)) || fileExists(filepath.Join(x11Dir, ".X"+num+"-lock")) {
 			continue
 		}
 		srv.args = slices.Concat([]string{":" + num}, args, []string{"-nolisten", "unix"})
@@ -179,11 +178,6 @@ func startAbstract(ctx context.Context, srv xServer) (*virtualDisplay, error) {
 	}
 	return nil, srv.fail("%s found no free display from :%d to :%d (/tmp/.X11-unix is not writable)",
 		srv.name, firstReadonlyDisplay, lastReadonlyDisplay)
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 // startVirtualDisplay starts an Xvfb that picks a free display number itself

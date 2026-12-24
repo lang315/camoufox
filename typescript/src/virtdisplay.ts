@@ -24,8 +24,7 @@ export const DISPLAYFD_READ_TIMEOUT_MS = 30_000;
 export const EXIT_REAP_TIMEOUT_MS = 5_000;
 
 /**
- * WSLg mounts /tmp/.X11-unix read-only (#833); the measurement is on the Python
- * twin. There Xvfb gets only its abstract socket, on an explicit number from
+ * WSLg mounts /tmp/.X11-unix read-only (#833). There Xvfb gets only its abstract socket, on an explicit number from
  * this range. See displayfd-not-lockfile-scan in ci/tribal-rules.yml.
  */
 export const FIRST_READONLY_DISPLAY = 99;
@@ -54,8 +53,13 @@ export function socketDirUnwritable(): boolean {
 
 function abstractNameHeld(number: number): boolean {
 	const name = `@/tmp/.X11-unix/X${number}`;
-	return fs
-		.readFileSync(X11.procNetUnix, "utf-8")
+	let sockets: string;
+	try {
+		sockets = fs.readFileSync(X11.procNetUnix, "utf-8");
+	} catch {
+		return false; // the server's own error is then thrown
+	}
+	return sockets
 		.split("\n")
 		.some((line) => line.trim().split(/\s+/).at(-1) === name);
 }
@@ -344,20 +348,26 @@ export class VirtualDisplay {
 	 * How the server ended. The pipe's EOF can come before the exit (#763), so
 	 * this waits a bounded time for it rather than reading exitCode at once.
 	 */
-	private exitStatus(proc: ChildProcess): Promise<string> {
-		const status = () =>
-			proc.exitCode !== null
-				? `exit=${proc.exitCode}`
-				: `signal=${proc.signalCode}`;
+	private exitStatus(
+		proc: ChildProcess,
+	): Promise<{ text: string; exited: boolean }> {
+		const status = () => ({
+			text:
+				proc.exitCode !== null
+					? `exit=${proc.exitCode}`
+					: `signal=${proc.signalCode}`,
+			exited: true,
+		});
 		if (proc.exitCode !== null || proc.signalCode !== null) {
 			return Promise.resolve(status());
 		}
 		return new Promise((resolve) => {
 			const timer = setTimeout(
 				() =>
-					resolve(
-						`still running ${EXIT_REAP_TIMEOUT_MS}ms after closing the pipe`,
-					),
+					resolve({
+						text: `still running ${EXIT_REAP_TIMEOUT_MS}ms after closing the pipe`,
+						exited: false,
+					}),
 				EXIT_REAP_TIMEOUT_MS,
 			);
 			proc.once("exit", () => {
@@ -367,7 +377,7 @@ export class VirtualDisplay {
 			// A failed spawn never exits; its 'error' ends the wait.
 			proc.once("error", () => {
 				clearTimeout(timer);
-				resolve("did not start");
+				resolve({ text: "did not start", exited: false });
 			});
 		});
 	}
@@ -427,9 +437,9 @@ export class VirtualDisplay {
 					void this.exitStatus(proc).then((status) => {
 						this.kill();
 						const error = this.error(
-							`${this.serverName} did not report a display (got '${buf}', ${status})${tail(stderr)}`,
+							`${this.serverName} did not report a display (got '${buf}', ${status.text})${tail(stderr)}`,
 						);
-						if (!status.startsWith("still running")) {
+						if (status.exited) {
 							Object.assign(error, { [EXITED]: true });
 						}
 						reject(error);

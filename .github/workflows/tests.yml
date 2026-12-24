@@ -1385,7 +1385,7 @@ jobs:
         working-directory: typescript
         run: |
           set -o pipefail
-          CAMOUFOX_EXECUTABLE="$CAMOUFOX_BINARY" CAMOUFOX_PYTHON="$(which python3)" ../ci/readonly_x11.sh \
+          NO_COLOR=1 CAMOUFOX_EXECUTABLE="$CAMOUFOX_BINARY" CAMOUFOX_PYTHON="$(which python3)" ../ci/readonly_x11.sh \
             pnpm exec vitest run tests/readonly-x11.test.ts | tee readonly.log
           grep -Eq 'Tests +1 passed' readonly.log
       - uses: actions/upload-artifact@v4

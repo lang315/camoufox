@@ -447,7 +447,7 @@ func TestStartVirtualDisplayUnderAReadOnlySocketFolder(t *testing.T) {
 	if got := readFile(t, filepath.Join(dir, "starts")); !strings.HasSuffix(got, "-nolisten unix") {
 		t.Errorf("args %q, want them to end in -nolisten unix", got)
 	}
-	if !exists(lock) {
+	if !fileExists(lock) {
 		t.Error("kill removed a lock that is not ours")
 	}
 }

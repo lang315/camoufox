@@ -8,10 +8,13 @@ set -euo pipefail
 
 case "${1:?usage: ci/readonly_x11.sh COMMAND... | check}" in
 check)
-    windows() { xwininfo -display "$1" -root -tree; }
-    xdpyinfo -display :0 | grep -q 'dimensions: *111x111 ' || { echo "DISPLAY=:0 is no longer X0" >&2; exit 1; }
-    windows :99 | grep -q '"Navigator"' || { echo "no browser window on :99" >&2; exit 1; }
-    if windows :0 | grep -q '"Navigator"'; then echo "a browser window is on :0" >&2; exit 1; fi
+    # Read all of each first: under pipefail a grep -q that exits early fails the writer.
+    x0=$(xdpyinfo -display :0)
+    x0_windows=$(xwininfo -display :0 -root -tree)
+    our_windows=$(xwininfo -display :99 -root -tree)
+    grep -q 'dimensions: *111x111 ' <<<"$x0" || { echo "DISPLAY=:0 is no longer X0" >&2; exit 1; }
+    grep -q '"Navigator"' <<<"$our_windows" || { echo "no browser window on :99" >&2; exit 1; }
+    if grep -q '"Navigator"' <<<"$x0_windows"; then echo "a browser window is on :0" >&2; exit 1; fi
     ;;
 --inside) # root, in a private mount namespace
     as_user=(setpriv --reuid="$2" --regid="$3" --init-groups)
@@ -27,8 +30,9 @@ check)
     ;;
 *)
     command -v xdpyinfo >/dev/null || python3 "$(dirname "$0")/apt_install.py" x11-utils
-    # sudo drops PATH and may change HOME.
+    # sudo drops PATH and LD_LIBRARY_PATH (setup-python's needs it) and may change HOME.
     exec sudo -E unshare --mount --propagation private env "PATH=$PATH" "HOME=$HOME" \
+        "LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" \
         "$(realpath "$0")" --inside "$(id -u)" "$(id -g)" "$@"
     ;;
 esac
