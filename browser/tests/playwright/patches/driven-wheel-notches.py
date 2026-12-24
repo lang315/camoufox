@@ -28,6 +28,11 @@ WM_MOUSEWHEEL of N x 120 (WinMouseScrollHandler) or a GTK smooth delta of N
 does: deltaY 6 per notch, wheelDeltaY -120 per notch. On macOS the call is one
 event of round(px / 16) lines.
 
+A line is a whole number of device pixels, so in CSS pixels it depends on the
+identity's devicePixelRatio: 17 px at 1, 17.6 at 1.25 and 16.43 at 1.7647 for the
+page's 14px sans-serif, the same in stock 159.0 and in this browser (#841). The
+guard therefore launches once at 1 and once at 1.25, not at a drawn ratio.
+
 Gecko scrolls at most a page per wheel event (EventStateManager::DoScrollText),
 so the scroller is taller than the longest turn here and in driven-wheel-notches-macos.py.
 
@@ -68,10 +73,12 @@ def notched(n, step):
     return [["wheel", 1, 0, 6 * n, -120 * n], ["DOMMouseScroll", 3 * n], ["MozMousePixelScroll", step * n]]
 
 
-def probe(binary, os, turns):
+def probe(binary, os, turns, dpr=None):
     from camoufox.sync_api import Camoufox
 
-    with Camoufox(executable_path=str(binary), headless=False, os=os, window=(1280, 900)) as browser:
+    # A pinned ratio scales the window: 800x500 at 1.25 fits a hosted runner's 1280x720 display.
+    pinned = {"config": {"window.devicePixelRatio": dpr}, "i_know_what_im_doing": True} if dpr else {}
+    with Camoufox(executable_path=str(binary), headless=False, os=os, window=(800, 500), **pinned) as browser:
         page = browser.new_page()
         page.set_content(PAGE)
         # One arrow key press scrolls toolkit.scrollbox.verticalScrollDistance (3) lines by a path the wheel does
@@ -81,7 +88,7 @@ def probe(binary, os, turns):
         page.focus("#s")
         page.keyboard.press("ArrowDown")
         step = page.evaluate("() => window.__arrow")
-        out = {"step": step or 0, "arrow": f"scrollTop {page.evaluate('document.getElementById(\'s\').scrollTop')}"}
+        out = {"dpr": page.evaluate("devicePixelRatio"), "step": step or 0, "arrow": f"scrollTop {page.evaluate('document.getElementById(\'s\').scrollTop')}"}
         page.evaluate("() => { document.getElementById('s').scrollTop = 0; }")
         page.mouse.move(190, 140)
         page.evaluate(RECORD)
@@ -95,12 +102,16 @@ def probe(binary, os, turns):
 
 def notch_failures(got):
     failures = []
-    step = got["step"]
+    step, dpr = got["step"], got["dpr"]
+    device = step / 3 * dpr
+    # Gecko keeps lengths in app units, 1/60 CSS px: a reading is that close or it is another length.
+    app_unit = 1 / 60
     if not step:
         failures.append(f"ArrowDown did not finish scrolling ({got['arrow']})")
-    elif step * 2 % 3 or not 24 <= step <= 120:
-        failures.append(f"an arrow key scrolled the scroller {step} px: three lines of 8 to 40 px, in half pixels, were expected")
-    # The line may be fractional (19.5 px on a local Mac, #461). Gecko rounds it to whole pixels
+    elif abs(device - round(device)) > app_unit * dpr or not 24 <= step <= 120:
+        failures.append(f"an arrow key scrolled the scroller {step} px at devicePixelRatio {dpr}: three lines "
+                        "of 8 to 40 px, each a whole number of device pixels, were expected")
+    # The line may be fractional (17.6 px at a ratio of 1.25). Gecko rounds it to whole pixels
     # for MozMousePixelScroll (EventStateManager: CSSIntSize::FromAppUnitsRounded) and scrolls its exact height.
     line = step / 3
     for name, notches in (("one", 1), ("three", 3), ("short", 1)):
@@ -109,21 +120,26 @@ def notch_failures(got):
         expected = notched(notches, 3 * int(line + 0.5))
         if shape != expected:
             failures.append(f"mouse.wheel ({name}) delivered {shape}, expected {expected}")
-        if scrolled != 2 * step * notches:
+        if abs(scrolled - 2 * step * notches) > app_unit:
             failures.append(f"mouse.wheel ({name}) scrolled {scrolled} px, stock {2 * step * notches} (six lines of {line} px a notch)")
     return failures
 
 
 def main() -> int:
+    failures = []
     with hidden_display("1920x1080"):
         binary = resolve_binary()
-        got = probe(binary, "linux", (("one", 100), ("three", 300), ("short", 30)))
-    failures = notch_failures(got)
+        for dpr in (1, 1.25):
+            got = probe(binary, "linux", (("one", 100), ("three", 300), ("short", 30)), dpr)
+            print(f"devicePixelRatio {got['dpr']}: {got['step'] / 3} px lines")
+            if got["dpr"] != dpr:
+                failures.append(f"the page reports devicePixelRatio {got['dpr']}, the launch pinned {dpr}")
+            failures += [f"at devicePixelRatio {dpr}: {failure}" for failure in notch_failures(got)]
     for failure in failures:
         print(f"FAIL: {failure}")
     if failures:
         return 1
-    print(f"PASS: one mouse.wheel call is one native wheel event ({got['step'] / 3} px lines)")
+    print("PASS: one mouse.wheel call is one native wheel event")
     return 0
 
 
