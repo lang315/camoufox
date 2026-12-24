@@ -7,8 +7,8 @@ code comments citing "CLAUDE.md lesson 5" (smoke.yml, probe_windows_fonts.py)
 lean on.
 
 > **Line numbers below are beta.31 (Firefox 152), except where labelled
-> beta.32.** The tree is now Firefox 156 (beta.32) and the unlabelled ones have
-> not been re-measured; re-anchor before citing one.
+> beta.32.** The tree has moved on since (`browser/upstream.sh`) and neither set has
+> been re-measured; re-anchor before citing one.
 
 ## The per-context gate fails open (lesson 5)
 
@@ -84,7 +84,7 @@ full/PostScript name, not family key).
 `fix/44-fonts-h2` (PR #84) closed four of those entries: codepoint fallback
 through `CommonFontFallback` and `GlobalFontFallback`, which
 `SystemFindFontForChar` reaches — smoke arm (f); the CSS `@font-face` path,
-then gated in `FontFaceImpl::SetStatus` (6daae88d removed that gate), which `FontFaceSet::InsertRuleFontFace`
+then gated in `FontFaceImpl::SetStatus` (#150 removed that gate), which `FontFaceSet::InsertRuleFontFace`
 reaches during style flush — arm (e); the worker and `OffscreenCanvas` context
 id, given a real value from `WorkerPrivate` — arm (g); and face-name lookup
 through `LookupInSharedFaceNameList` — arm (h).
@@ -96,7 +96,7 @@ got opposite per-context `FontFace.status` answers: the mac context reported
 `Segoe UI` error and `Helvetica Neue` loaded, the win context the reverse, both
 matching arm (b)'s per-context ground truth. The arm's own discriminator in that
 run named the defect a quoted family key rather than a missing context scope.
-Treat any different shape as unmeasured. That run predates 6daae88d. Today a
+Treat any different shape as unmeasured. That run predates #150. Today a
 `url()` face is not gated by name, and a `local()` source passes the family gate
 (see #150 below).
 
@@ -308,7 +308,7 @@ Under the bundle conf `FcFontSort` ranks different faces per language: `ja` seri
 What this does not close:
 - Groups outside `LANG_GROUPS` keep the Latin chain. A page language reaches its group through `nsLanguageAtomService` by the script it is written in, so `vi` and `tr` are Latn and `x-western`, and `ru` is `x-cyrillic`, whose chains match the Latin ones (e2e run 41730708019). `x-math` is not generated: it is asked for the `math` family, not for the four generics measured here, and the `math` request keeps the sans-serif chain of its group. An `x-*` group is keyed by its own name, while `fcLang` comes from `MozLangGroups` (`x-devanagari` is measured as `hi`); `he` and `th` are their own `fcLang`.
 - A page language that maps to none of these groups (an unlisted `lang`, no `lang` at all) is a Latin page.
-- The chain is not cut to three faces nor trimmed by language coverage, as Firefox's own list is: the table answers one family, and glyphs the face lacks come from codepoint fallback, which is ungated (see above).
+- The chain is not cut to three faces nor trimmed by language coverage, as Firefox's own list is: the table answers one family, and glyphs the face lacks come from codepoint fallback, which is gated by family name (see above).
 
 ## Legacy family names: first lookup (#247, #319, #321, #322)
 
@@ -526,6 +526,13 @@ Georgia, Comic Sans MS) are the host's own fonts, so these rows go through
 | `browser/tests/playwright/patches/local-font-source.py` (#150) | PASS. Arial and an alias load and render, a CSS alias loads and renders, and Georgia (launch only), Comic Sans MS (no list) and a CSS rule on Georgia are refused. Status agrees with render on every row. |
 | `browser/tests/playwright/patches/context-list-every-process.py` (#149) | PASS. Three pages of one context on two origins all refuse Georgia; the parent isolates both origins as `WebContent`, and all three content logs installed the list. `getVoices()` reads 50 on every page. |
 | `browser/tests/build-tester/scripts/probe_windows_fonts.py` (#87) | 11 of 11 `pass`, `leaked` and `unmeasured` empty. The family-name half matches #87 (absent 817.8834, bare 1261.35, 84 host-only families collapsed). The codepoint half matches too: U+05EF 26.0167 bare, 21.18 and 21.12 under the two masks. |
+
+The `probe_windows_fonts.py` row is a reading of a package without the Windows fonts. A package that
+bundles them leaves the probe less to test (#837). On the same host, with 159.0-beta.35 from build
+51291986730 (1616 font files, 1558 families): 7 host-only families of 116, all 7 reachable bare and
+refused under both masks. No codepoint is left that only a host-only family covers, so the codepoint
+half did not run and the result is `unscored`. That half needs a host with an unbundled font that
+covers a codepoint in U+0100..U+2FFE that no bundled face covers.
 
 Neither fix regressed the #87 Windows readings, and the DWrite face-name path
 that #150 opened is gated as the code reads.
