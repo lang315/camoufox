@@ -513,6 +513,19 @@ index e40c9fef90..7af562e3e6 100644
    if (extractionBehaviour != CanvasUtils::ImageExtraction::Placeholder) {
      auto size = GetWidthHeight();
      auto usage = CanvasUsage::CreateUsage(false, GetCurrentContextType(),
+diff --git a/dom/html/moz.build b/dom/html/moz.build
+index 0a91baabcb..c4da5ae00a 100644
+--- a/dom/html/moz.build
++++ b/dom/html/moz.build
+@@ -206,6 +206,8 @@ UNIFIED_SOURCES += [
+ 
+ include("/ipc/chromium/chromium-config.mozbuild")
+ 
++LOCAL_INCLUDES += ["/camoucfg"]
++
+ LOCAL_INCLUDES += [
+     "!/dist/include/libwebrtc_overrides",
+     "/caps",
 diff --git a/dom/webidl/Window.webidl b/dom/webidl/Window.webidl
 index a736c1d37a..e4677248a6 100644
 --- a/dom/webidl/Window.webidl
