@@ -487,7 +487,7 @@ index cc55e6899b..43ee75dce1 100644
  
  UniquePtr<uint8_t[]> OffscreenCanvasDisplayHelper::GetImageBuffer(
 diff --git a/dom/html/HTMLCanvasElement.cpp b/dom/html/HTMLCanvasElement.cpp
-index e40c9fef90..7af562e3e6 100644
+index e40c9fef90..74959d0ec4 100644
 --- a/dom/html/HTMLCanvasElement.cpp
 +++ b/dom/html/HTMLCanvasElement.cpp
 @@ -4,6 +4,7 @@
@@ -498,7 +498,7 @@ index e40c9fef90..7af562e3e6 100644
  #include "ActiveLayerTracker.h"
  #include "CanvasUtils.h"
  #include "ClientWebGLContext.h"
-@@ -971,6 +972,14 @@ nsresult HTMLCanvasElement::ExtractData(JSContext* aCx,
+@@ -971,6 +972,15 @@ nsresult HTMLCanvasElement::ExtractData(JSContext* aCx,
    CanvasUtils::ImageExtraction extractionBehaviour =
        CanvasUtils::ImageExtractionResult(this, aCx, &aSubjectPrincipal);
  
@@ -506,6 +506,7 @@ index e40c9fef90..7af562e3e6 100644
 +  // its pixels, so GetImageBuffer cannot record it (no-op when disarmed).
 +  if (camoufox::AccessObserver::IsArmed() &&
 +      extractionBehaviour == CanvasUtils::ImageExtraction::Placeholder &&
++      mCurrentContext &&
 +      GetCurrentContextType() == CanvasContextType::Canvas2D) {
 +    camoufox::RecordSurfaceFromDocument(OwnerDoc(), camoufox::SurfaceId::Canvas);
 +  }

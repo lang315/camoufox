@@ -20,10 +20,10 @@ later change should read first.
 
 **Root cause.** `ImageEncoder::ExtractDataInternal` takes its placeholder branch first: it encodes `GeneratePlaceholderCanvasData` and never calls the context's `GetInputStream`, so `CanvasRenderingContext2D::GetImageBuffer`, which holds the record, never runs. #199 fixed the same shape for `getImageData` and `readPixels`. `toBlob` asks `GetImageBuffer` for the pixels even under the placeholder, so it was recorded.
 
-**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the context is 2D. The placeholder answer never reaches `GetImageBuffer`, so the read has one record. It runs on the main thread. A worker's `OffscreenCanvas` has no `toDataURL`; its `convertToBlob` goes through `GetImageBuffer`, where the record is dropped for want of a document, as before.
+**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the canvas has a 2D context. The placeholder answer never reaches `GetImageBuffer`, so one `ExtractData` call records once. `ToDataURLImpl` calls `ExtractData` twice for an invalid `-moz-parse-options` string, and the drain window merges the two. It runs on the main thread. A worker's `OffscreenCanvas` has no `toDataURL`; its `convertToBlob` goes through `GetImageBuffer`, where the record is dropped for want of a document, as before.
 
 **Evidence.**
-- `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s.
+- `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s. A covered `toDataURL` of a WebGL canvas, or of one whose `getContext('2d')` threw, must count none.
 - Red on main's browser (run 51497229971): `{'getImageData, covered': 1, 'toDataURL, covered': 0, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
 - Green on the patched build (run 51520259863): `{'getImageData, covered': 1, 'toDataURL, covered': 1, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
 - The counts are drain windows with a read, so they show a missed read, not two records from one call.

@@ -39,24 +39,27 @@ def main():
     assert not missing, f"covered launch: reads NOT recorded: {sorted(missing)} | probe={probe_log} | snap={snap}"
     print("PASS: getImageData and readPixels recorded on a covered launch")
 
-    # One canvas read per launch, so the counts compare. A covered toDataURL is answered
-    # without asking the context for its pixels, and must count like any other read (#825).
-    # The observer keeps one record per surface per drain window: a count shows a missed
-    # read, not two records from one call.
-    counts, outputs = {}, {}
-    for arm, read, prefs in (
-        ("getImageData, covered", "getImageData", covered),
-        ("toDataURL, covered", "toDataURL", covered),
-        ("toDataURL, uncovered", "toDataURL", None),
-        ("toBlob, covered", "toBlob", covered),
+    # One read per launch: a covered 2D toDataURL must count like any other read, and a canvas with no 2D context must count none (#825).
+    # A count shows a missed read, not a double one, as the observer keeps one record per surface per drain window.
+    counts, want, outputs = {}, {}, {}
+    for arm, read, prefs, expected in (
+        ("getImageData, covered", "getImageData", covered, 1),
+        ("toDataURL, covered", "toDataURL", covered, 1),
+        ("toDataURL, uncovered", "toDataURL", None, 1),
+        ("toBlob, covered", "toBlob", covered, 1),
+        ("WebGL toDataURL, covered", "webgl", covered, 0),
+        ("failed getContext toDataURL, covered", "noContext", covered, 0),
     ):
         _, probe_log, snap = recorded(f"probe_canvas_read.html?read={read}", prefs)
+        # Without the page's row, a count of none would only say the observer saw nothing.
+        assert any(row["site"] == "127.0.0.1" for row in snap), f"{arm}: the page was not observed: {snap}"
         counts[arm] = sum(row["surfaces"].get("canvas", 0) for row in snap)
+        want[arm] = expected
         outputs[arm] = probe_log["out"]
     print("canvas reads counted:", counts)
     assert outputs["toDataURL, covered"] != outputs["toDataURL, uncovered"], "the placeholder did not answer: the covered arms measured nothing"
-    assert set(counts.values()) == {1}, f"each single canvas read must count once: {counts}"
-    print("PASS: a single toDataURL or toBlob counts as a single getImageData does")
+    assert counts == want, f"canvas reads miscounted: {counts}, want {want}"
+    print("PASS: each 2D read counts once, a toDataURL with no 2D context none")
 
     # nsScreen caches the spoofed rect per context; the hook sits before the cache, so every
     # read must still reach it. Six reads, each in its own drain window, count six times.
