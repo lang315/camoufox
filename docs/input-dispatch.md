@@ -375,7 +375,11 @@ A mouse wheel turns in notches. On Linux (GTK, X11) stock 158.0.1 gives a notch
 (measured with `SendInput` at a device pixel ratio of 2.5, 45 runs identical):
 `deltaMode` 1, `deltaY` 6, `wheelDeltaY` -120, `detail` 3, no acceleration. Its
 pixels differ only because line height does, so three native lines need no
-per-OS constant. macOS differs: with a person turning a notched USB mouse on
+per-OS constant. A line is a whole number of device pixels, so its CSS height
+follows the devicePixelRatio: for a 14px DejaVu Sans line, 17 px at 1, 17.6 at
+1.25, 16.67 at 1.5 and 16.43 at 1.7647, the same in stock 159.0 on Linux and in
+this browser; `MozMousePixelScroll` reports three lines of that height rounded
+to whole pixels. macOS differs: with a person turning a notched USB mouse on
 stock 159.0, a slow notch is `deltaMode` 1, `deltaY` 1, `wheelDeltaY` -48,
 `detail` 1 and a `MozMousePixelScroll` of 16, and the OS accelerates a faster
 turn into single events of more lines.

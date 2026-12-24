@@ -12,6 +12,24 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #841: the wheel guard failed for identities with a fractional devicePixelRatio
+
+**Resolved by:** the PR that refs #841.
+
+**Symptom.** `driven-wheel-notches.py` went red at random: `an arrow key scrolled the scroller 57.6 px: three lines of 8 to 40 px, in half pixels, were expected` (run 51497422206, a Windows host).
+
+**Root cause.** The guard drew a random Linux identity and accepted a step only in half CSS pixels. A line is a whole number of device pixels, so at a ratio of 1.25, 1.5 or 1.7647 its CSS height is another fraction. Which of these failed depends on the host's line height. On a Windows host the old verdict was red at all three (run 51510278432), 124 of 1500 drawn identities, about 8%; at 1.25 and 1.7647 its exact comparison of the scroll distance failed there too, on float rounding (345.6000061 against 345.5999908). On a Linux host, where the guard page's line is 20 px at 1, 1.25 and 1.5, it was red only at 1.7647, 16 of 1500, about 1% (run 51599977302). The browser was right: stock Firefox 159.0 reads the same lines at all four ratios.
+
+**Fix.** The guard checks that the line is a whole number of device pixels and compares distances to one app unit (1/60 px), the unit Gecko keeps lengths in. It launches once at 1 and once at 60/34, instead of drawing the ratio. 1.25 was tried as the fractional ratio and dropped: the guard page's `sans-serif` line is 20 px at 1.25 on Linux, 25 device pixels, so that launch passed the old check too.
+
+**Evidence.**
+
+- Stock and this browser, with real XTest notches and one DejaVu Sans web font, agree on the step, the event fields and the distance at 1, 1.25, 1.5 and 1.7647, with stock's ratio set by `layout.css.devPixelsPerPx` and by `Xft.dpi` (run 51597322230; the table is on #841).
+- Verdict tests with those readings are red at 1.25, 1.5 and 1.7647 on the guard before the fix, and green after (`ci/tests/test_wheel_guard_line_height.py`).
+- The new guard passed 20 of 20 runs on Linux (run 51599977302) and 5 of 5 on Windows (run 51599977614).
+
+**What misled the investigation.** A stock Firefox with a fresh profile took no input at all until the terms-of-use bypass prefs were set, so the first comparison read 0 px on every stock arm. `xrdb -merge` on an Xvfb with no other client is lost when `xrdb` exits, so the first `Xft.dpi` arm ran at a ratio of 1.
+
 ## #824: browser tests missed their deadlines on the hosted Windows runner
 
 - **Symptom**: e2e run 51075269559, job 157706003637: four goapi launches in a row took 12 to 20 s (median 0.44 s), `TestDownloadOnDownload` failed its 10 s `goto` limit and `TestElementBoundingBox` its 30 s test context.
