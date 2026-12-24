@@ -527,6 +527,13 @@ Georgia, Comic Sans MS) are the host's own fonts, so these rows go through
 | `browser/tests/playwright/patches/context-list-every-process.py` (#149) | PASS. Three pages of one context on two origins all refuse Georgia; the parent isolates both origins as `WebContent`, and all three content logs installed the list. `getVoices()` reads 50 on every page. |
 | `browser/tests/build-tester/scripts/probe_windows_fonts.py` (#87) | 11 of 11 `pass`, `leaked` and `unmeasured` empty. The family-name half matches #87 (absent 817.8834, bare 1261.35, 84 host-only families collapsed). The codepoint half matches too: U+05EF 26.0167 bare, 21.18 and 21.12 under the two masks. |
 
+The `probe_windows_fonts.py` row is a reading of a package without the Windows fonts. A package that
+bundles them leaves the probe less to test (#837). On the same host, with 159.0-beta.35 from build
+51291986730 (1616 font files, 1558 families): 7 host-only families of 116, all 7 reachable bare and
+refused under both masks. No codepoint is left that only a host-only family covers, so the codepoint
+half did not run and the result is `unscored`. That half needs a host with an unbundled font that
+covers a codepoint in U+0100..U+2FFE that no bundled face covers.
+
 Neither fix regressed the #87 Windows readings, and the DWrite face-name path
 that #150 opened is gated as the code reads.
 

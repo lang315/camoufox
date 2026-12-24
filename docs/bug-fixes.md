@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #837: the Windows font probe looked for font directories that no longer exist
+
+- **Symptom**: `probe_windows_fonts.py --self-test` failed with `bundle/fonts/{macos,linux} are extracted (make fonts-extract)` on an extracted bundle, and `--repo-root` always ended in `FATAL: bundle directory not found`.
+- **Cause**: both named `bundle/fonts/macos` and `bundle/fonts/linux`. The bundle now keeps one directory per group of OSes (`browser/bundle/FONTS-README.txt`), and `package-windows` bundles the Windows fonts too, which the script's comments denied.
+- **Fix**: both read `browser/bundle/fonts` as a whole, because a Windows package bundles every group. The comments no longer describe a package without Windows fonts.
+- **Evidence**: on the build PC, with the 1616 fonts of build 51291986730, the self-test exits 1 at cde432d9 and 0 with the fix. The measurement on that package is in [`fonts-gating.md`](fonts-gating.md): 7 host-only families, all refused, and a codepoint half that cannot run.
+- **What misled**: `--bundle-dir`, the normal way to run the probe, reads the package itself and kept working, so #837 was first filed as stale comments only.
+
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 
 - **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.

@@ -41,7 +41,11 @@ Usage:
                                                 # browser/bundle/fonts (make fonts-extract)
 
 Exit status: 0 only when every verdict is `pass`; 1 otherwise, including
-`invalid`.
+`invalid` and `unscored`.
+
+A package that bundles the Windows fonts leaves few host-only families, and can
+leave no codepoint that only they cover. The codepoint half then cannot run and
+the result is `unscored` (#837, docs/fonts-gating.md).
 """
 
 import argparse
