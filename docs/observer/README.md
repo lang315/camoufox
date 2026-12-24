@@ -122,11 +122,6 @@ by an id new on every load. They are all listed as `{opaque}`, followed by
 `?<origin that created it>` when there is one (cut where the observer cuts a
 record), so two such frames of one origin are one entry.
 
-On a canvas-noise launch in particular, a page that reads the canvas only with
-`toDataURL`, in one mode only, still gets `PASS`: the observer does not record
-that call there (the same class of gap as #199, which covered `getImageData` and
-`readPixels`).
-
 ## What it CANNOT see (read this — silence is not safety)
 
 The list below matters. A surface being
@@ -141,9 +136,6 @@ blind to:
   `getBattery`, `navigator.connection`. These return the **real** device value
   without consulting any spoof config, so there is nothing to hook. This is the
   most important blind spot: it is exactly where the real value leaks.
-- **`toDataURL` under canvas noise** (`canvas_noise`, on when the identity claims
-  a GPU or OS that is not the host's): the call is answered with the placeholder
-  before the read is recorded. `getImageData` and `readPixels` are still recorded.
 - **Worker / OffscreenCanvas** reads that happen off the main thread with no
   owning document.
 

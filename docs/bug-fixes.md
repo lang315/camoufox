@@ -12,6 +12,21 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #825: a canvas-noise launch's toDataURL went unrecorded
+
+**Fixed by:** PR #835, which records the read in `HTMLCanvasElement::ExtractData` (`canvas-spoofing.patch`). **Found by:** the headless comparison work (#812).
+
+**Symptom.** On a launch whose canvas the RFP placeholder covers, a page that read a 2D canvas only with `toDataURL()` had no `canvas` row in the Tracking Observer. The headless comparison could therefore answer `PASS` for a page that reads the canvas that way in one mode only.
+
+**Root cause.** `ImageEncoder::ExtractDataInternal` takes its placeholder branch first: it encodes `GeneratePlaceholderCanvasData` and never calls the context's `GetInputStream`, so `CanvasRenderingContext2D::GetImageBuffer`, which holds the record, never runs. #199 fixed the same shape for `getImageData` and `readPixels`. `toBlob` asks `GetImageBuffer` for the pixels even under the placeholder, so it was recorded.
+
+**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the context is 2D. Every other 2D read is still recorded by `GetImageBuffer`, so none counts twice. It runs on the main thread; a worker's `OffscreenCanvas` has no `toDataURL`, and its `convertToBlob` goes through `GetImageBuffer`.
+
+**Evidence.**
+- `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s.
+- Red on main's browser (run 51497229971): `{'getImageData, covered': 1, 'toDataURL, covered': 0, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
+- Green: the `observer` job of PR #835's run on the patched build.
+
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 
 - **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.
