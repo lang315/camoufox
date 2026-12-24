@@ -39,6 +39,23 @@ def main():
     assert not missing, f"covered launch: reads NOT recorded: {sorted(missing)} | probe={probe_log} | snap={snap}"
     print("PASS: getImageData and readPixels recorded on a covered launch")
 
+    # One canvas read per launch, so the counts compare. A covered toDataURL is answered
+    # without asking the context for its pixels, and must count like any other read (#825).
+    counts, outputs = {}, {}
+    for arm, read, prefs in (
+        ("getImageData, covered", "getImageData", covered),
+        ("toDataURL, covered", "toDataURL", covered),
+        ("toDataURL, uncovered", "toDataURL", None),
+        ("toBlob, covered", "toBlob", covered),
+    ):
+        _, probe_log, snap = recorded(f"probe_canvas_read.html?read={read}", prefs)
+        counts[arm] = sum(row["surfaces"].get("canvas", 0) for row in snap)
+        outputs[arm] = probe_log["out"]
+    print("canvas reads counted:", counts)
+    assert outputs["toDataURL, covered"] != outputs["toDataURL, uncovered"], "the placeholder did not answer: the covered arms measured nothing"
+    assert set(counts.values()) == {1}, f"one read must be one canvas record: {counts}"
+    print("PASS: toDataURL and toBlob each count one read, as getImageData does")
+
     # nsScreen caches the spoofed rect per context; the hook sits before the cache, so every
     # read must still reach it. Six reads, each in its own drain window, count six times.
     got, probe_log, snap = recorded("probe_screen_reads.html")

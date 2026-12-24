@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><title>observer canvas read probe</title><body><script>
+// One canvas read per load, picked by ?read=, so its record count can be compared.
+const read = new URLSearchParams(location.search).get('read');
+const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+const x = c.getContext('2d'); x.fillRect(0, 0, 8, 8);
+const done = out => { window.__probeLog__ = { out: String(out) }; window.__done__ = true; };
+if (read === 'getImageData') done(x.getImageData(0, 0, 16, 16).data.slice(0, 16));
+if (read === 'toDataURL') done(c.toDataURL());
+if (read === 'toBlob') c.toBlob(blob => done(blob.size));
+</script></body>
