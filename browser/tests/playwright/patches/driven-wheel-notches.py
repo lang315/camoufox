@@ -29,9 +29,9 @@ does: deltaY 6 per notch, wheelDeltaY -120 per notch. On macOS the call is one
 event of round(px / 16) lines.
 
 A line is a whole number of device pixels, so in CSS pixels it depends on the
-identity's devicePixelRatio: 17 px at 1, 17.6 at 1.25 and 16.43 at 1.7647 for the
-page's 14px sans-serif, the same in stock 159.0 and in this browser (#841). The
-guard therefore launches once at 1 and once at 1.25, not at a drawn ratio.
+identity's devicePixelRatio: for a 14px DejaVu Sans line 17 px at 1, 17.6 at 1.25
+and 16.43 at 1.7647, the same in stock 159.0 and in this browser (#841). The guard
+therefore launches once at 1 and once at 60/34 (1.7647), not at a drawn ratio.
 
 Gecko scrolls at most a page per wheel event (EventStateManager::DoScrollText),
 so the scroller is taller than the longest turn here and in driven-wheel-notches-macos.py.
@@ -76,9 +76,9 @@ def notched(n, step):
 def probe(binary, os, turns, dpr=None):
     from camoufox.sync_api import Camoufox
 
-    # A pinned ratio scales the window: 800x500 at 1.25 fits a hosted runner's 1280x720 display.
+    # A pinned ratio scales the window: 700x350 at 60/34 fits a hosted runner's 1280x720 display.
     pinned = {"config": {"window.devicePixelRatio": dpr}, "i_know_what_im_doing": True} if dpr else {}
-    with Camoufox(executable_path=str(binary), headless=False, os=os, window=(800, 500), **pinned) as browser:
+    with Camoufox(executable_path=str(binary), headless=False, os=os, window=(700, 350), **pinned) as browser:
         page = browser.new_page()
         page.set_content(PAGE)
         # One arrow key press scrolls toolkit.scrollbox.verticalScrollDistance (3) lines by a path the wheel does
@@ -129,7 +129,7 @@ def main() -> int:
     failures = []
     with hidden_display("1920x1080"):
         binary = resolve_binary()
-        for dpr in (1, 1.25):
+        for dpr in (1, 60 / 34):
             got = probe(binary, "linux", (("one", 100), ("three", 300), ("short", 30)), dpr)
             print(f"devicePixelRatio {got['dpr']}: {got['step'] / 3} px lines")
             if got["dpr"] != dpr:
