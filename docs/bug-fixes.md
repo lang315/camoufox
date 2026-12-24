@@ -20,6 +20,24 @@ later change should read first.
 - **Evidence**: paired jobs that launched for 20 or 75 minutes beside the control. With the service running, a `goto` passed 10 s in 5 of 8 jobs (worst 15.3 s). With it disabled, in 3 jobs, the worst `goto` was 5.5 s and the worst launch 3.9 s. The rule fixed beforehand (no control write over 1.1 s and no step over 3 s in minutes 8 to 11) was **not** met: in those minutes one job still had four control writes of up to 2.0 s and a 4.1 s `goto` while Windows was installing updates, and another one write of 1.4 s during a Defender scan that followed its platform update. The 12 to 20 s launches were never reproduced (worst 6.9 s), and the link to the failed job rests on when its launches fell in the job.
 - **What misled**: the first measurement saw `TiWorker`, `TrustedInstaller` and Defender updates in the slow minutes, with one `svchost` unnamed, and blamed Windows update maintenance. Stopping that maintenance left the stall unchanged in 3 of 3 jobs; naming the services of each `svchost` showed `StorSvc`.
 
+## #825: a canvas-noise launch's toDataURL went unrecorded
+
+**Fixed by:** PR #835, which records the read in `HTMLCanvasElement::ExtractData` (`canvas-spoofing.patch`). **Found by:** the headless comparison work (#812).
+
+**Symptom.** On a launch whose canvas the RFP placeholder covers, a page that read a 2D canvas only with `toDataURL()` had no `canvas` row in the Tracking Observer. The headless comparison could therefore answer `PASS` for a page that reads the canvas that way in one mode only.
+
+**Root cause.** `ImageEncoder::ExtractDataInternal` takes its placeholder branch first: it encodes `GeneratePlaceholderCanvasData` and never calls the context's `GetInputStream`, so `CanvasRenderingContext2D::GetImageBuffer`, which holds the record, never runs. #199 fixed the same shape for `getImageData` and `readPixels`. `toBlob` asks `GetImageBuffer` for the pixels even under the placeholder, so it was recorded.
+
+**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the canvas has a 2D context. The placeholder answer never reaches `GetImageBuffer`, so one `ExtractData` call records once. `ToDataURLImpl` calls `ExtractData` twice for an invalid `-moz-parse-options` string, and the drain window merges the two. It runs on the main thread. A worker's `OffscreenCanvas` has no `toDataURL`; its `convertToBlob` goes through `GetImageBuffer`, where the record is dropped for want of a document, as before.
+
+**Evidence.**
+- `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s. A covered `toDataURL` of a WebGL canvas, or of one whose `getContext('2d')` threw, must count none.
+- Red on main's browser (run 51497229971): `{'getImageData, covered': 1, 'toDataURL, covered': 0, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
+- Green on the patched build (run 51520259863): `{'getImageData, covered': 1, 'toDataURL, covered': 1, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
+- The counts are drain windows with a read, so they show a missed read, not two records from one call.
+
+**What misled.** #199's entry said `toDataURL` and `toBlob` were recorded under the placeholder; only `toBlob` was. The covered-launch probe left `toDataURL` out so that it would not stand in for the other reads, and the probe that calls it runs without the placeholder, so no arm read a covered `toDataURL`. The fix's first build failed on `'AccessObserverDom.hpp' file not found` (run 51513131460): `camoucfg/moz.build` lists it under `EXPORTS`, but no `DIRS` builds that directory, so each directory that includes it needs its own `LOCAL_INCLUDES += ["/camoucfg"]`.
+
 ## #345: another OS's identity on a Windows host started and opened tabs slowly
 
 **Resolved by:** the PR that refs #345.
@@ -4945,7 +4963,7 @@ The macOS arm64 package built from this branch (build run 39097137899, BuildID `
 
 **Fixed by:** the PR that moves the observer record above the placeholder branch in `canvas-spoofing.patch`. **Found by:** the upstream sync review (#188).
 
-**Symptom.** On a launch whose canvas the RFP placeholder covers, the Tracking Observer recorded no canvas read for `getImageData` and no WebGL read for `readPixels`. `toDataURL` and `toBlob` were recorded.
+**Symptom.** On a launch whose canvas the RFP placeholder covers, the Tracking Observer recorded no canvas read for `getImageData` and no WebGL read for `readPixels`. `toBlob` was recorded (`toDataURL` was not: #825).
 
 **Root cause.** `CanvasRenderingContext2D::GetImageDataArray` and `ClientWebGLContext::ReadPixels` take Firefox's placeholder branch before the fork's block. That block held both the perturb and `RecordSurfaceFromDocument`, so a covered read skipped the record along with the noise. #188 had already split `GetImageBuffer` this way.
 

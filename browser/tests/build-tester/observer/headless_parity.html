@@ -18,7 +18,6 @@
     const c = document.createElement("canvas");
     const x = c.getContext("2d");
     x.fillText("x", 1, 1);
-    // Not toDataURL: under canvas noise it answers without reaching the observer.
     x.getImageData(0, 0, 1, 1);
   }
 </script>
