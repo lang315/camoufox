@@ -41,6 +41,8 @@ def main():
 
     # One canvas read per launch, so the counts compare. A covered toDataURL is answered
     # without asking the context for its pixels, and must count like any other read (#825).
+    # The observer keeps one record per surface per drain window: a count shows a missed
+    # read, not two records from one call.
     counts, outputs = {}, {}
     for arm, read, prefs in (
         ("getImageData, covered", "getImageData", covered),
@@ -53,8 +55,8 @@ def main():
         outputs[arm] = probe_log["out"]
     print("canvas reads counted:", counts)
     assert outputs["toDataURL, covered"] != outputs["toDataURL, uncovered"], "the placeholder did not answer: the covered arms measured nothing"
-    assert set(counts.values()) == {1}, f"one read must be one canvas record: {counts}"
-    print("PASS: toDataURL and toBlob each count one read, as getImageData does")
+    assert set(counts.values()) == {1}, f"each single canvas read must count once: {counts}"
+    print("PASS: a single toDataURL or toBlob counts as a single getImageData does")
 
     # nsScreen caches the spoofed rect per context; the hook sits before the cache, so every
     # read must still reach it. Six reads, each in its own drain window, count six times.

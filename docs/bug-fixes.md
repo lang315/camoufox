@@ -20,12 +20,14 @@ later change should read first.
 
 **Root cause.** `ImageEncoder::ExtractDataInternal` takes its placeholder branch first: it encodes `GeneratePlaceholderCanvasData` and never calls the context's `GetInputStream`, so `CanvasRenderingContext2D::GetImageBuffer`, which holds the record, never runs. #199 fixed the same shape for `getImageData` and `readPixels`. `toBlob` asks `GetImageBuffer` for the pixels even under the placeholder, so it was recorded.
 
-**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the context is 2D. Every other 2D read is still recorded by `GetImageBuffer`, so none counts twice. It runs on the main thread; a worker's `OffscreenCanvas` has no `toDataURL`, and its `convertToBlob` goes through `GetImageBuffer`.
+**Fix.** `HTMLCanvasElement::ExtractData`, the only caller of that synchronous path, records the read when the answer is the placeholder and the context is 2D. The placeholder answer never reaches `GetImageBuffer`, so the read has one record. It runs on the main thread. A worker's `OffscreenCanvas` has no `toDataURL`; its `convertToBlob` goes through `GetImageBuffer`, where the record is dropped for want of a document, as before.
 
 **Evidence.**
 - `test_observer_records.py` makes one canvas read per launch (`probe_canvas_read.html`) and compares each count with `getImageData`'s.
 - Red on main's browser (run 51497229971): `{'getImageData, covered': 1, 'toDataURL, covered': 0, 'toDataURL, uncovered': 1, 'toBlob, covered': 1}`.
-- Green: the `observer` job of PR #835's run on the patched build.
+- The counts are drain windows with a read, so they show a missed read, not two records from one call.
+
+**What misled.** #199's entry said `toDataURL` and `toBlob` were recorded under the placeholder; only `toBlob` was. The covered-launch probe left `toDataURL` out so that it would not stand in for the other reads, and the probe that calls it runs without the placeholder, so no arm read a covered `toDataURL`.
 
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 
@@ -4901,7 +4903,7 @@ The macOS arm64 package built from this branch (build run 39097137899, BuildID `
 
 **Fixed by:** the PR that moves the observer record above the placeholder branch in `canvas-spoofing.patch`. **Found by:** the upstream sync review (#188).
 
-**Symptom.** On a launch whose canvas the RFP placeholder covers, the Tracking Observer recorded no canvas read for `getImageData` and no WebGL read for `readPixels`. `toDataURL` and `toBlob` were recorded.
+**Symptom.** On a launch whose canvas the RFP placeholder covers, the Tracking Observer recorded no canvas read for `getImageData` and no WebGL read for `readPixels`. `toBlob` was recorded (`toDataURL` was not: #825).
 
 **Root cause.** `CanvasRenderingContext2D::GetImageDataArray` and `ClientWebGLContext::ReadPixels` take Firefox's placeholder branch before the fork's block. That block held both the perturb and `RecordSurfaceFromDocument`, so a covered read skipped the record along with the noise. #188 had already split `GetImageBuffer` this way.
 

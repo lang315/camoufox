@@ -487,7 +487,7 @@ index cc55e6899b..43ee75dce1 100644
  
  UniquePtr<uint8_t[]> OffscreenCanvasDisplayHelper::GetImageBuffer(
 diff --git a/dom/html/HTMLCanvasElement.cpp b/dom/html/HTMLCanvasElement.cpp
-index e40c9fef90..a6dfd6dca5 100644
+index e40c9fef90..7af562e3e6 100644
 --- a/dom/html/HTMLCanvasElement.cpp
 +++ b/dom/html/HTMLCanvasElement.cpp
 @@ -4,6 +4,7 @@
@@ -502,7 +502,7 @@ index e40c9fef90..a6dfd6dca5 100644
    CanvasUtils::ImageExtraction extractionBehaviour =
        CanvasUtils::ImageExtractionResult(this, aCx, &aSubjectPrincipal);
  
-+  // Camoufox tracking-observer: a covered 2D read never asks the context for
++  // Camoufox tracking-observer: a covered toDataURL never asks the context for
 +  // its pixels, so GetImageBuffer cannot record it (no-op when disarmed).
 +  if (camoufox::AccessObserver::IsArmed() &&
 +      extractionBehaviour == CanvasUtils::ImageExtraction::Placeholder &&

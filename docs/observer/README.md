@@ -138,6 +138,8 @@ blind to:
   most important blind spot: it is exactly where the real value leaks.
 - **Worker / OffscreenCanvas** reads that happen off the main thread with no
   owning document.
+- **`toDataURL` / `toBlob` on a WebGL canvas**, or on a canvas whose control was
+  transferred to a worker: only a 2D context and WebGL `readPixels` record.
 
 Treat the rows as "spoofed-surface consultations," not "everything they read."
 
