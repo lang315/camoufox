@@ -84,19 +84,21 @@ full/PostScript name, not family key).
 `fix/44-fonts-h2` (PR #84) closed four of those entries: codepoint fallback
 through `CommonFontFallback` and `GlobalFontFallback`, which
 `SystemFindFontForChar` reaches — smoke arm (f); the CSS `@font-face` path,
-gated in `FontFaceImpl::SetStatus`, which `FontFaceSet::InsertRuleFontFace`
+then gated in `FontFaceImpl::SetStatus` (6daae88d removed that gate), which `FontFaceSet::InsertRuleFontFace`
 reaches during style flush — arm (e); the worker and `OffscreenCanvas` context
 id, given a real value from `WorkerPrivate` — arm (g); and face-name lookup
 through `LookupInSharedFaceNameList` — arm (h).
 
 The `@font-face` entry is closed **in the shape arm (e) measures**, not by a
 scope — `InsertRuleFontFace` still carries no `AutoFontListContext`, per lesson
-2 in `CLAUDE.md`. What backs it is smoke run 34213805428, where the same three CSS rules
+2 in [`spoof-verification.md`](spoof-verification.md). What backs it is smoke run 34213805428, where the same three CSS rules
 got opposite per-context `FontFace.status` answers: the mac context reported
 `Segoe UI` error and `Helvetica Neue` loaded, the win context the reverse, both
 matching arm (b)'s per-context ground truth. The arm's own discriminator in that
 run named the defect a quoted family key rather than a missing context scope.
-Treat any different shape as unmeasured.
+Treat any different shape as unmeasured. That run predates 6daae88d. Today a
+`url()` face is not gated by name, and a `local()` source passes the family gate
+(see #150 below).
 
 PR #93 gated the two fallback caches by reading — `mCodepointsWithNoFonts` per
 context, and the U+FFFD `mReplacementCharFallbackFamily` hit — and removed the
@@ -274,7 +276,7 @@ On a Linux host, fontconfig answers a named lookup through `browser/bundle/fontc
 
 What this does not close:
 - A custom font list that admits a foreign name with no alias in `fonts.conf` still draws the flat package's face for it, as before.
-- Codepoint fallback to host fonts is still ungated (lesson 3).
+- Codepoint fallback is gated by family name, so a host font whose name the list admits still answers.
 - The generics are not aliases of the rows: see "The generics of a Linux claim" below (#333).
 - Counted on 150 draws of `generate_context_fingerprint(os="linux")`: every list admitted all 17 table names; `Calibri` and `Cambria` had no admitted target in 136 of 150 (Carlito and Caladea come with the LibreOffice addition, p = 0.112), and `Avant Garde` and `Zapf Chancery` have no target in the conf at all. Each of those draws the list's default font on a Linux host and, now, on Windows and macOS. Since #318 a Linux draw claims `Calibri` and `Cambria` only with Carlito and Caladea, so for those two the count is now 0.
 
