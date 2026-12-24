@@ -12,6 +12,9 @@ import (
 // start_new_session.
 func newSession(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
+// access is access(2) asking to write: EROFS on a read-only mount, even for root.
+func access(dir string) error { return syscall.Access(dir, 2) }
+
 // cmdProc adapts *exec.Cmd to browserProc on Unix.
 type cmdProc struct{ cmd *exec.Cmd }
 

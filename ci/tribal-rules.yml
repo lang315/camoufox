@@ -99,6 +99,8 @@ rules:
     check: automated
     evidence:
       - "issue #597 / commit 8f9ff07"
+      - "#833, a WSLg machine (Ubuntu 24.04, Xvfb 21.1.12): X0 has a path socket only, /tmp/.X11-unix is a read-only tmpfs, and `Xvfb :199 -displayfd 1 -nolisten unix` starts, listens on its abstract socket and leaves no lock or socket after SIGTERM"
+      - "#833, ubuntu:24.04 container with that folder: `-displayfd -nolisten unix` chose :0 and DISPLAY=:0 then reached the new server, not the live X0"
       - "2026-10-12, Ubuntu's setuid Xorg.wrap: `Xorg -displayfd N -config <name> ...` run unprivileged wrote its display number (:6, past live and stale sockets) down the pipe once the server was up"
     rationale: >-
       The old userspace lock-file scan plus random-jitter retry raced: many
@@ -107,7 +109,14 @@ rules:
       bind the first free socket itself -- kernel-mediated, no userspace race --
       then writes the number back down an inherited pipe. The GPU display's
       Xorg takes it through the setuid wrapper too, so it does not use the
-      random display number and lock-file wait it was ported from.
+      random display number and lock-file wait it was ported from. The one
+      exception is a /tmp/.X11-unix that is not writable (#833, WSLg): an
+      Xvfb there has only its abstract socket, and -displayfd would take a
+      number whose server has only a path socket, shadowing it. The launchers
+      then try numbers from :99 up, skipping those with a socket or lock file.
+      The server still binds atomically: a lost race is an exit that says
+      "server already running", or leaves that abstract name held, and only
+      that moves to the next number.
     expect:
       module: camoufox.virtdisplay
       xvfb_args_contain: "-displayfd"
