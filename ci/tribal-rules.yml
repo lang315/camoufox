@@ -942,6 +942,16 @@ rules:
       merge an import of camoucore into a file the fork kept, so this rule
       checks for both.
 
+  - id: fork-reports-dead-code
+    title: The fork reports dead code it finds and leaves it in place; it does not delete it as AGENTS.md says
+    check: manual
+    evidence:
+      - "#834, maintainer decision 2026-12-24"
+    rationale: >-
+      AGENTS.md is shared with upstream and says to delete dead code when you
+      find it. In the fork, each deletion in shared code is one more conflict in
+      the next upstream sync. A change still removes what it orphaned itself.
+
   - id: fork-keeps-the-camoufox-name
     title: The fork stays Camoufox; upstream's rename to Camoucat is rewritten before a merge
     check: automated

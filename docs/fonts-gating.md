@@ -84,14 +84,14 @@ full/PostScript name, not family key).
 `fix/44-fonts-h2` (PR #84) closed four of those entries: codepoint fallback
 through `CommonFontFallback` and `GlobalFontFallback`, which
 `SystemFindFontForChar` reaches — smoke arm (f); the CSS `@font-face` path,
-gated in `FontFaceImpl::SetStatus`, which `FontFaceSet::InsertRuleFontFace`
+then gated in `FontFaceImpl::SetStatus` (6daae88d removed that gate), which `FontFaceSet::InsertRuleFontFace`
 reaches during style flush — arm (e); the worker and `OffscreenCanvas` context
 id, given a real value from `WorkerPrivate` — arm (g); and face-name lookup
 through `LookupInSharedFaceNameList` — arm (h).
 
 The `@font-face` entry is closed **in the shape arm (e) measures**, not by a
 scope — `InsertRuleFontFace` still carries no `AutoFontListContext`, per lesson
-2 in `CLAUDE.md`. What backs it is smoke run 34213805428, where the same three CSS rules
+2 in [`spoof-verification.md`](spoof-verification.md). What backs it is smoke run 34213805428, where the same three CSS rules
 got opposite per-context `FontFace.status` answers: the mac context reported
 `Segoe UI` error and `Helvetica Neue` loaded, the win context the reverse, both
 matching arm (b)'s per-context ground truth. The arm's own discriminator in that
