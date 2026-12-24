@@ -46,6 +46,14 @@ Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (ru
 - A debugger that takes stacks stops the browser: 21 s of one 21.7 s launch were the capture.
 - The first Windows-identity launch on a fresh runner draws 781 of 4020 text samples differently from every later launch of either build. An A/B of faces needs a second launch of the old build as its control.
 
+## #837: the Windows font probe looked for font directories that no longer exist
+
+- **Symptom**: `probe_windows_fonts.py --self-test` failed with `bundle/fonts/{macos,linux} are extracted (make fonts-extract)` on an extracted bundle, and `--repo-root` always ended in `FATAL: bundle directory not found`.
+- **Cause**: both named `bundle/fonts/macos` and `bundle/fonts/linux`. The bundle now keeps one directory per group of OSes (`browser/bundle/FONTS-README.txt`), and `package-windows` bundles the Windows fonts too, which the script's comments denied.
+- **Fix**: both read `browser/bundle/fonts` as a whole, because a Windows package bundles every group. The comments no longer describe a package without Windows fonts.
+- **Evidence**: on the build PC, with the 1616 fonts of build 51291986730, the self-test exits 1 at cde432d9 and 0 with the fix. The measurement on that package is in [`fonts-gating.md`](fonts-gating.md): 7 host-only families, all refused, and a codepoint half that cannot run.
+- **What misled**: `--bundle-dir`, the normal way to run the probe, reads the package itself and kept working, so #837 was first filed as stale comments only.
+
 ## #833: `headless="virtual"` could not start under WSLg
 
 - **Symptom**: `CannotExecuteXvfb: Xvfb did not report a display (got b'', exit=1)`, with nothing about why.
