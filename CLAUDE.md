@@ -9,7 +9,7 @@ The repository rules are in `AGENTS.md`. Everything below is specific to this fo
 The build system is designed for **Linux**, and `browser/multibuild.py` cross-compiles
 Windows from it. **macOS is not cross-compiled** — `.github/workflows/build.yml`
 runs the macOS legs natively on `macos-26` runners, because FF150 hard-requires
-the macOS 26 SDK (`mac_sdk_min_version()` is 26.5 on FF156 and FF158 (26.2 on FF152) and `widget/cocoa/nsCocoaWindow.mm`
+the macOS 26 SDK (`mac_sdk_min_version()` is 26.5 and `widget/cocoa/nsCocoaWindow.mm`
 uses `NSGlassEffectView`; a macos-15 runner fails with `use of undeclared
 identifier 'NSGlassEffectView'`). That SDK is universal, so the macOS x86_64 leg
 cross-compiles on the arm64 runner. `make -C browser setup-macos-sdk` downloads the SDK only
@@ -25,7 +25,8 @@ whether an existing run already covers the commit you care about: a run whose
 diff against yours touches nothing the `resolve` step of `.github/workflows/tests.yml`
 matches (`browser/patches/`, `browser/additions/`, `browser/settings/`,
 `browser/assets/`, `browser/scripts/`, `browser/bundle/fontconfig/`,
-`browser/upstream.sh`, `browser/Makefile`) is the same browser. A cold macOS leg is ~2h.
+`browser/upstream.sh`, `browser/Makefile`, `browser/multibuild.py`) is the same browser.
+A cold macOS leg is ~2h.
 
 **The launchers install this fork's browser by default.** `python/src/camoufox/repos.yml` defaults to
 `lang315/camoufox` alone, whose releases carry Windows and macOS packages only: on Linux the fetch
@@ -73,6 +74,11 @@ and its traps written down there. A settled decision still goes in
 `ci/tribal-rules.yml`, and the entry links to it.
 
 ### Patches: hand-written hunks
+
+Edit the tree and regenerate the patch, as `AGENTS.md` says. The one exception is a
+merge conflict inside a `.patch` file, as in an upstream sync, where you write the
+hunk by hand: balance its context lines and dry-run it as described here
+(`fork-hand-writes-hunks-only-for-conflicts` in `ci/tribal-rules.yml`).
 
 **Balance the context lines in every hunk you hand-write.** GNU `patch` (what
 `browser/scripts/patch.py` shells out to) charges the *difference* between leading and trailing
@@ -183,186 +189,70 @@ The five default labels, `needs-triage`, `needs-info`, `ready-for-agent`, `ready
 
 Single-context: a root `GLOSSARY.md`, with `ci/tribal-rules.yml` as the decision record. See `docs/agents/domain.md`.
 
-## Verifying spoofing claims (learned the hard way)
+## Verifying spoofing claims
 
-Lessons from the #44 fonts work and after, most of which produced green CI and
-a wrong conclusion. They generalise; read them before asserting that a spoof is
-safe, complete, or unreachable.
+Read these before asserting that a spoof is safe, complete or unreachable. Code
+and workflow comments cite them by number. The measurements and incidents behind
+each one are in [`docs/spoof-verification.md`](docs/spoof-verification.md); read
+the matching section when you apply a lesson.
 
-**1. Never assert a safety bound you have not read the code for.**
-The #44 union-whitelist approach was chosen on the claim "host fonts are deleted
-at startup, so a missed read path can only leak *bundled* fonts — a tell with a
-known ceiling." That ceiling does not exist. `browser/Makefile`'s package targets
-deliberately bundle every OS *except* the target's own (`package-macos:
---fonts windows linux`), because the host supplies its own. And upstream
-`ApplyWhitelist()` filters by font *name*, not by origin. So a whitelist
-containing all three OSes' names keeps the **host's real fonts** alive on native
-Windows and macOS. The claim was plausible, repeated in a PR body, a plan
-document and a shipped docstring, and never checked against `browser/Makefile`.
+**1. Never assert a safety bound you have not read the code for.** The font allow
+list matches family names, not where a font came from, so a list holding all three
+OSes' names keeps the host's real fonts alive on native Windows and macOS. What a
+package bundles differs per target: read its `--fonts` line in `browser/Makefile`.
 
-**2. "Unreachable" is a claim about ALL paths, not the one you looked at.**
-`FontFaceImpl::SetStatus` consults `IsFontAllowed` with no `AutoFontListContext`
-of its own. This was dismissed as unreachable after checking only
-`FontFace::Load()` — which the fork rewrites to resolve immediately, so it
-genuinely is safe. But CSS `@font-face` rules reach `SetStatus` through
-`FontFaceSet::InsertRuleFontFace` during style flush, which is *not* wrapped.
-On the beta.31 tree exactly two entry points carry an `AutoFontListContext`:
-`FontFaceSet::Load` (`layout/style/FontFaceSet.cpp:137`, scope at `:152`) and
-`FontFaceSet::Check` (`:182`, scope at `:195`). `FontFaceSet::Add` (`:250`) and
-`FontFaceSet::InsertRuleFontFace` (`:391`) carry none, so whatever context the
-CSS-rule path answers in, it is covered by measurement and not by a scope.
-Enumerate the callers before declaring a path dead; "I checked the obvious one"
-is not a reachability proof.
+**2. "Unreachable" is a claim about all paths.** Enumerate the callers before
+declaring a path dead: checking `FontFace::Load()` alone once missed the CSS
+`@font-face` path, which enters through `FontFaceSet::InsertRuleFontFace`.
 
-**3. A guard only answers the question it was asked.**
-The #44 guard was genuinely well built — real tripwires, verified it could go
-red, 16/16 green. It still could not see either bug above, for two structural
-reasons: it runs on **Linux CI**, where `browser/bundle/fontconfig/linux/fonts.conf`
-excludes host fonts so the host-leak is vacuous there; and it probes by **family
-name**, so it never exercises codepoint fallback (`SystemFindFontForChar` /
-`GlobalFontFallback`), which no patch gates. When a spoof is host- or
-platform-sensitive, a Linux-only measurement is not evidence about Windows or
-macOS. State what a guard cannot see, next to what it proves.
+**3. A guard only answers the question it was asked.** A Linux-only measurement is
+not evidence about Windows or macOS when a spoof is host- or platform-sensitive,
+and a probe by family name never exercises codepoint fallback. State what a guard
+cannot see next to what it proves.
 
-**4. A reference is only a control if it is guaranteed to differ.**
-This one cost more than the other three combined. Six times in the #44 fonts
-work, and once since, an arm was scored against a reference that could equal
-the value under test, and every time the result looked like a finding:
+**4. A reference is only a control if it is guaranteed to differ.** One that can equal
+the value under test proves nothing. A cross-thread,
+cross-process, cross-world or cross-context reference is not a control unless
+something establishes that the two sides are comparable; the client library's
+version is part of that. Before trusting a red or a green, state what would
+produce it wrongly and show that did not happen.
 
-- CSS `@font-face` compared against `document.fonts` keyed by bare family name,
-  while `FontFace.family` serialises *with* quotes, so every face read `error`.
-- Two CJK faces were assumed to have different advances; both are full-width, so
-  the widths agreed no matter which font resolved.
-- A context's own `monospace`/`sans-serif` refs were used as the "nothing
-  rendered" floor for U+FFFD — but those generics resolve *within* that
-  context's allowed list, which covers U+FFFD, so a correct resolution read as
-  tofu. Three investigations were declared invalid on that.
-- A worker's font widths were compared against a main-thread baseline. Cross
-  thread, and `GetDefaultGeneric` special-cases workers, so a false red would
-  have printed identically to a real one.
-- A `window.__x` global set by an init script was read back with
-  `page.evaluate()`, which runs in an **isolated world** — the fork's own core
-  feature, guarded by the first step of the same workflow. It reported "absent"
-  for every context including the first of a fresh launch.
-- The same instrumentation, once fixed, read the **second** init-script
-  invocation. Playwright runs init scripts on every navigation and `new_page()`
-  lands on `about:blank` first, so a one-shot setter is already consumed by the
-  time the probe navigates. That produced, and I published, a false conclusion
-  that the entire per-context mechanism had never run.
-- The Composite revert (cd6b4c0) matched smoke's guard in page, viewport and
-  duration, and ran Playwright 1.62 where the guard pins 1.55. Those versions
-  take different Juggler recording paths (`Page.startScreencast` against
-  `Browser.setVideoRecordingOptions`), so the "same axis" table compared two
-  mechanisms, and main shipped empty videos for Playwright <=1.57 until #136.
-  The client library's version is part of what a measurement is about.
-
-The general form: **a cross-thread, cross-process, cross-world or cross-context
-reference is not a control unless something establishes that the two sides are
-comparable.** Before trusting a red or a green, state what would produce it
-*wrongly* and show that did not happen. Three of the #44 six were caught only by
-contradiction with a fact already known to be true — not by the result looking
-wrong.
-
-**5. The font gate fails open, by construction — for the per-context half.**
-`gfxFontGroup` caches its user context id once in its constructor, through
-`FontListManager::ContextIdFor`: provider → `GetDocument()` → the document's
-principal (`RoverfoxStorageManager::UserContextId`), or, when the provider has
-no document, the current worker's origin attributes — each hop failing silently
-to 0. `CamouIsFontAllowed` treats context 0 as
-"no per-context list" and **returns `true`, allowing every family**. It never
-consults the launch-level `fonts` key: that question is answered separately by
-`MaskedFontListBlocks` / `MaskConfig::IsFontAllowed`, at the sites that carry a
-`FontVisibilityProvider`. So a failed context id is not caught further down —
-nothing re-asks the question this gate could not answer. The class is narrower
-than that reads (#105): every live lookup site asks `MaskedFontListBlocks`
-*first*, and the four sites that do not (five before #150 paired the face-name
-lookup) are reached only by chrome, or dormant while `gfx.e10s.font-list.shared` is true — so what a
-misresolved context loses is only its own per-context list (measured on the
-codepoint-fallback path, by reading the callers elsewhere). Refusal is read from
+**5. The per-context font gate fails open.** `CamouIsFontAllowed` allows every
+family when the context id is 0, and each hop that resolves the id fails silently
+to 0. A misresolved context loses only its own per-context list, because the live
+lookup sites ask `MaskedFontListBlocks` first (measured on codepoint fallback, read
+elsewhere); the four that do not are chrome-only, or dormant while
+`gfx.e10s.font-list.shared` is true. Before calling a fail-open gate a
+leak, enumerate the gates above it and which one asks first. Read a refusal from
 the browser's fallback and gate lines, never from pixels: a missing glyph is a
-hexbox carrying its own codepoint's digits. The check that generalises: before
-calling a fail-open gate a leak, enumerate every gate above it and which one
-asks first — a short-circuited pair, or a caller that refuses the whole lookup,
-can make the fail-open unreachable for the case you care about, and a bare "the
-gate allows everything" reading will not show you either. The four sites, their
-line numbers and the `(ctx105)` measurement are in
-[`docs/fonts-gating.md`](docs/fonts-gating.md).
+hexbox. Full text: [`docs/fonts-gating.md`](docs/fonts-gating.md).
 
-**6. Read the state back before you name it.**
-Three times in one day of the #44 work, a specific detail was asserted without
-reading it: a commit sha quoted from memory that existed nowhere in the repo
-(twice), a claim that a file "no longer appears" in rehearsal output that had
-been truncated with `tail` before the filename lines, and a duplicate 90-minute
-build dispatched because a subagent's idle notification was read as "has not
-acted" instead of checking the run list. None changed a conclusion, but two went
-into commit messages on a pushed branch and one wasted a build.
+**6. Read the state back before you name it.** Check everything you put in a commit
+message, an issue or a PR body (a sha, an output tail, a run list) against the actual
+state, not your memory of it: that takes seconds, and this repo's feedback loops take
+40-95 minutes.
 
-The cost here is asymmetric: reading back a sha, an output tail, or a run list
-takes seconds, and this repo's feedback loops are 40-95 minutes. Anything that
-goes into a commit message, an issue, or a PR body is a claim someone will act
-on later — check it against the actual state rather than against what you
-remember doing.
+**7. A platform subclass can answer above the base-class gate.** When a gate lives
+in a base class, grep every platform subclass (`gfxFcPlatformFontList`,
+`gfxDWriteFontList`, `gfxMacPlatformFontList`) for an early return or a
+process-global cache on the same lookup before calling the gate complete.
 
-**7. A platform subclass can answer above the base-class gate.**
-The #83 leak (one context rendering another context's allow/deny pattern) was
-`gfxFcPlatformFontList::mFcSubstituteCache`: a process-global memo of family
-name → resolved family, consulted in its `FindAndAddFamiliesLocked` override
-(beta.31 pristine `gfxFcPlatformFontList.cpp:2437`) *before*
-the call reaches the base `gfxPlatformFontList::FindAndAddFamiliesLocked` where
-`CamouIsFontAllowed` sits. The recon had declared "no cache above the gate"
-after reading only the base class. Whichever context populated the memo first
-answered for every context after it, negatives included. Fixed on
-`fix/fonts-round2` (PR #93) by keying the memo and `mGenericMappings` on the
-context id and flushing both from `FontListManager::SetFontList`; since #188,
-every other process flushes them from `FontListManager::OnFontListStored`. When a gate
-lives in a base class, grep every platform subclass (`gfxFcPlatformFontList`,
-`gfxDWriteFontList`, `gfxMacPlatformFontList`) for an early return on the same
-lookup before calling the gate complete.
+**8. Measure the font universe that ships, not the one the runner has.** Set
+`FONTCONFIG_FILE` the way `python/src/camoufox/utils.py:_generate_fontconfig` does,
+say which font universe a font measurement was taken in, and check that it is the one
+the product ships. The smoke guard pins
+the Linux conf, while a shipped session picks the conf by the spoofed OS: say so with
+any result taken from it.
 
-**8. Measure the font universe that ships, not the one the runner has.**
-For two rounds the smoke guard launched with the GitHub runner's own fontconfig,
-so every font measurement was taken in a universe that also held Ubuntu's host
-fonts — one no Camoufox ships. Four published findings came out of that. The unidentified face
-in #88, `375.70001220703125` px, and #92's monospace-on-a-proportional-face are
-both DejaVu Sans, a host font; so is the U+FFFD width `49.2166` in run
-34431222344. And bundled `Geneva.ttf` passed arm (b) twice: confined to the
-bundle it measures exactly the absent-family reference (width 1333, pixel
-checksum 2482840822) and does not render at all, so the two greens were the
-wrong answer — that is #95. Setting `FONTCONFIG_FILE` the way
-`python/src/camoufox/utils.py:_generate_fontconfig` does changed the premise of
-four arms and one number in every table, and cost nine Phase 0 smoke runs to
-re-baseline. It also introduced its own blind spot, which has to be stated with
-the result: the guard pins the **Linux** conf, whose generics alias to
-Tinos/Arimo/Cousine and are refused under a mac or win list, while a shipped
-session picks the conf by the **spoofed** OS and gets generics its list allows.
-The rule: before a font measurement is evidence, say which font universe it was
-taken in, and check that it is the one the product ships.
-
-**9. A log is not a measurement until you know which binary produced it.**
-Three published claims in the #95/#97/#44 pass were each overturned by a single
-readback, and all had one shape: the number was right and what it was *about* was
-assumed. A checksum "moved under this patch" when the earlier run had consumed a
-build of a different branch carrying two other PRs' browser code; a control that
-showed the *probe* was comparable across runs was offered as if it showed the
-*binaries* differed only by the patch; and an independence argument read as being
-about a build without an unmerged patch that every run in fact carried.
-
-- **Resolve every run id to its build, and that build's branch, before quoting it.**
-- **Say which comparability a control establishes** — the probe's, or the
-  binaries'. Lesson 4 says a reference must be guaranteed to differ; this is its
-  other half: it must also be guaranteed to be about the same thing.
-- **Grep the arms you did not change.** The highest-value finding in that review
-  came out of logs already on disk.
-- **Name the launcher too.** The same binary read a font universe of 318 under
-  upstream's launcher and 319 under this fork's (#278): the fork's `utils.py`
-  sets `font.name-list.*` prefs upstream lacks. A count compared across runs is
-  about the binary *and* the launcher that configured it.
+**9. A log is not a measurement until you know which binary produced it.** Resolve
+every run id to its build and that build's branch before quoting it. Say whether a
+control makes the probe or the binaries comparable. Grep the arms you did not
+change. Name the launcher too, because its prefs change the font universe.
 
 *Corollary, about guards.* In a long single-step guard, register a failing check
 (`tripwires.append`, triaged at the end of the step) and never assert in place: an
-inline assert decides that every arm below it is worth less than an early exit,
-and on a control build it erases exactly the readings the control run exists to
-capture. The shape recurs — check for it whenever adding a check.
+inline assert ends the step and erases the readings of every arm below it. Look for
+this whenever you add a check.
 
 **Font read paths: what is gated, measured, or still open.** The ledger — what
 PR #84, PR #93, round 3 and #131 closed, whether by measurement or by reading,
@@ -375,9 +265,16 @@ the healthy count** and a non-zero one is a finding.
 
 - The `browser/camoufox-*/` source directory is regenerated — persist changes as patches, never as edits committed to that tree.
 - Keep the `browser/Makefile` diff clean against `main` unless a change genuinely belongs there — dependency setup lives in `browser/scripts/install-deps.sh`, not the Makefile.
+- In this fork, report dead code you find and leave it in place, although `AGENTS.md` says to
+  delete it: each deletion in shared code is one more conflict in the next upstream sync.
+  Remove only what your own change orphaned (`fork-reports-dead-code` in
+  `ci/tribal-rules.yml`).
 - Every PR must be tied to a GitHub issue and pass the full pipeline (see `CONTRIBUTING.md` and `ci/README.md`).
 - `gh` here resolves to upstream `daijro/camoufox` and 403s on writes: pass
   `--repo lang315/camoufox` on every call.
+- This fork has no branch protection and no auto-merge, whatever the repo's docs
+  say about a required check: `gh pr merge --auto` merges at once. Wait for `All tests passed` on the
+  PR head, then merge without `--auto`.
 - `gh run view --log` truncates long (smoke) logs with no marker; read a job with
   `gh api --allow-escape-sequences repos/<fork>/actions/jobs/<job-id>/logs`.
 - On any repo but `daijro/camoufox`, `tests.yml` always builds, never fetches.
