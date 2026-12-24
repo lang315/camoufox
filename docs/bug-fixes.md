@@ -12,6 +12,40 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #345: another OS's identity on a Windows host started and opened tabs slowly
+
+**Resolved by:** the PR that refs #345.
+
+**Symptom.** With `os="linux"` or `os="macos"` on Windows the first page took about 12 s, against 2 s for a Windows identity, and a new tab 5.5 s against 0.4 s (run 51460746293, without uBlock Origin). Each page process used about 3 s of CPU before its first layout.
+
+**Root cause.** Such an identity turns on the 1616 bundled font files. `gfxDWriteFontList::CreateBundledFontsCollection` gave them to `CreateCustomFontCollection`, and DirectWrite opened and parsed every file, in every process. A Windows identity uses the system collection and pays nothing.
+
+**Fix.** DirectWrite needs five properties of a face to build the same collection: family name, face name, weight, stretch and style. `browser/scripts/data/windows-font-table.tsv` holds them, written by DirectWrite itself (`windows-font-table.cpp`), and `BundledFontTable.hpp` builds a font set from it without opening a file. When a file name or size in the folder differs, the browser reads the files as before and logs why. [FONTS.md](FONTS.md#the-windows-font-table) says when to make a new table.
+
+The launchers no longer set `fission.webContentIsolationStrategy` to 0 there, so a cross-site iframe has its own process again. A new site in a tab and a page of cross-site iframes cost what a process costs, more than with the pref (`windows-font-table-keeps-site-isolation` in `ci/tribal-rules.yml`).
+
+Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (runs 51402919678 and 51409297882):
+
+- `IDWriteFontSetBuilder1::AddFontFile` still parses the files: 15% faster.
+- A font set with every property of a face took 0.9 to 1.0 s, against 0.18 s with the five.
+- Making single faces from file and index saves another 0.17 s, but needs new fields in the shared font list and a second path wherever a face is made.
+
+**Evidence.**
+
+- The collection has the same 825 families and 7615 fonts, in the same order, with 0 differences in names, metrics, axes and glyphs. Six deliberate breaks of the table are each reported (run 51423198178). In the browser every font name of a Linux and a macOS identity (358 and 538) draws the same on both builds (run 51460746293).
+- `windows-bundled-font-table.py` is red on the build before the fix, 51291986730 (run 51423198178), and green on build 51429824231 (run 51460746018).
+- With uBlock Origin and its compiled lists, as a release ships, medians of 8 interleaved rounds (run 51469029426): the first page went from 15.9 to 2.8 s and a new tab from 7.1 to 1.5 s (Linux) and 1.8 s (macOS). A Windows identity on the same runner took 2.3 and 0.56 s.
+- A new tab is still slower than a Windows identity's. Building the font set costs about 0.2 s in a process, a new tab starts two, and in the first seconds they compete with the browser's own startup. After 8 s of rest a new tab takes 0.77 against 0.43 s (run 51479030204).
+- The launchers' tests that no launch sets that pref fail on the code before, for a Linux and a macOS identity on a Windows host, in all three languages.
+- 360 launches of the build, no hang and no failure (run 51469029426).
+
+**What misled the investigation.**
+
+- An uninterrupted wait of 5 to 6 s stayed on one page per launch and looked like fonts. It was uBlock Origin compiling its filter lists: a raw build does not carry the compiled ones. Without them 24 of 24 launches waited, a Windows identity's too, and with them 0 of 24 (run 51469029426). Measure with `fetch-ubo.py inject`.
+- `system-font-alias-stall.py`'s first layout became 225 ms longer, as if the cost had moved there. The parent does the same font work for it as before. The page now comes about 8 s sooner, while the browser is still starting, and shares the parent's main thread with that. 12 s after launch both builds take 1.98 s (run 51479210139).
+- A debugger that takes stacks stops the browser: 21 s of one 21.7 s launch were the capture.
+- The first Windows-identity launch on a fresh runner draws 781 of 4020 text samples differently from every later launch of either build. An A/B of faces needs a second launch of the old build as its control.
+
 ## #837: the Windows font probe looked for font directories that no longer exist
 
 - **Symptom**: `probe_windows_fonts.py --self-test` failed with `bundle/fonts/{macos,linux} are extracted (make fonts-extract)` on an extracted bundle, and `--repo-root` always ended in `FATAL: bundle directory not found`.
@@ -39,13 +73,13 @@ later change should read first.
 
 ## #788: every new site took about 3 s on a Windows host with another OS's identity
 
-**Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
+**Resolved by:** #788, for page loads. The cause itself was #345, whose fix removed the pref below from the launchers.
 
 **Symptom.** With site isolation back in a driven browser, `driven-cross-site-frames.py` needed minutes on Windows. A launch with `os="linux"` took 2.8 to 2.9 s for each new site, and 8.0 to 8.5 s for a page with four cross-site iframes, against 0.03 to 0.12 s on the build before the sync.
 
 **Root cause.** With a Linux or macOS identity on Windows every process builds DirectWrite's index of the bundled fonts before its first layout (`gfxDWriteFontList.cpp`, #345). Before the sync Juggler kept a page's sites in one process, so only the first page paid. Site isolation starts a process per site.
 
-**Fix.** The three launchers default `fission.webContentIsolationStrategy` to 0 for that host and identity (`windows-host-shares-a-process-between-sites` in `ci/tribal-rules.yml`). Spare processes (`dom.ipc.processPrelaunch.enabled`) were measured and left off: the four-iframe page still took 3.5 to 3.7 s, because there are three of them.
+**Fix.** The three launchers defaulted `fission.webContentIsolationStrategy` to 0 for that host and identity, until #345 removed the cause and the default with it (`windows-font-table-keeps-site-isolation` in `ci/tribal-rules.yml`). Spare processes (`dom.ipc.processPrelaunch.enabled`) were measured and left off: the four-iframe page still took 3.5 to 3.7 s, because there are three of them.
 
 **Evidence.** Run 51279369938 on Windows build 51230241036: the response came after 10 ms and the commit after 2.8 s, all of it process start. With `gfx.bundled-fonts.activate` 0 and nothing else changed, a new site took 0.13 to 0.18 s. Red to green in run 51292512222, same build, three launches of each: with the pref back at 1 the third and fourth sites took 2.8 to 2.9 s and the four-iframe page 7.8 to 7.9 s, with a new process for each site. With the launchers' default no process was started, the sites took 0.03 to 0.3 s and the page 0.14 to 0.31 s, apart from waits of 0.9 to 5.5 s that fell on at most two of a launch's pages. A wait of that kind is in the build before the sync too (run 51279369938). It fits uBlock Origin's hold on page requests while it compiles its lists (`ubo-lists-pinned-to-bundled`), which was not proven. All 111 guards that apply on Windows passed in the same run.
 

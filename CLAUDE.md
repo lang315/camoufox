@@ -125,7 +125,7 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `occluded-window-active`, `pointer-lock-offscreen`,
   `virtual-display-window-visible`, `driven-drag-gtk`, `headless-software-webgl`, `css-device-size-fractional`,
   `startup-size-frame-extents`, `emoji-fallback-font-faces`, `headless-claimed-screen`,
-  `home-directory-hidden`, `gnome-window-frame-headless`); `system-font-alias-stall` does not run on macOS, `windows-keyboard`,
+  `home-directory-hidden`, `gnome-window-frame-headless`); `windows-bundled-font-table` runs on Windows only; `system-font-alias-stall` does not run on macOS, `windows-keyboard`,
   `timezone-local-time` and `download-options-legacy-interceptor` not on Windows, and `ubo-seeded-start`
   and `extension-startup-gc` on neither. On those platforms
   they are reported as "not applicable" with the reason, never as passes. No hosted
@@ -169,7 +169,7 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `e2e.yml` runs only the legs the build or release holds, and fails when it holds none.
   Every leg also runs the observer and goapi gates (`ci.run_observer`, `ci.run_goapi`) before the journeys, so
   macOS and Windows get the coverage `tests.yml` gives Linux (#310; the Windows goapi gate pins a Windows identity with
-  `CAMOUFOX_TEST_OS`, because another OS's identity starts slowly there, #345); a dispatch with `probe` or `k` leaves them out.
+  `CAMOUFOX_TEST_OS`: without it 2 of 12 gates had a page that did not load in time, cause not known, #345); a dispatch with `probe` or `k` leaves them out.
 - **The suites isolate the launcher cache** (TypeScript #269, Python #280, native #489) and
   fail before any test if a cache path escapes the temp root. On macOS a launched
   browser still creates an empty `~/Library/Caches/camoufox` by itself, so check

@@ -162,20 +162,10 @@ def test_caller_scrollbar_style_wins(launch):
 ISOLATION = "fission.webContentIsolationStrategy"
 
 
-@pytest.mark.parametrize("ua", [MAC_UA, LIN_UA])
-def test_another_os_on_a_windows_host_shares_a_process_between_sites(launch, monkeypatch, ua):
-    # Every process there indexes the bundled fonts first, seconds of CPU (#345).
-    monkeypatch.setattr(utils, "_host_os_key", lambda: "win")
-    _, prefs = launch(ua)
-    assert prefs[ISOLATION] == 0
-    _, prefs = launch(ua, firefox_user_prefs={ISOLATION: 1})
-    assert prefs[ISOLATION] == 1
-
-
-@pytest.mark.parametrize("host, ua", [
-    ("win", WIN_UA), ("lin", MAC_UA), ("lin", LIN_UA), ("lin", WIN_UA), ("mac", LIN_UA), ("mac", MAC_UA),
-])
-def test_every_other_launch_keeps_firefox_site_isolation(launch, monkeypatch, host, ua):
+@pytest.mark.parametrize("ua", [WIN_UA, MAC_UA, LIN_UA])
+@pytest.mark.parametrize("host", ["win", "lin", "mac"])
+def test_every_launch_keeps_firefox_site_isolation(launch, monkeypatch, host, ua):
+    # Another OS's identity on a Windows host lost it before #345.
     monkeypatch.setattr(utils, "_host_os_key", lambda: host)
     _, prefs = launch(ua)
     assert ISOLATION not in prefs
