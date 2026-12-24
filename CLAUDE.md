@@ -163,7 +163,7 @@ patch -p1 --forward -l --binary --dry-run < ../patches/your.patch
   `e2e.yml` runs only the legs the build or release holds, and fails when it holds none.
   Every leg also runs the observer and goapi gates (`ci.run_observer`, `ci.run_goapi`) before the journeys, so
   macOS and Windows get the coverage `tests.yml` gives Linux (#310; the Windows goapi gate pins a Windows identity with
-  `CAMOUFOX_TEST_OS`, because another OS's identity starts slowly there, #345); a dispatch with `probe` or `k` leaves them out.
+  `CAMOUFOX_TEST_OS`: without it 2 of 12 gates had a page that did not load in time, cause not known, #345); a dispatch with `probe` or `k` leaves them out.
 - **The suites isolate the launcher cache** (TypeScript #269, Python #280, native #489) and
   fail before any test if a cache path escapes the temp root. On macOS a launched
   browser still creates an empty `~/Library/Caches/camoufox` by itself, so check

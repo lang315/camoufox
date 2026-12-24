@@ -2380,12 +2380,13 @@ rules:
     title: Another OS's identity on a Windows host takes its fonts from a table, and keeps Firefox's site isolation (#345)
     check: manual   # python/tests/test_windows_identity.py, typescript/tests/launch.test.ts, goapi/windows_identity_test.go, windows-bundled-font-table.py
     evidence:
-      - "run 51479030204, Linux and macOS identity, against the build before with fission.webContentIsolationStrategy 0: first page 2.9 s against 12.4 to 12.5, new tab 1.4 to 1.7 against 4.1, new site in a tab 0.5 to 0.6 against 0.06, page with four cross-site iframes 1.6 to 1.7 against 0.16 to 0.17"
+      - "run 51479030204, Linux and macOS identity, against the build before with fission.webContentIsolationStrategy 0: first page 2.9 s against 12.4 to 12.5, new tab 1.4 to 1.6 against 4.1, new site in a tab 0.5 to 0.6 against 0.06, page with four cross-site iframes 1.6 to 1.7 against 0.16 to 0.17"
       - "same run, a Windows identity: 2.2, 0.55, 0.34 and 1.3 s"
       - "issue #345, maintainer decision 2026-12-24"
     rationale: >-
       The launchers set that pref to 0 there from #788 until the font table, because
       every new process read all the bundled fonts. With it a page can tell that a
       cross-site iframe shares its process. Without it a new site costs a process,
-      as in Firefox. A new tab and a new site still take over 1.5 times a Windows
-      identity's time, which was accepted. Do not bring the pref back for speed.
+      as in Firefox. A new tab still takes 2.5 to 3 times a Windows identity's
+      time and a new site 1.5 to 1.8 times, which was accepted. Do not bring the
+      pref back for speed.
