@@ -5,6 +5,8 @@
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import {
 	CannotExecuteXvfb,
 	CannotFindXvfb,
@@ -20,6 +22,65 @@ export const DISPLAYFD_READ_TIMEOUT_MS = 30_000;
 
 /** How long to wait for a server whose -displayfd pipe closed to be reaped (#763). */
 export const EXIT_REAP_TIMEOUT_MS = 5_000;
+
+/**
+ * WSLg mounts /tmp/.X11-unix read-only (#833); the measurement is on the Python
+ * twin. There Xvfb gets only its abstract socket, on an explicit number from
+ * this range. See displayfd-not-lockfile-scan in ci/tribal-rules.yml.
+ */
+export const FIRST_READONLY_DISPLAY = 99;
+export const LAST_READONLY_DISPLAY = 199;
+
+/** How much of a server's stderr an early-exit error quotes. */
+export const STDERR_TAIL_BYTES = 4096;
+
+/** Where the X locks and sockets are; tests point it elsewhere. */
+export const X11 = { dir: "/tmp", procNetUnix: "/proc/net/unix" };
+
+export function socketDirUnwritable(): boolean {
+	const folder = `${X11.dir}/.X11-unix`;
+	try {
+		if (!fs.statSync(folder).isDirectory()) return false;
+	} catch {
+		return false;
+	}
+	try {
+		fs.accessSync(folder, fs.constants.W_OK);
+		return false;
+	} catch {
+		return true;
+	}
+}
+
+function abstractNameHeld(number: number): boolean {
+	const name = `@/tmp/.X11-unix/X${number}`;
+	return fs
+		.readFileSync(X11.procNetUnix, "utf-8")
+		.split("\n")
+		.some((line) => line.trim().split(/\s+/).at(-1) === name);
+}
+
+/** A file, not a pipe: the server can never block writing to it. */
+function openStderr(): number {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-x-"));
+	try {
+		return fs.openSync(path.join(dir, "stderr"), "w+");
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+function tail(fd: number | null): string {
+	if (fd === null) return ""; // debug: it went to the terminal
+	const size = fs.fstatSync(fd).size;
+	const buf = Buffer.alloc(Math.min(size, STDERR_TAIL_BYTES));
+	fs.readSync(fd, buf, 0, buf.length, size - buf.length);
+	const text = buf.toString("utf-8").trim();
+	return text ? `\nIts stderr ends:\n${text}` : "";
+}
+
+/** A server that exited before it reported a display. */
+const EXITED = Symbol("exited");
 
 /**
  * Xvfb root geometry for headless="virtual". The off-root occlusion and
@@ -63,6 +124,8 @@ export class VirtualDisplay {
 	protected _display: number | null = null;
 	/** What get() calls the server in its errors. */
 	protected serverName = "Xvfb";
+	/** The server has no lock or socket file (the read-only folder path). */
+	private abstractOnly = false;
 
 	constructor(debug: boolean = false, screen?: string, composite?: boolean) {
 		this.debug = debug;
@@ -180,16 +243,71 @@ export class VirtualDisplay {
 		VirtualDisplay.assertLinux();
 
 		if (this.proc === null) {
-			const [program, ...args] = this.command();
-			const cmd = [...this.wrapper(), program, "-displayfd", "3", ...args];
-			if (this.debug) {
-				console.log("Starting virtual display:", cmd.join(" "));
+			const deadline = Date.now() + this.displayfdTimeoutMs;
+			if (socketDirUnwritable()) {
+				await this.startAbstract(deadline);
+			} else {
+				await this.start(deadline);
 			}
+			await this.ready();
+		} else if (this.debug) {
+			console.log(`Using virtual display: ${this._display}`);
+		}
+
+		return `:${this._display}`;
+	}
+
+	/**
+	 * Start on the first free number. The server binds its abstract socket
+	 * atomically; the path check only avoids shadowing a server that has none.
+	 */
+	private async startAbstract(deadline: number): Promise<void> {
+		this.abstractOnly = true;
+		for (let n = FIRST_READONLY_DISPLAY; n <= LAST_READONLY_DISPLAY; n++) {
+			if (
+				fs.existsSync(`${X11.dir}/.X11-unix/X${n}`) ||
+				fs.existsSync(`${X11.dir}/.X${n}-lock`)
+			) {
+				continue;
+			}
+			try {
+				await this.start(deadline, [`:${n}`], ["-nolisten", "unix"]);
+				return;
+			} catch (error) {
+				if (!(EXITED in (error as object) && abstractNameHeld(n))) throw error;
+			}
+		}
+		throw this.error(
+			`${this.serverName} found no free display from :${FIRST_READONLY_DISPLAY} to ` +
+				`:${LAST_READONLY_DISPLAY} (/tmp/.X11-unix is not writable)`,
+		);
+	}
+
+	private async start(
+		deadline: number,
+		before: string[] = [],
+		after: string[] = [],
+	): Promise<void> {
+		const [program, ...args] = this.command();
+		const cmd = [
+			...this.wrapper(),
+			program,
+			"-displayfd",
+			"3",
+			...before,
+			...args,
+			...after,
+		];
+		if (this.debug) {
+			console.log("Starting virtual display:", cmd.join(" "));
+		}
+		const stderr = this.debug ? null : openStderr();
+		try {
 			this.proc = spawn(cmd[0], cmd.slice(1), {
 				stdio: [
 					"ignore",
 					this.debug ? "inherit" : "ignore",
-					this.debug ? "inherit" : "ignore",
+					stderr ?? "inherit",
 					"pipe",
 				],
 				detached: true,
@@ -208,7 +326,7 @@ export class VirtualDisplay {
 				throw this.error(`Could not open ${this.serverName}'s -displayfd pipe`);
 			}
 
-			const raw = await this.readDisplayNumber(displayFd);
+			const raw = await this.readDisplayNumber(displayFd, deadline, stderr);
 			const parsed = Number.parseInt(raw.trim(), 10);
 			if (Number.isNaN(parsed)) {
 				this.kill();
@@ -217,12 +335,9 @@ export class VirtualDisplay {
 				);
 			}
 			this._display = parsed;
-			await this.ready();
-		} else if (this.debug) {
-			console.log(`Using virtual display: ${this._display}`);
+		} finally {
+			if (stderr !== null) fs.closeSync(stderr);
 		}
-
-		return `:${this._display}`;
 	}
 
 	/**
@@ -257,7 +372,11 @@ export class VirtualDisplay {
 		});
 	}
 
-	private readDisplayNumber(stream: NodeJS.ReadableStream): Promise<string> {
+	private readDisplayNumber(
+		stream: NodeJS.ReadableStream,
+		deadline: number,
+		stderr: number | null,
+	): Promise<string> {
 		return new Promise<string>((resolve, reject) => {
 			let buf = "";
 			let settled = false;
@@ -291,7 +410,7 @@ export class VirtualDisplay {
 						),
 					);
 				});
-			}, this.displayfdTimeoutMs);
+			}, deadline - Date.now());
 
 			stream.on("data", (chunk) => {
 				buf += chunk.toString();
@@ -307,11 +426,13 @@ export class VirtualDisplay {
 					}
 					void this.exitStatus(proc).then((status) => {
 						this.kill();
-						reject(
-							this.error(
-								`${this.serverName} did not report a display (got '${buf}', ${status})`,
-							),
+						const error = this.error(
+							`${this.serverName} did not report a display (got '${buf}', ${status})${tail(stderr)}`,
 						);
+						if (!status.startsWith("still running")) {
+							Object.assign(error, { [EXITED]: true });
+						}
+						reject(error);
 					});
 				});
 			});
@@ -357,10 +478,13 @@ export class VirtualDisplay {
 			console.log("Virtual display already exited:", this._display);
 		}
 
-		for (const stale of [
-			`/tmp/.X${this._display}-lock`,
-			`/tmp/.X11-unix/X${this._display}`,
-		]) {
+		// On the abstract path neither file is ours, whoever made it.
+		for (const stale of this.abstractOnly
+			? []
+			: [
+					`${X11.dir}/.X${this._display}-lock`,
+					`${X11.dir}/.X11-unix/X${this._display}`,
+				]) {
 			try {
 				fs.unlinkSync(stale);
 			} catch {

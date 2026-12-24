@@ -15,10 +15,13 @@ import sys
 import subprocess  # nosec
 from pathlib import Path
 
+from dataclasses import fields
+
 import pytest
 
 from camoufox import virtdisplay
-from camoufox.exceptions import CannotExecuteXvfb
+from camoufox.exceptions import CannotExecuteXorg, CannotExecuteXvfb
+from camoufox.gpudisplay import GpuDevice, GpuDisplay
 from camoufox.virtdisplay import VirtualDisplay
 
 # Creates its socket, never reports a display, and removes the socket on SIGTERM
@@ -111,3 +114,87 @@ def test_a_start_that_times_out_lets_xvfb_remove_its_own_socket(
     assert not (fake_dir / "socket").exists(), "SIGKILL stranded the socket"
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
+
+
+# A read-only /tmp/.X11-unix (WSLg, #833). This fake takes the number it is
+# given, records it, and is "taken" by another server when TAKEN names it: it
+# then exits with that abstract name listed in the fake /proc/net/unix.
+NUMBERED_XVFB = f"""#!{sys.executable}
+import os, sys, time
+fd, number = int(sys.argv[2]), sys.argv[3][1:]
+with open(os.environ["FAKE_DIR"] + "/starts", "a") as f:
+    print(*sys.argv[3:], file=f)
+if number in os.environ.get("TAKEN", "").split():
+    sys.exit(1)
+if "BROKEN" in os.environ:
+    sys.stderr.write("x" * 100_000 + "\\nFatal server error: no fonts\\n")
+    sys.exit(1)
+os.write(fd, (number + "\\n").encode())
+time.sleep(60)
+"""
+
+
+@pytest.fixture
+def readonly_x11(fake_dir: Path, monkeypatch: pytest.MonkeyPatch):
+    sockets = fake_dir / ".X11-unix"
+    sockets.mkdir()
+    proc_net_unix = fake_dir / "proc_net_unix"
+    proc_net_unix.write_text(
+        "Num RefCount Protocol Flags Type St Inode Path\n"
+        "0: 2 0 10000 1 1 7 @/tmp/.X11-unix/X101\n"
+    )
+    monkeypatch.setattr(virtdisplay, "X11_DIR", str(fake_dir))
+    monkeypatch.setattr(virtdisplay, "PROC_NET_UNIX", str(proc_net_unix))
+    _install_xvfb(fake_dir, NUMBERED_XVFB)
+
+    def freeze() -> Path:
+        sockets.chmod(0o555)
+        return fake_dir
+
+    freeze.sockets = sockets
+    yield freeze
+    sockets.chmod(0o755)
+
+
+def _starts(fake_dir: Path) -> list:
+    return [line.split()[0] for line in (fake_dir / "starts").read_text().splitlines()]
+
+
+def test_a_read_only_socket_folder_gets_an_abstract_only_server_on_a_free_number(
+    readonly_x11, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TAKEN", "101")
+    # :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
+    (readonly_x11.sockets / "X100").touch()
+    fake_dir = readonly_x11()
+    (fake_dir / ".X99-lock").touch()
+    vd = VirtualDisplay()
+    try:
+        assert vd.get() == ":102"
+        assert _starts(fake_dir) == [":101", ":102"]
+        assert (fake_dir / "starts").read_text().split()[-2:] == ["-nolisten", "unix"]
+        # Another server's files under our number stay: none there is ours.
+        lock = fake_dir / ".X102-lock"
+        lock.touch()
+    finally:
+        vd.kill()
+    assert lock.exists()
+
+
+def test_a_broken_xvfb_under_a_read_only_folder_starts_once_and_shows_its_stderr_tail(
+    readonly_x11, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_dir = readonly_x11()
+    monkeypatch.setenv("BROKEN", "1")
+    with pytest.raises(CannotExecuteXvfb, match="Fatal server error: no fonts") as error:
+        VirtualDisplay().get()
+    assert len(str(error.value)) < virtdisplay.STDERR_TAIL_BYTES + 200
+    assert _starts(fake_dir) == [":99"]
+
+
+def test_virtual_gpu_refuses_a_read_only_socket_folder(readonly_x11) -> None:
+    fake_dir = readonly_x11()
+    gpu = GpuDevice(*[None] * len(fields(GpuDevice)))
+    with pytest.raises(CannotExecuteXorg, match=r"/tmp/\.X11-unix is not writable"):
+        GpuDisplay(gpu).get()
+    assert not (fake_dir / "starts").exists()

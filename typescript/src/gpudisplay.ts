@@ -24,7 +24,7 @@ import {
 	GpuVtTakeover,
 	NoGpuFound,
 } from "./exceptions.js";
-import { VirtualDisplay } from "./virtdisplay.js";
+import { socketDirUnwritable, VirtualDisplay } from "./virtdisplay.js";
 import { LeakWarning } from "./warnings.js";
 
 /** Names the card when the `gpu` launch option is not given. */
@@ -587,6 +587,15 @@ export class GpuDisplay extends VirtualDisplay {
 	}
 
 	async get(): Promise<string> {
+		GpuDisplay.assertLinux();
+		// Xorg has no abstract-only fallback: its held client connects by path (#833).
+		if (this.proc === null && socketDirUnwritable()) {
+			throw new CannotExecuteXorg(
+				"/tmp/.X11-unix is not writable (WSLg mounts it read-only), so Xorg cannot " +
+					"create its socket there. Use the Xvfb virtual display instead, or make the " +
+					"folder writable.",
+			);
+		}
 		this.vt = read(ACTIVE_VT) || null;
 		this.vtTaken = false;
 		const vt = this.vt;

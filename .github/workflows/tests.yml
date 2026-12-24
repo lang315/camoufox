@@ -1235,6 +1235,9 @@ jobs:
       - name: Run
         # 200 s of soak per driver is the design's ten minutes across the three.
         run: xvfb-run -a python3 -m ci.run_e2e --binary "$CAMOUFOX_BINARY" -- --soak-seconds 200
+      # WSLg's read-only /tmp/.X11-unix (#833), one check per launcher, each in its own job.
+      - name: headless="virtual" on a read-only /tmp/.X11-unix
+        run: ci/readonly_x11.sh python3 ci/check_readonly_x11.py "$CAMOUFOX_BINARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1279,6 +1282,14 @@ jobs:
           cache-dependency-path: goapi/go.sum
       - name: Run
         run: xvfb-run -a python3 -m ci.run_goapi --binary "$CAMOUFOX_BINARY"
+      # -v and the grep: a skip or an empty -run would otherwise pass.
+      - name: WithManagedDisplay on a read-only /tmp/.X11-unix
+        working-directory: goapi
+        run: |
+          set -o pipefail
+          CAMOUFOX_BIN="$CAMOUFOX_BINARY" CI=true ../ci/readonly_x11.sh \
+            go test -v -count=1 -run '^TestManagedDisplayUnderAReadOnlySocketFolder$' . | tee readonly.log
+          grep -q -- '--- PASS: TestManagedDisplayUnderAReadOnlySocketFolder' readonly.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -1369,6 +1380,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: xvfb-run -a python3 -m ci.run_typescript --browser "$CAMOUFOX_BINARY"
+      # The grep: a skip would otherwise pass.
+      - name: headless "virtual" on a read-only /tmp/.X11-unix
+        working-directory: typescript
+        run: |
+          set -o pipefail
+          CAMOUFOX_EXECUTABLE="$CAMOUFOX_BINARY" CAMOUFOX_PYTHON="$(which python3)" ../ci/readonly_x11.sh \
+            pnpm exec vitest run tests/readonly-x11.test.ts | tee readonly.log
+          grep -Eq 'Tests +1 passed' readonly.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

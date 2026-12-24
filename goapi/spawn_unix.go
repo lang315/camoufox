@@ -12,6 +12,9 @@ import (
 // start_new_session.
 func newSession(cmd *exec.Cmd) { cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
+// writable is access(2)'s W_OK, false on a read-only mount even for root.
+func writable(dir string) bool { return syscall.Access(dir, 2) == nil }
+
 // cmdProc adapts *exec.Cmd to browserProc on Unix.
 type cmdProc struct{ cmd *exec.Cmd }
 

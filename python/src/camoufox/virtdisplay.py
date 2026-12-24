@@ -2,9 +2,10 @@ import os
 import signal
 import select
 import subprocess  # nosec
+import tempfile
 import time
 from shutil import which
-from typing import Dict, List, Optional
+from typing import BinaryIO, Dict, List, Optional, Tuple
 
 from camoufox.exceptions import (
     CannotExecuteXvfb,
@@ -25,6 +26,16 @@ DISPLAYFD_READ_TIMEOUT_S = 30.0
 # How long get() waits for a server whose -displayfd pipe closed to be reaped,
 # so its error can name the exit code (#763). EOF can arrive before the exit.
 EXIT_REAP_TIMEOUT_S = 5.0
+
+# WSLg mounts /tmp/.X11-unix read-only (#833). There Xvfb gets only its abstract
+# socket, on an explicit number: -displayfd would take :0 and shadow WSLg's
+# display, which has a path socket only. See displayfd-not-lockfile-scan.
+READONLY_DISPLAYS = range(99, 200)
+X11_DIR = "/tmp"
+PROC_NET_UNIX = "/proc/net/unix"
+
+# How much of a server's stderr an early-exit error quotes.
+STDERR_TAIL_BYTES = 4096
 
 # Xvfb screen geometry for headless="virtual". The root size stays unobservable
 # with the off-root occlusion and claimed-screen patches; see
@@ -81,6 +92,25 @@ def _resolve_screen() -> str:
     return "x".join(parts)
 
 
+def _socket_dir_unwritable() -> bool:
+    path = f"{X11_DIR}/.X11-unix"
+    return os.path.isdir(path) and not os.access(path, os.W_OK)
+
+
+def _abstract_name_held(number: int) -> bool:
+    name = f"@/tmp/.X11-unix/X{number}"
+    with open(PROC_NET_UNIX, encoding="utf-8", errors="replace") as sockets:
+        return any(line.split()[-1:] == [name] for line in sockets)
+
+
+def _tail(stderr: Optional[BinaryIO]) -> str:
+    if stderr is None:  # debug: it went to the terminal
+        return ""
+    stderr.seek(max(0, stderr.seek(0, os.SEEK_END) - STDERR_TAIL_BYTES))
+    text = stderr.read().decode("utf-8", "replace").strip()
+    return f"\nIts stderr ends:\n{text}" if text else ""
+
+
 class VirtualDisplay:
     """A minimal virtual display implementation for Linux."""
 
@@ -97,6 +127,8 @@ class VirtualDisplay:
         self.composite = composite
         self.proc: Optional[subprocess.Popen] = None
         self._display: Optional[int] = None
+        # The server has no lock or socket file (the read-only folder path).
+        self._abstract = False
 
     @property
     def xvfb_args(self) -> tuple:
@@ -162,65 +194,106 @@ class VirtualDisplay:
         self._assert_linux()
 
         if self.proc is None:
-            # Launch the server with -displayfd so it picks a free display
-            # number atomically and reports it back. Avoids userspace races.
-            # subprocess.Popen's pass_fds keeps an fd at its parent number in
-            # the child (unlike Node's `stdio: [..., 'pipe']` which renumbers
-            # to 3), so we tell the server that exact number.
-            program, *args = self._command()
-            read_fd, write_fd = os.pipe()
-            cmd = [*self._wrapper(), program, "-displayfd", str(write_fd), *args]
+            deadline = time.monotonic() + DISPLAYFD_READ_TIMEOUT_S
+            if _socket_dir_unwritable():
+                self._start_abstract(deadline)
+            else:
+                self._start(deadline)
+            self._ready()
+        elif self.debug:
+            print(f"Using virtual display: {self._display}")
+
+        return f":{self._display}"
+
+    def _start_abstract(self, deadline: float) -> None:
+        """Start on the first free number from READONLY_DISPLAYS. The server
+        binds its abstract socket atomically; the path check only avoids
+        shadowing a server that has no abstract one."""
+        self._abstract = True
+        for number in READONLY_DISPLAYS:
+            if os.path.exists(f"{X11_DIR}/.X11-unix/X{number}") or os.path.exists(
+                f"{X11_DIR}/.X{number}-lock"
+            ):
+                continue
+            try:
+                self._start(deadline, (f":{number}",), ("-nolisten", "unix"))
+                return
+            except self._error as error:
+                if not (getattr(error, "exited", False) and _abstract_name_held(number)):
+                    raise
+        raise self._error(
+            f"{self._name} found no free display from :{READONLY_DISPLAYS[0]} to "
+            f":{READONLY_DISPLAYS[-1]} (/tmp/.X11-unix is not writable)"
+        )
+
+    def _start(
+        self, deadline: float, before: Tuple[str, ...] = (), after: Tuple[str, ...] = ()
+    ) -> None:
+        # Launch the server with -displayfd so it picks a free display
+        # number atomically and reports it back. Avoids userspace races.
+        # subprocess.Popen's pass_fds keeps an fd at its parent number in
+        # the child (unlike Node's `stdio: [..., 'pipe']` which renumbers
+        # to 3), so we tell the server that exact number.
+        program, *args = self._command()
+        # A file, not a pipe: the server can never block writing to it.
+        stderr = None if self.debug else tempfile.TemporaryFile()
+        read_fd, write_fd = os.pipe()
+        cmd = [*self._wrapper(), program, "-displayfd", str(write_fd), *before, *args, *after]
+        try:
             if self.debug:
                 print("Starting virtual display:", " ".join(cmd))
             self.proc = subprocess.Popen(  # nosec
                 cmd,
                 stdin=subprocess.DEVNULL,
                 stdout=None if self.debug else subprocess.DEVNULL,
-                stderr=None if self.debug else subprocess.DEVNULL,
+                stderr=stderr,
                 start_new_session=True,
                 pass_fds=(write_fd,),
                 env=self._server_env(),
             )
             os.close(write_fd)  # so the read end EOFs when the server closes its end
+            write_fd = -1
 
             buf = b""
-            deadline = time.monotonic() + DISPLAYFD_READ_TIMEOUT_S
-            try:
-                while b"\n" not in buf:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        self.kill()
-                        raise self._error(
-                            f"{self._name} did not report a display within "
-                            f"{int(DISPLAYFD_READ_TIMEOUT_S * 1000)}ms"
-                        )
-                    if not select.select([read_fd], [], [], min(remaining, 0.1))[0]:
-                        self._starting()
-                        continue
-                    chunk = os.read(read_fd, 64)
-                    if not chunk:
-                        try:
-                            status = f"exit={self.proc.wait(timeout=EXIT_REAP_TIMEOUT_S)}"
-                        except subprocess.TimeoutExpired:
-                            status = f"still running {EXIT_REAP_TIMEOUT_S:g}s after closing the pipe"
-                        self.kill()  # clears self.proc
-                        raise self._error(
-                            f"{self._name} did not report a display (got {buf!r}, {status})"
-                        )
-                    buf += chunk
-            finally:
-                os.close(read_fd)
+            while b"\n" not in buf:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    self.kill()
+                    raise self._error(
+                        f"{self._name} did not report a display within "
+                        f"{int(DISPLAYFD_READ_TIMEOUT_S * 1000)}ms"
+                    )
+                if not select.select([read_fd], [], [], min(remaining, 0.1))[0]:
+                    self._starting()
+                    continue
+                chunk = os.read(read_fd, 64)
+                if not chunk:
+                    try:
+                        status = f"exit={self.proc.wait(timeout=EXIT_REAP_TIMEOUT_S)}"
+                        exited = True
+                    except subprocess.TimeoutExpired:
+                        status = f"still running {EXIT_REAP_TIMEOUT_S:g}s after closing the pipe"
+                        exited = False
+                    self.kill()  # clears self.proc
+                    error = self._error(
+                        f"{self._name} did not report a display (got {buf!r}, {status})"
+                        f"{_tail(stderr)}"
+                    )
+                    error.exited = exited  # type: ignore[attr-defined]
+                    raise error
+                buf += chunk
+        finally:
+            os.close(read_fd)
+            if write_fd >= 0:
+                os.close(write_fd)
+            if stderr is not None:
+                stderr.close()
 
-            try:
-                self._display = int(buf.strip())
-            except ValueError:
-                self.kill()
-                raise self._error(f"{self._name} wrote non-integer display: {buf!r}")
-            self._ready()
-        elif self.debug:
-            print(f"Using virtual display: {self._display}")
-
-        return f":{self._display}"
+        try:
+            self._display = int(buf.strip())
+        except ValueError:
+            self.kill()
+            raise self._error(f"{self._name} wrote non-integer display: {buf!r}")
 
     def kill(self) -> None:
         """Stop Xvfb if it is running, and remove its lock and socket either way.
@@ -260,9 +333,10 @@ class VirtualDisplay:
         elif self.debug:
             print("Virtual display already exited:", self._display)
 
-        for path in (
-            f"/tmp/.X{self._display}-lock",
-            f"/tmp/.X11-unix/X{self._display}",
+        # On the abstract path neither file is ours, whoever made it.
+        for path in () if self._abstract else (
+            f"{X11_DIR}/.X{self._display}-lock",
+            f"{X11_DIR}/.X11-unix/X{self._display}",
         ):
             try:
                 os.remove(path)

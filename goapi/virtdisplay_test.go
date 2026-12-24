@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -37,7 +38,7 @@ func fakeDisplayServer(t *testing.T, xvfb string) string {
 	t.Helper()
 	dir := t.TempDir()
 	writeScript(t, filepath.Join(dir, "Xvfb"), xvfb)
-	writeScript(t, filepath.Join(dir, "setpriv"), "#!/bin/sh\necho \"$1 $2\" > \"$FAKE_DIR/setpriv\"\nshift 2\nexec \"$@\"\n")
+	writeScript(t, filepath.Join(dir, "setpriv"), "#!/bin/sh\necho \"$1 $2\" > \"$FAKE_DIR/setpriv.args\"\nshift 2\nexec \"$@\"\n")
 	t.Setenv("FAKE_DIR", dir)
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	host, x11 := displayHostOS, x11Dir
@@ -246,9 +247,9 @@ func TestStartVirtualDisplayRunsPythonsCommand(t *testing.T) {
 	}
 	defer d.kill()
 	for file, want := range map[string]string{
-		"setpriv": "--pdeathsig TERM",
-		"args":    "-displayfd 3 " + strings.Join(xvfbArgs("1x1x24"), " "),
-		"env":     "mesa 1",
+		"setpriv.args": "--pdeathsig TERM",
+		"args":         "-displayfd 3 " + strings.Join(xvfbArgs("1x1x24"), " "),
+		"env":          "mesa 1",
 	} {
 		if got := readFile(t, filepath.Join(dir, file)); got != want {
 			t.Errorf("%s: %q, want %q", file, got, want)
@@ -370,5 +371,98 @@ func TestLaunchManagedDisplayRefusals(t *testing.T) {
 				t.Errorf("an Xvfb was started (%v)", err)
 			}
 		})
+	}
+}
+
+// numberedDisplayScript takes the number it is given and records it. TAKEN
+// numbers exit as a lost race does; readOnlyX11 lists their abstract names.
+const numberedDisplayScript = `#!/bin/sh
+number=${3#:}
+echo "$3 $*" >> "$FAKE_DIR/starts"
+case " $TAKEN " in *" $number "*) exit 1;; esac
+if [ -n "$BROKEN" ]; then
+	head -c 100000 /dev/zero | tr '\0' x >&2
+	echo "Fatal server error: no fonts" >&2
+	exit 1
+fi
+echo "$number" >&3
+exec sleep 60
+`
+
+// readOnlyX11 is a fake WSLg (#833): a read-only socket folder holding sockets,
+// and a /proc/net/unix that lists :101's abstract name.
+func readOnlyX11(t *testing.T, sockets ...string) string {
+	t.Helper()
+	dir := fakeDisplayServer(t, numberedDisplayScript)
+	folder := filepath.Join(dir, ".X11-unix")
+	if err := os.Mkdir(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range sockets {
+		if name != "" {
+			writeFile(t, filepath.Join(folder, name), "")
+		}
+	}
+	writeFile(t, filepath.Join(dir, "unix"), "Num RefCount Protocol Flags Type St Inode Path\n0: 2 0 10000 1 1 7 @/tmp/.X11-unix/X101\n")
+	old := procNetUnix
+	procNetUnix = filepath.Join(dir, "unix")
+	if err := os.Chmod(folder, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		procNetUnix = old
+		_ = os.Chmod(folder, 0o755)
+	})
+	return dir
+}
+
+func startedNumbers(t *testing.T, dir string) []string {
+	t.Helper()
+	var numbers []string
+	for line := range strings.Lines(readFile(t, filepath.Join(dir, "starts"))) {
+		numbers = append(numbers, strings.Fields(line)[0])
+	}
+	return numbers
+}
+
+func TestStartVirtualDisplayUnderAReadOnlySocketFolder(t *testing.T) {
+	// :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
+	dir := readOnlyX11(t, "X100")
+	writeFile(t, filepath.Join(dir, ".X99-lock"), "")
+	t.Setenv("TAKEN", "101")
+	d, err := startVirtualDisplay(context.Background(), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Another server's file under our number: none there is ours.
+	lock := filepath.Join(dir, ".X102-lock")
+	writeFile(t, lock, "")
+	d.kill()
+	if d.number != 102 {
+		t.Errorf("display :%d, want :102", d.number)
+	}
+	if got := startedNumbers(t, dir); !slices.Equal(got, []string{":101", ":102"}) {
+		t.Errorf("started %q, want :101 then :102", got)
+	}
+	if got := readFile(t, filepath.Join(dir, "starts")); !strings.HasSuffix(got, "-nolisten unix") {
+		t.Errorf("args %q, want them to end in -nolisten unix", got)
+	}
+	if !exists(lock) {
+		t.Error("kill removed a lock that is not ours")
+	}
+}
+
+func TestStartVirtualDisplayBrokenUnderAReadOnlySocketFolder(t *testing.T) {
+	dir := readOnlyX11(t)
+	t.Setenv("BROKEN", "1")
+	_, err := startVirtualDisplay(context.Background(), false)
+	if !errors.Is(err, ErrCannotExecuteXvfb) || !strings.Contains(err.Error(), "Fatal server error: no fonts") {
+		t.Fatalf("startVirtualDisplay: %v, want the tail of Xvfb's stderr", err)
+	}
+	if len(err.Error()) > stderrTailBytes+200 {
+		t.Errorf("the error is %d bytes long", len(err.Error()))
+	}
+	if got := startedNumbers(t, dir); !slices.Equal(got, []string{":99"}) {
+		t.Errorf("started %q, want :99 alone", got)
 	}
 }

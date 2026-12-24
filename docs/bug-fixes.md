@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #833: `headless="virtual"` could not start under WSLg
+
+- **Symptom**: `CannotExecuteXvfb: Xvfb did not report a display (got b'', exit=1)`, with nothing about why.
+- **Cause**: WSLg mounts `/tmp/.X11-unix` read-only, so Xvfb cannot create its socket on any number. The launchers sent its stderr to `/dev/null`.
+- **Fix**: there, the three launchers start Xvfb with `-nolisten unix` on an explicit number from :99 to :199, and `virtual-gpu` raises at once (Xorg is reached by path). Every early exit now quotes the last 4 KiB of the server's stderr, kept in an unlinked file so that the server cannot block on it.
+- **Tried and dropped**: `-nolisten unix` with `-displayfd` choosing the number. WSLg's `X0` has no abstract socket, so it chose `:0`, and other programs' `DISPLAY=:0` then reached the hidden Xvfb.
+- **Evidence**: in an `ubuntu:24.04` container under `ci/readonly_x11.sh`, `VirtualDisplay().get()` raises the symptom with `main`'s launcher and returns `:99` with `X0` still `:0` with the fix. `tests.yml` launches the browser there with all three launchers.
+- **What misled**: a failing Xvfb writes about 12 MB, one block per display number, so the one line that says why is easy to lose.
+
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 
 - **Symptom**: run 51306318786 resolved `v1.65.0` against a `<1.63` ceiling, with only a WARN; the skiplist audit then failed with `No module named 'playwright._impl._browser_type'`, and the Playwright, e2e, leak and growth steps were skipped.

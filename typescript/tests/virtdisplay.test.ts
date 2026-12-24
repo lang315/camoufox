@@ -12,16 +12,20 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	CannotExecuteXorg,
 	CannotExecuteXvfb,
 	VirtualDisplayNotSupported,
 } from "../src/exceptions.js";
+import { type GpuDevice, GpuDisplay } from "../src/gpudisplay.js";
 import {
 	COMPOSITE_ENV_VAR,
 	DEFAULT_SCREEN,
 	DISPLAYFD_READ_TIMEOUT_MS,
 	EXIT_REAP_TIMEOUT_MS,
 	SCREEN_ENV_VAR,
+	STDERR_TAIL_BYTES,
 	VirtualDisplay,
+	X11,
 } from "../src/virtdisplay.js";
 import { PYTHON } from "./golden-setup.js";
 import { prerequisite } from "./prereq.js";
@@ -340,6 +344,12 @@ describe("an Xvfb that does not report a display (#722)", () => {
 	let dir = "";
 	const savedPath = process.env.PATH;
 	afterEach(() => {
+		delete process.env.TAKEN;
+		delete process.env.BROKEN;
+		try {
+			fs.chmodSync(path.join(X11.dir, ".X11-unix"), 0o755);
+		} catch {}
+		Object.assign(X11, x11);
 		vi.restoreAllMocks();
 		process.env.PATH = savedPath;
 		delete process.env.FAKE_DIR;
@@ -371,6 +381,89 @@ describe("an Xvfb that does not report a display (#722)", () => {
 		install("#!/bin/sh\nexec 3>&-\nsleep 0.5\nexit 1\n");
 		const vd = new VirtualDisplay();
 		await expect(vd.get()).rejects.toThrow(/did not report a display .*exit=1/);
+	});
+
+	// A read-only /tmp/.X11-unix (WSLg, #833). The fake takes the number it is
+	// given and records it; TAKEN numbers exit as a lost race does, with their
+	// abstract name listed in the fake /proc/net/unix.
+	const NUMBERED = `#!/bin/sh
+number=\${3#:}
+echo "$3 $*" >> "$FAKE_DIR/starts"
+case " $TAKEN " in *" $number "*) exit 1;; esac
+if [ -n "$BROKEN" ]; then
+	head -c 100000 /dev/zero | tr '\\0' x >&2
+	echo "Fatal server error: no fonts" >&2
+	exit 1
+fi
+echo "$number" >&3
+exec sleep 60
+`;
+
+	const x11 = { ...X11 };
+
+	function readOnlyX11(sockets: string[] = []): void {
+		install(NUMBERED);
+		X11.dir = dir;
+		X11.procNetUnix = path.join(dir, "proc_net_unix");
+		fs.writeFileSync(
+			X11.procNetUnix,
+			"Num RefCount Protocol Flags Type St Inode Path\n0: 2 0 10000 1 1 7 @/tmp/.X11-unix/X101\n",
+		);
+		const folder = path.join(dir, ".X11-unix");
+		fs.mkdirSync(folder);
+		for (const name of sockets) fs.writeFileSync(path.join(folder, name), "");
+		fs.chmodSync(folder, 0o555);
+	}
+
+	const starts = () =>
+		fs
+			.readFileSync(path.join(dir, "starts"), "utf-8")
+			.trim()
+			.split("\n")
+			.map((line) => line.split(" ")[0]);
+
+	it("starts an abstract-only server on a free number under a read-only folder", async () => {
+		// :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
+		readOnlyX11(["X100"]);
+		fs.writeFileSync(path.join(dir, ".X99-lock"), "");
+		process.env.TAKEN = "101";
+		const vd = new VirtualDisplay();
+		const lock = path.join(dir, ".X102-lock");
+		try {
+			expect(await vd.get()).toBe(":102");
+			expect(starts()).toEqual([":101", ":102"]);
+			expect(fs.readFileSync(path.join(dir, "starts"), "utf-8")).toMatch(
+				/-nolisten unix\n$/,
+			);
+			// Another server's file under our number: none there is ours.
+			fs.writeFileSync(lock, "");
+		} finally {
+			vd.kill();
+		}
+		expect(fs.existsSync(lock)).toBe(true);
+	});
+
+	it("starts a broken Xvfb once and shows the tail of its stderr", async () => {
+		readOnlyX11();
+		process.env.BROKEN = "1";
+		const error = await new VirtualDisplay().get().then(
+			() => undefined,
+			(e: Error) => e,
+		);
+		expect(error).toBeInstanceOf(CannotExecuteXvfb);
+		expect(error?.message).toContain("Fatal server error: no fonts");
+		expect(error?.message.length).toBeLessThan(STDERR_TAIL_BYTES + 200);
+		expect(starts()).toEqual([":99"]);
+	});
+
+	it("refuses virtual-gpu under a read-only folder", async () => {
+		readOnlyX11();
+		const get = new GpuDisplay({} as GpuDevice).get();
+		await expect(get).rejects.toThrow(CannotExecuteXorg);
+		await expect(new GpuDisplay({} as GpuDevice).get()).rejects.toThrow(
+			"/tmp/.X11-unix is not writable",
+		);
+		expect(fs.existsSync(path.join(dir, "starts"))).toBe(false);
 	});
 
 	it("lets a timed-out Xvfb remove its own socket", async () => {
