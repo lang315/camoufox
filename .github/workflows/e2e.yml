@@ -96,6 +96,22 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     steps:
+      # StorSvc scans every file a few minutes into a job and stalls the disk until browser tests miss
+      # their deadlines (#824). actions/runner-images#8388 disables it, but not on Server 2025 x64.
+      - name: Disable StorSvc
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          "before: $((Get-Service StorSvc).Status), $((Get-Service StorSvc).StartType)"
+          Set-Service StorSvc -StartupType Disabled
+          # -NoWait and WaitForStatus: a stop that hangs or is refused fails here within a minute (runner-images#8380).
+          if ((Get-Service StorSvc).Status -ne 'Stopped') { Stop-Service StorSvc -Force -NoWait }
+          try { (Get-Service StorSvc).WaitForStatus('Stopped', '00:01:00') }
+          catch { throw "StorSvc did not stop within 60 s: $_" }
+          $now = Get-Service StorSvc
+          "after: $($now.Status), $($now.StartType)"
+          if ($now.Status -ne 'Stopped' -or $now.StartType -ne 'Disabled') { throw "StorSvc is $($now.Status), $($now.StartType)" }
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
