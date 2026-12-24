@@ -107,7 +107,8 @@ jobs:
           Set-Service StorSvc -StartupType Disabled
           # -NoWait and WaitForStatus: a stop that hangs or is refused fails here within a minute (runner-images#8380).
           if ((Get-Service StorSvc).Status -ne 'Stopped') { Stop-Service StorSvc -Force -NoWait }
-          (Get-Service StorSvc).WaitForStatus('Stopped', '00:01:00')
+          try { (Get-Service StorSvc).WaitForStatus('Stopped', '00:01:00') }
+          catch { throw "StorSvc did not stop within 60 s: $_" }
           $now = Get-Service StorSvc
           "after: $($now.Status), $($now.StartType)"
           if ($now.Status -ne 'Stopped' -or $now.StartType -ne 'Disabled') { throw "StorSvc is $($now.Status), $($now.StartType)" }
