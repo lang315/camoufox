@@ -8,8 +8,13 @@ checks, neither of them a timing:
   same fonts   the table's DirectWrite collection equals the one DirectWrite makes
                from the files, over every family and face (scripts/windows-font-table.cpp,
                compiled here: it needs the Visual Studio C++ tools)
-  used         the parent and every content process log `source=table`, and a
-               Windows identity, whose fonts are the host's, logs neither source
+  used         every process that logs a source logs `source=table`, among them
+               the parent and at least one child, and a Windows identity, whose
+               fonts are the host's, logs neither source
+
+It does not see a process that builds the fonts without logging, or logs nothing
+at all. So the Windows identity's half goes red when the check that the identity
+claims the host's OS breaks, and not when bundled fonts load by another path.
 
     python browser/tests/playwright/patches/windows-bundled-font-table.py
 """

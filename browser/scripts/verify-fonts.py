@@ -206,18 +206,13 @@ def main():
         else:
             print(f'OK: {os_key} reads {"+".join(gs)} -- {len(flat)} files, no basename collisions')
 
-    # 7. A Windows package holds every group's files, flattened, and Firefox's Twemoji.
-    twemoji = [p for d in (fonts_root, *extra_dirs)
-               for p in glob.glob(os.path.join(d, 'TwemojiMozilla.ttf'))]
-    if not twemoji:
-        fail('no TwemojiMozilla.ttf, so the Windows font table cannot be checked')
-    else:
-        sizes['TwemojiMozilla.ttf'] = os.path.getsize(twemoji[0])
-        problems = font_table_problems(sizes)
-        for problem in problems:
-            fail(f'windows-font-table.tsv: {problem}')
-        if not problems:
-            print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package')
+    # 7. A Windows package holds every group's files, flattened. The bundle's own
+    #    TwemojiMozilla.ttf replaces Firefox's there, so no Firefox tree is needed.
+    problems = font_table_problems(sizes)
+    for problem in problems:
+        fail(f'windows-font-table.tsv: {problem}')
+    if not problems:
+        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package')
 
     with tempfile.TemporaryDirectory(prefix='camoufox-verify-fonts-') as tmp:
         cache = args.cache or os.path.join(tmp, 'cache')

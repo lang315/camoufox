@@ -7,6 +7,7 @@ packaging, not only cost time. verify-fonts.py compares it with the real fonts.
 
 import importlib.util
 import sys
+import types
 
 import pytest
 
@@ -51,3 +52,35 @@ def test_a_new_bundle_pin_is_a_problem(tmp_path, monkeypatch):
     monkeypatch.setattr(package, "FONT_SPEC", pin)
     (problem,) = package.font_table_problems(SIZES)
     assert "not format 1 for the font bundle 0" in problem
+
+
+def test_the_release_checks_the_table_before_there_is_a_firefox_tree(tmp_path, monkeypatch):
+    """release.yml runs verify-fonts.py before it fetches Firefox, so the bundle's own files are what it compares."""
+    group = tmp_path / "fonts" / "LMW"
+    group.mkdir(parents=True)
+    (group / "TwemojiMozilla.ttf").write_bytes(b"font")
+    read_by = '{"win": ["LMW"], "mac": ["LMW"], "lin": ["LMW"]}'
+    (tmp_path / "fonts" / "groups.json").write_text(f'{{"groups": ["LMW"], "readBy": {read_by}}}', encoding="utf-8")
+
+    # The launcher package, which only the draw checks after this one need.
+    monkeypatch.setitem(sys.modules, "camoufox", types.ModuleType("camoufox"))
+    monkeypatch.setitem(sys.modules, "camoufox.fingerprints", types.SimpleNamespace(
+        _generate_random_font_subset=None, _load_font_bases=None, _load_font_groups=None))
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    spec = importlib.util.spec_from_file_location("verify_fonts", BROWSER_ROOT / "scripts" / "verify-fonts.py")
+    verify = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verify)
+
+    class Compared(Exception):
+        pass
+
+    def compare(sizes):
+        raise Compared(sizes)
+
+    monkeypatch.setattr(verify, "REPO", str(tmp_path))  # no camoufox-*/ in it
+    monkeypatch.setattr(verify, "font_table_problems", compare)
+    monkeypatch.setattr(sys, "argv", ["verify-fonts.py", "--quick", "--bundle", str(tmp_path)])
+    with pytest.raises(Compared) as compared:
+        verify.main()
+    assert compared.value.args == ({"TwemojiMozilla.ttf": 4},)
+    assert verify.failures == []

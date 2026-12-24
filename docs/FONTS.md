@@ -12,7 +12,7 @@ kept by hand and must name fonts the bundle has.
 
 ## Getting the bundle
 
-The bundle is **a release asset, not repo content** — 1616 faces, 2.6 GB
+The bundle is **a release asset, not repo content** — 1616 files, 2.6 GB
 extracted, 1.13 GB as `.tar.xz`. It cannot live in git: GitHub caps a tracked
 file at 100 MiB (`Apple Color Emoji.ttc` alone is 183 MiB) and an `.xz` archive
 cannot be delta-compressed, so every font update would append another ~1.1 GB
@@ -59,16 +59,11 @@ The browser uses the whole table or none of it. When a file name or a size in
 before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
 `CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
 
-Two changes need a new table, and Windows packaging fails until it is there: a new
-font bundle, and a Firefox update that changes `TwemojiMozilla.ttf`, which ships in
-the same folder. No package exists at that point to take the `fonts` folder from,
-so make one:
-
-- for a new `TwemojiMozilla.ttf`, take the `fonts` folder of the last Windows
-  package and replace that file with `browser/fonts/TwemojiMozilla.ttf` of the new
-  Firefox source;
-- for a new bundle, put the files of all its groups in one folder, renamed as
-  `ascii_name` in `package.py` does, with that same `TwemojiMozilla.ttf`.
+A new font bundle needs a new table, and Windows packaging fails until it is there.
+No package exists at that point to take the `fonts` folder from, so make one: put the
+files of all the bundle's groups in one folder, renamed as `ascii_name` in `package.py`
+does. A Firefox update does not need one: the bundle has its own `TwemojiMozilla.ttf`,
+which replaces Firefox's in a Windows package.
 
 Then, on Windows, in a Visual Studio command prompt:
 
@@ -344,9 +339,10 @@ resolved via `fc-match`), no file reachable outside that OS's groups, generics
 resolve to a reportable family, an unknown family resolves to the default sans,
 essential / variant / marker ⊆ `fonts.json`, every OS version that reports an
 alias's target reports the alias, 20 draws stay
-inside `fonts.json`, each face stored exactly once, no subfolders, and no
-basename collisions within a package's group set. The release runs the full
-check; every pull request runs `--quick` on the fonts its build carries.
+inside `fonts.json`, each face stored exactly once, no subfolders, no
+basename collisions within a package's group set, and `windows-font-table.tsv`
+names exactly the bundle's files, with their sizes, for the pinned bundle. The
+release runs the full check; every pull request runs `--quick` on the fonts its build carries.
 
 ## Known residue
 

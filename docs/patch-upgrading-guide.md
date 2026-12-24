@@ -510,7 +510,6 @@ grep -r "class Navigator" . --include="*.h"
 - [ ] `make dir` applies the whole stack cleanly, with no fuzz
 - [ ] `make build`, then run the patch guards; `firefox-version-pin` checks that the build and every identity are the new Firefox
 - [ ] Run `stock-gpu-parity` on Linux, Windows and macOS ([Browser-Owned GPU Values](#browser-owned-gpu-values))
-- [ ] If Firefox changed `browser/fonts/TwemojiMozilla.ttf`, make a new Windows font table: packaging for Windows fails without it ([FONTS.md](FONTS.md#the-windows-font-table))
 
 ---
 
