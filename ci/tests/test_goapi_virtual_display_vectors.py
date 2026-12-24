@@ -61,7 +61,19 @@ def virtual_display_vectors() -> str:
         errors["no Xvfb"] = _raised(lambda: virtdisplay.VirtualDisplay(screen="1x1x24").xvfb_path)
         errors["no setpriv"] = _raised(lambda: virtdisplay.VirtualDisplay(screen="1x1x24").setpriv_path)
 
-    vectors = {"args": args, "screens": screens, "errors": errors,
+    # A read-only /tmp/.X11-unix (#833).
+    from camoufox import gpudisplay
+
+    readonly = {"first": virtdisplay.READONLY_DISPLAYS[0], "last": virtdisplay.READONLY_DISPLAYS[-1],
+                "stderr_tail_bytes": virtdisplay.STDERR_TAIL_BYTES}
+    with mock.patch.object(virtdisplay, "OS_NAME", "lin"), \
+            mock.patch.object(virtdisplay, "_socket_dir_unwritable", lambda: True), \
+            mock.patch.object(gpudisplay, "_socket_dir_read_only", lambda: True):
+        readonly["gpu"] = _raised(gpudisplay.GpuDisplay(None).get)
+        with mock.patch.object(virtdisplay.os.path, "exists", lambda path: True):
+            readonly["none free"] = _raised(virtdisplay.VirtualDisplay(screen="1x1x24").get)
+
+    vectors = {"readonly": readonly, "args": args, "screens": screens, "errors": errors,
                "timeout_s": virtdisplay.DISPLAYFD_READ_TIMEOUT_S,
                "reap_timeout_s": virtdisplay.EXIT_REAP_TIMEOUT_S}
     return json.dumps(vectors, indent=1, sort_keys=True) + "\n"

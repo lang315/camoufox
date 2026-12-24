@@ -170,6 +170,9 @@ skip when there is no separate driver to kill, the target process is absent
 from this build, memory growth stays below the noise floor, or FrameTree.js
 has no cached sandbox. A missing Xvfb fails the display tests directly.
 
+`ci/readonly_x11.sh COMMAND` runs a command with WSLg's `/tmp/.X11-unix` (read-only, holding a live `X0`), in a
+private mount namespace, and needs sudo. `tests.yml` runs one browser check per launcher under it (#833).
+
 ## Blocking a merge
 
 Branch protection on `main` requires one check, **`All tests passed`** (the

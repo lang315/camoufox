@@ -24,7 +24,9 @@ For each OS it
      essentials and markers;
   6. checks scripts/package.py's flattening is safe: no basename collides
      across the OS dirs that share a package, and no OS dir has subfolders;
-  7. lists files over GitHub's 100 MB push limit (a warning, not a failure).
+  7. checks scripts/data/windows-font-table.tsv names exactly the files, with
+     their sizes, that a Windows package ships, for the pinned bundle;
+  8. lists files over GitHub's 100 MB push limit (a warning, not a failure).
 
 Usage:  python3 scripts/verify-fonts.py [--bundle bundle] [--cache DIR] [--quick]
 --quick skips the fc-list step (it builds a fontconfig cache over ~4 GB of
@@ -42,6 +44,7 @@ import sys
 import tempfile
 
 from _font_bundle import read_groups, require_bundle
+from package import ascii_name, font_table_problems
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON_SRC = os.path.join(os.path.dirname(REPO), 'python', 'src')
@@ -153,7 +156,7 @@ def main():
     #    package's group set.
     groups, read_by = read_groups(fonts_root)
 
-    names, digests = {}, {}
+    names, digests, sizes = {}, {}, {}
     for g in groups:
         d = os.path.join(fonts_root, g)
         if not os.path.isdir(d) or not os.listdir(d):
@@ -167,7 +170,7 @@ def main():
                          f'package.py flattens groups for macOS/Windows')
                 names[g].setdefault(f.lower(), []).append(f)
                 fp = os.path.join(dp, f)
-                size = os.path.getsize(fp)
+                size = sizes[ascii_name(f)] = os.path.getsize(fp)
                 if size > 100 * 1024 * 1024:
                     # Not a defect: it is why the bundle ships as a release asset
                     # (2 GB per file) instead of repo content (100 MiB per file).
@@ -202,6 +205,14 @@ def main():
                  f'(a flattened package would clobber): {sorted(clash)[:5]}')
         else:
             print(f'OK: {os_key} reads {"+".join(gs)} -- {len(flat)} files, no basename collisions')
+
+    # 7. A Windows package holds every group's files, flattened. The bundle's own
+    #    TwemojiMozilla.ttf replaces Firefox's there, so no Firefox tree is needed.
+    problems = font_table_problems(sizes)
+    for problem in problems:
+        fail(f'windows-font-table.tsv: {problem}')
+    if not problems:
+        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package')
 
     with tempfile.TemporaryDirectory(prefix='camoufox-verify-fonts-') as tmp:
         cache = args.cache or os.path.join(tmp, 'cache')

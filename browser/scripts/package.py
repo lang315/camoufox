@@ -24,6 +24,12 @@ UNNEEDED_PATHS = {'uninstall', 'pingsender.exe', 'pingsender'}
 # attributes carry st_mode in the high 16 bits.
 ZIP_CREATED_ON_UNIX = 3
 
+# The table a Windows browser builds its bundled font collection from, written by
+# windows-font-table.cpp for the font bundle that font-bundle.json pins.
+DATA = Path(__file__).resolve().parent / 'data'
+FONT_TABLE = DATA / 'windows-font-table.tsv'
+FONT_SPEC = DATA / 'font-bundle.json'
+
 
 def inject_locales(target_dir, target, version, src_dir):
     """Bake the official language packs in as packaged locales.
@@ -87,13 +93,39 @@ def ascii_file_names(root):
     """
     for dirpath, _, files in os.walk(root):
         for name in files:
-            if name.isascii():
-                continue
-            stem, ext = os.path.splitext(name)
-            kept = ''.join(c for c in stem if c.isascii() and (c.isalnum() or c in '_-')).rstrip('_-')
-            digest = hashlib.sha256(name.encode('utf-8')).hexdigest()[:12]
-            ascii_name = f"{kept}_u{digest}{ext}"
-            os.rename(os.path.join(dirpath, name), os.path.join(dirpath, ascii_name))
+            if not name.isascii():
+                os.rename(os.path.join(dirpath, name), os.path.join(dirpath, ascii_name(name)))
+
+
+def ascii_name(name):
+    """The name `ascii_file_names` gives a file."""
+    if name.isascii():
+        return name
+    stem, ext = os.path.splitext(name)
+    kept = ''.join(c for c in stem if c.isascii() and (c.isalnum() or c in '_-')).rstrip('_-')
+    digest = hashlib.sha256(name.encode('utf-8')).hexdigest()[:12]
+    return f"{kept}_u{digest}{ext}"
+
+
+def font_table_problems(sizes):
+    """Why the browser would not use the Windows font table with these fonts.
+
+    `sizes` maps the file names of a Windows package's fonts folder to their
+    sizes. The browser compares the same two things, and reads every font in
+    every process when they differ (camoucfg/BundledFontTable.hpp, #345).
+    """
+    header, *rows = FONT_TABLE.read_text(encoding='utf-8').splitlines()
+    pin = json.loads(FONT_SPEC.read_text(encoding='utf-8'))['sha256']
+    problems = []
+    if header != f'camoufox-windows-font-table\t1\t{pin}':
+        problems.append(f'its first line is {header!r}, not format 1 for the font bundle {pin}')
+    listed = {name: int(size) for kind, name, size, *_ in (row.split('\t') for row in rows) if kind == 'file'}
+    for what, names in (('not in the table', sizes.keys() - listed.keys()),
+                        ('not in the package', listed.keys() - sizes.keys()),
+                        ('of another size', {n for n in sizes.keys() & listed.keys() if sizes[n] != listed[n]})):
+        if names:
+            problems.append(f'{len(names)} files {what}: {sorted(names)[:5]}')
+    return problems
 
 
 def readable_by_all(root):
@@ -249,6 +281,12 @@ def add_includes_to_package(package_file, includes, fonts, new_file, target, ver
 
         if os.path.isdir(fonts_dir):
             ascii_file_names(fonts_dir)
+
+        if target == 'windows':
+            problems = font_table_problems({f.name: f.stat().st_size for f in os.scandir(fonts_dir)})
+            if problems:
+                raise SystemExit(f'{FONT_TABLE} is not the table of these fonts (docs/FONTS.md): ' + '; '.join(problems))
+            shutil.copy2(FONT_TABLE, target_dir)
 
         inject_locales(target_dir, target, version, src_dir)
 

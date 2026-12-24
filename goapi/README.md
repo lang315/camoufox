@@ -332,7 +332,8 @@ func main() {
 On Linux, `WithManagedDisplay()` is Python's `headless="virtual"`: `Launch` starts an Xvfb, runs a headful browser
 on it, and `Close` stops it. It needs `Xvfb` and `setpriv` (util-linux) on `PATH`, the `xvfb` and `util-linux`
 packages on Debian and Ubuntu. Xvfb has no GPU, so canvas and WebGL render in software. `setpriv` has the kernel stop
-Xvfb if the launcher dies without closing, by `SIGKILL` too.
+Xvfb if the launcher dies without closing, by `SIGKILL` too. Where `/tmp/.X11-unix` is not writable (WSLg mounts it
+read-only), Xvfb listens on its abstract socket only, on a free number from :99 to :199. `WithVirtualGPU` fails where that folder is on a read-only mount.
 
 ```go
 b, err := camoufox.Launch(ctx, camoufox.WithExecutablePath(exe), camoufox.WithManagedDisplay())

@@ -221,18 +221,19 @@ index 780964a875..4d356f5203 100644
    CTFontRef mDefaultFont;
  
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index a804e7154b..aca173f401 100644
+index a804e7154b..ca99e32bd1 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
-@@ -5,6 +5,7 @@
+@@ -5,6 +5,8 @@
  #include "gfxDWriteFontList.h"
  
  #include "../2d/AutoHelpersWin.h"
++#include "BundledFontTable.hpp"
 +#include "MaskConfig.hpp"
  #include "SharedFontList-impl.h"
  #include "gfxDWriteCommon.h"
  #include "gfxDWriteFonts.h"
-@@ -1675,6 +1676,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
+@@ -1675,6 +1677,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
    // We activate bundled fonts if the pref is > 0 (on) or < 0 (auto), only an
    // explicit value of 0 (off) will disable them.
    TimeStamp start1 = TimeStamp::Now();
@@ -241,7 +242,7 @@ index a804e7154b..aca173f401 100644
    if (StaticPrefs::gfx_bundled_fonts_activate_AtStartup() != 0) {
      RefPtr<IDWriteFactory> factory = Factory::EnsureDWriteFactory();
      mBundledFonts = CreateBundledFontsCollection(factory);
-@@ -2647,22 +2650,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
+@@ -2647,22 +2651,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
    nsCOMPtr<nsIFile> mFontDir;
    nsCOMPtr<nsIDirectoryEnumerator> mEntries;
    nsCOMPtr<nsISupports> mCurrent;
@@ -296,6 +297,35 @@ index a804e7154b..aca173f401 100644
      }
    }
    *aHasCurrentFile = hasMore;
+@@ -2729,6 +2759,28 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
+     return nullptr;
+   }
+ 
++  // Camoufox: for another OS's identity this folder holds every bundled font,
++  // and reading them all takes about 3 s in each process (#345). The table gives
++  // the same collection. Without a usable one the files are read as before: the
++  // same fonts, only later, so nothing a page can see is wrong.
++  if (!MaskConfig::ClaimsHostOS(MaskConfig::SpoofedOS::Windows)) {
++    nsAutoString fontDir;
++    nsAutoString table;
++    nsCOMPtr<nsIFile> tableFile;
++    const char* whyNot = "no path";
++    if (NS_SUCCEEDED(localDir->GetPath(fontDir)) &&
++        NS_SUCCEEDED(localDir->GetParent(getter_AddRefs(tableFile))) &&
++        NS_SUCCEEDED(tableFile->Append(u"windows-font-table.tsv"_ns)) &&
++        NS_SUCCEEDED(tableFile->GetPath(table))) {
++      if (auto fromTable = BundledFontTable::CreateCollection(
++              aFactory, fontDir.getW(), table.getW(), whyNot)) {
++        LOG_FONTLIST(("CAMOU-FL bundled-fonts source=table"));
++        return RefPtr<IDWriteFontCollection>(fromTable.Get()).forget();
++      }
++    }
++    LOG_FONTLIST(("CAMOU-FL bundled-fonts source=files why=%s", whyNot));
++  }
++
+   RefPtr<BundledFontLoader> loader = new BundledFontLoader();
+   if (FAILED(aFactory->RegisterFontCollectionLoader(loader))) {
+     return nullptr;
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
 index 849bb8831d..afd35c880c 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp

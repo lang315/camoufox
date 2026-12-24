@@ -2069,14 +2069,6 @@ def launch_options(
         overlay = firefox_user_prefs.get('ui.useOverlayScrollbars')
         firefox_user_prefs.setdefault('widget.non-native-theme.scrollbar.style', 5 if overlay else 4)
 
-    # Another OS's identity on a Windows host: every process indexes the bundled
-    # fonts first, about 3 s of CPU, and site isolation starts one per site. Keep
-    # a page's sites in one process until #345 is fixed
-    # (windows-host-shares-a-process-between-sites in ci/tribal-rules.yml).
-    if target_os != 'win' and _host_os_key() == 'win':
-        firefox_user_prefs.setdefault('fission.webContentIsolationStrategy', 0)
-
-
     # Per-character font fallback, synchronous for a linux identity and for any
     # identity of another OS than the host's. Gecko's GlobalFontFallback walks
     # the shared font list for a family whose charmap covers the character; in a

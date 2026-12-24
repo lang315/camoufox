@@ -28,7 +28,7 @@ set of OSes that use it:
     LM LW MW       used by two
     LMW            used by all three
 
-    1616 faces, 2.6 GB, with bundle/fonts/groups.json recording which groups
+    1616 files, 2.6 GB, with bundle/fonts/groups.json recording which groups
     each OS reads:
         lin -> L + LM + LMW + LW    (843 files)
         mac -> LM + LMW + M + MW    (824 files)

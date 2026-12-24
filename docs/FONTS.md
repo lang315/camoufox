@@ -12,7 +12,7 @@ kept by hand and must name fonts the bundle has.
 
 ## Getting the bundle
 
-The bundle is **a release asset, not repo content** — 1616 faces, 2.6 GB
+The bundle is **a release asset, not repo content** — 1616 files, 2.6 GB
 extracted, 1.13 GB as `.tar.xz`. It cannot live in git: GitHub caps a tracked
 file at 100 MiB (`Apple Color Emoji.ttc` alone is 183 MiB) and an `.xz` archive
 cannot be delta-compressed, so every font update would append another ~1.1 GB
@@ -42,6 +42,41 @@ Publishing a new bundle: rebuild the archive, `python3 browser/scripts/fetch-fon
 --write-spec <archive> --tag font-bundle-vN`, then upload it under that tag.
 Font-bundle tags do not match `release.yml`'s `vX.Y.Z` trigger, so they do not
 start a release, and they carry no `manifest.json`, so no library pairs with them.
+
+## The Windows font table
+
+On Windows, DirectWrite would open and parse every bundled file in each process
+of a Linux or macOS identity, about 3 s of CPU each time
+([#345](https://github.com/lang315/camoufox/issues/345)). The browser builds the
+same collection from `browser/scripts/data/windows-font-table.tsv` instead, which
+a Windows package carries beside `camoufox.exe`. The first line holds the format's
+version and the sha256 of the bundle. A `file` row holds a name and a size, a
+`face` row a file, the index in it, the axis values, weight, stretch, style, and
+the family and face names in every language.
+
+The browser uses the whole table or none of it. When a file name or a size in
+`fonts/` differs, or on a Windows older than 10 1709, it reads the files as
+before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
+`CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
+
+A new font bundle needs a new table, and Windows packaging fails until it is there.
+No package exists at that point to take the `fonts` folder from, so make one: put the
+files of all the bundle's groups in one folder, renamed as `ascii_name` in `package.py`
+does. A Firefox update does not need one: the bundle has its own `TwemojiMozilla.ttf`,
+which replaces Firefox's in a Windows package.
+
+Then, on Windows, in a Visual Studio command prompt:
+
+```
+cd browser\scripts
+cl /EHsc /O2 /std:c++17 /utf-8 windows-font-table.cpp dwrite.lib
+windows-font-table write C:\path\to\fonts data\windows-font-table.tsv <sha256 in data\font-bundle.json>
+windows-font-table check C:\path\to\fonts data\windows-font-table.tsv
+```
+
+`verify-fonts.py` compares the table's pin and files with the bundle on every pull
+request, and `windows-bundled-font-table.py` compares the collections and checks
+that the browser took the table.
 
 ## Layout: each face stored once
 
@@ -304,9 +339,10 @@ resolved via `fc-match`), no file reachable outside that OS's groups, generics
 resolve to a reportable family, an unknown family resolves to the default sans,
 essential / variant / marker ⊆ `fonts.json`, every OS version that reports an
 alias's target reports the alias, 20 draws stay
-inside `fonts.json`, each face stored exactly once, no subfolders, and no
-basename collisions within a package's group set. The release runs the full
-check; every pull request runs `--quick` on the fonts its build carries.
+inside `fonts.json`, each face stored exactly once, no subfolders, no
+basename collisions within a package's group set, and `windows-font-table.tsv`
+names exactly the bundle's files, with their sizes, for the pinned bundle. The
+release runs the full check; every pull request runs `--quick` on the fonts its build carries.
 
 ## Known residue
 

@@ -885,27 +885,13 @@ describe("test_launch_environment: prefs", () => {
 			expect(prefs["middlemouse.paste"]).toBe(true);
 			expect(prefs[STYLE]).toBe(2);
 		});
-		// Every process there indexes the bundled fonts first, seconds of CPU (#345).
-		it("shares a process between sites only for another OS on a Windows host", async () => {
-			const ISOLATION = "fission.webContentIsolationStrategy";
-			for (const u of [LINUX_UA, MAC_UA]) {
-				const { prefs } = await onHost("win", u);
-				expect(prefs[ISOLATION]).toBe(0);
-				const caller = await onHost("win", u, {
-					firefox_user_prefs: { [ISOLATION]: 1 },
-				});
-				expect(caller.prefs[ISOLATION]).toBe(1);
-			}
-			for (const [host, u] of [
-				["win", WIN_UA],
-				["lin", MAC_UA],
-				["lin", LINUX_UA],
-				["lin", WIN_UA],
-				["mac", LINUX_UA],
-				["mac", MAC_UA],
-			] as const) {
-				const { prefs } = await onHost(host, u);
-				expect(ISOLATION in prefs).toBe(false);
+		// Another OS's identity on a Windows host lost it before #345.
+		it("keeps Firefox's site isolation in every launch", async () => {
+			for (const host of ["win", "lin", "mac"] as const) {
+				for (const u of [WIN_UA, LINUX_UA, MAC_UA]) {
+					const { prefs } = await onHost(host, u);
+					expect("fission.webContentIsolationStrategy" in prefs).toBe(false);
+				}
 			}
 		});
 	});

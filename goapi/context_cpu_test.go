@@ -118,7 +118,8 @@ func TestALaunchRecordsTheCPUItsContextsFollow(t *testing.T) {
 // keeps every Mac out: an ARM one has no Windows context.
 func ContextsTestLaunch(exe string, headless bool) []Option {
 	opts := []Option{WithExecutablePath(exe), WithHeadless(headless), WithCanvasPlaceholder(true)}
-	// The gate's pinned OS stays: a Linux identity is slow to start on Windows (#345).
+	// The gate's pinned OS stays: without it 2 of 12 Windows gates had a page that did not
+	// load in time, cause not known (#345).
 	if defaultOS == "" {
 		opts = append(opts, WithOS("windows", "linux"))
 	}
