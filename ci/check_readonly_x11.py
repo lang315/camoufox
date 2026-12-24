@@ -9,6 +9,8 @@ import sys
 import zlib
 from pathlib import Path
 
+from camoufox.exceptions import CannotExecuteXorg
+from camoufox.gpudisplay import GpuDisplay
 from camoufox.sync_api import Camoufox
 
 
@@ -22,6 +24,14 @@ def first_pixel(png: bytes) -> bytes:
         at += size + 12
     return zlib.decompress(data)[1:4]
 
+
+# virtual-gpu refuses the mount before it looks at its GPU.
+try:
+    GpuDisplay(None).get()
+except CannotExecuteXorg as error:
+    assert "read-only mount" in str(error), error
+else:
+    raise AssertionError("virtual-gpu started on a read-only /tmp/.X11-unix")
 
 with Camoufox(executable_path=sys.argv[1], headless="virtual", os="linux",
               i_know_what_im_doing=True) as browser:

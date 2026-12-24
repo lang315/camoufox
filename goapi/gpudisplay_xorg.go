@@ -90,10 +90,10 @@ func startGPUDisplay(ctx context.Context, g gpuDevice, debug, requireGPU bool) (
 		return nil, errs.Tag(errs.VirtualDisplayNotSupported, errors.New(displayNotSupported))
 	}
 	// Xorg has no abstract-only fallback: its held client connects by path (#833).
-	if socketDirUnwritable() {
-		return nil, errs.Tag(errs.CannotExecuteXorg, errors.New("camoufox: /tmp/.X11-unix is not writable "+
-			"(WSLg mounts it read-only), so Xorg cannot create its socket there. Use the Xvfb virtual "+
-			"display instead, or make the folder writable."))
+	if socketDirReadOnly() {
+		return nil, errs.Tag(errs.CannotExecuteXorg, errors.New("camoufox: /tmp/.X11-unix is on a read-only mount "+
+			"(as WSLg has it), so Xorg cannot create its socket there. Use the Xvfb virtual display instead, "+
+			"or make the folder writable."))
 	}
 	d := &gpuDisplay{gpu: g, requireGPU: requireGPU, root: geteuid() == 0, debug: debug}
 	d.vt = readTrimmed(activeVT)

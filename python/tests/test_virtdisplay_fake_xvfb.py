@@ -16,6 +16,7 @@ import subprocess  # nosec
 from pathlib import Path
 
 from dataclasses import fields
+from types import SimpleNamespace
 
 import pytest
 
@@ -117,14 +118,20 @@ def test_a_start_that_times_out_lets_xvfb_remove_its_own_socket(
 
 
 # A read-only /tmp/.X11-unix (WSLg, #833). This fake takes the number it is
-# given, records it, and is "taken" by another server when TAKEN names it: it
-# then exits with that abstract name listed in the fake /proc/net/unix.
+# given (7 when it is given none) and records it. A TAKEN number exits with
+# Xvfb's line for a number already bound; a HELD one exits silently with its
+# abstract name listed in the fake /proc/net/unix.
 NUMBERED_XVFB = f"""#!{sys.executable}
 import os, sys, time
-fd, number = int(sys.argv[2]), sys.argv[3][1:]
+fd, number = int(sys.argv[2]), next((a[1:] for a in sys.argv[3:4] if a[0] == ":"), "7")
 with open(os.environ["FAKE_DIR"] + "/starts", "a") as f:
     print(*sys.argv[3:], file=f)
 if number in os.environ.get("TAKEN", "").split():
+    sys.stderr.write("_XSERVTransMakeAllCOTSServerListeners: server already running\\n")
+    sys.exit(1)
+if number in os.environ.get("HELD", "").split():
+    with open(os.environ["FAKE_DIR"] + "/proc_net_unix", "a") as f:
+        print("0: 2 0 10000 1 1 8 @/tmp/.X11-unix/X" + number, file=f)
     sys.exit(1)
 if "BROKEN" in os.environ:
     sys.stderr.write("x" * 100_000 + "\\nFatal server error: no fonts\\n")
@@ -163,22 +170,31 @@ def _starts(fake_dir: Path) -> list:
 def test_a_read_only_socket_folder_gets_an_abstract_only_server_on_a_free_number(
     readonly_x11, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("TAKEN", "101")
+    monkeypatch.setenv("TAKEN", "102")
+    monkeypatch.setenv("HELD", "103")
     # :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
     (readonly_x11.sockets / "X100").touch()
     fake_dir = readonly_x11()
     (fake_dir / ".X99-lock").touch()
     vd = VirtualDisplay()
     try:
-        assert vd.get() == ":102"
-        assert _starts(fake_dir) == [":101", ":102"]
+        assert vd.get() == ":104"
+        assert _starts(fake_dir) == [":102", ":103", ":104"]
         assert (fake_dir / "starts").read_text().split()[-2:] == ["-nolisten", "unix"]
         # Another server's files under our number stay: none there is ours.
-        lock = fake_dir / ".X102-lock"
+        lock = fake_dir / ".X104-lock"
         lock.touch()
     finally:
         vd.kill()
     assert lock.exists()
+
+    # Started again once the folder is writable, its files are its own.
+    readonly_x11.sockets.chmod(0o755)
+    assert vd.get() == ":7"
+    own = fake_dir / ".X7-lock"
+    own.touch()
+    vd.kill()
+    assert not own.exists()
 
 
 def test_a_broken_xvfb_under_a_read_only_folder_starts_once_and_shows_its_stderr_tail(
@@ -192,9 +208,28 @@ def test_a_broken_xvfb_under_a_read_only_folder_starts_once_and_shows_its_stderr
     assert _starts(fake_dir) == [":99"]
 
 
-def test_virtual_gpu_refuses_a_read_only_socket_folder(readonly_x11) -> None:
+def _gpu() -> GpuDevice:
+    return GpuDevice(*[None] * len(fields(GpuDevice)))
+
+
+def test_virtual_gpu_refuses_a_read_only_mount(readonly_x11, monkeypatch: pytest.MonkeyPatch) -> None:
     fake_dir = readonly_x11()
-    gpu = GpuDevice(*[None] * len(fields(GpuDevice)))
-    with pytest.raises(CannotExecuteXorg, match=r"/tmp/\.X11-unix is not writable"):
-        GpuDisplay(gpu).get()
+    monkeypatch.setattr(os, "statvfs", lambda path: SimpleNamespace(f_flag=os.ST_RDONLY))
+    with pytest.raises(CannotExecuteXorg, match=r"/tmp/\.X11-unix is on a read-only mount"):
+        GpuDisplay(_gpu()).get()
     assert not (fake_dir / "starts").exists()
+
+
+def test_virtual_gpu_leaves_a_folder_only_root_can_write_to_xorg(
+    readonly_x11, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_dir = readonly_x11()  # 0555 on a normal mount, as root's 0755 is to a user
+    monkeypatch.setattr(GpuDisplay, "_command", lambda self: [str(fake_dir / "bin" / "Xvfb")])
+    monkeypatch.setattr(GpuDisplay, "_ready", lambda self: None)
+    monkeypatch.setattr(GpuDisplay, "_display_processes", lambda self: [])  # no /proc on macOS
+    gpu = GpuDisplay(_gpu())
+    try:
+        assert gpu.get() == ":7"
+        assert "-nolisten" not in (fake_dir / "starts").read_text()
+    finally:
+        gpu.kill()

@@ -69,8 +69,8 @@ func setupPipes(cmd *exec.Cmd) (parentRead, parentWrite *os.File, closeParent fu
 // with ErrVirtualDisplayNotSupported before it gets here.
 func newSession(*exec.Cmd) {}
 
-// writable is true: only the managed display asks, and it fails first here.
-func writable(string) bool { return true }
+// access is never an error: only the managed display asks, and it fails first here.
+func access(string) error { return nil }
 
 // releaseChildSide closes the child-side pipe halves after the browser
 // process has inherited them.

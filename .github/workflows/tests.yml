@@ -1288,8 +1288,9 @@ jobs:
         run: |
           set -o pipefail
           CAMOUFOX_BIN="$CAMOUFOX_BINARY" CI=true ../ci/readonly_x11.sh \
-            go test -v -count=1 -run '^TestManagedDisplayUnderAReadOnlySocketFolder$' . | tee readonly.log
+            go test -v -count=1 -run '^(TestManagedDisplayUnderAReadOnlySocketFolder|TestGPUDisplayRefusesTheRealReadOnlyMount)$' . | tee readonly.log
           grep -q -- '--- PASS: TestManagedDisplayUnderAReadOnlySocketFolder' readonly.log
+          grep -q -- '--- PASS: TestGPUDisplayRefusesTheRealReadOnlyMount' readonly.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

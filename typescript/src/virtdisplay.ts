@@ -30,25 +30,38 @@ export const EXIT_REAP_TIMEOUT_MS = 5_000;
 export const FIRST_READONLY_DISPLAY = 99;
 export const LAST_READONLY_DISPLAY = 199;
 
+/** What an X server says when another one holds the number it was given. */
+const TAKEN_MESSAGE = "server already running";
+
 /** How much of a server's stderr an early-exit error quotes. */
 export const STDERR_TAIL_BYTES = 4096;
 
 /** Where the X locks and sockets are; tests point it elsewhere. */
-export const X11 = { dir: "/tmp", procNetUnix: "/proc/net/unix" };
+export const X11 = {
+	dir: "/tmp",
+	procNetUnix: "/proc/net/unix",
+	access: fs.accessSync,
+};
 
-export function socketDirUnwritable(): boolean {
+/** access(2)'s errno for writing the socket folder; "" if allowed or if there is none. */
+function socketDirError(): string {
 	const folder = `${X11.dir}/.X11-unix`;
 	try {
-		if (!fs.statSync(folder).isDirectory()) return false;
+		if (!fs.statSync(folder).isDirectory()) return "";
 	} catch {
-		return false;
+		return "";
 	}
 	try {
-		fs.accessSync(folder, fs.constants.W_OK);
-		return false;
-	} catch {
-		return true;
+		X11.access(folder, fs.constants.W_OK);
+		return "";
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code ?? "EACCES";
 	}
+}
+
+/** A read-only mount, where not even root can create a socket. */
+export function socketDirReadOnly(): boolean {
+	return socketDirError() === "EROFS";
 }
 
 function abstractNameHeld(number: number): boolean {
@@ -217,7 +230,7 @@ export class VirtualDisplay {
 		return [this.setprivPath, "--pdeathsig", "TERM"];
 	}
 
-	/** The server's argv, less -displayfd, which get() adds. */
+	/** The server's argv, less -displayfd, which start() adds. */
 	protected command(): string[] {
 		return [this.xvfbPath, ...this.xvfbArgs];
 	}
@@ -248,7 +261,8 @@ export class VirtualDisplay {
 
 		if (this.proc === null) {
 			const deadline = Date.now() + this.displayfdTimeoutMs;
-			if (socketDirUnwritable()) {
+			this.abstractOnly = this.needsAbstractOnly();
+			if (this.abstractOnly) {
 				await this.startAbstract(deadline);
 			} else {
 				await this.start(deadline);
@@ -261,14 +275,20 @@ export class VirtualDisplay {
 		return `:${this._display}`;
 	}
 
+	/** Whether the server cannot create its socket file, running as this user. */
+	protected needsAbstractOnly(): boolean {
+		return socketDirError() !== "";
+	}
+
 	/**
 	 * Start on the first free number. The server binds its abstract socket
-	 * atomically; the path check only avoids shadowing a server that has none.
+	 * atomically, and that bind decides; the checks before it only save a failed
+	 * start and avoid shadowing a server that has a path socket alone.
 	 */
 	private async startAbstract(deadline: number): Promise<void> {
-		this.abstractOnly = true;
 		for (let n = FIRST_READONLY_DISPLAY; n <= LAST_READONLY_DISPLAY; n++) {
 			if (
+				abstractNameHeld(n) ||
 				fs.existsSync(`${X11.dir}/.X11-unix/X${n}`) ||
 				fs.existsSync(`${X11.dir}/.X${n}-lock`)
 			) {
@@ -278,7 +298,13 @@ export class VirtualDisplay {
 				await this.start(deadline, [`:${n}`], ["-nolisten", "unix"]);
 				return;
 			} catch (error) {
-				if (!(EXITED in (error as object) && abstractNameHeld(n))) throw error;
+				// The server's own line has no race: the holder may have stopped by
+				// now. With debug on it went to the terminal, leaving the name.
+				const taken =
+					EXITED in (error as object) &&
+					((error as Error).message.includes(TAKEN_MESSAGE) ||
+						abstractNameHeld(n));
+				if (!taken) throw error;
 			}
 		}
 		throw this.error(
@@ -458,7 +484,8 @@ export class VirtualDisplay {
 	}
 
 	/**
-	 * Stop Xvfb if it is running, and remove its lock and socket either way: a
+	 * Stop Xvfb if it is running, and remove its lock and socket either way (on
+	 * the abstract path neither is ours): a
 	 * killed Xvfb leaves its socket behind, and every stranded one pushes
 	 * -displayfd's next display number higher. Before the server has reported its
 	 * number those paths cannot be named, so SIGTERM comes first and Xvfb removes

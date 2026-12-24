@@ -114,8 +114,9 @@ rules:
       Xvfb there has only its abstract socket, and -displayfd would take a
       number whose server has only a path socket, shadowing it. The launchers
       then try numbers from :99 up, skipping those with a socket or lock file.
-      The server still binds atomically: a lost race is an exit with that
-      abstract name held, and only that moves to the next number.
+      The server still binds atomically: a lost race is an exit that says
+      "server already running", or leaves that abstract name held, and only
+      that moves to the next number.
     expect:
       module: camoufox.virtdisplay
       xvfb_args_contain: "-displayfd"

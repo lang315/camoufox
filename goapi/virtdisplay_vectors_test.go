@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -101,6 +102,9 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 		t.Errorf("read-only range %d-%d, tail %d, want %+v", firstReadonlyDisplay, lastReadonlyDisplay, stderrTailBytes, ro)
 	}
 	dir := readOnlyX11(t, "")
+	oldAccess := dirAccess
+	dirAccess = func(string) error { return syscall.EROFS }
+	t.Cleanup(func() { dirAccess = oldAccess })
 	_, err = startGPUDisplay(t.Context(), gpuDevice{}, false, true)
 	if !errors.Is(err, ErrCannotExecuteXorg) || err.Error() != "camoufox: "+ro.GPU.Message {
 		t.Errorf("gpu: %v, want %q", err, ro.GPU.Message)

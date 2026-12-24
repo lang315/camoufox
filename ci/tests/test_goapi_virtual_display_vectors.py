@@ -68,7 +68,7 @@ def virtual_display_vectors() -> str:
                 "stderr_tail_bytes": virtdisplay.STDERR_TAIL_BYTES}
     with mock.patch.object(virtdisplay, "OS_NAME", "lin"), \
             mock.patch.object(virtdisplay, "_socket_dir_unwritable", lambda: True), \
-            mock.patch.object(gpudisplay, "_socket_dir_unwritable", lambda: True):
+            mock.patch.object(gpudisplay, "_socket_dir_read_only", lambda: True):
         readonly["gpu"] = _raised(gpudisplay.GpuDisplay(None).get)
         with mock.patch.object(virtdisplay.os.path, "exists", lambda path: True):
             readonly["none free"] = _raised(virtdisplay.VirtualDisplay(screen="1x1x24").get)

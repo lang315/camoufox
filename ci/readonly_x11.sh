@@ -19,7 +19,7 @@ check)
 --inside) # root, in a private mount namespace
     as_user=(setpriv --reuid="$2" --regid="$3" --init-groups)
     shift 3
-    mkdir -p /tmp/.X11-unix # absent until a first X server
+    [ -d /tmp/.X11-unix ] || mkdir -m 1777 /tmp/.X11-unix # absent until a first X server
     mount -t tmpfs -o mode=1777 tmpfs /tmp/.X11-unix
     exec {x0}< <(exec "${as_user[@]}" Xvfb :0 -ac -nolisten tcp -nolisten local -screen 0 111x111x24 -displayfd 1 2>/dev/null)
     x0_pid=$!

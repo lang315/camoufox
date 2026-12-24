@@ -34,6 +34,9 @@ READONLY_DISPLAYS = range(99, 200)
 X11_DIR = "/tmp"
 PROC_NET_UNIX = "/proc/net/unix"
 
+# What an X server says when another one holds the number it was given.
+TAKEN_MESSAGE = "server already running"
+
 # How much of a server's stderr an early-exit error quotes.
 STDERR_TAIL_BYTES = 4096
 
@@ -95,6 +98,12 @@ def _resolve_screen() -> str:
 def _socket_dir_unwritable() -> bool:
     path = f"{X11_DIR}/.X11-unix"
     return os.path.isdir(path) and not os.access(path, os.W_OK)
+
+
+def _socket_dir_read_only() -> bool:
+    """A read-only mount, where not even root can create a socket."""
+    path = f"{X11_DIR}/.X11-unix"
+    return os.path.isdir(path) and bool(os.statvfs(path).f_flag & os.ST_RDONLY)
 
 
 def _abstract_name_held(number: int) -> bool:
@@ -180,7 +189,7 @@ class VirtualDisplay:
         return [self.setpriv_path, "--pdeathsig", "TERM"]
 
     def _command(self) -> List[str]:
-        """The server's argv, less -displayfd, which get() adds."""
+        """The server's argv, less -displayfd, which _start() adds."""
         return [self.xvfb_path, *self.xvfb_args]
 
     def _server_env(self) -> Optional[Dict[str, str]]:
@@ -198,7 +207,8 @@ class VirtualDisplay:
 
         if self.proc is None:
             deadline = time.monotonic() + DISPLAYFD_READ_TIMEOUT_S
-            if _socket_dir_unwritable():
+            self._abstract = self._abstract_only()
+            if self._abstract:
                 self._start_abstract(deadline)
             else:
                 self._start(deadline)
@@ -208,21 +218,31 @@ class VirtualDisplay:
 
         return f":{self._display}"
 
+    def _abstract_only(self) -> bool:
+        """Whether the server cannot create its socket file, running as this user."""
+        return _socket_dir_unwritable()
+
     def _start_abstract(self, deadline: float) -> None:
         """Start on the first free number from READONLY_DISPLAYS. The server
-        binds its abstract socket atomically; the path check only avoids
-        shadowing a server that has no abstract one."""
-        self._abstract = True
+        binds its abstract socket atomically, and that bind decides; the checks
+        before it only save a failed start and avoid shadowing a server that has
+        a path socket alone."""
         for number in READONLY_DISPLAYS:
-            if os.path.exists(f"{X11_DIR}/.X11-unix/X{number}") or os.path.exists(
-                f"{X11_DIR}/.X{number}-lock"
+            if (
+                _abstract_name_held(number)
+                or os.path.exists(f"{X11_DIR}/.X11-unix/X{number}")
+                or os.path.exists(f"{X11_DIR}/.X{number}-lock")
             ):
                 continue
             try:
                 self._start(deadline, (f":{number}",), ("-nolisten", "unix"))
                 return
             except self._error as error:
-                if not (getattr(error, "exited", False) and _abstract_name_held(number)):
+                # The server's own line has no race: the holder may have stopped by
+                # now. With debug on it went to the terminal, leaving the name.
+                if not getattr(error, "exited", False) or not (
+                    TAKEN_MESSAGE in str(error) or _abstract_name_held(number)
+                ):
                     raise
         raise self._error(
             f"{self._name} found no free display from :{READONLY_DISPLAYS[0]} to "
@@ -299,7 +319,8 @@ class VirtualDisplay:
             raise self._error(f"{self._name} wrote non-integer display: {buf!r}")
 
     def kill(self) -> None:
-        """Stop Xvfb if it is running, and remove its lock and socket either way.
+        """Stop Xvfb if it is running, and remove its lock and socket either way,
+        except on the abstract path, where neither file is ours.
 
         The cleanup deliberately does NOT depend on whether we did the killing.
         It used to: the whole body sat behind `self.proc.poll() is None`, so a

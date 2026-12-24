@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import * as path from "node:path";
 import { inflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import { type GpuDevice, GpuDisplay } from "../src/gpudisplay.js";
 import { Camoufox } from "../src/sync_api.js";
 
 /** RGB of the top left pixel: every PNG filter leaves it as stored. */
@@ -27,6 +28,10 @@ describe.runIf(process.env.CAMOUFOX_READONLY_X11)(
 		it("draws on its own display and leaves :0 alone", {
 			timeout: 180_000,
 		}, async () => {
+			// virtual-gpu refuses the mount before it looks at its GPU.
+			await expect(new GpuDisplay({} as GpuDevice).get()).rejects.toThrow(
+				"read-only mount",
+			);
 			const browser: any = await Camoufox({
 				executable_path: process.env.CAMOUFOX_EXECUTABLE,
 				headless: "virtual",

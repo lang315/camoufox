@@ -374,12 +374,15 @@ func TestLaunchManagedDisplayRefusals(t *testing.T) {
 	}
 }
 
-// numberedDisplayScript takes the number it is given and records it. TAKEN
-// numbers exit as a lost race does; readOnlyX11 lists their abstract names.
+// numberedDisplayScript takes the number it is given (7 when it is given none)
+// and records it. A TAKEN number exits with Xvfb's line for a number already
+// bound; a HELD one exits silently with its abstract name listed in the fake
+// /proc/net/unix.
 const numberedDisplayScript = `#!/bin/sh
-number=${3#:}
+case $3 in :*) number=${3#:};; *) number=7;; esac
 echo "$3 $*" >> "$FAKE_DIR/starts"
-case " $TAKEN " in *" $number "*) exit 1;; esac
+case " $TAKEN " in *" $number "*) echo "_XSERVTransMakeAllCOTSServerListeners: server already running" >&2; exit 1;; esac
+case " $HELD " in *" $number "*) echo "0: 2 0 10000 1 1 8 @/tmp/.X11-unix/X$number" >> "$FAKE_DIR/unix"; exit 1;; esac
 if [ -n "$BROKEN" ]; then
 	head -c 100000 /dev/zero | tr '\0' x >&2
 	echo "Fatal server error: no fonts" >&2
@@ -429,20 +432,21 @@ func TestStartVirtualDisplayUnderAReadOnlySocketFolder(t *testing.T) {
 	// :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
 	dir := readOnlyX11(t, "X100")
 	writeFile(t, filepath.Join(dir, ".X99-lock"), "")
-	t.Setenv("TAKEN", "101")
+	t.Setenv("TAKEN", "102")
+	t.Setenv("HELD", "103")
 	d, err := startVirtualDisplay(context.Background(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Another server's file under our number: none there is ours.
-	lock := filepath.Join(dir, ".X102-lock")
+	lock := filepath.Join(dir, ".X104-lock")
 	writeFile(t, lock, "")
 	d.kill()
-	if d.number != 102 {
-		t.Errorf("display :%d, want :102", d.number)
+	if d.number != 104 {
+		t.Errorf("display :%d, want :104", d.number)
 	}
-	if got := startedNumbers(t, dir); !slices.Equal(got, []string{":101", ":102"}) {
-		t.Errorf("started %q, want :101 then :102", got)
+	if got := startedNumbers(t, dir); !slices.Equal(got, []string{":102", ":103", ":104"}) {
+		t.Errorf("started %q, want :102, :103 then :104", got)
 	}
 	if got := readFile(t, filepath.Join(dir, "starts")); !strings.HasSuffix(got, "-nolisten unix") {
 		t.Errorf("args %q, want them to end in -nolisten unix", got)

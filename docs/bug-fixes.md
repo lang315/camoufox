@@ -16,10 +16,10 @@ later change should read first.
 
 - **Symptom**: `CannotExecuteXvfb: Xvfb did not report a display (got b'', exit=1)`, with nothing about why.
 - **Cause**: WSLg mounts `/tmp/.X11-unix` read-only, so Xvfb cannot create its socket on any number: each launcher starts it with `-displayfd` alone (`VirtualDisplay.get()` in `virtdisplay.py` and `virtdisplay.ts`, `startVirtualDisplay` in `virtdisplay.go`), and sent its stderr to `/dev/null`.
-- **Fix**: there, the three launchers start Xvfb with `-nolisten unix` on an explicit number from :99 to :199, and `virtual-gpu` raises at once (Xorg is reached by path). Every early exit now quotes the last 4 KiB of the server's stderr, kept in an unlinked file so that the server cannot block on it.
+- **Fix**: there, the three launchers start Xvfb with `-nolisten unix` on an explicit number from :99 to :199, and `virtual-gpu` raises on a read-only mount (Xorg is reached by path, and Xorg.wrap starts it as root, so a folder only root can write to is no refusal). Outside debug, every exit before a display is reported now quotes the last 4 KiB of the server's stderr, kept in an unlinked file so that the server cannot block on it. The decision is [`displayfd-not-lockfile-scan`](../ci/tribal-rules.yml).
 - **Tried and dropped**: `-nolisten unix` with `-displayfd` choosing the number. WSLg's `X0` has no abstract socket, so it chose `:0`, and other programs' `DISPLAY=:0` then reached the hidden Xvfb.
 - **Evidence**: in an `ubuntu:24.04` container under `ci/readonly_x11.sh`, `VirtualDisplay().get()` raises the symptom with `main`'s launcher and returns `:99` with `X0` still `:0` with the fix. `tests.yml` launches the browser there with all three launchers.
-- **What misled**: a failing Xvfb writes about 12 MB, one block per display number, so the one line that says why is easy to lose.
+- **What misled**: a failing Xvfb writes about 12 MB, one block per display number, so the one line that says why is easy to lose. The first version of the fix passed CI and 9 of 9 mutations with two bugs: it told a taken number by reading `/proc/net/unix` after its Xvfb had exited, which fails when the holder has stopped by then, and its tests used a fixed fake of that file that could not show the race; and it refused `virtual-gpu` wherever the launcher's user could not write the folder, although Xorg runs as root.
 
 ## #828: the resolver picked a Playwright suite above pythonlib's ceiling
 

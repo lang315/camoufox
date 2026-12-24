@@ -345,6 +345,7 @@ describe("an Xvfb that does not report a display (#722)", () => {
 	const savedPath = process.env.PATH;
 	afterEach(() => {
 		delete process.env.TAKEN;
+		delete process.env.HELD;
 		delete process.env.BROKEN;
 		try {
 			fs.chmodSync(path.join(X11.dir, ".X11-unix"), 0o755);
@@ -384,12 +385,14 @@ describe("an Xvfb that does not report a display (#722)", () => {
 	});
 
 	// A read-only /tmp/.X11-unix (WSLg, #833). The fake takes the number it is
-	// given and records it; TAKEN numbers exit as a lost race does, with their
+	// given (7 when it is given none) and records it. A TAKEN number exits with
+	// Xvfb's line for a number already bound; a HELD one exits silently with its
 	// abstract name listed in the fake /proc/net/unix.
 	const NUMBERED = `#!/bin/sh
-number=\${3#:}
+case $3 in :*) number=\${3#:};; *) number=7;; esac
 echo "$3 $*" >> "$FAKE_DIR/starts"
-case " $TAKEN " in *" $number "*) exit 1;; esac
+case " $TAKEN " in *" $number "*) echo "_XSERVTransMakeAllCOTSServerListeners: server already running" >&2; exit 1;; esac
+case " $HELD " in *" $number "*) echo "0: 2 0 10000 1 1 8 @/tmp/.X11-unix/X$number" >> "$FAKE_DIR/proc_net_unix"; exit 1;; esac
 if [ -n "$BROKEN" ]; then
 	head -c 100000 /dev/zero | tr '\\0' x >&2
 	echo "Fatal server error: no fonts" >&2
@@ -426,12 +429,13 @@ exec sleep 60
 		// :99 has a lock, :100 a path socket only (WSLg's X0), :101 an abstract one.
 		readOnlyX11(["X100"]);
 		fs.writeFileSync(path.join(dir, ".X99-lock"), "");
-		process.env.TAKEN = "101";
+		process.env.TAKEN = "102";
+		process.env.HELD = "103";
 		const vd = new VirtualDisplay();
-		const lock = path.join(dir, ".X102-lock");
+		const lock = path.join(dir, ".X104-lock");
 		try {
-			expect(await vd.get()).toBe(":102");
-			expect(starts()).toEqual([":101", ":102"]);
+			expect(await vd.get()).toBe(":104");
+			expect(starts()).toEqual([":102", ":103", ":104"]);
 			expect(fs.readFileSync(path.join(dir, "starts"), "utf-8")).toMatch(
 				/-nolisten unix\n$/,
 			);
@@ -441,6 +445,14 @@ exec sleep 60
 			vd.kill();
 		}
 		expect(fs.existsSync(lock)).toBe(true);
+
+		// Started again once the folder is writable, its files are its own.
+		fs.chmodSync(path.join(dir, ".X11-unix"), 0o755);
+		expect(await vd.get()).toBe(":7");
+		const own = path.join(dir, ".X7-lock");
+		fs.writeFileSync(own, "");
+		vd.kill();
+		expect(fs.existsSync(own)).toBe(false);
 	});
 
 	it("starts a broken Xvfb once and shows the tail of its stderr", async () => {
@@ -456,14 +468,33 @@ exec sleep 60
 		expect(starts()).toEqual([":99"]);
 	});
 
-	it("refuses virtual-gpu under a read-only folder", async () => {
+	it("refuses virtual-gpu on a read-only mount", async () => {
 		readOnlyX11();
+		X11.access = () => {
+			throw Object.assign(new Error("EROFS"), { code: "EROFS" });
+		};
 		const get = new GpuDisplay({} as GpuDevice).get();
 		await expect(get).rejects.toThrow(CannotExecuteXorg);
 		await expect(new GpuDisplay({} as GpuDevice).get()).rejects.toThrow(
-			"/tmp/.X11-unix is not writable",
+			"/tmp/.X11-unix is on a read-only mount",
 		);
 		expect(fs.existsSync(path.join(dir, "starts"))).toBe(false);
+	});
+
+	it("leaves a folder only root can write to Xorg", async () => {
+		readOnlyX11(); // 0555 on a normal mount, as root's 0755 is to a user
+		const proto = GpuDisplay.prototype as any;
+		vi.spyOn(proto, "command").mockReturnValue([path.join(dir, "bin", "Xvfb")]);
+		vi.spyOn(proto, "ready").mockResolvedValue(undefined);
+		const gpu = new GpuDisplay({} as GpuDevice);
+		try {
+			expect(await gpu.get()).toBe(":7");
+			expect(fs.readFileSync(path.join(dir, "starts"), "utf-8")).not.toContain(
+				"-nolisten",
+			);
+		} finally {
+			gpu.kill();
+		}
 	});
 
 	it("lets a timed-out Xvfb remove its own socket", async () => {
