@@ -22,6 +22,8 @@ later change should read first.
 
 **Fix.** DirectWrite needs five properties of a face to build the same collection: family name, face name, weight, stretch and style. `browser/scripts/data/windows-font-table.tsv` holds them, written by DirectWrite itself (`windows-font-table.cpp`), and `BundledFontTable.hpp` builds a font set from it without opening a file. When a file name or size in the folder differs, the browser reads the files as before and logs why. [FONTS.md](FONTS.md#the-windows-font-table) says when to make a new table.
 
+The launchers no longer set `fission.webContentIsolationStrategy` to 0 there, so a cross-site iframe has its own process again. A new site in a tab and a page of cross-site iframes cost what a process costs, more than with the pref (`windows-font-table-keeps-site-isolation` in `ci/tribal-rules.yml`).
+
 Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (runs 51402919678 and 51409297882):
 
 - `IDWriteFontSetBuilder1::AddFontFile` still parses the files: 15% faster.
@@ -34,6 +36,7 @@ Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (ru
 - `windows-bundled-font-table.py` is red on the build before the fix, 51291986730 (run 51423198178), and green on build 51429824231 (run 51460746018).
 - With uBlock Origin and its compiled lists, as a release ships, medians of 8 interleaved rounds (run 51469029426): the first page went from 15.9 to 2.8 s and a new tab from 7.1 to 1.5 s (Linux) and 1.8 s (macOS). A Windows identity on the same runner took 2.3 and 0.56 s.
 - A new tab is still slower than a Windows identity's. Building the font set costs about 0.2 s in a process, a new tab starts two, and in the first seconds they compete with the browser's own startup. After 8 s of rest a new tab takes 0.77 against 0.43 s (run 51479030204).
+- The launchers' tests that no launch sets that pref fail on the code before, for a Linux and a macOS identity on a Windows host, in all three languages.
 - 360 launches of the build, no hang and no failure (run 51469029426).
 
 **What misled the investigation.**
@@ -53,7 +56,7 @@ Tried and left out, timed outside the browser with a control of 2.8 to 3.5 s (ru
 
 ## #788: every new site took about 3 s on a Windows host with another OS's identity
 
-**Resolved by:** #788, for page loads. The cause itself is #345, which stays open.
+**Resolved by:** #788, for page loads. The cause itself was #345, whose fix removed the pref below from the launchers.
 
 **Symptom.** With site isolation back in a driven browser, `driven-cross-site-frames.py` needed minutes on Windows. A launch with `os="linux"` took 2.8 to 2.9 s for each new site, and 8.0 to 8.5 s for a page with four cross-site iframes, against 0.03 to 0.12 s on the build before the sync.
 
