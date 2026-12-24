@@ -266,17 +266,14 @@ def _cmap_from_file(path):
 def bundle_families(dirs):
     """Every family name the Windows *artifact* carries.
 
-    NOT `bundle/fonts/windows`. `Makefile:190` is
-    `package-windows: ... --fonts macos linux` -- the packager bundles every OS
-    except the target's own, because the host supplies its own (CLAUDE.md
-    lesson 1). A Windows build therefore ships the macOS and Linux families and
-    ships no Windows ones. Subtracting the wrong directory would leave bundled
-    macOS/Linux names in the candidate pool, and a "reachable" reading there
-    would be the bundled copy rather than anything the host installed.
+    `package-windows` in `browser/Makefile` bundles the fonts of all three OSes,
+    so a family can be both bundled and installed on the host. It must leave the
+    candidate pool: a "reachable" reading there could be the bundled copy rather
+    than the one the host installed.
 
-    `scripts/package.py:91-97` flattens the per-OS subdirectories for non-Linux
-    targets, so the artifact's font directory is flat; the walk is recursive so
-    the same code reads either shape.
+    `browser/scripts/package.py` flattens the font groups for non-Linux targets,
+    while a checkout keeps one directory per group; the walk is recursive so the
+    same code reads either shape.
 
     Returns {casefolded name: first-seen original spelling}.
     """
@@ -335,11 +332,10 @@ def host_cmaps(root=r"C:\Windows\Fonts"):
 def bundle_cmaps(dirs):
     """{casefolded name: (original spelling, set of codepoints)} for the ARTIFACT.
 
-    Not derivable from host_cmaps: Makefile:190 packages Windows with
-    `--fonts macos linux`, so the normal case is a bundled family the host does
-    not have, which contributes no cmap to host_cmaps at all. choose_codepoint
-    subtracts this coverage because such a family answers the codepoint under
-    the masked launch legitimately.
+    Not derivable from host_cmaps: the artifact also bundles macOS and Linux
+    families the host does not have, and those contribute no cmap to host_cmaps
+    at all. choose_codepoint subtracts this coverage because such a family
+    answers the codepoint under the masked launch legitimately.
     """
     out = {}
     for d in dirs:
@@ -444,16 +440,15 @@ def choose_codepoint(host_cmaps, bundle_cmaps, bundled_keys, launch_keys):
 
     `bundle_cmaps` is separate from `host_cmaps` and load-bearing. Filtering
     only on `key in bundled_keys` while iterating host_cmaps excludes bundled
-    families that are ALSO installed on the host -- and Makefile:190 packages a
-    Windows artifact with `--fonts macos linux`, so the normal case is a bundled
-    family the host does NOT have. Such a family contributes no cmap to
-    host_cmaps, is invisible to a name-only filter, and would answer the
-    codepoint under the masked launch legitimately -- which this arm would then
-    score as a leak.
+    families that are ALSO installed on the host -- and the artifact bundles
+    macOS and Linux families too, which the host does NOT have. Such a family
+    contributes no cmap to host_cmaps, is invisible to a name-only filter, and
+    would answer the codepoint under the masked launch legitimately -- which
+    this arm would then score as a leak.
 
     Dot-prefixed families are skipped on BOTH sides, which the task brief did
     only on the `by_cp` side. That asymmetry made the arm structurally
-    impossible to run: `bundle/fonts/macos` ships `.LastResort`, whose format-13
+    impossible to run: the macOS fonts include `.LastResort`, whose format-13
     cmap covers all 1114112 codepoints, so a single dot-prefixed face put every
     codepoint into `covered_elsewhere` and `usable` was empty on a real host.
     Measured on the round-3 Windows artifact: 0 candidates with the brief's
@@ -855,9 +850,9 @@ def judge(results):
         # close #87 on "both halves GREEN" while one half never ran -- a
         # silently absent measurement reading exactly like a passing one
         # (CLAUDE.md lesson 3). The risk is real: covered_elsewhere subtracts
-        # every bundled family's coverage, a Windows artifact bundles the macOS
-        # and Linux sets including Noto (Makefile:190), and the search window is
-        # only 0x0100..0x2FFF.
+        # every bundled family's coverage, a Windows artifact bundles all three
+        # OSes' fonts including Noto, and the search window is only
+        # 0x0100..0x2FFF.
         verdicts.append(_v("bare", "codepoint", "unscored",
                            "NOT RUN: %s" % ((results.get("codepoint") or {})
                                             .get("chosen_reason") or
@@ -917,7 +912,7 @@ def build_launch_list(bundled, host, size):
     leading '.' to `FontVisibility::Hidden`; the Windows equivalent has no such
     rule, so their behaviour differs by platform for reasons unrelated to the
     gate under test, which makes them a poor control either way. 46 of them ship
-    in `bundle/fonts/macos` and they sort to the front alphabetically, so an
+    in the macOS fonts and they sort to the front alphabetically, so an
     unfiltered list is made entirely of them.
     """
     seeds_used = [s for s in WINDOWS_BASE_SEED if s.casefold() in host]
@@ -1225,17 +1220,14 @@ def self_test():
           '"Arial,Segoe UI"' in (INIT_JS % json.dumps(",".join(["Arial", "Segoe UI"]))))
 
     # The bundle reader against the repo, when fontTools is present. This is the
-    # one check that touches real data, and it is what would catch the
-    # bundle/fonts/windows mistake: a Windows artifact ships macos+linux.
+    # one check that touches real data.
     print("bundle reader (repo):")
-    repo = Path(__file__).resolve().parents[3]
-    dirs = [repo / "bundle" / "fonts" / "macos", repo / "bundle" / "fonts" / "linux"]
-    check("bundle/fonts/{macos,linux} are extracted (make fonts-extract)",
-          all(d.is_dir() for d in dirs))
-    if all(d.is_dir() for d in dirs):
+    fonts_dir = Path(__file__).resolve().parents[3] / "bundle" / "fonts"
+    check("browser/bundle/fonts is extracted (make fonts-extract)", fonts_dir.is_dir())
+    if fonts_dir.is_dir():
         try:
-            fams = bundle_families(dirs)
-            check("reads >100 families from bundle/fonts/{macos,linux}", len(fams) > 100)
+            fams = bundle_families([fonts_dir])
+            check("reads >100 families from browser/bundle/fonts", len(fams) > 100)
             check("keys are casefolded", all(k == k.casefold() for k in fams))
         except ImportError:
             print("  fontTools not installed -- skipped")
@@ -1259,7 +1251,7 @@ def self_test():
           choose_codepoint({"beta": ("Beta", {0x0200})}, {}, set(), {"beta"})[0] is None)
     check("out-of-window codepoints are not chosen",
           choose_codepoint({"a": ("A", {0x0041, 0x3000})}, {}, set(), set())[0] is None)
-    # bundle/fonts/macos ships .LastResort, whose cmap covers all 1114112
+    # The macOS fonts include .LastResort, whose cmap covers all 1114112
     # codepoints. Counting it as bundle coverage empties `usable` on any real
     # host, which is what made this arm report NOT RUN on the first attempt.
     check("a dot-prefixed bundled family does not swallow every codepoint",
@@ -1363,9 +1355,10 @@ def self_test():
 
 NOT_VERIFIED = """
 NOT verified by this run:
-  * The macOS host. Makefile:178 is `package-macos: ... --fonts windows linux`,
-    so a macOS build bundles every OS except its own and the macOS host-font
-    question stays unmeasured. Nothing here says anything about it.
+  * The macOS host. `package-macos` in browser/Makefile passes
+    `--fonts windows linux`, so a macOS build bundles every OS except its own
+    and the macOS host-font question stays unmeasured. Nothing here says
+    anything about it.
   * Per-user font installs under %LOCALAPPDATA%\\Microsoft\\Windows\\Fonts.
     Only the machine-wide C:\\Windows\\Fonts directory is enumerated.
   * Any family not installed on this particular machine, and any family whose
@@ -1411,12 +1404,12 @@ def main(argv=None):
     ap.add_argument("--executable-path", help="path to camoufox.exe (required for a real run)")
     ap.add_argument("--bundle-dir", action="append", default=[],
                     help="the artifact's font directory. Repeatable. This is what the "
-                         "binary bundles; a Windows build bundles the macOS and Linux "
-                         "families (Makefile:190), never the Windows ones.")
+                         "binary bundles.")
     ap.add_argument("--repo-root", default=None,
                     help="explicit alternative to --bundle-dir: reads "
-                         "<root>/browser/bundle/fonts/macos and .../linux. Not a default; "
-                         "a real run must name one or the other.")
+                         "<root>/browser/bundle/fonts, every group of which a Windows "
+                         "build bundles. Not a default; a real run must name one or the "
+                         "other.")
     ap.add_argument("--out", "--json", dest="out", default=None,
                     help="write the JSON result object here")
     ap.add_argument("--headful", action="store_true",
@@ -1447,18 +1440,15 @@ def main(argv=None):
     # No silent fallback to this checkout's bundle directories. The authoritative
     # answer to "what does this binary bundle" is the artifact's own font
     # directory; a repo checkout is a proxy that can drift from the binary under
-    # test, and getting this set wrong silently changes the candidate pool
-    # (Makefile:190 -- a Windows artifact bundles macOS and Linux, never Windows).
+    # test, and getting this set wrong silently changes the candidate pool.
     if args.bundle_dir:
         bundle_dirs = [Path(d) for d in args.bundle_dir]
     elif args.repo_root:
-        root = Path(args.repo_root)
-        bundle_dirs = [root / "browser" / "bundle" / "fonts" / "macos",
-                       root / "browser" / "bundle" / "fonts" / "linux"]
+        bundle_dirs = [Path(args.repo_root) / "browser" / "bundle" / "fonts"]
     else:
         ap.error("--bundle-dir is required for a real run: point it at the extracted "
                  "artifact's own fonts directory. Pass --repo-root instead only if you "
-                 "deliberately want this checkout's browser/bundle/fonts/{macos,linux}.")
+                 "deliberately want this checkout's browser/bundle/fonts.")
     missing = [str(d) for d in bundle_dirs if not d.is_dir()]
     if missing:
         print("FATAL: bundle directory not found: %s" % ", ".join(missing))
