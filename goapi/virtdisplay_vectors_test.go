@@ -6,7 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -26,6 +29,12 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 			failure
 		}
 		Errors   map[string]failure
+		Readonly struct {
+			First, Last int
+			Tail        int     `json:"stderr_tail_bytes"`
+			GPU         failure `json:"gpu"`
+			NoneFree    failure `json:"none free"`
+		}
 		TimeoutS float64 `json:"timeout_s"`
 		ReapS    float64 `json:"reap_timeout_s"`
 	}
@@ -87,6 +96,25 @@ func TestVirtualDisplayMatchesPythonlib(t *testing.T) {
 		_, err := startVirtualDisplay(t.Context(), false)
 		check(name, err, want)
 		displayHostOS = old
+	}
+	ro := vectors.Readonly
+	if ro.First != firstReadonlyDisplay || ro.Last != lastReadonlyDisplay || ro.Tail != stderrTailBytes {
+		t.Errorf("read-only range %d-%d, tail %d, want %+v", firstReadonlyDisplay, lastReadonlyDisplay, stderrTailBytes, ro)
+	}
+	dir := readOnlyX11(t, "")
+	oldAccess := dirAccess
+	dirAccess = func(string) error { return syscall.EROFS }
+	t.Cleanup(func() { dirAccess = oldAccess })
+	_, err = startGPUDisplay(t.Context(), gpuDevice{}, false, true)
+	if !errors.Is(err, ErrCannotExecuteXorg) || err.Error() != "camoufox: "+ro.GPU.Message {
+		t.Errorf("gpu: %v, want %q", err, ro.GPU.Message)
+	}
+	for n := ro.First; n <= ro.Last; n++ {
+		writeScript(t, filepath.Join(dir, ".X"+strconv.Itoa(n)+"-lock"), "")
+	}
+	_, err = startVirtualDisplay(t.Context(), false)
+	if !errors.Is(err, ErrCannotExecuteXvfb) || err.Error() != "camoufox: "+ro.NoneFree.Message {
+		t.Errorf("none free: %v, want %q", err, ro.NoneFree.Message)
 	}
 	if want := time.Duration(vectors.TimeoutS * float64(time.Second)); displayfdTimeout != want {
 		t.Errorf("displayfd timeout %v, want %v", displayfdTimeout, want)

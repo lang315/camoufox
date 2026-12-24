@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -178,6 +179,37 @@ func TestLaunchVirtualGPURefusals(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestStartGPUDisplayRefusesAReadOnlyMount(t *testing.T) {
+	g := gpuDevice{pciAddress: "0000:03:00.0"}
+	dir, _, _ := fakeXorg(t, fakeXorgScript, g.pciAddress)
+	old := dirAccess
+	dirAccess = func(string) error { return syscall.EROFS }
+	t.Cleanup(func() { dirAccess = old })
+	_, err := startGPUDisplay(context.Background(), g, false, true)
+	if !errors.Is(err, ErrCannotExecuteXorg) || !strings.Contains(err.Error(), "is on a read-only mount") {
+		t.Fatalf("startGPUDisplay: %v, want the read-only mount refusal", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "args")); !os.IsNotExist(err) {
+		t.Errorf("Xorg was started (%v)", err)
+	}
+}
+
+// A folder only root can write to is no refusal: Xorg.wrap starts Xorg as root.
+func TestStartGPUDisplayWithAFolderOnlyRootWrites(t *testing.T) {
+	g := gpuDevice{pciAddress: "0000:03:00.0"}
+	dir, _, _ := fakeXorg(t, fakeXorgScript, g.pciAddress)
+	folder := filepath.Join(dir, ".X11-unix")
+	if err := os.Chmod(folder, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(folder, 0o755) })
+	d, err := startGPUDisplay(context.Background(), g, false, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.kill()
 }
 
 // The display starts as Python's does: Xorg takes its config by name as a user,

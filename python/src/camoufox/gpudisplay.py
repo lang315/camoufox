@@ -29,7 +29,7 @@ from .exceptions import (
     GpuVtTakeover,
     NoGpuFound,
 )
-from .virtdisplay import VirtualDisplay
+from .virtdisplay import VirtualDisplay, _socket_dir_read_only
 
 # Names the card when the `gpu` launch option is not given.
 GPU_ENV_VAR = 'CAMOUFOX_GPU'
@@ -467,7 +467,18 @@ class GpuDisplay(VirtualDisplay):
     def _log(self) -> str:
         return self._temp_files[1] if self._temp_files else f'/var/log/Xorg.{self._display}.log'
 
+    def _abstract_only(self) -> bool:
+        return False  # Xorg.wrap starts Xorg as root; get() refuses a read-only mount
+
     def get(self) -> str:
+        self._assert_linux()
+        # Xorg has no abstract-only fallback: its held client connects by path (#833).
+        if self.proc is None and _socket_dir_read_only():
+            raise CannotExecuteXorg(
+                '/tmp/.X11-unix is on a read-only mount (as WSLg has it), so Xorg cannot create '
+                'its socket there. Use the Xvfb virtual display instead, or make the folder '
+                'writable.'
+            )
         self._vt = _read(ACTIVE_VT) or None
         return super().get()
 
