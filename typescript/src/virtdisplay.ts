@@ -5,6 +5,8 @@
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import {
 	CannotExecuteXvfb,
 	CannotFindXvfb,
@@ -20,6 +22,82 @@ export const DISPLAYFD_READ_TIMEOUT_MS = 30_000;
 
 /** How long to wait for a server whose -displayfd pipe closed to be reaped (#763). */
 export const EXIT_REAP_TIMEOUT_MS = 5_000;
+
+/**
+ * WSLg mounts /tmp/.X11-unix read-only (#833). There Xvfb gets only its abstract socket, on an explicit number from
+ * this range. See displayfd-not-lockfile-scan in ci/tribal-rules.yml.
+ */
+export const FIRST_READONLY_DISPLAY = 99;
+export const LAST_READONLY_DISPLAY = 199;
+
+/** What an X server says when another one holds the number it was given. */
+const TAKEN_MESSAGE = "server already running";
+
+/** How much of a server's stderr an early-exit error quotes. */
+export const STDERR_TAIL_BYTES = 4096;
+
+/** Where the X locks and sockets are; tests point it elsewhere. */
+export const X11 = {
+	dir: "/tmp",
+	procNetUnix: "/proc/net/unix",
+	access: fs.accessSync,
+};
+
+/** access(2)'s errno for writing the socket folder; "" if allowed or if there is none. */
+function socketDirError(): string {
+	const folder = `${X11.dir}/.X11-unix`;
+	try {
+		if (!fs.statSync(folder).isDirectory()) return "";
+	} catch {
+		return "";
+	}
+	try {
+		X11.access(folder, fs.constants.W_OK);
+		return "";
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code ?? "EACCES";
+	}
+}
+
+/** A read-only mount, where not even root can create a socket. */
+export function socketDirReadOnly(): boolean {
+	return socketDirError() === "EROFS";
+}
+
+function abstractNameHeld(number: number): boolean {
+	const name = `@/tmp/.X11-unix/X${number}`;
+	let sockets: string;
+	try {
+		sockets = fs.readFileSync(X11.procNetUnix, "utf-8");
+	} catch {
+		return false; // the server's own error is then thrown
+	}
+	return sockets
+		.split("\n")
+		.some((line) => line.trim().split(/\s+/).at(-1) === name);
+}
+
+/** A file, not a pipe: the server can never block writing to it. */
+function openStderr(): number {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-x-"));
+	try {
+		return fs.openSync(path.join(dir, "stderr"), "w+");
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+function tail(fd: number | null): string {
+	if (fd === null) return ""; // debug: it went to the terminal
+	const size = fs.fstatSync(fd).size;
+	const buf = Buffer.alloc(Math.min(size, STDERR_TAIL_BYTES));
+	fs.readSync(fd, buf, 0, buf.length, size - buf.length);
+	const text = buf.toString("utf-8").trim();
+	return text ? `\nIts stderr ends:\n${text}` : "";
+}
+
+/** A server that exited before it reported a display. */
+const EXITED = Symbol("exited");
 
 /**
  * Xvfb root geometry for headless="virtual". The off-root occlusion and
@@ -63,6 +141,8 @@ export class VirtualDisplay {
 	protected _display: number | null = null;
 	/** What get() calls the server in its errors. */
 	protected serverName = "Xvfb";
+	/** The server has no lock or socket file (the read-only folder path). */
+	private abstractOnly = false;
 
 	constructor(debug: boolean = false, screen?: string, composite?: boolean) {
 		this.debug = debug;
@@ -150,7 +230,7 @@ export class VirtualDisplay {
 		return [this.setprivPath, "--pdeathsig", "TERM"];
 	}
 
-	/** The server's argv, less -displayfd, which get() adds. */
+	/** The server's argv, less -displayfd, which start() adds. */
 	protected command(): string[] {
 		return [this.xvfbPath, ...this.xvfbArgs];
 	}
@@ -180,16 +260,84 @@ export class VirtualDisplay {
 		VirtualDisplay.assertLinux();
 
 		if (this.proc === null) {
-			const [program, ...args] = this.command();
-			const cmd = [...this.wrapper(), program, "-displayfd", "3", ...args];
-			if (this.debug) {
-				console.log("Starting virtual display:", cmd.join(" "));
+			const deadline = Date.now() + this.displayfdTimeoutMs;
+			this.abstractOnly = this.needsAbstractOnly();
+			if (this.abstractOnly) {
+				await this.startAbstract(deadline);
+			} else {
+				await this.start(deadline);
 			}
+			await this.ready();
+		} else if (this.debug) {
+			console.log(`Using virtual display: ${this._display}`);
+		}
+
+		return `:${this._display}`;
+	}
+
+	/** Whether the server cannot create its socket file, running as this user. */
+	protected needsAbstractOnly(): boolean {
+		return socketDirError() !== "";
+	}
+
+	/**
+	 * Start on the first free number. The server binds its abstract socket
+	 * atomically, and that bind decides; the checks before it only save a failed
+	 * start and avoid shadowing a server that has a path socket alone.
+	 */
+	private async startAbstract(deadline: number): Promise<void> {
+		for (let n = FIRST_READONLY_DISPLAY; n <= LAST_READONLY_DISPLAY; n++) {
+			if (
+				abstractNameHeld(n) ||
+				fs.existsSync(`${X11.dir}/.X11-unix/X${n}`) ||
+				fs.existsSync(`${X11.dir}/.X${n}-lock`)
+			) {
+				continue;
+			}
+			try {
+				await this.start(deadline, [`:${n}`], ["-nolisten", "unix"]);
+				return;
+			} catch (error) {
+				// The server's own line has no race: the holder may have stopped by
+				// now. With debug on it went to the terminal, leaving the name.
+				const taken =
+					EXITED in (error as object) &&
+					((error as Error).message.includes(TAKEN_MESSAGE) ||
+						abstractNameHeld(n));
+				if (!taken) throw error;
+			}
+		}
+		throw this.error(
+			`${this.serverName} found no free display from :${FIRST_READONLY_DISPLAY} to ` +
+				`:${LAST_READONLY_DISPLAY} (/tmp/.X11-unix is not writable)`,
+		);
+	}
+
+	private async start(
+		deadline: number,
+		before: string[] = [],
+		after: string[] = [],
+	): Promise<void> {
+		const [program, ...args] = this.command();
+		const cmd = [
+			...this.wrapper(),
+			program,
+			"-displayfd",
+			"3",
+			...before,
+			...args,
+			...after,
+		];
+		if (this.debug) {
+			console.log("Starting virtual display:", cmd.join(" "));
+		}
+		const stderr = this.debug ? null : openStderr();
+		try {
 			this.proc = spawn(cmd[0], cmd.slice(1), {
 				stdio: [
 					"ignore",
 					this.debug ? "inherit" : "ignore",
-					this.debug ? "inherit" : "ignore",
+					stderr ?? "inherit",
 					"pipe",
 				],
 				detached: true,
@@ -208,7 +356,7 @@ export class VirtualDisplay {
 				throw this.error(`Could not open ${this.serverName}'s -displayfd pipe`);
 			}
 
-			const raw = await this.readDisplayNumber(displayFd);
+			const raw = await this.readDisplayNumber(displayFd, deadline, stderr);
 			const parsed = Number.parseInt(raw.trim(), 10);
 			if (Number.isNaN(parsed)) {
 				this.kill();
@@ -217,32 +365,35 @@ export class VirtualDisplay {
 				);
 			}
 			this._display = parsed;
-			await this.ready();
-		} else if (this.debug) {
-			console.log(`Using virtual display: ${this._display}`);
+		} finally {
+			if (stderr !== null) fs.closeSync(stderr);
 		}
-
-		return `:${this._display}`;
 	}
 
 	/**
 	 * How the server ended. The pipe's EOF can come before the exit (#763), so
 	 * this waits a bounded time for it rather than reading exitCode at once.
 	 */
-	private exitStatus(proc: ChildProcess): Promise<string> {
-		const status = () =>
-			proc.exitCode !== null
-				? `exit=${proc.exitCode}`
-				: `signal=${proc.signalCode}`;
+	private exitStatus(
+		proc: ChildProcess,
+	): Promise<{ text: string; exited: boolean }> {
+		const status = () => ({
+			text:
+				proc.exitCode !== null
+					? `exit=${proc.exitCode}`
+					: `signal=${proc.signalCode}`,
+			exited: true,
+		});
 		if (proc.exitCode !== null || proc.signalCode !== null) {
 			return Promise.resolve(status());
 		}
 		return new Promise((resolve) => {
 			const timer = setTimeout(
 				() =>
-					resolve(
-						`still running ${EXIT_REAP_TIMEOUT_MS}ms after closing the pipe`,
-					),
+					resolve({
+						text: `still running ${EXIT_REAP_TIMEOUT_MS}ms after closing the pipe`,
+						exited: false,
+					}),
 				EXIT_REAP_TIMEOUT_MS,
 			);
 			proc.once("exit", () => {
@@ -252,12 +403,16 @@ export class VirtualDisplay {
 			// A failed spawn never exits; its 'error' ends the wait.
 			proc.once("error", () => {
 				clearTimeout(timer);
-				resolve("did not start");
+				resolve({ text: "did not start", exited: false });
 			});
 		});
 	}
 
-	private readDisplayNumber(stream: NodeJS.ReadableStream): Promise<string> {
+	private readDisplayNumber(
+		stream: NodeJS.ReadableStream,
+		deadline: number,
+		stderr: number | null,
+	): Promise<string> {
 		return new Promise<string>((resolve, reject) => {
 			let buf = "";
 			let settled = false;
@@ -291,7 +446,7 @@ export class VirtualDisplay {
 						),
 					);
 				});
-			}, this.displayfdTimeoutMs);
+			}, deadline - Date.now());
 
 			stream.on("data", (chunk) => {
 				buf += chunk.toString();
@@ -307,11 +462,13 @@ export class VirtualDisplay {
 					}
 					void this.exitStatus(proc).then((status) => {
 						this.kill();
-						reject(
-							this.error(
-								`${this.serverName} did not report a display (got '${buf}', ${status})`,
-							),
+						const error = this.error(
+							`${this.serverName} did not report a display (got '${buf}', ${status.text})${tail(stderr)}`,
 						);
+						if (status.exited) {
+							Object.assign(error, { [EXITED]: true });
+						}
+						reject(error);
 					});
 				});
 			});
@@ -327,7 +484,8 @@ export class VirtualDisplay {
 	}
 
 	/**
-	 * Stop Xvfb if it is running, and remove its lock and socket either way: a
+	 * Stop Xvfb if it is running, and remove its lock and socket either way (on
+	 * the abstract path neither is ours): a
 	 * killed Xvfb leaves its socket behind, and every stranded one pushes
 	 * -displayfd's next display number higher. Before the server has reported its
 	 * number those paths cannot be named, so SIGTERM comes first and Xvfb removes
@@ -357,10 +515,13 @@ export class VirtualDisplay {
 			console.log("Virtual display already exited:", this._display);
 		}
 
-		for (const stale of [
-			`/tmp/.X${this._display}-lock`,
-			`/tmp/.X11-unix/X${this._display}`,
-		]) {
+		// On the abstract path neither file is ours, whoever made it.
+		for (const stale of this.abstractOnly
+			? []
+			: [
+					`${X11.dir}/.X${this._display}-lock`,
+					`${X11.dir}/.X11-unix/X${this._display}`,
+				]) {
 			try {
 				fs.unlinkSync(stale);
 			} catch {

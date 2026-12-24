@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,6 +30,14 @@ const (
 	screenEnvVar        = "CAMOUFOX_VIRTUAL_DISPLAY_SIZE"
 	compositeEnvVar     = "CAMOUFOX_VIRTUAL_DISPLAY_COMPOSITE"
 	displayNotSupported = "camoufox: Virtual display is only supported on Linux."
+	// WSLg mounts /tmp/.X11-unix read-only (#833). There Xvfb gets only its abstract socket, on an explicit
+	// number from this range (displayfd-not-lockfile-scan in ci/tribal-rules.yml).
+	firstReadonlyDisplay = 99
+	lastReadonlyDisplay  = 199
+	// takenMessage is what an X server says when another one holds the number it was given.
+	takenMessage = "server already running"
+	// stderrTailBytes is how much of a server's stderr an early-exit error quotes.
+	stderrTailBytes = 4096
 )
 
 var (
@@ -41,6 +50,8 @@ var (
 	// real locks and sockets.
 	displayHostOS = config.HostOS()
 	x11Dir        = "/tmp"
+	procNetUnix   = "/proc/net/unix"
+	dirAccess     = access
 )
 
 var screenSize = regexp.MustCompile(`^0*[1-9][0-9]*(x0*[1-9][0-9]*){1,2}$`)
@@ -96,9 +107,11 @@ type xDisplay interface {
 // virtualDisplay is an X server this package started: an Xvfb, or the Xorg of a gpuDisplay.
 type virtualDisplay struct {
 	number int // -1 until the server reports it
-	cmd    *exec.Cmd
-	exited chan struct{} // closed once the server is reaped
-	once   sync.Once
+	// abstract marks a server with no lock or socket file (the read-only folder path).
+	abstract bool
+	cmd      *exec.Cmd
+	exited   chan struct{} // closed once the server is reaped
+	once     sync.Once
 }
 
 func (d *virtualDisplay) name() string { return ":" + strconv.Itoa(d.number) }
@@ -114,6 +127,68 @@ type xServer struct {
 	// starting runs about every 100ms until the server reports its display; an
 	// error stops it.
 	starting func() error
+	// deadline is when the display must be reported; zero is displayfdTimeout from the start.
+	deadline time.Time
+}
+
+// socketDirUnwritable says whether a server run as this user cannot create its socket file.
+func socketDirUnwritable() bool {
+	dir := filepath.Join(x11Dir, ".X11-unix")
+	info, err := os.Stat(dir)
+	return err == nil && info.IsDir() && dirAccess(dir) != nil
+}
+
+// socketDirReadOnly says whether the folder is on a read-only mount, where not
+// even root can create a socket.
+func socketDirReadOnly() bool {
+	return errors.Is(dirAccess(filepath.Join(x11Dir, ".X11-unix")), syscall.EROFS)
+}
+
+func abstractNameHeld(number int) bool {
+	data, err := os.ReadFile(procNetUnix)
+	if err != nil {
+		return false // the server's own error is then returned
+	}
+	name := "@/tmp/.X11-unix/X" + strconv.Itoa(number)
+	for line := range strings.Lines(string(data)) {
+		if f := strings.Fields(line); len(f) > 0 && f[len(f)-1] == name {
+			return true
+		}
+	}
+	return false
+}
+
+// exitedEarly marks a server that exited before it reported a display.
+type exitedEarly struct{ error }
+
+func (e exitedEarly) Unwrap() error { return e.error }
+
+// startAbstract starts srv on the first free number. The server binds its
+// abstract socket atomically, and that bind decides; the checks before it only
+// save a failed start and avoid shadowing a server that has a path socket alone.
+func startAbstract(ctx context.Context, srv xServer) (*virtualDisplay, error) {
+	srv.deadline = time.Now().Add(displayfdTimeout)
+	args := srv.args
+	for n := firstReadonlyDisplay; n <= lastReadonlyDisplay; n++ {
+		num := strconv.Itoa(n)
+		if abstractNameHeld(n) || fileExists(filepath.Join(x11Dir, ".X11-unix", "X"+num)) || fileExists(filepath.Join(x11Dir, ".X"+num+"-lock")) {
+			continue
+		}
+		srv.args = slices.Concat([]string{":" + num}, args, []string{"-nolisten", "unix"})
+		d, err := startX(ctx, srv)
+		if err == nil {
+			d.abstract = true
+			return d, nil
+		}
+		var exited exitedEarly
+		// The server's own line has no race: the holder may have stopped by now.
+		// With debug on it went to the terminal, leaving the name.
+		if !errors.As(err, &exited) || !(strings.Contains(err.Error(), takenMessage) || abstractNameHeld(n)) {
+			return nil, err
+		}
+	}
+	return nil, srv.fail("%s found no free display from :%d to :%d (/tmp/.X11-unix is not writable)",
+		srv.name, firstReadonlyDisplay, lastReadonlyDisplay)
 }
 
 // startVirtualDisplay starts an Xvfb that picks a free display number itself
@@ -134,7 +209,7 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 	if err != nil {
 		return nil, errs.Tag(errs.CannotFindXvfb, errors.New("camoufox: Please install util-linux (for setpriv) to use headless mode."))
 	}
-	return startX(ctx, xServer{
+	srv := xServer{
 		name: "Xvfb",
 		// setpriv's parent-death signal stops Xvfb when this process dies without
 		// reaching kill(), even by SIGKILL (xvfb-dies-with-its-launcher in
@@ -147,7 +222,11 @@ func startVirtualDisplay(ctx context.Context, debug bool) (*virtualDisplay, erro
 		fail: func(format string, a ...any) error {
 			return errs.Tag(errs.CannotExecuteXvfb, fmt.Errorf("camoufox: "+format, a...))
 		},
-	})
+	}
+	if socketDirUnwritable() {
+		return startAbstract(ctx, srv)
+	}
+	return startX(ctx, srv)
 }
 
 // startX starts the server and waits for it to report its display. The write
@@ -163,8 +242,18 @@ func startX(ctx context.Context, srv xServer) (*virtualDisplay, error) {
 	cmd := exec.Command(srv.prefix[0], argv...)
 	cmd.ExtraFiles = []*os.File{write}
 	cmd.Env = srv.env
+	var stderr *os.File
 	if srv.debug {
 		cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
+	} else {
+		// A file, not a pipe: the server can never block writing to it.
+		stderr, err = os.CreateTemp("", "camoufox-x-*")
+		if err != nil {
+			return nil, fail("%s's stderr file: %w", srv.name, err)
+		}
+		defer stderr.Close()
+		_ = os.Remove(stderr.Name())
+		cmd.Stderr = stderr
 	}
 	newSession(cmd)
 
@@ -195,7 +284,10 @@ func startX(ctx context.Context, srv xServer) (*virtualDisplay, error) {
 		line <- s
 	}()
 	var got string
-	timeout := time.After(displayfdTimeout)
+	if srv.deadline.IsZero() {
+		srv.deadline = time.Now().Add(displayfdTimeout)
+	}
+	timeout := time.After(time.Until(srv.deadline))
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
 wait:
@@ -220,8 +312,18 @@ wait:
 	}
 	if !strings.HasSuffix(got, "\n") {
 		status := d.exitStatus() // before kill, which would become the status
+		exited := false
+		select {
+		case <-d.exited:
+			exited = true
+		default:
+		}
 		d.kill()
-		return nil, fail("%s did not report a display (got '%s', %s)", srv.name, got, status)
+		err := fail("%s did not report a display (got '%s', %s)%s", srv.name, got, status, tail(stderr))
+		if exited {
+			err = exitedEarly{err}
+		}
+		return nil, err
 	}
 	number, err := strconv.Atoi(strings.TrimSpace(got))
 	if err != nil || number < 0 {
@@ -230,6 +332,24 @@ wait:
 	}
 	d.number = number
 	return d, nil
+}
+
+// tail is the end of a server's stderr, "" when it went to the terminal.
+func tail(f *os.File) string {
+	if f == nil {
+		return ""
+	}
+	size, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return ""
+	}
+	b := make([]byte, min(size, stderrTailBytes))
+	n, _ := f.ReadAt(b, size-int64(len(b)))
+	text := strings.TrimSpace(string(b[:n]))
+	if text == "" {
+		return ""
+	}
+	return "\nIts stderr ends:\n" + text
 }
 
 // exitStatus is how Xvfb ended. The pipe's end can come before the exit, so it
@@ -244,7 +364,8 @@ func (d *virtualDisplay) exitStatus() string {
 	}
 }
 
-// kill stops Xvfb, reaps it and removes its lock and socket, which a SIGKILLed
+// kill stops Xvfb, reaps it and removes its lock and socket (not on the
+// abstract path, where neither is ours), which a SIGKILLed
 // or crashed Xvfb leaves behind. Before Xvfb has reported its number those
 // cannot be named, so SIGTERM comes first and Xvfb removes them itself. It acts
 // once: by a later call, the number may be another process's. A nil display has
@@ -266,7 +387,8 @@ func (d *virtualDisplay) kill() {
 		}
 		_ = d.cmd.Process.Kill() // an error means it has already been reaped
 		reap()
-		if d.number < 0 {
+		// On the abstract path neither file is ours, whoever made it.
+		if d.number < 0 || d.abstract {
 			return
 		}
 		n := strconv.Itoa(d.number)
