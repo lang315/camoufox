@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #844: the Windows font probe measured codepoint fallback before the charmaps were loaded
+
+- **Symptom**: with a host font that qualifies, `probe_windows_fonts.py` still ended `unscored`: `the codepoint measured its own tofu floor in the BARE launch`. The control U+FC08, which the host's Courier New covers, was blank too.
+- **Cause**: in a content process `gfxPlatformFontList::GlobalFontFallback` skips a family whose charmap is not loaded and starts loading it in the background (`gfx.font_rendering.fallback.async`, on by default). The probe measures once, at page load.
+- **Fix**: the probe turns that pref off in its three launches, as the launchers do for a Linux identity and for one of another OS than the host's. Reading again after a wait was not chosen: a blank codepoint is the passing result under a mask, so a wait that is too short reads as a pass.
+- **Evidence**: on the build PC, build 51291986730. One bare launch with the pref on: U+FC08 blank in three samples, drawn at 0.86 s. One with it off: drawn in the first sample. The probe: `unscored` before, 11 of 11 `pass` in two runs after. The table is in [`fonts-gating.md`](fonts-gating.md).
+- **What misled**: the font was installed for one user only, so the blank codepoint first read as a browser that cannot see per-user fonts. The blank control showed that the reading said nothing about per-user fonts. The earlier readings on that host (U+05EF, #87) did render with the pref on, so the probe looked sound.
+
 ## #841: the wheel guard failed for identities with a fractional devicePixelRatio
 
 **Resolved by:** the PR that refs #841.
