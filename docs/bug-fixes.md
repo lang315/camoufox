@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #853: the media devices guard failed when example.com did not answer
+
+- **Symptom**: `Patch guards: spoofing` failed on Tests run 51729017095: `media-devices-coherence.py` stopped at `Page.goto: NS_ERROR_CONNECTION_REFUSED`.
+- **Cause**: the guard opened `https://example.com/` in each launch, only to have the secure context `navigator.mediaDevices` needs.
+- **Fix**: the guard serves an empty page on `http://127.0.0.1`, which is a secure context as well. Its checks are unchanged.
+- **Evidence**: with `example.com` pointed at a closed port on the runner, the old guard fails with this error and the new one passes 5 of 5 times (run 51735283637). With the site reachable both pass (run 51734962565).
+- **What misled**: nothing. The memory growth shards wait for the guards, so they did not run either.
+
 ## #851: the memory growth test measured an idle process
 
 - **Symptom**: `Memory growth 2/2` failed on Tests run 51716088936, on a change to documents and one hand-run script: `the content process died churning worker at n=150`.
