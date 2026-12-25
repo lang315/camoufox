@@ -21,8 +21,10 @@ has no equivalent of -- an isolated world per document, a noise seed per canvas,
 a spoofed list per font family -- and that something churning fast enough
 accumulates it.
 
-Result at the time of writing: all six mechanisms passed at n=150 vs n=600
-against v152.0.4-beta.30, so none of them leaks per iteration at that scale.
+Result on 159.0-beta.35: iframes grow 13-17 MB at n=150 and 27-29 MB at n=600,
+at most 2.1x for 4x the work. Workers reach the noise floor at n=600, the other
+four stay under it. Readings from before #851 are void: they came from a process
+that did none of the work.
 
 What that does NOT establish, and the reason this file is a detector rather than
 an answer to #762:
@@ -42,12 +44,13 @@ is not evidence that #762 is fixed, and this file should not be cited as such.
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
-from _chaos import BROWSER, WEB_CONTENT, wait_for_process
+from _chaos import BROWSER, wait_for_process
 from _churn import BODIES, ChurnServer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "playwright" / "patches"))
@@ -105,6 +108,26 @@ async def _retained_rss(content, marionette) -> int:
                 f"forced collection: {[round(r / 2**20) for r in samples[-SETTLED_SAMPLES:]]} MB")
 
 
+def _page_pid(marionette, url: str) -> int:
+    """The process that runs the page at `url`.
+
+    Asked of the browser, not picked by name: a web page runs in its site's own
+    process ("Isolated Web Co"), and the "Web Content" process that held
+    about:blank stays behind, idle, or exits (#851).
+    """
+    pids = marionette.js(
+        "const pids = [];"
+        "for (const win of Services.wm.getEnumerator('navigator:browser'))"
+        "  for (const { browsingContext } of win.gBrowser.browsers) {"
+        "    const page = browsingContext?.currentWindowGlobal;"
+        f"    if (page?.documentURI.spec === {json.dumps(url)}) pids.push(page.osPid);"
+        "  }"
+        "return pids;"
+    )
+    assert len(pids) == 1, f"expected one page at {url}, found processes {pids}"
+    return pids[0]
+
+
 async def _churn(binary, server, mechanism: str, n: int, os: str, psutil_mod) -> float:
     """Run one churn page and return the content process's retained growth, in MB."""
     from camoufox.async_api import AsyncCamoufox
@@ -117,19 +140,26 @@ async def _churn(binary, server, mechanism: str, n: int, os: str, psutil_mod) ->
     ) as browser:
         context = await browser.new_context()
         page = await context.new_page()
-        await page.goto("about:blank")
-
-        content = wait_for_process(psutil_mod, WEB_CONTENT, timeout=60)[0]
-        baseline = content.memory_info().rss
-
-        await page.goto(server.url(mechanism, n), wait_until="load", timeout=120_000)
-        try:
-            await page.wait_for_selector("html[data-done]", state="attached", timeout=180_000)
-        except Exception:
-            pytest.fail(f"the {mechanism} churn did not finish {n} iterations within 180 s")
+        # The same page with nothing to do, so the baseline is the churn's own process.
+        idle, churn = server.url(mechanism, 0), server.url(mechanism, n)
+        await page.goto(idle, wait_until="load", timeout=120_000)
+        await page.wait_for_selector("html[data-done]", state="attached", timeout=60_000)
 
         marionette = Marionette(port)
         try:
+            content = psutil_mod.Process(_page_pid(marionette, idle))
+            baseline = await _retained_rss(content, marionette)
+
+            await page.goto(churn, wait_until="load", timeout=120_000)
+            try:
+                await page.wait_for_selector("html[data-done]", state="attached", timeout=180_000)
+            except Exception:
+                pytest.fail(f"the {mechanism} churn did not finish {n} iterations within 180 s")
+
+            measured = _page_pid(marionette, churn)
+            assert measured == content.pid, (
+                f"the {mechanism} churn ran in process {measured}, the baseline is {content.pid}'s"
+            )
             retained = await _retained_rss(content, marionette)
         except psutil_mod.NoSuchProcess:
             pytest.fail(
@@ -171,6 +201,17 @@ async def test_mechanism_does_not_leak_per_iteration(binary, psutil_mod, mechani
         "Bounded overhead does not scale like that -- something is retained per "
         "iteration. This is the shape daijro/camoufox#762 reaches on a real page."
     )
+
+
+async def test_a_page_that_leaks_is_seen(binary, psutil_mod, monkeypatch):
+    """The control: a page that keeps 256 KB per iteration must not read as noise."""
+    monkeypatch.setitem(
+        BODIES, "leak", "(window.kept ??= []).push(new Uint8Array(256 * 1024).fill(i + 1));"
+    )
+    with ChurnServer() as server:
+        growth = await _churn(binary, server, "leak", BASE_N, "linux", psutil_mod)
+    kept = BASE_N / 4
+    assert growth > kept * 0.8, f"the page kept {kept:.0f} MB and the test saw {growth:.1f} MB"
 
 
 @pytest.mark.parametrize("closing", ["contexts", "pages"])
