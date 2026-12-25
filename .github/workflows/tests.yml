@@ -1401,7 +1401,7 @@ jobs:
   growth:
     name: Memory growth ${{ matrix.shard }}
     # Every mechanism is churned twice -- at n and 4n -- under each identity OS,
-    # to measure whether growth scales with the count: ~6 minutes for the 19
+    # to measure whether growth scales with the count: ~12 minutes for the 22
     # tests in browser/tests/native/test_memory_growth.py in one process. Two
     # shards (ci.run_native --shard) keep it shorter than a Playwright shard, so
     # it runs on every pull request and is part of the merge gate.
