@@ -17,8 +17,16 @@ later change should read first.
 - **Symptom**: on a hosted macOS runner, `context-font-local-routes.py` failed with `黑體-繁: kept by the context list, but hidden from local, local after url, worker local, worker local after url` (e2e run 51626743626).
 - **Cause**: the control was the last loadable candidate, which on macOS is a localized name of `Heiti TC`. `measureText` finds a family by any of its names; the `local()` gate asks for the matched face's family name, which the guard's list did not hold.
 - **Fix**: the control is an ASCII name, so a family's own. The browser is unchanged: no drawn list has a localized name without its family. Only the `sonoma` base in `font-bases.json` has localized names, and each comes with its family.
-- **Evidence**: red in the run above. With the fix, 3 of 3 runs pass on Windows, where the control is `Wingdings` (run 51711573795, build 51429824231). The macOS result is in #846.
+- **Evidence**: red in the run above. With the fix, 3 of 3 runs pass on Windows, where the control is `Wingdings` (run 51711573795, build 51429824231), and it passes on macOS x86_64 (run 51711650244). A repeat there hung with no output and is not explained (#822).
 - **What misled**: the message reads like a `local()` route that ignores the context's list. The guard already left out the other name that is not its face's family, a weight's (#787), and passes on Linux and Windows.
+
+## #853: the media devices guard failed when example.com did not answer
+
+- **Symptom**: `Patch guards: spoofing` failed on Tests run 51729017095: `media-devices-coherence.py` stopped at `Page.goto: NS_ERROR_CONNECTION_REFUSED`.
+- **Cause**: the guard opened `https://example.com/` in each launch, only to have the secure context `navigator.mediaDevices` needs.
+- **Fix**: the guard serves an empty page on `http://127.0.0.1`, which is a secure context as well. Its checks are unchanged.
+- **Evidence**: with `example.com` pointed at a closed port on the runner, the old guard fails with this error and the new one passes 5 of 5 times (run 51735283637). With the site reachable both pass (run 51734962565).
+- **What misled**: nothing. The memory growth shards wait for the guards, so they did not run either.
 
 ## #841: the wheel guard failed for identities with a fractional devicePixelRatio
 
