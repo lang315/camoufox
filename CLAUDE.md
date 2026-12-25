@@ -29,9 +29,9 @@ matches (`browser/patches/`, `browser/additions/`, `browser/settings/`,
 A cold macOS leg is ~2h.
 
 **The launchers install this fork's browser by default.** `python/src/camoufox/repos.yml` defaults to
-`lang315/camoufox` alone, whose releases carry Windows and macOS packages only: on Linux the fetch
-raises `MissingRelease`, by design, because a second repo in that entry would install upstream's
-unpatched browser there.
+`lang315/camoufox` alone. A platform with no package in any of its releases gets `MissingRelease`,
+by design, because a second repo in that entry would install upstream's unpatched browser there. A
+platform the newest release leaves out gets the newest release that has it.
 
 **The fork keeps its launchers; upstream moved its own to camoucore.** Since daijro/camoufox#1149,
 upstream's launcher fixes land in CamouBrowser/camoucore. An upstream sync starts with
@@ -41,7 +41,8 @@ wiring and ports camoucore's launcher fixes by hand: `fork-keeps-its-launchers` 
 lists what stays out and checks for it.
 
 **Releasing a fork build is manual.** `release.yml` runs only on `daijro/camoufox`.
-Dispatch `build.yml` from `main` for each target, download the artifacts, then
+Dispatch `build.yml` from `main` for each target the release carries (`windows-x86_64` and
+`linux-x86_64`; macOS is on hold, #822), download the artifacts, then
 `gh release create v<version>-<release>-fork.<n> --target <main sha>` with the
 packages attached. `build.yml` runs only when dispatched, so creating that tag
 starts no build (#203). Before creating it, run the patch guards on each build

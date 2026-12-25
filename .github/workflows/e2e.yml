@@ -128,6 +128,12 @@ jobs:
         run: |
           python3 ci/apt_install.py xvfb libgtk-3-0 libasound2t64 libdbus-glib-1-2 \
             libx11-xcb1 libxcb-shm0 libxcomposite1 libxcursor1 libxdamage1 libxfixes3 libxi6 libxrandr2 libxtst6 libpci3
+      # What the patch-guards job of tests.yml sets up for the same guards.
+      - name: Patch guard prerequisites (Linux)
+        if: runner.os == 'Linux' && inputs.probe == 'patch_guard.py'
+        run: |
+          python3 ci/apt_install.py xdotool x11-xkb-utils libegl1 libgles2 libgl1-mesa-dri
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: pip install -r ci/requirements.txt -e "python[geoip]"
       - uses: ./.github/actions/fpgen-model
         with:

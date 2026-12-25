@@ -23,6 +23,22 @@ later change should read first.
 - **Same faces**: 945 aliases and 6447 `local()` names give the same faces and the same drawing on both builds, for a Linux and a macOS identity (same run). A changed record and a changed weight are both seen, and another bundle's file takes the slow path. `windows-font-table check` compares all 7615 fonts and the names of 3848 faces with the font files: 0 differences (run 51754697290). Ten deliberate breaks of the file each fail it (run 51758673829).
 - **What misled**: the first native timing called `GetFont` before it started its clock, so it showed only the `CreateFontFace` half. Time each call alone in a new process. DirectWrite's PostScript name also differs from the file's record 6 for 369 faces (instances of variable fonts), so the file stores DirectWrite's.
 
+## #847: ten patch guards failed on a Linux package
+
+- **Symptom**: `e2e.yml` with `probe=patch_guard.py` on Linux build 51715746813 passed 125 of 135 guards (run 51728003372), while Tests on the same commit was green.
+- **Cause**: the runner, not the browser. The probe had run on Windows and macOS packages only. Its Linux leg had no display, Mesa EGL, `xdotool` or unprivileged user namespaces, all of which the guard job of `tests.yml` sets up, and a `build.yml` package has no uBlock Origin selfie.
+- **Fix**: the Linux leg installs the same packages and allows the namespaces. The probe runs each group under Xvfb and generates the selfie first when the package has none.
+- **Evidence**: the same package then passes 135 of 135 (run 51734496627).
+- **What misled**: `offscreen-webgl2-follows-canvas` and `webgl-spoofed-limit-cost` report a missing WebGL context, which reads like a broken spoof.
+
+## #846: the `local()` guard kept a localized font name as its control on macOS
+
+- **Symptom**: on a hosted macOS runner, `context-font-local-routes.py` failed with `黑體-繁: kept by the context list, but hidden from local, local after url, worker local, worker local after url` (e2e run 51626743626).
+- **Cause**: the control was the last loadable candidate, which on macOS is a localized name of `Heiti TC`. `measureText` finds a family by any of its names; the `local()` gate asks for the matched face's family name, which the guard's list did not hold.
+- **Fix**: the control is an ASCII name, so a family's own. The browser is unchanged: no drawn list has a localized name without its family. Only the `sonoma` base in `font-bases.json` has localized names, and each comes with its family.
+- **Evidence**: red in the run above. With the fix, 3 of 3 runs pass on Windows, where the control is `Wingdings` (run 51711573795, build 51429824231), and it passes on macOS x86_64 (run 51711650244). A repeat there hung with no output and is not explained (#822).
+- **What misled**: the message reads like a `local()` route that ignores the context's list. The guard already left out the other name that is not its face's family, a weight's (#787), and passes on Linux and Windows.
+
 ## #853: the media devices guard failed when example.com did not answer
 
 - **Symptom**: `Patch guards: spoofing` failed on Tests run 51729017095: `media-devices-coherence.py` stopped at `Page.goto: NS_ERROR_CONNECTION_REFUSED`.

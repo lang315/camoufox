@@ -5,8 +5,8 @@ launchers installed a browser without this fork's patches. Three things have to
 hold for the fork to be the default:
 
 - the default repo names this fork alone, because `get_asset` tries the next
-  repo whenever one yields no matching asset, and the fork ships no Linux
-  package, so a fallback would install upstream's browser on Linux;
+  repo whenever one yields no matching asset, and the fork does not ship every
+  platform, so a fallback would install upstream's browser on the others;
 - two fork releases that carry identically named assets are told apart by the
   asset's sha256, in the fetcher and in the decision that a machine is up to
   date;
@@ -42,21 +42,18 @@ def _asset(name, sha):
     }
 
 
-def _fork_release(tag, sha):
+def _fork_release(tag, sha, *platforms):
     return {
         "tag_name": tag,
         "prerelease": False,
-        "assets": [
-            _asset("camoufox-158.0-beta.33-win.x86_64.zip", sha),
-            _asset("camoufox-158.0-beta.33-mac.arm64.zip", sha),
-        ],
+        "assets": [_asset(f"camoufox-158.0-beta.33-{p}.zip", sha) for p in platforms],
     }
 
 
 # Newest first, as the GitHub API lists them.
 FORK_RELEASES = [
-    _fork_release("v158.0-beta.33-fork.2", FORK_2),
-    _fork_release("v158.0-beta.33-fork.1", FORK_1),
+    _fork_release("v158.0-beta.33-fork.2", FORK_2, "win.x86_64", "lin.x86_64"),
+    _fork_release("v158.0-beta.33-fork.1", FORK_1, "win.x86_64", "mac.arm64"),
 ]
 UPSTREAM_RELEASES = [
     {
@@ -64,7 +61,7 @@ UPSTREAM_RELEASES = [
         "prerelease": False,
         "assets": [
             _asset(f"camoufox-135.0-beta.25-{os_arch}.zip", "9" * 64)
-            for os_arch in ("lin.x86_64", "mac.arm64", "win.x86_64")
+            for os_arch in ("lin.x86_64", "lin.arm64", "mac.arm64", "win.x86_64")
         ],
     }
 ]
@@ -108,19 +105,24 @@ def test_the_other_browser_sources_are_still_chosen_by_name():
     assert RepoConfig.find_by_name("lang315").repos == [FORK]
 
 
-@pytest.mark.parametrize("os_name, arch", [("mac", "arm64"), ("win", "x86_64")])
-def test_the_fetcher_takes_the_newest_fork_release(releases, os_name, arch):
+@pytest.mark.parametrize("os_name, arch, sha", [
+    ("win", "x86_64", FORK_2),
+    ("lin", "x86_64", FORK_2),
+    # The newest release has no macOS package.
+    ("mac", "arm64", FORK_1),
+])
+def test_the_fetcher_takes_the_newest_fork_release_with_a_package(releases, os_name, arch, sha):
     fetcher = _fetcher(os_name, arch)
     version, url = REAL_GET_ASSET(fetcher)
 
     assert (version.version, version.build) == ("158.0", "beta.33")
-    assert FORK_2[:8] in url
-    assert fetcher.installed_sha256 == FORK_2
+    assert sha[:8] in url
+    assert fetcher.installed_sha256 == sha
     assert releases == [FORK]
 
 
-def test_linux_has_no_fork_package_and_never_falls_back_to_upstream(releases):
-    fetcher = _fetcher("lin", "x86_64")
+def test_a_platform_with_no_fork_package_never_falls_back_to_upstream(releases):
+    fetcher = _fetcher("lin", "arm64")
     with pytest.raises(MissingRelease):
         REAL_GET_ASSET(fetcher)
     assert releases == [FORK]

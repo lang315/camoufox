@@ -465,7 +465,7 @@ Do not write the parsed object back with `JSON.stringify`: it drops the spelling
 Each release is paired with the one browser build it was built and tested with,
 the same build as the Python release of the same version, and every launch uses
 it until `camoufox set` chooses another. In this fork the default repository is
-`lang315/camoufox` alone (Windows and macOS packages, no upstream fallback). The
+`lang315/camoufox` alone, with no upstream fallback. The
 Python README explains the rules:
 [Which browser build is used](https://github.com/daijro/camoufox/blob/main/python/README.md#which-browser-build-is-used).
 
