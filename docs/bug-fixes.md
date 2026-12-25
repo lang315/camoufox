@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #846: the `local()` guard kept a localized font name as its control on macOS
+
+- **Symptom**: on a hosted macOS runner, `context-font-local-routes.py` failed with `黑體-繁: kept by the context list, but hidden from local, local after url, worker local, worker local after url` (e2e run 51626743626).
+- **Cause**: the control was the last loadable candidate, which on macOS is a localized name of `Heiti TC`. `measureText` finds a family by any of its names; the `local()` gate asks for the matched face's family name, which the guard's list did not hold.
+- **Fix**: the control is an ASCII name, so a family's own. The browser is unchanged: no drawn list has a localized name without its family. Only the `sonoma` base in `font-bases.json` has localized names, and each comes with its family.
+- **Evidence**: red in the run above. With the fix, 3 of 3 runs pass on Windows, where the control is `Wingdings` (run 51711573795, build 51429824231). The macOS result is in #846.
+- **What misled**: the message reads like a `local()` route that ignores the context's list. The guard already left out the other name that is not its face's family, a weight's (#787), and passes on Linux and Windows.
+
 ## #841: the wheel guard failed for identities with a fractional devicePixelRatio
 
 **Resolved by:** the PR that refs #841.

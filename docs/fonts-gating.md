@@ -468,7 +468,9 @@ ran at context 0 and saw the launch mask alone.
 `browser/tests/playwright/patches/context-font-local-routes.py` guards those routes.
 This check asks for the matched face's family, so a caller's list with a weight's name and
 not its family (`Yu Gothic UI Semilight` without `Yu Gothic UI`, on Windows) measures
-as present while `local()` refuses it; no drawn list has the one without the other.
+as present while `local()` refuses it; no drawn list has the one without the other. A
+localized name without its family (`黑體-繁` without `Heiti TC`, on macOS) does the same,
+and no drawn list has that either (#846).
 
 `browser/tests/playwright/patches/local-font-source.py` guards all of it. It covers both the
 `FontFace` and the CSS `@font-face` rule paths, and it fails when a status
