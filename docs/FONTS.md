@@ -68,9 +68,11 @@ the code that reads the font. A `face` row is a file, the index, the axis values
 weight, stretch, style and PostScript name DirectWrite gives for the face. The browser finds a
 font's row through `IDWriteFontList1::GetFontFaceReference`, because
 `IDWriteFontFamily::GetFont` loads the font. Only the parent opens this file. It is used only
-when the collection came from the table and both files name the same bundle; otherwise the
-faces are read from the font files, and the log says
-`CAMOU-FL bundled-names source=files why=...`.
+when the collection came from the first table (`bundled-fonts source=table`). The log then says
+`CAMOU-FL bundled-names source=table`, or `source=files why=...` when the file is missing, is not
+whole or names another bundle, and every face is read from its font file. With this file in use, a
+single face it has no usable row for is read from its font file too, and `MOZ_LOG=fontinit:4`
+names it: `CAMOU-FL bundled-face source=file family=... index=... why=...`.
 
 A new font bundle needs new tables, and Windows packaging fails until they are there.
 No package exists at that point to take the `fonts` folder from, so make one: put the
@@ -89,7 +91,9 @@ windows-font-table check C:\path\to\fonts data\windows-font-table.tsv data\windo
 
 `verify-fonts.py` compares the tables' pins, and the first table's files, with the bundle
 on every pull request. `windows-bundled-font-table.py` compares the collections and the
-names, and checks that the browser took both tables.
+names, and checks that the browser took both tables. Only that guard compares the contents of
+the names with the fonts, so run it on every Windows build before a release: packaging reads
+the file's first line, and `ci/tests/test_windows_font_table.py` only its form.
 
 ## Layout: each face stored once
 

@@ -120,7 +120,7 @@ def font_table_problems(sizes):
     pin = json.loads(FONT_SPEC.read_text(encoding='utf-8'))['sha256']
     problems = []
     if header != f'camoufox-windows-font-table\t1\t{pin}':
-        problems.append(f'its first line is {header!r}, not format 1 for the font bundle {pin}')
+        problems.append(f'the first line of {FONT_TABLE.name} is {header!r}, not format 1 for the font bundle {pin}')
     names_header = FONT_NAMES.read_text(encoding='utf-8').partition('\n')[0]
     if names_header != f'camoufox-windows-font-names\t1\t{pin}':
         problems.append(f'the first line of {FONT_NAMES.name} is {names_header!r}, not format 1 for the font bundle {pin}')
@@ -129,7 +129,7 @@ def font_table_problems(sizes):
                         ('not in the package', listed.keys() - sizes.keys()),
                         ('of another size', {n for n in sizes.keys() & listed.keys() if sizes[n] != listed[n]})):
         if names:
-            problems.append(f'{len(names)} files {what}: {sorted(names)[:5]}')
+            problems.append(f'{FONT_TABLE.name}: {len(names)} files {what}: {sorted(names)[:5]}')
     return problems
 
 
@@ -290,7 +290,7 @@ def add_includes_to_package(package_file, includes, fonts, new_file, target, ver
         if target == 'windows':
             problems = font_table_problems({f.name: f.stat().st_size for f in os.scandir(fonts_dir)})
             if problems:
-                raise SystemExit(f'{FONT_TABLE} is not the table of these fonts (docs/FONTS.md): ' + '; '.join(problems))
+                raise SystemExit('the Windows font tables are not those of these fonts (docs/FONTS.md): ' + '; '.join(problems))
             shutil.copy2(FONT_TABLE, target_dir)
             shutil.copy2(FONT_NAMES, target_dir)
 

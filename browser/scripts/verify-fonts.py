@@ -211,9 +211,10 @@ def main():
     #    TwemojiMozilla.ttf replaces Firefox's there, so no Firefox tree is needed.
     problems = font_table_problems(sizes)
     for problem in problems:
-        fail(f'windows-font-table.tsv: {problem}')
+        fail(problem)
     if not problems:
-        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package')
+        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package, '
+              'and windows-font-names.tsv is for the same bundle')
 
     with tempfile.TemporaryDirectory(prefix='camoufox-verify-fonts-') as tmp:
         cache = args.cache or os.path.join(tmp, 'cache')

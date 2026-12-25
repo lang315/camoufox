@@ -221,7 +221,7 @@ index 780964a875..4d356f5203 100644
    CTFontRef mDefaultFont;
  
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index a804e7154b..7fe52883f0 100644
+index a804e7154b..2dfa08119b 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
 @@ -5,11 +5,14 @@
@@ -239,7 +239,7 @@ index a804e7154b..7fe52883f0 100644
  #include "mozilla/EndianUtils.h"
  #include "mozilla/FileUtils.h"
  #include "mozilla/FontPropertyTypes.h"
-@@ -1392,6 +1395,13 @@ void gfxDWriteFontList::AppendFamiliesFromCollection(
+@@ -1392,6 +1395,23 @@ void gfxDWriteFontList::AppendFamiliesFromCollection(
    }
  }
  
@@ -250,10 +250,20 @@ index a804e7154b..7fe52883f0 100644
 +  return sFaces;
 +}
 +
++// Camoufox: with the table loaded, a face read from its file is one the table
++// misses. The face is the same, but enough of them bring #831's stall back.
++static void LogBundledFaceFromFile(const nsCString& aFamily, unsigned aIndex,
++                                   const char* aWhy) {
++  if (!BundledFaces().empty()) {
++    LOG_FONTINIT(("CAMOU-FL bundled-face source=file family=%s index=%u why=%s",
++                  aFamily.get(), aIndex, aWhy));
++  }
++}
++
  void gfxDWriteFontList::GetFacesInitDataForFamily(
      const fontlist::Family* aFamily, nsTArray<fontlist::Face::InitData>& aFaces,
      bool aLoadCmaps) const {
-@@ -1407,12 +1417,26 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
+@@ -1407,12 +1427,30 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
    RefPtr<IDWriteFontFamily> family;
    collection->GetFontFamily(aFamily->Index(), getter_AddRefs(family));
    for (unsigned i = 0; i < family->GetFontCount(); ++i) {
@@ -278,13 +288,17 @@ index a804e7154b..7fe52883f0 100644
 +      if (!dwFont || dwFont->GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE) {
 +        continue;
 +      }
++      if (aFamily->IsBundled() && !aLoadCmaps) {
++        LogBundledFaceFromFile(aFamily->Key().AsString(SharedFontList()), i,
++                               "no row");
++      }
 +    }
 +    DWRITE_FONT_STYLE dwstyle = camouFace ? DWRITE_FONT_STYLE(camouFace->style)
 +                                          : dwFont->GetStyle();
      // Ignore italic styles of Meiryo because "Meiryo (Bold) Italic" has
      // non-italic style glyphs as Japanese characters.  However, using it
      // causes serious problem if web pages wants some elements to be
-@@ -1422,16 +1446,22 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
+@@ -1422,16 +1460,22 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
          aFamily->Key().AsString(SharedFontList()).EqualsLiteral("meiryo")) {
        continue;
      }
@@ -311,7 +325,7 @@ index a804e7154b..7fe52883f0 100644
          RefPtr<IDWriteFontFace> dwFontFace;
          if (SUCCEEDED(dwFont->CreateFontFace(getter_AddRefs(dwFontFace)))) {
            if (name.IsEmpty()) {
-@@ -1588,24 +1618,44 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+@@ -1588,24 +1632,49 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
        if (!face) {
          continue;
        }
@@ -353,6 +367,11 @@ index a804e7154b..7fe52883f0 100644
 +        data = camouNames.BeginReading();
 +        size = camouNames.Length();
 +      } else {
++        if (aFamily->IsBundled()) {
++          LogBundledFaceFromFile(aFamily->Key().AsString(SharedFontList()),
++                                 face->mIndex,
++                                 camouFace ? "names not base64" : "no row");
++        }
 +        RefPtr<IDWriteFont> dwFont;
 +        if (FAILED(family->GetFont(face->mIndex, getter_AddRefs(dwFont)))) {
 +          continue;
@@ -369,7 +388,7 @@ index a804e7154b..7fe52883f0 100644
        }
  
        AutoTArray<nsCString, 4> otherFamilyNames;
-@@ -1642,7 +1692,9 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+@@ -1642,7 +1711,9 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
          }
        }
  
@@ -380,7 +399,7 @@ index a804e7154b..7fe52883f0 100644
      }
    }
    MOZ_SEH_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
-@@ -1675,6 +1727,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
+@@ -1675,6 +1746,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
    // We activate bundled fonts if the pref is > 0 (on) or < 0 (auto), only an
    // explicit value of 0 (off) will disable them.
    TimeStamp start1 = TimeStamp::Now();
@@ -389,7 +408,7 @@ index a804e7154b..7fe52883f0 100644
    if (StaticPrefs::gfx_bundled_fonts_activate_AtStartup() != 0) {
      RefPtr<IDWriteFactory> factory = Factory::EnsureDWriteFactory();
      mBundledFonts = CreateBundledFontsCollection(factory);
-@@ -2647,22 +2701,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
+@@ -2647,22 +2720,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
    nsCOMPtr<nsIFile> mFontDir;
    nsCOMPtr<nsIDirectoryEnumerator> mEntries;
    nsCOMPtr<nsISupports> mCurrent;
@@ -444,7 +463,7 @@ index a804e7154b..7fe52883f0 100644
      }
    }
    *aHasCurrentFile = hasMore;
-@@ -2729,6 +2809,46 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
+@@ -2729,6 +2828,46 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
      return nullptr;
    }
  

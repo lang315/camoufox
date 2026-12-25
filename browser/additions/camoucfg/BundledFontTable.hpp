@@ -349,10 +349,9 @@ inline Faces LoadFaces(const std::wstring& aNames, const std::wstring& aTable,
   return faces;
 }
 
-// The row of a family's font, or null when aFaces has none. It comes through the
-// font's reference, because GetFont loads the font: 3.3 s for the whole bundle,
-// against 12 ms (#831). aSimulated says that DirectWrite makes the font from
-// another face, and it has no row.
+// The row of a family's font, found through its reference because GetFont loads
+// the font (#831). Null when aFaces has none, as for a font that DirectWrite makes
+// from another face (aSimulated).
 inline const Face* FindFace(const Faces& aFaces, IDWriteFontFamily* aFamily,
                             UINT32 aIndex, bool& aSimulated) {
   ComPtr<IDWriteFontList1> list;
