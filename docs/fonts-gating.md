@@ -533,8 +533,25 @@ The `probe_windows_fonts.py` row is a reading of a package without the Windows f
 bundles them leaves the probe less to test (#837). On the same host, with 159.0-beta.35 from build
 51291986730 (1616 font files, 1558 families): 7 host-only families of 116, all 7 reachable bare and
 refused under both masks. No codepoint is left that only a host-only family covers, so the codepoint
-half did not run and the result is `unscored`. That half needs a host with an unbundled font that
-covers a codepoint in U+0100..U+2FFE that no bundled face covers.
+half does not run there and the result is `unscored`. That half needs a host with an unbundled font
+that covers a codepoint in U+0100..U+2FFE that no bundled face covers.
+
+With such a font the codepoint half passes on that same package and host (#844). The font was made
+for the run: one family with U+0860..U+086A, the only assigned codepoints in the range that no
+bundled family covers (dot-prefixed system families aside), installed for the current user and
+removed after. The probe walks only `C:\Windows\Fonts`, so a wrapper added the per-user folder to
+its host walk. Playwright 1.55.0, headless, two runs with equal widths, 11 of 11 `pass`:
+
+| 48 px width | bare | launch list | per-context list |
+|---|---|---|---|
+| U+0860, only in the test font | 81.60 | 21.12 | 21.12 |
+| U+E000, private use (the blank-glyph floor) | 19.23 | 21.12 | 21.12 |
+| U+FC08, in the listed Courier New (control) | 28.80 | 28.80 | 28.80 |
+
+81.60 is the test font's own advance, so the bare launch did reach it. The probe turns
+`gfx.font_rendering.fallback.async` off for this. A Windows identity on a Windows host keeps it on,
+as stock Firefox does. In one bare launch with it on, U+FC08 was blank in the first three readings
+and drawn in the fourth, at 0.86 s. The table is a reading of the gate, not of that delay.
 
 Neither fix regressed the #87 Windows readings, and the DWrite face-name path
 that #150 opened is gated as the code reads.

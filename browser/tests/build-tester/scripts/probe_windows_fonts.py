@@ -972,6 +972,10 @@ def measure(exe, families, camou_config, per_context_list, headful, timeout=6000
             executable_path=exe,
             headless=not headful,
             env={**os.environ, "CAMOU_CONFIG": json.dumps(camou_config)},
+            # Codepoint fallback skips a family whose charmap is not loaded yet
+            # and loads it in the background, so a page that measures once at
+            # load reads the tofu floor for every codepoint (#844).
+            firefox_user_prefs={"gfx.font_rendering.fallback.async": False},
         )
         try:
             ctx = browser.new_context()
@@ -1385,6 +1389,9 @@ NOT verified by this run:
     width against the masked tofu floor is the check that rules this out; both
     numbers are in the JSON (`__cp__`, `__cpfloor__`) and are compared in the
     run report, but no verdict row scores them.
+  * The shipped timing of codepoint fallback. The probe turns
+    gfx.font_rendering.fallback.async off, which a Windows identity on a Windows
+    host keeps on, so it cannot see what a page reads while charmaps load.
   * Headless. Advance-width measurement needs no GL context, so this is not the
     headless-WebGL trap from issue #75, but it is still not a headful run.
   * The `pass` direction of the two masked arms is not fully controlled. The host
