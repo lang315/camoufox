@@ -417,7 +417,7 @@ only a preset dict you saved yourself can carry one.
 
 | Name | Repository |
 |---|---|
-| lang315 (default) | `lang315/camoufox`, this fork: Windows and macOS packages only |
+| lang315 (default) | `lang315/camoufox`, this fork |
 | Official | `daijro/camoufox` |
 | CoryKing | `coryking/camoufox` |
 | JWriter20 | `JWriter20/camoufox` |
@@ -447,9 +447,10 @@ paired with nothing and follows its channel, `lang315/stable` by default in this
 fork (`official/stable` upstream).
 
 The `lang315` repository is this fork's releases alone, with no upstream
-fallback: they carry Windows and macOS packages only, so on Linux `fetch` and a
-launch without `executable_path` raise `MissingRelease` instead of installing a
-browser without the fork's patches. `camoufox set official/stable` follows
+fallback. A release need not carry every platform: `fetch` takes the newest one
+with a package for yours. When none has one, `fetch` and a launch without
+`executable_path` raise `MissingRelease` instead of installing a browser without
+the fork's patches. `camoufox set official/stable` follows
 upstream's browser. `camoufox fetch` tells two releases apart by the sha256 of
 the asset, so a fork release that reuses the version and build of the installed
 one still replaces it.

@@ -119,11 +119,12 @@ async def main() -> int:
             # ("Yu Gothic UI"), so the routes differ when a list has only one of the
             # two. No drawn list has the weight alone. So the control is a family
             # with no weights among the candidates, and is not a weight itself, and
-            # no target is a weight of a family the list keeps.
+            # no target is a weight of a family the list keeps. A localized name
+            # ("黑體-繁", of "Heiti TC") differs in the same way, and is no control.
             def weight_of(font, families):
                 return any(font.startswith(f"{family} ") for family in families)
 
-            alone = [f for f in others if not weight_of(f, candidates())
+            alone = [f for f in others if f.isascii() and not weight_of(f, candidates())
                      and not any(weight_of(other, [f]) for other in others)]
             control = alone[-1] if alone else None
             targets = [f for f in others if f != control and not weight_of(f, GENERIC_FAMILIES)][:7]

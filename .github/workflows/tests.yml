@@ -215,16 +215,16 @@ jobs:
           fi
           # Fork (lang315/camoufox#127): never fetch. `camoufox fetch` resolves
           # releases from python/src/camoufox/repos.yml, whose default is the
-          # fork's own lang315/camoufox alone, and the fork publishes no Linux
-          # package, so the fetch path would find no browser to grade a
-          # driver-only pull request against; daijro/camoufox's browser would be
-          # the wrong binary. Building is
+          # fork's own lang315/camoufox alone, and the fork's releases are made
+          # by hand and trail main, so the fetch path would grade a driver-only
+          # pull request against an older browser, or, before a release has a
+          # Linux package, against none. Building is
           # cheap when the compiled half is unchanged: the prebuilt cache in the
           # build job is keyed on native inputs, and a pull request restores
           # main's.
           if [ "${{ github.repository }}" != "daijro/camoufox" ]; then
             echo "browser_changed=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Not daijro/camoufox -- building, because the fork publishes no Linux browser to fetch."
+            echo "::notice::Not daijro/camoufox -- building, because the fork's released browser trails main."
             exit 0
           fi
           if [ "${{ github.event_name }}" != "pull_request" ]; then
