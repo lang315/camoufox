@@ -36,6 +36,14 @@ later change should read first.
 - **Evidence**: with `example.com` pointed at a closed port on the runner, the old guard fails with this error and the new one passes 5 of 5 times (run 51735283637). With the site reachable both pass (run 51734962565).
 - **What misled**: nothing. The memory growth shards wait for the guards, so they did not run either.
 
+## #851: the memory growth test measured an idle process
+
+- **Symptom**: `Memory growth 2/2` failed on Tests run 51716088936, on a change to documents and one hand-run script: `the content process died churning worker at n=150`.
+- **Cause**: `_churn` took the first process named `Web Content` while the page was on `about:blank`. The churn page is on `http://127.0.0.1`, which Firefox runs in the site's own process (`Isolated Web Co`), so the test measured a process with no work. Firefox ends such a process once it holds no page, and the test called that a death. Nor could the test see a leak: every mechanism read as noise.
+- **Fix**: the test asks the browser for the process of the churn page, takes the baseline there on the same page with no iterations, and checks after the churn that the page is still in it. A control page that keeps 38 MB must be seen. No threshold changed.
+- **Evidence**: the churn ran in another process than the measured one in 16 of 16 launches (diagnostic run 51726245565). In 417 launches the `about:blank` process was gone 9 times by the end of the churn, the page's process never. The control reads -1.4 MB with the old test and 38.8 to 39.0 MB with the new one (run 51727176191). With the back-forward cache off the `about:blank` process always exits: there the old test failed with this message in 2 of 2 runs, and the new one measured 8.1 and 11.2 MB (run 51728672088). What makes Firefox drop the old page with the cache on was not established.
+- **What misled**: the message names daijro/camoufox#762, a runaway page, and the growth readings near 0 MB were skipped with a reason that reads like good news.
+
 ## #841: the wheel guard failed for identities with a fractional devicePixelRatio
 
 **Resolved by:** the PR that refs #841.
