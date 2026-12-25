@@ -80,7 +80,6 @@ class _Server(http.server.BaseHTTPRequestHandler):
 def main() -> int:
     import json
 
-    from camoufox import DefaultAddons
     from camoufox.sync_api import Camoufox
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Server)
@@ -88,10 +87,9 @@ def main() -> int:
     url = f"http://127.0.0.1:{server.server_address[1]}/page"
 
     failures = []
-    # uBlock Origin blocks CSP reports by default (no-csp-reports) once it knows the tab, so with it
-    # the /csp-report request arrives only when it beats uBO (#443); this guard is about its User-Agent.
-    with Camoufox(**launch_kwargs(os="windows", canvas_noise=True, i_know_what_im_doing=True,
-                                  exclude_addons=[DefaultAddons.UBO])) as browser:
+    # Without uBlock Origin, which blocks CSP reports once it knows the tab (no-csp-reports): the
+    # /csp-report request would arrive only when it beats uBO (#443); this guard is about its User-Agent.
+    with Camoufox(**launch_kwargs(os="windows", canvas_noise=True, i_know_what_im_doing=True)) as browser:
         context = browser.new_context(user_agent=CONTEXT_UA)
         context.add_init_script(
             f'if (typeof window.setNavigatorUserAgent === "function") window.setNavigatorUserAgent({json.dumps(CONTEXT_UA)});')

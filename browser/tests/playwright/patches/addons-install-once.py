@@ -1,7 +1,7 @@
 """
 Verify the `addons` config is installed once per launch (CamoufoxWindow.sys.mjs).
 
-CamoufoxWindow.sys.mjs installs the `addons` entries (uBlock Origin by default)
+CamoufoxWindow.sys.mjs installs the `addons` entries (here uBlock Origin)
 as temporary addons from every browser window's onLoad, and
 Juggler opens a window for every page of every new context. Installing an
 already-installed temporary addon restarts it. A navigation that uBO's
@@ -71,7 +71,7 @@ def main() -> int:
     hang = None
     try:
         with Camoufox(headless=True, executable_path=str(binary), env=env,
-                      i_know_what_im_doing=True) as browser:
+                      ublock=True, i_know_what_im_doing=True) as browser:
             for _ in range(CONTEXTS):
                 ctx = browser.new_context()
                 page = ctx.new_page()

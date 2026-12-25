@@ -139,7 +139,7 @@ def check(binary, base: str, ubo_hosts: set, locale: str, wait: int) -> list:
     try:
         # geoip=False: the recording proxy refuses every CONNECT, so the exit
         # lookup a proxied launch makes would fail, and location is not tested here.
-        with Camoufox(headless=True, executable_path=str(binary), i_know_what_im_doing=True, geoip=False, locale=locale,
+        with Camoufox(headless=True, ublock=True, executable_path=str(binary), i_know_what_im_doing=True, geoip=False, locale=locale,
                       proxy={"server": f"http://127.0.0.1:{proxy.getsockname()[1]}"}) as browser:
             page = browser.new_page()
             deadline = time.monotonic() + READY_S

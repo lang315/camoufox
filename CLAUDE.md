@@ -51,11 +51,11 @@ starts no build (#203). Before creating it, run the patch guards on each build
 `stock-gpu-parity` stays red by design, because the runner's GPU reads `Apple Inc.`
 where fpgen recorded `Apple`, and `gfx-probes-packaged` stays red as SETUP-INVALID when the
 runner's native GL is refused to stock Firefox's bare launch too (`FEATURE_FAILURE_CGL_FBO`).
-Last, add uBlock Origin's selfie to each package, so that a launch does not compile
+Last, add uBlock Origin's selfie to each package, so that a launch with `ublock=True` does not compile
 its filter lists (`ubo-lists-pinned-to-bundled`): only a Linux build can generate it,
 so take `bin/addons/UBO/camoufox-seed/` from the `camoufox-dist` artifact of the Tests run on
 the same commit, and run `python3 browser/scripts/fetch-ubo.py inject <package.zip> <camoufox-seed>`
-on each package. A package without it works, and compiles its lists on every launch. A macOS job that gets no `macos-26` runner is
+on each package. A package without it works, and compiles its lists on every such launch. A macOS job that gets no `macos-26` runner is
 cancelled after 15 minutes with no step run; dispatch it again, it is not a code
 failure.
 

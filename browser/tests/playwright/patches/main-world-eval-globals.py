@@ -131,7 +131,7 @@ def camoufox_tab_orders(binary):
     srv, url = serve()
     try:
         with Camoufox(executable_path=str(binary), headless=True, os="linux", main_world_eval=True,
-                      i_know_what_im_doing=True) as browser:
+                      ublock=True, i_know_what_im_doing=True) as browser:
             for tab in range(TABS):
                 browser.new_page().goto(f"{url}orders?tab={tab}", wait_until="load")
                 wait_for_tabs(srv, tab + 1)

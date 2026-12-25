@@ -1,5 +1,5 @@
 /**
- * Default Firefox addons: the ones each browser release bundles.
+ * The Firefox addons each browser release bundles.
  *
  * TypeScript twin of python/src/camoufox/addons.py.
  */
@@ -10,8 +10,9 @@ import { buildFile } from "./pkgman.js";
 import { loadWarnings, warn } from "./warnings.js";
 
 /**
- * Default addons. Each browser release bundles them, extracted, under
- * addons/<name>/ beside its binary (browser/scripts/fetch-ubo.py).
+ * The addons each browser release bundles, extracted, under addons/<name>/
+ * beside its binary (browser/scripts/fetch-ubo.py). A launch loads them with
+ * ublock: true.
  */
 export const DefaultAddons = {
 	UBO: "UBO",
@@ -46,7 +47,7 @@ export function getAddonPath(
 }
 
 /**
- * Adds the default addons the build at executablePath bundles, minus any
+ * Adds the addons the build at executablePath bundles, minus any
  * specified in excludeList, to addonsList.
  */
 export function addDefaultAddons(
@@ -58,7 +59,7 @@ export function addDefaultAddons(
 		if (excludeList?.includes(name)) continue;
 		const addonPath = getAddonPath(name, executablePath);
 		// A build released before the addons were bundled, or an unpackaged
-		// one, has none. It still launches, but not as the browser asked for.
+		// one, has none. It still launches, but not as the caller asked for.
 		if (!fs.existsSync(path.join(addonPath, "manifest.json"))) {
 			warn(
 				loadWarnings()

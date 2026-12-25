@@ -45,7 +45,7 @@ def main() -> int:
     port = free_port()
     samples = []
     with Camoufox(**launch_kwargs(
-        i_know_what_im_doing=True, args=marionette_args(), env=marionette_env(),
+        ublock=True, i_know_what_im_doing=True, args=marionette_args(), env=marionette_env(),
         firefox_user_prefs={"marionette.port": port},
     )) as browser:
         deadline = time.monotonic() + DEADLINE_S

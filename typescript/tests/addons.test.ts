@@ -1,6 +1,6 @@
 /**
- * Mirrors python/tests/test_addons.py: the default addons are the ones the
- * browser bundles, under addons/<name>/ beside its binary.
+ * Mirrors python/tests/test_addons.py: uBlock Origin is the copy the browser
+ * bundles, under addons/UBO/ beside its binary, loaded on request.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -83,7 +83,7 @@ it("launches a build without the addon without it, and says so", async () => {
 	expect(out).toEqual([]);
 	expect(warnings).toHaveLength(1);
 	expect(warnings[0].message).toContain(path.join(tmp, "addons", "UBO"));
-	expect(warnings[0].message).toContain("exclude_addons");
+	expect(warnings[0].message).toContain("ublock: true");
 });
 
 it("does not count a partial directory", async () => {

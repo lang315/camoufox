@@ -182,7 +182,7 @@ def main() -> int:
     proxy = refusing_proxy()
     profile = tempfile.mkdtemp(prefix="ubo-seeded-")
     url = f"http://127.0.0.1:{srv.server_address[1]}/"
-    kwargs = dict(headless=True, executable_path=str(binary), i_know_what_im_doing=True, geoip=False,
+    kwargs = dict(headless=True, ublock=True, executable_path=str(binary), i_know_what_im_doing=True, geoip=False,
                   persistent_context=True, user_data_dir=profile, args=marionette_args(),
                   env=marionette_env(), firefox_user_prefs={"marionette.port": port},
                   proxy={"server": f"http://127.0.0.1:{proxy.getsockname()[1]}"})

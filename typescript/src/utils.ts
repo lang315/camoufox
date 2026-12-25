@@ -1897,7 +1897,10 @@ export interface LaunchOptions {
 	fonts?: string[];
 	/** If enabled, claim `fonts` alone, and do not pass OS-specific system fonts to Camoufox. */
 	custom_fonts_only?: boolean;
-	/** Default addons to exclude. */
+	/** Load the uBlock Origin the browser bundles. Off by default: stock Firefox
+	 * has no ad blocker, and a page can see one. */
+	ublock?: boolean;
+	/** Bundled addons that `ublock` does not load. No effect without `ublock`. */
 	exclude_addons?: DefaultAddon[];
 	/** Constrains the screen dimensions of the generated fingerprint. */
 	screen?: ScreenConstraint;
@@ -1977,6 +1980,7 @@ export async function launchOptions({
 	addons,
 	fonts,
 	custom_fonts_only,
+	ublock,
 	exclude_addons,
 	screen,
 	window,
@@ -2144,12 +2148,14 @@ export async function launchOptions({
 	}
 	warnIfPackageOutdated();
 
-	// The default addons are the ones that build bundles, beside its binary
-	await utilsDeps.addDefaultAddons(
-		addons,
-		exclude_addons,
-		executable_path ? String(executable_path) : utilsDeps.launchPath(),
-	);
+	// uBlock Origin is the copy that build bundles, beside its binary
+	if (ublock) {
+		await utilsDeps.addDefaultAddons(
+			addons,
+			exclude_addons,
+			executable_path ? String(executable_path) : utilsDeps.launchPath(),
+		);
+	}
 
 	// Confirm all addon paths are valid
 	if (addons.length) {

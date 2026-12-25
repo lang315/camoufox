@@ -47,7 +47,6 @@ from typing import Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import default_route_ipv4, resolve_binary  # noqa: E402
 
-from camoufox import DefaultAddons  # noqa: E402
 
 # No favicon: the direct page's could arrive late enough to count as the proxied page's.
 PAGE = b"<!doctype html><title>page</title><link rel=icon href=data:,>"
@@ -125,8 +124,7 @@ def main() -> int:
     server = f"http://127.0.0.1:{proxy.server_address[1]}"
     log_holder = tempfile.TemporaryDirectory()
     env = {**os.environ, "MOZ_LOG": "sync,append,nsHostResolver:5", "MOZ_LOG_FILE": str(Path(log_holder.name) / "resolver")}
-    launch = dict(headless=True, os="linux", executable_path=str(resolve_binary()), i_know_what_im_doing=True, env=env,
-                  exclude_addons=[DefaultAddons.UBO])
+    launch = dict(headless=True, os="linux", executable_path=str(resolve_binary()), i_know_what_im_doing=True, env=env)
 
     log_dir = Path(log_holder.name)
     with Camoufox(**launch) as browser:

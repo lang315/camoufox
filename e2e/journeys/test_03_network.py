@@ -53,7 +53,7 @@ def test_a_hanging_filter_list_download_does_not_hold_pages(drv, site, check):
     proxy = Proxy("http", hang_outside=True)
     lists = lambda: [h for h in proxy.hosts if not h.endswith(".test") and h not in GMP_HOSTS]
     try:
-        b = drv.launch(os="windows", locale="de-DE", proxy=proxy.playwright(), geoip=False)  # every outside host hangs
+        b = drv.launch(os="windows", ublock=True, locale="de-DE", proxy=proxy.playwright(), geoip=False)  # every outside host hangs
         page = b.new_context().new_page()
         t0 = time.monotonic()
         error = None

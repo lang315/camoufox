@@ -89,7 +89,7 @@ def undriven(binary, options, url):
 
 
 def main() -> int:
-    from camoufox import launch_options, DefaultAddons
+    from camoufox import launch_options
     from camoufox.sync_api import Camoufox
 
     binary = resolve_binary()
@@ -100,8 +100,7 @@ def main() -> int:
     try:
         server.arrived, server.names = threading.Event(), {}
         # Independent draws can disagree on touch support and thus on the global names.
-        options = launch_options(executable_path=str(binary), headless=True, os="linux",
-                                 exclude_addons=list(DefaultAddons))
+        options = launch_options(executable_path=str(binary), headless=True, os="linux")
         profile, proc = undriven(binary, options, url)
         try:
             if server.arrived.wait(PAGE_TIMEOUT_S):

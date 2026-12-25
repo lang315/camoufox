@@ -97,7 +97,7 @@ def test_launch_does_not_mutate_caller_inputs(monkeypatch, isolated_launch_depen
     }
     before = copy.deepcopy(inputs)
 
-    options = utils.launch_options(block_webgl=True, i_know_what_im_doing=True, **inputs)
+    options = utils.launch_options(block_webgl=True, i_know_what_im_doing=True, ublock=True, **inputs)
 
     assert inputs == before
     assert options["firefox_user_prefs"]["caller.pref"] == 1

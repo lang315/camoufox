@@ -81,6 +81,7 @@ type launchConfig struct {
 	geoIPTimeout time.Duration
 
 	addons        []string
+	ublock        bool
 	excludeAddons []DefaultAddon
 
 	humanize *Humanize
@@ -398,7 +399,14 @@ func WithUserDataDir(dir string) Option {
 	return func(c *launchConfig) { c.userDataDir = dir }
 }
 
-// WithExcludeAddons leaves the named default addons out of the launch.
+// WithUBlock loads the uBlock Origin the browser bundles. It is off by default:
+// stock Firefox has no ad blocker, and a page can see one.
+func WithUBlock() Option {
+	return func(c *launchConfig) { c.ublock = true }
+}
+
+// WithExcludeAddons names the bundled addons WithUBlock does not load. It has no
+// effect without WithUBlock.
 func WithExcludeAddons(addons ...DefaultAddon) Option {
 	return func(c *launchConfig) { c.excludeAddons = append(c.excludeAddons, addons...) }
 }

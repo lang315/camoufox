@@ -62,7 +62,7 @@ why `about:observer` is not one.
 `browser/tests/build-tester/observer/headless_parity.py` answers one question:
 does a page's code read other surfaces, or contact other hosts, headless than
 headful? It loads the page twice, headful then headless, launched as the Python
-launcher launches them (`Camoufox(...)`, default addons included), and reads each
+launcher launches them (`Camoufox(...)`), and reads each
 side's records over Marionette, which runs beside Juggler on the same launch
 (`about:observer` loads in the parent process, which Playwright cannot drive). On Linux the headful side is `headless="virtual"`.
 

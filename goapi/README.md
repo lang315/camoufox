@@ -289,10 +289,10 @@ the input of every scenario `ci/golden/launch_golden.py` records from Python's `
 (`TestEmitConformancePlans` writes the plan `Launch` would start), and compares the two key by key.
 What goapi does not do yet, or cannot be told, is listed in `ci/conformance-diffs.yml` with its issue, or with the rule in `ci/tribal-rules.yml` that makes the difference deliberate.
 
-A launch loads the default addons its build bundles under `addons/` (uBlock Origin, `camoufox.UBO`) after the
-ones `WithAddons` names, as Python does. `WithExcludeAddons(camoufox.UBO)` leaves one out, which also
-removes the wait for its filter lists on every launch. A build that bundles none still launches, with a
-`RuntimeWarning` naming the path.
+A launch has no ad blocker, as stock Firefox has none. `WithUBlock()` loads the uBlock Origin its build bundles
+under `addons/` after the addons `WithAddons` names, as Python's `ublock=True` does, and page requests then wait
+for its filter lists on every launch. A build that bundles none still launches, with a `RuntimeWarning` naming the
+path. `WithExcludeAddons(camoufox.UBO)` has no effect without `WithUBlock()`.
 
 ## Features
 
