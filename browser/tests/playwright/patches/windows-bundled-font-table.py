@@ -1,16 +1,19 @@
 r"""
-A Linux or macOS identity on Windows takes the bundled fonts from the table (#345).
+A Linux or macOS identity on Windows takes the bundled fonts and their names from the tables (#345, #831).
 
 Without it every process of such an identity opens and parses 1,600 font files,
-about 3 s of CPU, so a launch, a new tab and every new site wait for that. Two
-checks, neither of them a timing:
+about 3 s of CPU, so a launch, a new tab and every new site wait for that, and the
+first legacy font name of a page waits another 4 s for the faces' names. Two checks,
+neither of them a timing:
 
   same fonts   the table's DirectWrite collection equals the one DirectWrite makes
-               from the files, over every family and face (scripts/windows-font-table.cpp,
-               compiled here: it needs the Visual Studio C++ tools)
+               from the files, over every family and face, and the names table equals
+               the names in the files (scripts/windows-font-table.cpp, compiled here:
+               it needs the Visual Studio C++ tools)
   used         every process that logs a source logs `source=table`, among them
                the parent and at least one child, and a Windows identity, whose
-               fonts are the host's, logs neither source
+               fonts are the host's, logs neither source. The parent, and no other
+               process, logs `source=table` for the names
 
 It does not see a process that builds the fonts without logging, or logs nothing
 at all. So the Windows identity's half goes red when the check that the identity
@@ -33,7 +36,7 @@ from helpers import resolve_binary  # noqa: E402
 SCRIPTS = Path(__file__).resolve().parents[3] / "scripts"
 VSWHERE = r"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 # "[Parent 1234: Main Thread]: D/fontlist CAMOU-FL bundled-fonts source=files why=..."
-SOURCE = re.compile(r"\[(\w+) (\d+): [^\]]*\]: D/fontlist CAMOU-FL bundled-fonts source=(.*)")
+SOURCE = re.compile(r"\[(\w+) (\d+): [^\]]*\]: D/fontlist CAMOU-FL bundled-(fonts|names) source=(.*)")
 
 
 def same_fonts(binary: Path) -> bool:
@@ -46,11 +49,12 @@ def same_fonts(binary: Path) -> bool:
             f'cl /nologo /EHsc /O2 /std:c++17 /utf-8 /Fe:tool.exe "{SCRIPTS / "windows-font-table.cpp"}" dwrite.lib\n', encoding="utf-8")
         subprocess.run(["cmd", "/c", str(build)], cwd=tmp, check=True)
         return subprocess.run([str(Path(tmp) / "tool.exe"), "check", str(binary.parent / "fonts"),
-                               str(binary.parent / "windows-font-table.tsv")]).returncode == 0
+                               str(binary.parent / "windows-font-table.tsv"),
+                               str(binary.parent / "windows-font-names.tsv")]).returncode == 0
 
 
 async def sources(binary: Path, identity: str) -> list:
-    """(process kind, pid, source) of every process that built the bundled fonts."""
+    """(process kind, pid, what, source) of every process that took the bundled fonts or their names."""
     from camoufox.async_api import AsyncCamoufox
 
     with tempfile.TemporaryDirectory(prefix="font-table-", ignore_cleanup_errors=True) as tmp:
@@ -67,7 +71,7 @@ def main():
     binary = Path(resolve_binary())
     failures = []
     if not same_fonts(binary):
-        failures.append("the table does not give the collection of the files")
+        failures.append("the tables do not give the collection and names of the files")
     for identity in ("linux", "macos", "windows"):
         found = asyncio.run(sources(binary, identity))
         print(f"{identity}: {found}")
@@ -75,8 +79,10 @@ def main():
             if found:
                 failures.append(f"windows: {found}, expected no bundled-font source")
             continue
-        if {kind for kind, _, _ in found} != {"Parent", "Child"} or {s.strip() for _, _, s in found} != {"table"}:
-            failures.append(f"{identity}: expected source=table from the parent and a content process")
+        if {(kind, what) for kind, _, what, _ in found} != {("Parent", "fonts"), ("Child", "fonts"), ("Parent", "names")} or \
+                {s.strip() for *_, s in found} != {"table"}:
+            failures.append(f"{identity}: expected source=table for the fonts from the parent and a content process, "
+                            "and for the names from the parent alone")
     for f in failures:
         print("FAIL", f)
     print("FAIL" if failures else "PASS")

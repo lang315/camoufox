@@ -1,11 +1,15 @@
 /*
-The collection of the bundled fonts, built from a table instead of the files.
+The bundled fonts' collection and names, from tables instead of the files.
 
 CreateCustomFontCollection opens and parses every bundled font, about 3 s of CPU
 in each process of a Linux or macOS identity on Windows (#345). Given the five
 properties its collection depends on, DirectWrite builds the same one without
 opening a file. browser/scripts/data/windows-font-table.tsv holds them, as
 browser/scripts/windows-font-table.cpp read them from DirectWrite.
+
+The first font name that is no family's own makes the parent read the `name` table
+of every face, about 4 s that the page waits for (#831). windows-font-names.tsv holds
+what Firefox reads there. It is a file of its own so that no other process reads it.
 
 Plain Win32 and C++, so that the tool compares the code the browser runs.
 */
@@ -29,6 +33,8 @@ using Microsoft::WRL::ComPtr;
 
 // The first line of the table: this, then the sha256 of the font bundle.
 inline constexpr std::string_view kHeader = "camoufox-windows-font-table\t1\t";
+inline constexpr std::string_view kNamesHeader =
+    "camoufox-windows-font-names\t1\t";
 
 struct File {
   uint64_t size;
@@ -223,6 +229,77 @@ inline ComPtr<IDWriteFontCollection> CreateCollection(
     return nullptr;
   }
   return collection;
+}
+
+// The file's name in lower case, because DirectWrite answers with the path in
+// capitals. Empty for a font that is not a local file.
+inline std::string LowerLeaf(IDWriteFontFile* aFile) {
+  ComPtr<IDWriteFontFileLoader> loader;
+  ComPtr<IDWriteLocalFontFileLoader> local;
+  const void* key;
+  UINT32 size, length;
+  if (FAILED(aFile->GetLoader(&loader)) || FAILED(loader.As(&local)) ||
+      FAILED(aFile->GetReferenceKey(&key, &size)) ||
+      FAILED(local->GetFilePathLengthFromKey(key, size, &length))) {
+    return "";
+  }
+  std::wstring path(length + 1, L'\0');
+  if (FAILED(local->GetFilePathFromKey(key, size, path.data(), length + 1))) {
+    return "";
+  }
+  path.resize(length);
+  std::string leaf = Utf8(path.substr(path.rfind(L'\\') + 1));
+  for (char& c : leaf) {
+    c = c >= 'A' && c <= 'Z' ? char(c + ('a' - 'A')) : c;
+  }
+  return leaf;
+}
+
+// What a face's row in the names starts with: its file, a tab, and its index.
+inline std::string NameKey(IDWriteFont* aFont) {
+  ComPtr<IDWriteFont3> font3;
+  ComPtr<IDWriteFontFaceReference> reference;
+  ComPtr<IDWriteFontFile> file;
+  if (FAILED(aFont->QueryInterface(IID_PPV_ARGS(&font3))) ||
+      FAILED(font3->GetFontFaceReference(&reference)) ||
+      FAILED(reference->GetFontFile(&file))) {
+    return "";
+  }
+  return LowerLeaf(file.Get()) + '\t' +
+         std::to_string(reference->GetFontFaceIndex());
+}
+
+// By NameKey, the `name` table of every bundled face in base64, cut down to the
+// records Firefox reads. Empty with the reason in aWhyNot unless aNames is for
+// the font bundle of aTable, whose files CreateCollection has checked.
+inline std::unordered_map<std::string, std::string> LoadNames(
+    const std::wstring& aNames, const std::wstring& aTable,
+    const char*& aWhyNot) {
+  std::unordered_map<std::string, std::string> names;
+  std::ifstream stream(aNames.c_str(), std::ios::binary);
+  std::string line;
+  aWhyNot = "no names of this version";
+  if (!std::getline(stream, line) ||
+      line.compare(0, kNamesHeader.size(), kNamesHeader) != 0) {
+    return names;
+  }
+  std::ifstream table(aTable.c_str(), std::ios::binary);
+  std::string header;
+  std::getline(table, header);
+  aWhyNot = "the names are for another font bundle";
+  if (header != std::string(kHeader) + line.substr(kNamesHeader.size())) {
+    return names;
+  }
+  while (std::getline(stream, line)) {
+    const size_t tab = line.rfind('\t');
+    if (tab == std::string::npos) {
+      aWhyNot = "a row of the names is not whole";
+      names.clear();
+      return names;
+    }
+    names.emplace(line.substr(0, tab), line.substr(tab + 1));
+  }
+  return names;
 }
 
 }  // namespace BundledFontTable

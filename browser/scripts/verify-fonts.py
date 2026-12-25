@@ -25,7 +25,8 @@ For each OS it
   6. checks scripts/package.py's flattening is safe: no basename collides
      across the OS dirs that share a package, and no OS dir has subfolders;
   7. checks scripts/data/windows-font-table.tsv names exactly the files, with
-     their sizes, that a Windows package ships, for the pinned bundle;
+     their sizes, that a Windows package ships, and that it and
+     windows-font-names.tsv are for the pinned bundle;
   8. lists files over GitHub's 100 MB push limit (a warning, not a failure).
 
 Usage:  python3 scripts/verify-fonts.py [--bundle bundle] [--cache DIR] [--quick]

@@ -1,20 +1,23 @@
-// Write or check browser/scripts/data/windows-font-table.tsv, on Windows (#345).
+// Write or check browser/scripts/data/windows-font-table.tsv and
+// windows-font-names.tsv, on Windows (#345, #831).
 //
 //   cl /EHsc /O2 /std:c++17 /utf-8 windows-font-table.cpp dwrite.lib
-//   windows-font-table write FONTS TABLE BUNDLE_SHA256
-//   windows-font-table check FONTS TABLE
+//   windows-font-table write FONTS TABLE NAMES BUNDLE_SHA256
+//   windows-font-table check FONTS TABLE NAMES
 //
 // FONTS is the fonts folder of a Windows package. `write` reads the table from
 // the collection DirectWrite makes from the files. `check` builds that collection
 // and the table's, with the code the browser runs, and compares every family and
-// face by position.
+// face by position, and each face's names with its file.
 #define NOMINMAX
 #include "../additions/camoucfg/BundledFontTable.hpp"
+#include <wincrypt.h>
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <map>
 #include <utility>
+#pragma comment(lib, "crypt32")
 
 using namespace BundledFontTable;
 using Names = std::vector<std::pair<std::string, std::string>>;  // locale, value
@@ -144,23 +147,95 @@ static std::string Lower(std::string aText) {
   return aText;
 }
 
-// DirectWrite answers with the path in capitals.
-static std::string LowerLeaf(IDWriteFontFile* aFile) {
-  ComPtr<IDWriteFontFileLoader> loader;
-  ComPtr<IDWriteLocalFontFileLoader> local;
-  const void* key;
-  UINT32 size, length;
-  CHECK(aFile->GetLoader(&loader));
-  CHECK(loader.As(&local));
-  CHECK(aFile->GetReferenceKey(&key, &size));
-  CHECK(local->GetFilePathLengthFromKey(key, size, &length));
-  std::wstring path(length + 1, 0);
-  CHECK(local->GetFilePathFromKey(key, size, path.data(), length + 1));
-  path.resize(length);
-  return Lower(Utf8(path.substr(path.rfind(L'\\') + 1)));
+static uint16_t U16(const std::string& aData, size_t aAt) {
+  return uint16_t(uint8_t(aData.at(aAt)) << 8 | uint8_t(aData.at(aAt + 1)));
 }
 
-static int Write(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar_t* aTable, const std::string& aBundle) {
+// The face's `name` table with only the records that ReadFaceNamesForFamily
+// (gfxDWriteFontList.cpp) reads, in their order: family names (1 and 16) of every
+// platform, and full and PostScript names (4 and 6) of Microsoft's. The strings
+// stay as they are, so that Firefox decodes them and not this tool.
+static std::string FaceNames(IDWriteFont* aFont) {
+  ComPtr<IDWriteFontFace> face;
+  const void* data;
+  void* context;
+  UINT32 size;
+  BOOL exists = FALSE;
+  CHECK(aFont->CreateFontFace(&face));
+  CHECK(face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('n', 'a', 'm', 'e'), &data, &size, &context, &exists));
+  if (!exists) {
+    fprintf(stderr, "a face without a name table: %s\n", NameKey(aFont).c_str());
+    exit(2);
+  }
+  const std::string table(static_cast<const char*>(data), size);
+  face->ReleaseFontTable(context);
+
+  std::string records, strings;
+  std::map<std::string, size_t> offsets;
+  auto put = [&](size_t aValue) {
+    if (aValue > 0xFFFF) {
+      fprintf(stderr, "names too long: %s\n", NameKey(aFont).c_str());
+      exit(2);
+    }
+    records += {char(aValue >> 8), char(aValue)};
+  };
+  for (size_t at = 6, end = 6 + 12 * size_t(U16(table, 2)); at < end; at += 12) {
+    const uint16_t platform = U16(table, at), id = U16(table, at + 6), length = U16(table, at + 8);
+    const size_t start = size_t(U16(table, 4)) + U16(table, at + 10);
+    // Firefox drops the face's names at the first such record, so a table without it would differ.
+    if (start + length > table.size()) {
+      fprintf(stderr, "a name outside its table: %s\n", NameKey(aFont).c_str());
+      exit(2);
+    }
+    if (id != 1 && id != 16 && !(platform == 3 && (id == 4 || id == 6))) continue;
+    const std::string value = table.substr(start, length);
+    const auto [offset, added] = offsets.emplace(value, strings.size());
+    if (added) strings += value;
+    records += table.substr(at, 10);
+    put(offset->second);
+  }
+  const std::string kept = std::move(records);
+  records.clear();
+  put(0);
+  put(kept.size() / 12);
+  put(6 + kept.size());
+  return records + kept + strings;
+}
+
+static std::string Base64(const std::string& aData) {
+  const DWORD flags = CRYPT_STRING_BASE64 | CRYPT_STRING_NOCRLF;
+  const BYTE* data = reinterpret_cast<const BYTE*>(aData.data());
+  DWORD length = 0;
+  CryptBinaryToStringA(data, DWORD(aData.size()), flags, nullptr, &length);
+  std::string text(length, 0);
+  if (!CryptBinaryToStringA(data, DWORD(aData.size()), flags, text.data(), &length)) {
+    fprintf(stderr, "base64: %lu\n", GetLastError());
+    exit(2);
+  }
+  text.resize(length);
+  return text;
+}
+
+// By NameKey, the names of every real face of the collection. The faces of a
+// variable font share a file and an index, and so a name table.
+static std::map<std::string, std::string> NamesFromFiles(IDWriteFontCollection* aCollection) {
+  std::map<std::string, std::string> names;
+  for (UINT32 i = 0; i < aCollection->GetFontFamilyCount(); i++) {
+    ComPtr<IDWriteFontFamily> family;
+    CHECK(aCollection->GetFontFamily(i, &family));
+    for (UINT32 j = 0; j < family->GetFontCount(); j++) {
+      ComPtr<IDWriteFont> font;
+      CHECK(family->GetFont(j, &font));
+      if (font->GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE) continue;
+      std::string& value = names[NameKey(font.Get())];
+      if (value.empty()) value = Base64(FaceNames(font.Get()));
+    }
+  }
+  return names;
+}
+
+static int Write(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar_t* aTable, const wchar_t* aNames,
+                 const std::string& aBundle) {
   const auto listed = ListFiles(aDir);
   const std::map<std::string, File> files(listed.begin(), listed.end());
   std::map<std::string, std::string> byLower;
@@ -201,7 +276,11 @@ static int Write(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar
     out += "\n";
   }
   std::ofstream(aTable, std::ios::binary) << out;
-  printf("%zu files, %u faces, %zu bytes\n", files.size(), count, out.size());
+  std::string names = std::string(kNamesHeader) + aBundle + "\n";
+  const auto faces = NamesFromFiles(collection.Get());
+  for (auto& [face, value] : faces) names += face + "\t" + value + "\n";
+  std::ofstream(aNames, std::ios::binary) << names;
+  printf("%zu files, %u faces, %zu bytes, names of %zu faces, %zu bytes\n", files.size(), count, out.size(), faces.size(), names.size());
   return files.empty() || !count;
 }
 
@@ -245,11 +324,16 @@ static Fields Describe(IDWriteFont* aFont) {
   return f;
 }
 
-static int Check(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar_t* aTable) {
+static int Check(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar_t* aTable, const wchar_t* aNames) {
   const char* whyNot;
   auto table = CreateCollection(aFactory, aDir, aTable, whyNot);
   if (!table) {
     printf("FAIL: the table is not used: %s\n", whyNot);
+    return 1;
+  }
+  const auto listed = LoadNames(aNames, aTable, whyNot);
+  if (listed.empty()) {
+    printf("FAIL: the names are not used: %s\n", whyNot);
     return 1;
   }
   auto files = FromFiles(aFactory, aDir);
@@ -273,7 +357,14 @@ static int Check(IDWriteFactory* aFactory, const std::wstring& aDir, const wchar
       compare("font " + std::to_string(i) + "/" + std::to_string(j), Describe(x.Get()), Describe(y.Get()));
     }
   }
-  printf("%s: %u families and %u fonts compared, %u differences\n", differences || !fonts ? "FAIL" : "PASS", families, fonts, differences);
+  const auto names = NamesFromFiles(files.Get());
+  compare("names", {{"faces", std::to_string(names.size())}}, {{"faces", std::to_string(listed.size())}});
+  for (auto& [face, value] : names) {
+    const auto row = listed.find(face);
+    compare("names of " + face, {{"records", value}}, {{"records", row == listed.end() ? "none" : row->second}});
+  }
+  printf("%s: %u families, %u fonts and the names of %zu faces compared, %u differences\n", differences || !fonts ? "FAIL" : "PASS", families,
+         fonts, names.size(), differences);
   return differences || !fonts;
 }
 
@@ -283,8 +374,8 @@ int wmain(int aCount, wchar_t** aArgs) {
   CHECK(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
                             reinterpret_cast<IUnknown**>(factory.GetAddressOf())));
   const std::wstring mode = aCount > 1 ? aArgs[1] : L"";
-  if (mode == L"write" && aCount == 5) return Write(factory.Get(), aArgs[2], aArgs[3], Utf8(aArgs[4]));
-  if (mode == L"check" && aCount == 4) return Check(factory.Get(), aArgs[2], aArgs[3]);
-  fprintf(stderr, "usage: windows-font-table write FONTS TABLE BUNDLE_SHA256 | check FONTS TABLE\n");
+  if (mode == L"write" && aCount == 6) return Write(factory.Get(), aArgs[2], aArgs[3], aArgs[4], Utf8(aArgs[5]));
+  if (mode == L"check" && aCount == 5) return Check(factory.Get(), aArgs[2], aArgs[3], aArgs[4]);
+  fprintf(stderr, "usage: windows-font-table write FONTS TABLE NAMES BUNDLE_SHA256 | check FONTS TABLE NAMES\n");
   return 2;
 }

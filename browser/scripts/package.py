@@ -24,10 +24,11 @@ UNNEEDED_PATHS = {'uninstall', 'pingsender.exe', 'pingsender'}
 # attributes carry st_mode in the high 16 bits.
 ZIP_CREATED_ON_UNIX = 3
 
-# The table a Windows browser builds its bundled font collection from, written by
-# windows-font-table.cpp for the font bundle that font-bundle.json pins.
+# The tables a Windows browser takes its bundled font collection and the faces' names
+# from, written by windows-font-table.cpp for the font bundle that font-bundle.json pins.
 DATA = Path(__file__).resolve().parent / 'data'
 FONT_TABLE = DATA / 'windows-font-table.tsv'
+FONT_NAMES = DATA / 'windows-font-names.tsv'
 FONT_SPEC = DATA / 'font-bundle.json'
 
 
@@ -108,17 +109,21 @@ def ascii_name(name):
 
 
 def font_table_problems(sizes):
-    """Why the browser would not use the Windows font table with these fonts.
+    """Why the browser would not use the Windows font tables with these fonts.
 
     `sizes` maps the file names of a Windows package's fonts folder to their
     sizes. The browser compares the same two things, and reads every font in
-    every process when they differ (camoucfg/BundledFontTable.hpp, #345).
+    every process when they differ (camoucfg/BundledFontTable.hpp, #345). It
+    reads every face's names from its file when the two tables' pins differ (#831).
     """
     header, *rows = FONT_TABLE.read_text(encoding='utf-8').splitlines()
     pin = json.loads(FONT_SPEC.read_text(encoding='utf-8'))['sha256']
     problems = []
     if header != f'camoufox-windows-font-table\t1\t{pin}':
         problems.append(f'its first line is {header!r}, not format 1 for the font bundle {pin}')
+    names_header = FONT_NAMES.read_text(encoding='utf-8').partition('\n')[0]
+    if names_header != f'camoufox-windows-font-names\t1\t{pin}':
+        problems.append(f'the first line of {FONT_NAMES.name} is {names_header!r}, not format 1 for the font bundle {pin}')
     listed = {name: int(size) for kind, name, size, *_ in (row.split('\t') for row in rows) if kind == 'file'}
     for what, names in (('not in the table', sizes.keys() - listed.keys()),
                         ('not in the package', listed.keys() - sizes.keys()),
@@ -287,6 +292,7 @@ def add_includes_to_package(package_file, includes, fonts, new_file, target, ver
             if problems:
                 raise SystemExit(f'{FONT_TABLE} is not the table of these fonts (docs/FONTS.md): ' + '; '.join(problems))
             shutil.copy2(FONT_TABLE, target_dir)
+            shutil.copy2(FONT_NAMES, target_dir)
 
         inject_locales(target_dir, target, version, src_dir)
 
