@@ -79,7 +79,7 @@ global random seeded alike before both launches, and Marionette (`--marionette`,
 `MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`, `marionette.port`, with
 `remote.prefs.recommended=false`), whose session opens after the page settled.
 
-The surfaces of an add-on's own pages (the bundled uBlock Origin) are left out:
+The surfaces of an add-on's own pages (such as uBlock Origin's) are left out:
 they are not the page's code, and their origin is drawn per profile. The browser
 says which hosts are add-ons (`WebExtensionPolicy`), and the output lists their
 ids. Hosts an add-on contacts stay in the host list.

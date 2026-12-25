@@ -397,7 +397,7 @@ rules:
     check: manual   # python/tests/test_addons.py, typescript/tests/launch.test.ts, goapi/default_addons_test.go
     evidence:
       - "issue #856, maintainer decision 2026-12-25"
-      - "run 51782984894, two hosted Linux runners, Linux identity, headless, 16 launches each way: with uBO 564 MB PSS against 360 to 366 without at 12 s, and 4.4 to 5.1 s of CPU against 2.9 to 3.5; launch and first page within 0.05 s of each other, with the bundled lists' selfie"
+      - "run 51782984894, two hosted Linux runners, Linux identity, headless, 16 launches each way: medians per runner with uBO against without, 564 MB PSS against 360 and 366 at 12 s, 5.1 and 4.4 s of CPU against 3.5 and 2.9; launch and first page within 0.05 s of each other, with the bundled lists' selfie. After 75 s more, two launches each way per runner: 445 to 525 MB against 349 to 356"
       - "browser/tests/playwright/patches/ubo-seeded-start.py: behind a proxy that refuses every CONNECT, a page's fetch of pagead2.googlesyndication.com succeeds, because uBO answers it with its stand-in"
     rationale: >-
       Stock Firefox has no ad blocker, and a page can see one: an ad
@@ -449,7 +449,7 @@ rules:
       it by `fetch-ubo.py inject` at release; a package without it compiles as
       before.
 
-      The lists are also why every launch holds page requests for seconds.
+      The lists are also why a launch with uBO holds page requests for seconds.
       A launch has a fresh profile and so no saved filter state, and uBO
       parks every tab request from when it registers its listener until all
       pinned lists are compiled. On a hosted two-vCPU Linux runner all 45

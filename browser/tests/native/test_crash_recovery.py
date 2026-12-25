@@ -510,7 +510,7 @@ async def test_auxiliary_process_sigkill_does_not_hang_or_leak(binary, psutil_mo
     of the forkserver, and a teardown that waits on a dead child hangs the same
     way whichever child it was.
     """
-    manager, browser = await open_browser(binary)
+    manager, browser = await open_browser(binary, ublock=victim == WEB_EXTENSIONS)
     await a_page(browser)
     try:
         sigkill(psutil_mod, victim, timeout=20)
@@ -798,10 +798,13 @@ async def test_the_parent_stays_flat_across_content_crashes(binary, psutil_mod, 
 async def test_teardown_is_clean_with_ublock(binary, psutil_mod, leak_check):
     """The bundled addon, on the teardown path.
 
-    Loading it changes how the profile is assembled and adds an extension
-    process. #762's own configuration, without it, is the default launch every
-    other test here uses.
+    Loading it changes how the profile is assembled. #762's own configuration,
+    without it, is the default launch every other test here uses.
     """
+    from camoufox.addons import get_addon_path
+
+    # Without the copy the launch only warns, and this would test the default.
+    assert Path(get_addon_path("UBO", binary), "manifest.json").exists()
     manager, browser = await open_browser(binary, ublock=True)
     await a_page(browser)
     sigkill(psutil_mod, BROWSER)

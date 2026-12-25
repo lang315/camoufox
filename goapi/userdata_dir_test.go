@@ -19,7 +19,6 @@ func TestLaunchCreatesANewUserDataDir(t *testing.T) {
 	if err := os.WriteFile(exe, []byte("not a program"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(filepath.Dir(exe), "addons", "UBO", "manifest.json"), "{}")
 	t.Cleanup(SetHostGPU("", ""))
 	dir := filepath.Join(t.TempDir(), "new", "profile")
 	_, err := Launch(context.Background(), WithExecutablePath(exe), WithFirefoxVersion("159"),

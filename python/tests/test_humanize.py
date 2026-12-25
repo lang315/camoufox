@@ -26,7 +26,6 @@ def captured_launch_config(monkeypatch):
         utils, "draw_voice_config", lambda *_args, **_kwargs: {"voices": []}
     )
     monkeypatch.setattr(utils, "validate_config", lambda *_args, **_kwargs: None)
-    monkeypatch.setattr(utils, "add_default_addons", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(utils, "fix_navigator_arch", lambda *_args, **_kwargs: None)
     monkeypatch.setattr(
         utils, "follow_baseline_protection", lambda *_args, **_kwargs: None

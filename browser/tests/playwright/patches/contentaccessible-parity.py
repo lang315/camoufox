@@ -219,9 +219,8 @@ def live_check(binary: Path, failures: list) -> None:
     if proc.returncode != 0:
         failures.append(f"live probe failed: {proc.stderr.strip().splitlines()[-1:] or proc.stdout}")
         return
-    # The launcher may print to stdout first -- on a fresh machine the first
-    # launch downloads the default addons and reports progress -- so read the
-    # marked result line, not the whole stream.
+    # The launcher may print to stdout first, so read the marked result line,
+    # not the whole stream.
     marked = [line for line in proc.stdout.splitlines() if line.startswith(PROBE_MARK)]
     if not marked:
         failures.append(f"live probe printed no result line: {proc.stdout.strip()[-300:]!r}")
