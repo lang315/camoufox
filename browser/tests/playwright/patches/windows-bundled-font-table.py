@@ -3,13 +3,14 @@ A Linux or macOS identity on Windows takes the bundled fonts and their names fro
 
 Without it every process of such an identity opens and parses 1,600 font files,
 about 3 s of CPU, so a launch, a new tab and every new site wait for that, and the
-first legacy font name of a page waits another 4 s for the faces' names. Two checks,
+first legacy font name of a page waits over 4 s for every face to load. Two checks,
 neither of them a timing:
 
   same fonts   the table's DirectWrite collection equals the one DirectWrite makes
-               from the files, over every family and face, and the names table equals
-               the names in the files (scripts/windows-font-table.cpp, compiled here:
-               it needs the Visual Studio C++ tools)
+               from the files, over every family and face, and the names table gives
+               each face what its font does, found as the browser finds it
+               (scripts/windows-font-table.cpp, compiled here: it needs the Visual
+               Studio C++ tools)
   used         every process that logs a source logs `source=table`, among them
                the parent and at least one child, and a Windows identity, whose
                fonts are the host's, logs neither source. The parent, and no other
