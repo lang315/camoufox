@@ -221,10 +221,10 @@ index 780964a875..4d356f5203 100644
    CTFontRef mDefaultFont;
  
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index a804e7154b..ca99e32bd1 100644
+index a804e7154b..2dfa08119b 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
-@@ -5,6 +5,8 @@
+@@ -5,11 +5,14 @@
  #include "gfxDWriteFontList.h"
  
  #include "../2d/AutoHelpersWin.h"
@@ -233,7 +233,173 @@ index a804e7154b..ca99e32bd1 100644
  #include "SharedFontList-impl.h"
  #include "gfxDWriteCommon.h"
  #include "gfxDWriteFonts.h"
-@@ -1675,6 +1677,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
+ #include "gfxRect.h"
+ #include "harfbuzz/hb.h"
++#include "mozilla/Base64.h"
+ #include "mozilla/EndianUtils.h"
+ #include "mozilla/FileUtils.h"
+ #include "mozilla/FontPropertyTypes.h"
+@@ -1392,6 +1395,23 @@ void gfxDWriteFontList::AppendFamiliesFromCollection(
+   }
+ }
+ 
++// Camoufox: what the font list asks about each bundled face. Only the parent of
++// another OS's identity has any.
++static BundledFontTable::Faces& BundledFaces() {
++  static BundledFontTable::Faces sFaces;
++  return sFaces;
++}
++
++// Camoufox: with the table loaded, a face read from its file is one the table
++// misses. The face is the same, but enough of them bring #831's stall back.
++static void LogBundledFaceFromFile(const nsCString& aFamily, unsigned aIndex,
++                                   const char* aWhy) {
++  if (!BundledFaces().empty()) {
++    LOG_FONTINIT(("CAMOU-FL bundled-face source=file family=%s index=%u why=%s",
++                  aFamily.get(), aIndex, aWhy));
++  }
++}
++
+ void gfxDWriteFontList::GetFacesInitDataForFamily(
+     const fontlist::Family* aFamily, nsTArray<fontlist::Face::InitData>& aFaces,
+     bool aLoadCmaps) const {
+@@ -1407,12 +1427,30 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
+   RefPtr<IDWriteFontFamily> family;
+   collection->GetFontFamily(aFamily->Index(), getter_AddRefs(family));
+   for (unsigned i = 0; i < family->GetFontCount(); ++i) {
+-    RefPtr<IDWriteFont> dwFont;
+-    family->GetFont(i, getter_AddRefs(dwFont));
+-    if (!dwFont || dwFont->GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE) {
++    // Camoufox (#831): GetFont loads the font. A page's first legacy font name
++    // comes here for every bundled family, so take what the table has.
++    bool camouSimulated = false;
++    const BundledFontTable::Face* camouFace =
++        aFamily->IsBundled() && !aLoadCmaps
++            ? BundledFontTable::FindFace(BundledFaces(), family, i,
++                                         camouSimulated)
++            : nullptr;
++    if (camouSimulated) {
+       continue;
+     }
+-    DWRITE_FONT_STYLE dwstyle = dwFont->GetStyle();
++    RefPtr<IDWriteFont> dwFont;
++    if (!camouFace) {
++      family->GetFont(i, getter_AddRefs(dwFont));
++      if (!dwFont || dwFont->GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE) {
++        continue;
++      }
++      if (aFamily->IsBundled() && !aLoadCmaps) {
++        LogBundledFaceFromFile(aFamily->Key().AsString(SharedFontList()), i,
++                               "no row");
++      }
++    }
++    DWRITE_FONT_STYLE dwstyle = camouFace ? DWRITE_FONT_STYLE(camouFace->style)
++                                          : dwFont->GetStyle();
+     // Ignore italic styles of Meiryo because "Meiryo (Bold) Italic" has
+     // non-italic style glyphs as Japanese characters.  However, using it
+     // causes serious problem if web pages wants some elements to be
+@@ -1422,16 +1460,22 @@ void gfxDWriteFontList::GetFacesInitDataForFamily(
+         aFamily->Key().AsString(SharedFontList()).EqualsLiteral("meiryo")) {
+       continue;
+     }
+-    WeightRange weight(FontWeight::FromInt(dwFont->GetWeight()));
+-    WidthRange width(FontWidthFromDWriteStretch(dwFont->GetStretch()));
++    WeightRange weight(FontWeight::FromInt(
++        camouFace ? camouFace->weight : int(dwFont->GetWeight())));
++    WidthRange width(FontWidthFromDWriteStretch(
++        camouFace ? DWRITE_FONT_STRETCH(camouFace->stretch)
++                  : dwFont->GetStretch()));
+     // Try to read PSName as a unique face identifier; if this fails we'll get
+     // it directly from the 'name' table, and if that also fails we consider
+     // the face unusable.
+     MOZ_SEH_TRY {
+       nsAutoCString name;
+       RefPtr<gfxCharacterMap> charmap;
+-      if (FAILED(GetDirectWriteFaceName(dwFont, PSNAME_ID, name)) ||
+-          aLoadCmaps) {
++      if (camouFace) {
++        name.Assign(camouFace->postScriptName.data(),
++                    camouFace->postScriptName.size());
++      } else if (FAILED(GetDirectWriteFaceName(dwFont, PSNAME_ID, name)) ||
++                 aLoadCmaps) {
+         RefPtr<IDWriteFontFace> dwFontFace;
+         if (SUCCEEDED(dwFont->CreateFontFace(getter_AddRefs(dwFontFace)))) {
+           if (name.IsEmpty()) {
+@@ -1588,24 +1632,49 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+       if (!face) {
+         continue;
+       }
+-      RefPtr<IDWriteFont> dwFont;
+-      if (FAILED(family->GetFont(face->mIndex, getter_AddRefs(dwFont)))) {
+-        continue;
+-      }
+       RefPtr<IDWriteFontFace> dwFontFace;
+-      if (FAILED(dwFont->CreateFontFace(getter_AddRefs(dwFontFace)))) {
+-        continue;
+-      }
+-
+       const char* data;
+       UINT32 size;
+       void* context;
+       BOOL exists;
+-      if (FAILED(dwFontFace->TryGetFontTable(
+-              NativeEndian::swapToBigEndian(TRUETYPE_TAG('n', 'a', 'm', 'e')),
+-              (const void**)&data, &size, &context, &exists)) ||
+-          !exists) {
+-        continue;
++      // Camoufox (#831): loading every bundled font here takes over 4 s, and a
++      // page waits for it on its first legacy font name. The table holds the same
++      // records, for the code below to read as it reads the file's.
++      nsAutoCString camouNames;
++      bool camouSimulated;
++      const BundledFontTable::Face* camouFace =
++          aFamily->IsBundled()
++              ? BundledFontTable::FindFace(BundledFaces(), family, face->mIndex,
++                                           camouSimulated)
++              : nullptr;
++      if (camouFace &&
++          NS_FAILED(Base64Decode(nsDependentCSubstring(camouFace->names.data(),
++                                                       camouFace->names.size()),
++                                 camouNames))) {
++        camouNames.Truncate();
++      }
++      if (!camouNames.IsEmpty()) {
++        data = camouNames.BeginReading();
++        size = camouNames.Length();
++      } else {
++        if (aFamily->IsBundled()) {
++          LogBundledFaceFromFile(aFamily->Key().AsString(SharedFontList()),
++                                 face->mIndex,
++                                 camouFace ? "names not base64" : "no row");
++        }
++        RefPtr<IDWriteFont> dwFont;
++        if (FAILED(family->GetFont(face->mIndex, getter_AddRefs(dwFont)))) {
++          continue;
++        }
++        if (FAILED(dwFont->CreateFontFace(getter_AddRefs(dwFontFace)))) {
++          continue;
++        }
++        if (FAILED(dwFontFace->TryGetFontTable(
++                NativeEndian::swapToBigEndian(TRUETYPE_TAG('n', 'a', 'm', 'e')),
++                (const void**)&data, &size, &context, &exists)) ||
++            !exists) {
++          continue;
++        }
+       }
+ 
+       AutoTArray<nsCString, 4> otherFamilyNames;
+@@ -1642,7 +1711,9 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+         }
+       }
+ 
+-      dwFontFace->ReleaseFontTable(context);
++      if (dwFontFace) {
++        dwFontFace->ReleaseFontTable(context);
++      }
+     }
+   }
+   MOZ_SEH_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
+@@ -1675,6 +1746,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
    // We activate bundled fonts if the pref is > 0 (on) or < 0 (auto), only an
    // explicit value of 0 (off) will disable them.
    TimeStamp start1 = TimeStamp::Now();
@@ -242,7 +408,7 @@ index a804e7154b..ca99e32bd1 100644
    if (StaticPrefs::gfx_bundled_fonts_activate_AtStartup() != 0) {
      RefPtr<IDWriteFactory> factory = Factory::EnsureDWriteFactory();
      mBundledFonts = CreateBundledFontsCollection(factory);
-@@ -2647,22 +2651,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
+@@ -2647,22 +2720,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
    nsCOMPtr<nsIFile> mFontDir;
    nsCOMPtr<nsIDirectoryEnumerator> mEntries;
    nsCOMPtr<nsISupports> mCurrent;
@@ -297,7 +463,7 @@ index a804e7154b..ca99e32bd1 100644
      }
    }
    *aHasCurrentFile = hasMore;
-@@ -2729,6 +2759,28 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
+@@ -2729,6 +2828,46 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
      return nullptr;
    }
  
@@ -305,6 +471,7 @@ index a804e7154b..ca99e32bd1 100644
 +  // and reading them all takes about 3 s in each process (#345). The table gives
 +  // the same collection. Without a usable one the files are read as before: the
 +  // same fonts, only later, so nothing a page can see is wrong.
++  BundledFaces().clear();
 +  if (!MaskConfig::ClaimsHostOS(MaskConfig::SpoofedOS::Windows)) {
 +    nsAutoString fontDir;
 +    nsAutoString table;
@@ -317,6 +484,23 @@ index a804e7154b..ca99e32bd1 100644
 +      if (auto fromTable = BundledFontTable::CreateCollection(
 +              aFactory, fontDir.getW(), table.getW(), whyNot)) {
 +        LOG_FONTLIST(("CAMOU-FL bundled-fonts source=table"));
++        // Only the parent reads the faces' names, so no other process pays for
++        // this file.
++        if (XRE_IsParentProcess()) {
++          nsAutoString names;
++          whyNot = "no path";
++          if (NS_SUCCEEDED(
++                  tableFile->SetLeafName(u"windows-font-names.tsv"_ns)) &&
++              NS_SUCCEEDED(tableFile->GetPath(names))) {
++            BundledFaces() = BundledFontTable::LoadFaces(
++                names.getW(), table.getW(), whyNot);
++          }
++          if (BundledFaces().empty()) {
++            LOG_FONTLIST(("CAMOU-FL bundled-names source=files why=%s", whyNot));
++          } else {
++            LOG_FONTLIST(("CAMOU-FL bundled-names source=table"));
++          }
++        }
 +        return RefPtr<IDWriteFontCollection>(fromTable.Get()).forget();
 +      }
 +    }

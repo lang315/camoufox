@@ -505,6 +505,7 @@ grep -r "class Navigator" . --include="*.h"
 - [ ] Delete the [backports](../browser/patches/patch-dependencies.md#backports) the new Firefox ships
 - [ ] For each: `make clean`, apply its dependencies, `make first-checkpoint`, `make patch` it
 - [ ] Port each reject to the new Firefox code
+- [ ] Compare `FaceNames()` in `browser/scripts/windows-font-table.cpp` with the new `gfxDWriteFontList::ReadFaceNamesForFamily`: no guard sees a name ID that Firefox starts to read and `FaceNames()` leaves out
 - [ ] Remove `.rej` and `.orig` files, `git add -N` new files
 - [ ] `make diff > patches/<name>.patch`
 - [ ] `make dir` applies the whole stack cleanly, with no fuzz

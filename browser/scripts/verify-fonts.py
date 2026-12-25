@@ -25,7 +25,8 @@ For each OS it
   6. checks scripts/package.py's flattening is safe: no basename collides
      across the OS dirs that share a package, and no OS dir has subfolders;
   7. checks scripts/data/windows-font-table.tsv names exactly the files, with
-     their sizes, that a Windows package ships, for the pinned bundle;
+     their sizes, that a Windows package ships, and that it and
+     windows-font-names.tsv are for the pinned bundle;
   8. lists files over GitHub's 100 MB push limit (a warning, not a failure).
 
 Usage:  python3 scripts/verify-fonts.py [--bundle bundle] [--cache DIR] [--quick]
@@ -210,9 +211,10 @@ def main():
     #    TwemojiMozilla.ttf replaces Firefox's there, so no Firefox tree is needed.
     problems = font_table_problems(sizes)
     for problem in problems:
-        fail(f'windows-font-table.tsv: {problem}')
+        fail(problem)
     if not problems:
-        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package')
+        print(f'OK: windows-font-table.tsv names the {len(sizes)} files of a Windows package, '
+              'and windows-font-names.tsv is for the same bundle')
 
     with tempfile.TemporaryDirectory(prefix='camoufox-verify-fonts-') as tmp:
         cache = args.cache or os.path.join(tmp, 'cache')

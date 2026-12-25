@@ -59,7 +59,22 @@ The browser uses the whole table or none of it. When a file name or a size in
 before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
 `CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
 
-A new font bundle needs a new table, and Windows packaging fails until it is there.
+`windows-font-names.tsv`, beside it, holds what the parent process asks about every face
+when a page first asks for a font by a legacy name
+([#831](https://github.com/lang315/camoufox/issues/831)). A `names` row is a file, the index
+in it, and in base64 the face's own `name` table cut down to what Firefox reads there: family
+names (1 and 16), and Microsoft's full and PostScript names (4 and 6). Firefox decodes it with
+the code that reads the font. A `face` row is a file, the index, the axis values, and the
+weight, stretch, style and PostScript name DirectWrite gives for the face. The browser finds a
+font's row through `IDWriteFontList1::GetFontFaceReference`, because
+`IDWriteFontFamily::GetFont` loads the font. Only the parent opens this file. It is used only
+when the collection came from the first table (`bundled-fonts source=table`). The log then says
+`CAMOU-FL bundled-names source=table`, or `source=files why=...` when the file is missing, is not
+whole or names another bundle, and every face is read from its font file. With this file in use, a
+single face it has no usable row for is read from its font file too, and `MOZ_LOG=fontinit:4`
+names it: `CAMOU-FL bundled-face source=file family=... index=... why=...`.
+
+A new font bundle needs new tables, and Windows packaging fails until they are there.
 No package exists at that point to take the `fonts` folder from, so make one: put the
 files of all the bundle's groups in one folder, renamed as `ascii_name` in `package.py`
 does. A Firefox update does not need one: the bundle has its own `TwemojiMozilla.ttf`,
@@ -70,13 +85,15 @@ Then, on Windows, in a Visual Studio command prompt:
 ```
 cd browser\scripts
 cl /EHsc /O2 /std:c++17 /utf-8 windows-font-table.cpp dwrite.lib
-windows-font-table write C:\path\to\fonts data\windows-font-table.tsv <sha256 in data\font-bundle.json>
-windows-font-table check C:\path\to\fonts data\windows-font-table.tsv
+windows-font-table write C:\path\to\fonts data\windows-font-table.tsv data\windows-font-names.tsv <sha256 in data\font-bundle.json>
+windows-font-table check C:\path\to\fonts data\windows-font-table.tsv data\windows-font-names.tsv
 ```
 
-`verify-fonts.py` compares the table's pin and files with the bundle on every pull
-request, and `windows-bundled-font-table.py` compares the collections and checks
-that the browser took the table.
+`verify-fonts.py` compares the tables' pins, and the first table's files, with the bundle
+on every pull request. `windows-bundled-font-table.py` compares the collections and the
+names, and checks that the browser took both tables. Only that guard compares the contents of
+the names with the fonts, so run it on every Windows build before a release: packaging reads
+the file's first line, and `ci/tests/test_windows_font_table.py` only its form.
 
 ## Layout: each face stored once
 
@@ -341,7 +358,8 @@ essential / variant / marker ⊆ `fonts.json`, every OS version that reports an
 alias's target reports the alias, 20 draws stay
 inside `fonts.json`, each face stored exactly once, no subfolders, no
 basename collisions within a package's group set, and `windows-font-table.tsv`
-names exactly the bundle's files, with their sizes, for the pinned bundle. The
+names exactly the bundle's files, with their sizes, and both Windows tables are for the
+pinned bundle. The
 release runs the full check; every pull request runs `--quick` on the fonts its build carries.
 
 ## Known residue
