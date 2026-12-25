@@ -59,14 +59,18 @@ The browser uses the whole table or none of it. When a file name or a size in
 before: the same fonts, only later. `MOZ_LOG=fontlist:4` shows which, in
 `CAMOU-FL bundled-fonts source=table` or `source=files why=...`.
 
-`windows-font-names.tsv`, beside it, holds the names the parent process reads from every
-face when a page first asks for a font by a legacy name
-([#831](https://github.com/lang315/camoufox/issues/831)). A row is a file, the index in it,
-and in base64 the face's own `name` table cut down to what Firefox reads there: family names
-(1 and 16), and Microsoft's full and PostScript names (4 and 6). Firefox decodes it with the
-code that reads the font. Only the parent opens this file. It is used only when the
-collection came from the table and both files name the same bundle; otherwise the names come
-from the font files, and the log says `CAMOU-FL bundled-names source=files why=...`.
+`windows-font-names.tsv`, beside it, holds what the parent process asks about every face
+when a page first asks for a font by a legacy name
+([#831](https://github.com/lang315/camoufox/issues/831)). A `names` row is a file, the index
+in it, and in base64 the face's own `name` table cut down to what Firefox reads there: family
+names (1 and 16), and Microsoft's full and PostScript names (4 and 6). Firefox decodes it with
+the code that reads the font. A `face` row is a file, the index, the axis values, and the
+weight, stretch, style and PostScript name DirectWrite gives for the face. The browser finds a
+font's row through `IDWriteFontList1::GetFontFaceReference`, because
+`IDWriteFontFamily::GetFont` loads the font. Only the parent opens this file. It is used only
+when the collection came from the table and both files name the same bundle; otherwise the
+faces are read from the font files, and the log says
+`CAMOU-FL bundled-names source=files why=...`.
 
 A new font bundle needs new tables, and Windows packaging fails until they are there.
 No package exists at that point to take the `fonts` folder from, so make one: put the
