@@ -32,7 +32,9 @@ What PASS means, for each spoofed OS and for the camera-only identity:
 """
 
 import asyncio
+import http.server
 import sys
+import threading
 
 from camoufox.async_api import AsyncCamoufox
 from helpers import launch_kwargs
@@ -53,7 +55,22 @@ GUM_JS = """async (c) => {
 }"""
 
 
-async def _check(spoofed_os, config=None) -> bool:
+class _Page(http.server.BaseHTTPRequestHandler):
+    """An empty page. On loopback it is a secure context, which mediaDevices needs."""
+
+    def do_GET(self):  # noqa: N802
+        body = b"<!doctype html><title>media devices</title>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+async def _check(url, spoofed_os, config=None) -> bool:
     label = f"[{spoofed_os}{' camera-only' if config else ''}]"
     async with AsyncCamoufox(**launch_kwargs(
         os=spoofed_os,
@@ -62,7 +79,7 @@ async def _check(spoofed_os, config=None) -> bool:
         i_know_what_im_doing=bool(config),
     )) as browser:
         page = await browser.new_page()
-        await page.goto("https://example.com/")
+        await page.goto(url)
         pre = await page.evaluate(ENUM_JS)
         n = lambda kind, devs: sum(1 for d in devs if d["kind"] == kind)  # noqa: E731
         if n("audioinput", pre) > 1 or n("videoinput", pre) > 1 or n("audiooutput", pre) > 0 or any(d["label"] for d in pre):
@@ -117,13 +134,16 @@ async def _check(spoofed_os, config=None) -> bool:
 
 
 async def main() -> int:
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Page)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}/"
     ok = True
     for spoofed_os in SPOOFED_OSES:
-        ok &= await _check(spoofed_os)
+        ok &= await _check(url, spoofed_os)
     # The identity that used to segfault: a camera and no microphone.
-    ok &= await _check("linux", {"mediaDevices:enabled": True, "mediaDevices:micros": 0, "mediaDevices:webcams": 1,
-                                 "mediaDevices:speakers": 1, "mediaDevices:webcamLabels": ["Integrated Camera: Integrated C (04f2:b6d9)"],
-                                 "mediaDevices:speakerLabels": ["Built-in Audio Analog Stereo"]})
+    ok &= await _check(url, "linux", {"mediaDevices:enabled": True, "mediaDevices:micros": 0, "mediaDevices:webcams": 1,
+                                      "mediaDevices:speakers": 1, "mediaDevices:webcamLabels": ["Integrated Camera: Integrated C (04f2:b6d9)"],
+                                      "mediaDevices:speakerLabels": ["Built-in Audio Analog Stereo"]})
     print("PASS: media devices coherent" if ok else "FAIL")
     return 0 if ok else 1
 
