@@ -35,8 +35,14 @@ def test_the_table_is_for_the_pinned_bundle_and_every_row_is_whole():
 
 def test_the_names_cover_every_face_and_each_row_is_a_name_table():
     rows = [row.split("\t") for row in package.FONT_NAMES.read_text(encoding="utf-8").splitlines()[1:]]
-    assert {(name, index) for name, index, _ in rows} == {(row[1].lower(), row[2]) for row in ROWS if row[0] == "face"}
-    for name, index, text in rows:
+    faces = {tuple(row[1:4]): row[4:] for row in rows if row[0] == "face"}
+    assert {key: values[:3] for key, values in faces.items()} == {
+        (row[1].lower(), row[2], row[3]): row[4:7] for row in ROWS if row[0] == "face"}
+    assert all(name for *_, name in faces.values())
+    names = [row[1:] for row in rows if row[0] == "names"]
+    assert {(file, index) for file, index, _ in names} == {(file, index) for file, index, _ in faces}
+    assert len(names) + sum(row[0] == "face" for row in rows) == len(rows)
+    for name, index, text in names:
         data = base64.b64decode(text, validate=True)
         _, count, strings = struct.unpack(">3H", data[:6])
         assert count and strings == 6 + 12 * count, (name, index)
