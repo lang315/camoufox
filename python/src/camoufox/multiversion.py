@@ -9,7 +9,7 @@ import shutil
 import sys
 import tempfile
 import time
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Dict, Iterator, List, Optional, Tuple, TypeVar
@@ -131,11 +131,12 @@ def _cache_lock() -> Iterator[None]:
         os.close(fd)
 
 
-def _read_json(path: Path, locked: bool = False, missing_wait: float = 0) -> Dict:
+def _read_json(path: Path, missing_wait: float = 0, recheck: bool = False) -> Dict:
     """
     The JSON object in `path`, or an empty dict when the file is missing or
     holds something else. A file that cannot be read raises: taken for empty,
-    it would drop the user's choice.
+    it would drop the user's choice. With `recheck`, for a caller without the
+    lock, a missing file is looked for again under it.
     """
     start = time.monotonic()
     while True:
@@ -145,9 +146,17 @@ def _read_json(path: Path, locked: bool = False, missing_wait: float = 0) -> Dic
             return data if isinstance(data, dict) else {}
         except FileNotFoundError:
             # Windows shows no file for a moment while another launch replaces it.
-            if not locked and (INSTALL_DIR / CACHE_LOCK_NAME).exists():
-                with _cache_lock():
-                    return _read_json(path, locked=True, missing_wait=missing_wait)
+            if recheck and (INSTALL_DIR / CACHE_LOCK_NAME).exists():
+                recheck = False
+                with ExitStack() as lock:
+                    try:
+                        lock.enter_context(_cache_lock())
+                    except TimeoutError:
+                        raise
+                    except OSError:
+                        pass  # not for this user: "not found" stands
+                    else:
+                        return _read_json(path, missing_wait)
             # Without the flag no launcher has written here: a first launch waits for nothing.
             if OS_NAME != 'win' or not COMPAT_FLAG.exists():
                 return {}
@@ -164,7 +173,8 @@ def _write_json(path: Path, data: Dict) -> None:
     Replace `path` in one step. The caller holds the cache's lock
     """
     content = orjson.dumps(data, option=orjson.OPT_INDENT_2)
-    while_refused(lambda: write_atomic(path, content))
+    # The umask can hide a new file from the other users of the cache.
+    while_refused(lambda: write_atomic(path, content, mode=0o644))
 
 
 def _mark_cache() -> None:
@@ -181,7 +191,7 @@ def load_config() -> Dict:
     """
     Load user config from disk, or return empty dict
     """
-    return _read_json(CONFIG_FILE, missing_wait=MISSING_WAIT)
+    return _read_json(CONFIG_FILE, MISSING_WAIT, recheck=True)
 
 
 def update_config(edit: Callable[[Dict], Optional[bool]]) -> None:
@@ -191,7 +201,7 @@ def update_config(edit: Callable[[Dict], Optional[bool]]) -> None:
     returns False. It runs under the lock: no download, no prompt, no other load.
     """
     with _cache_lock():
-        config = _read_json(CONFIG_FILE, locked=True, missing_wait=MISSING_WAIT)
+        config = _read_json(CONFIG_FILE, MISSING_WAIT)
         if edit(config) is not False:
             _write_json(CONFIG_FILE, config)
 
@@ -209,7 +219,8 @@ def load_repo_cache() -> Dict:
     """
     Load cached repo data from disk
     """
-    # Every launch reads it and most caches have none, so a missing one is no wait.
+    # Every launch reads it and most caches have none, so a missing one is no
+    # wait, and no lock either: a stopped holder would fail the launch.
     return _read_json(REPO_CACHE_FILE)
 
 

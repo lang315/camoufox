@@ -133,6 +133,12 @@ function writeJson(file: string, data: object): void {
 	);
 	try {
 		fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+		try {
+			// The umask can hide a new file from the other users of the cache.
+			fs.chmodSync(tmp, 0o644);
+		} catch {
+			// A filesystem without modes.
+		}
 		whileRefused(() => fs.renameSync(tmp, file));
 	} finally {
 		fs.rmSync(tmp, { force: true });

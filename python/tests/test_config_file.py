@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from pathlib import Path, PureWindowsPath
+from types import SimpleNamespace
 
 import pytest
 from click.testing import CliRunner
@@ -119,6 +120,49 @@ def test_a_choice_made_while_a_launch_decides_wins(monkeypatch, chosen, pin, lau
     assert mv.load_config()["active_version"] == f"browsers/lang315/{launched}"
 
 
+def _user_chooses_meanwhile(monkeypatch, active):
+    """Set active_version between a caller's look at the config and its change."""
+    update_config = mv.update_config
+
+    def after_the_user(edit):
+        update_config(lambda c: c.update(active_version=active))
+        update_config(edit)
+
+    monkeypatch.setattr(mv, "update_config", after_the_user)
+
+
+def test_an_installed_build_does_not_replace_one_activated_meanwhile(monkeypatch):
+    _install()
+    monkeypatch.setattr(mv, "get_repo_name", lambda repo: "lang315")
+    fetcher = SimpleNamespace(
+        github_repo="x/y", version="156.0.1", build="beta.33", verstr="156.0.1-beta.33", _selected_version=None
+    )
+    assert mv.install_versioned(fetcher) is False
+    assert mv.load_config() == {"active_version": BUILD}
+    mv.CONFIG_FILE.unlink()
+    _user_chooses_meanwhile(monkeypatch, "other")
+    assert mv.install_versioned(fetcher) is False
+    assert mv.load_config() == {"active_version": "other"}
+
+
+def test_removing_a_build_keeps_one_activated_meanwhile(monkeypatch):
+    build = _install()
+    mv.set_active(BUILD)
+    _user_chooses_meanwhile(monkeypatch, "other")
+    mv.remove_version(build)
+    assert mv.load_config() == {"active_version": "other"}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows does not replace a file that Python has open")
+def test_a_reader_with_the_file_open_keeps_the_old_content():
+    mv.set_active("old")
+    before = mv.CONFIG_FILE.read_text()
+    with mv.CONFIG_FILE.open() as reader:
+        mv.set_active(BUILD)
+        assert reader.read() == before
+    assert mv.load_config() == {"active_version": BUILD}
+
+
 def _in_thread(target):
     done = []
     thread = threading.Thread(target=lambda: done.append(target()), daemon=True)
@@ -139,6 +183,34 @@ def test_a_held_lock_ends_with_an_error_that_names_the_file(monkeypatch):
     monkeypatch.setattr(mv, "LOCK_WAIT", 0.05)
     with mv._cache_lock(), pytest.raises(TimeoutError, match=r"\.config\.lock"):
         mv.set_active(BUILD)
+
+
+def test_a_missing_repo_cache_does_not_wait_for_the_holder_of_the_lock(monkeypatch):
+    monkeypatch.setattr(mv, "LOCK_WAIT", 0.05)
+    with mv._cache_lock():
+        assert mv.load_repo_cache() == {}
+        with pytest.raises(TimeoutError):
+            mv.load_config()
+
+
+def test_a_missing_config_is_empty_when_the_lock_cannot_be_taken(monkeypatch):
+    with mv._cache_lock():
+        pass
+
+    def fails(fd):
+        raise OSError(errno.EIO, "Input/output error")
+
+    monkeypatch.setattr(mv, "_try_lock", fails)
+    assert mv.load_config() == {}
+
+
+def test_a_launch_ignores_a_repo_cache_it_cannot_read(monkeypatch):
+    monkeypatch.setattr(pkgman, "_outdated_warned", False)
+    monkeypatch.setattr(mv, "REFUSED_WAIT", 0.05)
+    mv.REPO_CACHE_FILE.mkdir(parents=True)  # a read of a folder fails for every user
+    with pytest.raises(OSError):
+        mv.load_repo_cache()
+    pkgman.warn_if_package_outdated()
 
 
 def test_a_file_missing_during_a_write_is_read_again():
@@ -264,6 +336,17 @@ def test_remove_says_what_it_could_not_delete(monkeypatch):
     output = result.output.replace("\n", "")  # rich wraps the line
     # OSError quotes the path as repr() does, which doubles Windows' separators.
     assert "Not everything was removed" in output and repr(str(mv.INSTALL_DIR)) in output
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no umask")
+def test_another_user_can_read_files_saved_under_a_strict_umask():
+    umask = os.umask(0o077)
+    try:
+        mv.set_active(BUILD)
+        mv.save_repo_cache({})
+    finally:
+        os.umask(umask)
+    assert [f.stat().st_mode & 0o777 for f in (mv.CONFIG_FILE, mv.REPO_CACHE_FILE)] == [0o644, 0o644]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no umask")

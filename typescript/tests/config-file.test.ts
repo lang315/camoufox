@@ -255,3 +255,102 @@ it("removing a build moves active_version with Windows separators", async () => 
 	}
 	expect(mv.loadConfig()).toEqual({ active_version: null });
 });
+
+/**
+ * Reload multiversion.ts so that another launch sets active_version after the
+ * first `reads` reads of config.json. `count` says how many there were.
+ */
+async function userChoosesMeanwhile(reads: number, active: string) {
+	let count = 0;
+	vi.resetModules();
+	vi.doMock("node:fs", async (load) => {
+		const actual = await load<typeof import("node:fs")>();
+		return {
+			...actual,
+			readFileSync: (...args: unknown[]) => {
+				const isConfig = args[0] === mv.CONFIG_FILE;
+				if (isConfig && count++ === reads) {
+					actual.writeFileSync(
+						mv.CONFIG_FILE,
+						JSON.stringify({ active_version: active }),
+					);
+				}
+				return (actual as any).readFileSync(...args);
+			},
+		};
+	});
+	vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+	const multiversion = await import("../src/multiversion.js");
+	return { multiversion, count: () => count };
+}
+
+it("a choice made while a launch decides wins", async () => {
+	install();
+	const chosen = path.join(mv.BROWSERS_DIR, "lang315", "1.0-b.1");
+	fs.mkdirSync(chosen);
+	fs.writeFileSync(
+		path.join(chosen, "version.json"),
+		'{"version": "1.0", "build": "b.1"}',
+	);
+	const active = "browsers/lang315/1.0-b.1";
+	const launch = await userChoosesMeanwhile(1, active);
+	expect(launch.multiversion.getActivePath()).toBe(chosen);
+	expect(launch.count()).toBe(2);
+	expect(mv.loadConfig()).toEqual({ active_version: active });
+});
+
+it("an installed build does not replace one activated meanwhile", async () => {
+	const dir = install();
+	const repo = path.join(mv.BROWSERS_DIR, "example");
+	fs.renameSync(path.dirname(dir), repo);
+	const fetcher = {
+		githubRepo: "example/camoufox",
+		version: "156.0.1",
+		build: "beta.33",
+		verstr: "156.0.1-beta.33",
+		installedSha8: "",
+	} as import("../src/pkgman.js").CamoufoxFetcher;
+	const launch = await userChoosesMeanwhile(2, "other");
+	expect(await launch.multiversion.installVersioned(fetcher)).toBe(false);
+	expect(launch.count()).toBe(3);
+	expect(mv.loadConfig()).toEqual({ active_version: "other" });
+});
+
+it("removing a build keeps one activated meanwhile", async () => {
+	const dir = install();
+	mv.setActive(BUILD);
+	const launch = await userChoosesMeanwhile(1, "other");
+	launch.multiversion.removeVersion(dir);
+	expect(launch.count()).toBe(2);
+	expect(mv.loadConfig()).toEqual({ active_version: "other" });
+});
+
+it("a launch ignores a repo cache it cannot read", async () => {
+	fs.mkdirSync(mv.REPO_CACHE_FILE, { recursive: true }); // a read of a folder fails for every user
+	expect(() => mv.loadRepoCache()).toThrow();
+	const { warnIfPackageOutdated } = await import("../src/pkgman.js");
+	warnIfPackageOutdated();
+});
+
+// Windows has no umask, and does not replace a file that a process has open.
+it.skipIf(process.platform === "win32")(
+	"a save replaces the file, readable by every user whatever the umask",
+	() => {
+		mv.setActive("old");
+		const before = fs.readFileSync(mv.CONFIG_FILE, "utf-8");
+		const reader = fs.openSync(mv.CONFIG_FILE, "r");
+		const umask = process.umask(0o077);
+		try {
+			mv.setActive(BUILD);
+			mv.saveRepoCache({});
+			expect(fs.readFileSync(reader, "utf-8")).toBe(before);
+		} finally {
+			process.umask(umask);
+			fs.closeSync(reader);
+		}
+		expect(mv.loadConfig()).toEqual({ active_version: BUILD });
+		for (const file of [mv.CONFIG_FILE, mv.REPO_CACHE_FILE]) {
+			expect(fs.statSync(file).mode & 0o777).toBe(0o644);
+		}
+	},
+);

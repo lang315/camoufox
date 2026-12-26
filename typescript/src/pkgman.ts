@@ -708,7 +708,12 @@ let outdatedWarned = false;
  */
 export function warnIfPackageOutdated(): void {
 	if (outdatedWarned) return;
-	const newer = (loadRepoCache().incompatible ?? []) as IncompatibleBuild[];
+	let newer: IncompatibleBuild[];
+	try {
+		newer = (loadRepoCache().incompatible ?? []) as IncompatibleBuild[];
+	} catch {
+		return; // it holds no choice of the user, so a launch goes on without it
+	}
 	if (!newer.length) return;
 	outdatedWarned = true;
 	const versionOf = (v: IncompatibleBuild) => new Version(v.build, v.version);
