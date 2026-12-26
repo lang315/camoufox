@@ -37,14 +37,22 @@ func parseConfig(path string, read func(string) ([]byte, error)) (userConfig, er
 	for {
 		data, err := read(path)
 		if errors.Is(err, fs.ErrNotExist) {
-			return userConfig{}, nil
+			// The TypeScript launcher replaces the file without the lock, so
+			// the moment without one can show under the lock too. A cache with
+			// no flag was never used: a first launch does not wait.
+			_, flagErr := os.Stat(filepath.Join(filepath.Dir(path), compatFlag))
+			if !replaceShowsNoFile || flagErr != nil || time.Now().After(deadline) {
+				return userConfig{}, nil
+			}
+			time.Sleep(pollEvery)
+			continue
 		}
 		if err != nil {
 			return nil, fmt.Errorf("browser: read config.json: %w", err)
 		}
 		m, ok := parseJSONObject(data)
-		// Python and Node write the file in place, so one that does not parse
-		// may be half written.
+		// A Python or TypeScript launcher from before #858 writes the file in
+		// place, so one that does not parse may be half written.
 		if ok || time.Now().After(deadline) {
 			return m, nil
 		}
@@ -94,9 +102,12 @@ const (
 
 // Tests replace these.
 var (
-	// halfWrittenWait bounds the wait for a config.json that does not parse.
+	// halfWrittenWait bounds the wait for a config.json that does not parse, or
+	// is missing in a cache that is in use (Windows). Python waits as long.
 	halfWrittenWait = 250 * time.Millisecond
 	lockFile        = filelock.Lock
+	// replaceShowsNoFile is whether a rename over a file leaves a moment without one.
+	replaceShowsNoFile = runtime.GOOS == "windows"
 )
 
 // locked runs write while this process holds the lock on the cache's JSON
@@ -125,8 +136,9 @@ func locked(ctx context.Context, cache string, out io.Writer, write func() error
 }
 
 // waitWhileRefused repeats op while Windows refuses it because another process
-// has the file open. A lock cannot prevent that: Python and Node open these
-// files without one, and neither lets a rename replace a file it has open.
+// has the file open. The lock cannot prevent that: readers take none, and the
+// TypeScript launcher has none to take. None of them lets a rename replace a
+// file it has open.
 func waitWhileRefused(op func() error) error {
 	deadline := time.Now().Add(refusedWait)
 	for {
