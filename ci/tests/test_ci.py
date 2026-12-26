@@ -2375,7 +2375,7 @@ def test_packaged_font_names_are_ascii(tmp_path, monkeypatch):
     monkeypatch.setattr(package, "inject_locales", lambda *args: None)
     # These three are not the fonts the committed table is for, which packaging refuses.
     (tmp_path / "in.zip").write_bytes(b"")
-    with pytest.raises(SystemExit, match="is not the table of these fonts"):
+    with pytest.raises(SystemExit, match="are not those of these fonts"):
         package.add_includes_to_package("in.zip", [], ["macos"], "out.zip", "windows", "158.0", "")
     assert packaged == []
     monkeypatch.setattr(package, "font_table_problems", lambda sizes: [])

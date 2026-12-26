@@ -1,11 +1,16 @@
 /*
-The collection of the bundled fonts, built from a table instead of the files.
+The bundled fonts' collection and names, from tables instead of the files.
 
 CreateCustomFontCollection opens and parses every bundled font, about 3 s of CPU
 in each process of a Linux or macOS identity on Windows (#345). Given the five
 properties its collection depends on, DirectWrite builds the same one without
 opening a file. browser/scripts/data/windows-font-table.tsv holds them, as
 browser/scripts/windows-font-table.cpp read them from DirectWrite.
+
+The first font name that is no family's own makes the parent load every font and
+read its `name` table, over 4 s that the page waits for (#831).
+windows-font-names.tsv holds what Firefox asks there. It is a file of its own so that
+no other process reads it.
 
 Plain Win32 and C++, so that the tool compares the code the browser runs.
 */
@@ -29,6 +34,8 @@ using Microsoft::WRL::ComPtr;
 
 // The first line of the table: this, then the sha256 of the font bundle.
 inline constexpr std::string_view kHeader = "camoufox-windows-font-table\t1\t";
+inline constexpr std::string_view kNamesHeader =
+    "camoufox-windows-font-names\t1\t";
 
 struct File {
   uint64_t size;
@@ -223,6 +230,141 @@ inline ComPtr<IDWriteFontCollection> CreateCollection(
     return nullptr;
   }
   return collection;
+}
+
+// The file's name in lower case, because DirectWrite answers with the path in
+// capitals. Empty for a font that is not a local file.
+inline std::string LowerLeaf(IDWriteFontFile* aFile) {
+  ComPtr<IDWriteFontFileLoader> loader;
+  ComPtr<IDWriteLocalFontFileLoader> local;
+  const void* key;
+  UINT32 size, length;
+  if (FAILED(aFile->GetLoader(&loader)) || FAILED(loader.As(&local)) ||
+      FAILED(aFile->GetReferenceKey(&key, &size)) ||
+      FAILED(local->GetFilePathLengthFromKey(key, size, &length))) {
+    return "";
+  }
+  std::wstring path(length + 1, L'\0');
+  if (FAILED(local->GetFilePathFromKey(key, size, path.data(), length + 1))) {
+    return "";
+  }
+  path.resize(length);
+  std::string leaf = Utf8(path.substr(path.rfind(L'\\') + 1));
+  for (char& c : leaf) {
+    c = c >= 'A' && c <= 'Z' ? char(c + ('a' - 'A')) : c;
+  }
+  return leaf;
+}
+
+// The shortest text that reads back as the same values.
+inline std::string AxesText(const std::vector<DWRITE_FONT_AXIS_VALUE>& aAxes) {
+  std::string joined;
+  for (const auto& axis : aAxes) {
+    char value[32];
+    joined += joined.empty() ? "" : ";";
+    joined.append(reinterpret_cast<const char*>(&axis.axisTag), 4);
+    joined += '=';
+    joined.append(value,
+                  std::to_chars(value, value + sizeof value, axis.value).ptr);
+  }
+  return joined;
+}
+
+// What tells one bundled face from another: its file, index and axis values,
+// with tabs between. Empty for a font that is not a local file.
+inline std::string FaceKey(IDWriteFontFaceReference* aReference) {
+  ComPtr<IDWriteFontFaceReference1> reference;
+  ComPtr<IDWriteFontFile> file;
+  if (FAILED(aReference->QueryInterface(IID_PPV_ARGS(&reference))) ||
+      FAILED(reference->GetFontFile(&file))) {
+    return "";
+  }
+  std::vector<DWRITE_FONT_AXIS_VALUE> axes(reference->GetFontAxisValueCount());
+  if (FAILED(reference->GetFontAxisValues(axes.data(), UINT32(axes.size())))) {
+    return "";
+  }
+  return LowerLeaf(file.Get()) + '\t' +
+         std::to_string(reference->GetFontFaceIndex()) + '\t' + AxesText(axes);
+}
+
+// What Firefox's shared font list asks DirectWrite about a face.
+struct Face {
+  int weight;
+  int stretch;
+  int style;
+  std::string postScriptName;
+  // The face's `name` table in base64, cut down to the records Firefox reads.
+  std::string names;
+};
+using Faces = std::unordered_map<std::string, Face>;
+
+// Every bundled face, by FaceKey. Empty with the reason in aWhyNot unless aNames
+// is for the font bundle of aTable, whose files CreateCollection has checked.
+inline Faces LoadFaces(const std::wstring& aNames, const std::wstring& aTable,
+                       const char*& aWhyNot) {
+  Faces faces;
+  std::ifstream stream(aNames.c_str(), std::ios::binary);
+  std::string line;
+  aWhyNot = "no names of this version";
+  if (!std::getline(stream, line) ||
+      line.compare(0, kNamesHeader.size(), kNamesHeader) != 0) {
+    return faces;
+  }
+  std::ifstream table(aTable.c_str(), std::ios::binary);
+  std::string header;
+  std::getline(table, header);
+  aWhyNot = "the names are for another font bundle";
+  if (header != std::string(kHeader) + line.substr(kNamesHeader.size())) {
+    return faces;
+  }
+  // The faces of a variable font share a file and an index, and so a names row,
+  // which comes before theirs.
+  std::unordered_map<std::string, std::string> names;
+  aWhyNot = "a row of the names is not whole";
+  while (std::getline(stream, line)) {
+    const auto fields = Split(line, '\t');
+    if (fields[0] == "names" && fields.size() == 4) {
+      names.emplace(std::string(fields[1]) + '\t' + std::string(fields[2]),
+                    fields[3]);
+      continue;
+    }
+    // face, file, index in the file, axis values, weight, stretch, style,
+    // PostScript name
+    Face face;
+    if (fields[0] != "face" || fields.size() != 8 ||
+        !Number(fields[4], face.weight) || !Number(fields[5], face.stretch) ||
+        !Number(fields[6], face.style)) {
+      return {};
+    }
+    const std::string file =
+        std::string(fields[1]) + '\t' + std::string(fields[2]);
+    const auto row = names.find(file);
+    if (row == names.end()) {
+      return {};
+    }
+    face.postScriptName = fields[7];
+    face.names = row->second;
+    faces.emplace(file + '\t' + std::string(fields[3]), std::move(face));
+  }
+  return faces;
+}
+
+// The row of a family's font, found through its reference because GetFont loads
+// the font (#831). Null when aFaces has none, as for a font that DirectWrite makes
+// from another face (aSimulated).
+inline const Face* FindFace(const Faces& aFaces, IDWriteFontFamily* aFamily,
+                            UINT32 aIndex, bool& aSimulated) {
+  ComPtr<IDWriteFontList1> list;
+  ComPtr<IDWriteFontFaceReference> reference;
+  aSimulated = false;
+  if (aFaces.empty() || FAILED(aFamily->QueryInterface(IID_PPV_ARGS(&list))) ||
+      FAILED(list->GetFontFaceReference(aIndex, &reference))) {
+    return nullptr;
+  }
+  aSimulated = reference->GetSimulations() != DWRITE_FONT_SIMULATIONS_NONE;
+  const auto row =
+      aSimulated ? aFaces.end() : aFaces.find(FaceKey(reference.Get()));
+  return row == aFaces.end() ? nullptr : &row->second;
 }
 
 }  // namespace BundledFontTable
