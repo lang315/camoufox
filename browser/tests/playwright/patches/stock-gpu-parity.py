@@ -52,7 +52,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import psutil
 
@@ -120,6 +120,7 @@ function gl(kind, constants) {
 
 class Probe(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        self.server.requested = True
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.end_headers()
@@ -135,11 +136,11 @@ class Probe(http.server.BaseHTTPRequestHandler):
         pass
 
 
-def probe(binary: Path, env: Dict[str, str]) -> Dict[str, Any]:
+def probe(binary: Path, env: Dict[str, str], timeout: float = 120) -> Dict[str, Any]:
     """Load the probe page in `binary` with a throwaway profile. Stock Firefox
     has no Juggler, so no browser here is driven by Playwright."""
     server = http.server.HTTPServer(("127.0.0.1", 0), Probe)
-    server.done, server.result = threading.Event(), None
+    server.done, server.result, server.requested = threading.Event(), None, False
     threading.Thread(target=server.serve_forever, daemon=True).start()
     profile = tempfile.mkdtemp(prefix="stock-gpu-parity-")
     # The launchers force WebGL on for every identity, so stock gets it too.
@@ -148,17 +149,28 @@ def probe(binary: Path, env: Dict[str, str]) -> Dict[str, Any]:
     Path(profile, "user.js").write_text(
         'user_pref("webgl.force-enabled", true);\nuser_pref("app.update.enabled", false);\n', encoding="utf-8")
     url = f"http://127.0.0.1:{server.server_address[1]}/"
-    proc = subprocess.Popen(
-        [str(binary), "-headless", "-no-remote", "-profile", profile, url],
-        env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    log = Path(profile, "output.log")  # stop_browser deletes it with the profile
+    with log.open("wb") as out:
+        proc = subprocess.Popen(
+            [str(binary), "-headless", "-no-remote", "-profile", profile, url],
+            env=env, stdout=out, stderr=subprocess.STDOUT,
+        )
     try:
-        if not server.done.wait(120):
-            raise SystemExit(f"{binary} did not report within 120s")
+        if not server.done.wait(timeout):
+            page = "page requested" if server.requested else "page never requested"
+            raise SystemExit(f"{binary} did not report within {timeout}s ({silent_end(proc.poll(), log)}, {page})")
         return server.result
     finally:
         stop_browser(proc, profile)
         server.shutdown()
+
+
+def silent_end(status: Optional[int], log: Path) -> str:
+    """How a launch that reported nothing ended, by its `poll()` status. Prints the end of
+    its output, because nothing else says why it was silent (#384)."""
+    output = log.read_text(encoding="utf-8", errors="replace")
+    print(f"browser output ({len(output)} bytes, last 3000):\n{output[-3000:]}")
+    return "still running" if status is None else f"exit status {status}"
 
 
 def stop_browser(proc: subprocess.Popen, profile: str) -> None:
