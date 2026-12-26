@@ -14,7 +14,7 @@
  *
  * Run after `pnpm build`: node scripts/check-pack.mjs
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, execSync } from "node:child_process";
 import {
 	mkdtempSync,
 	readdirSync,
@@ -23,12 +23,18 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const problems = [];
+
+// npm and npx are .cmd files on Windows, which Node runs through a shell only
+// (https://nodejs.org/api/child_process.html#spawning-bat-and-cmd-files-on-windows),
+// and a shell takes one command line: every argument is quoted.
+const run = (command, args, options) =>
+	execSync([command, ...args.map((a) => `"${a}"`)].join(" "), options);
 
 // 1. version lockstep with the Python package
 const pyproject = readFileSync(
@@ -49,7 +55,7 @@ if (pkg.private)
 // 2. every runtime data file is in the tarball
 // npm 10 still runs `prepare` (the build) on pack despite --ignore-scripts, and
 // its banner lands on stdout ahead of the JSON.
-const packOut = execFileSync(
+const packOut = run(
 	"npm",
 	["pack", "--dry-run", "--json", "--ignore-scripts"],
 	{
@@ -66,7 +72,7 @@ function walk(dir) {
 }
 const src = join(root, "src");
 for (const file of walk(src)) {
-	const rel = relative(src, file);
+	const rel = relative(src, file).replaceAll(sep, "/");
 	if (/\.ts$/.test(rel)) {
 		const js = `dist/${rel.replace(/\.ts$/, ".js")}`;
 		if (!rel.endsWith(".d.ts") && !inTarball.has(js))
@@ -77,7 +83,9 @@ for (const file of walk(src)) {
 		);
 	}
 }
-const { DATA_FILES } = await import(join(root, "dist", "paths.js"));
+const { DATA_FILES } = await import(
+	pathToFileURL(join(root, "dist", "paths.js")).href
+);
 for (const name of DATA_FILES) {
 	if (!inTarball.has(`dist/data-files/${name}`))
 		problems.push(`missing dist/data-files/${name}`);
@@ -90,7 +98,7 @@ console.log(
 if (problems.length === 0) {
 	const tmp = mkdtempSync(join(tmpdir(), "camoufox-pack-"));
 	try {
-		const tgz = execFileSync(
+		const tgz = run(
 			"npm",
 			["pack", "--ignore-scripts", "--pack-destination", tmp],
 			{
@@ -105,7 +113,7 @@ if (problems.length === 0) {
 			join(tmp, "package.json"),
 			'{"name":"pack-check","private":true,"type":"module"}',
 		);
-		execFileSync(
+		run(
 			"npm",
 			[
 				"install",
@@ -131,7 +139,7 @@ if (problems.length === 0) {
 			stdio: "inherit",
 		});
 		for (const bin of Object.keys(pkg.bin ?? {})) {
-			execFileSync("npx", ["--no-install", bin, "--help"], {
+			run("npx", ["--no-install", bin, "--help"], {
 				cwd: tmp,
 				stdio: "ignore",
 			});

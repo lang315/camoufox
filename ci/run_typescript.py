@@ -80,6 +80,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     gate = "typescript_browser" if args.browser else "typescript"
+    if os.name == "nt":
+        gate += "_windows"
     result = evidence.GateResult(gate=gate)
     if not (TYPESCRIPT / "package.json").is_file():
         result.note("typescript/package.json does not exist")
@@ -87,6 +89,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
 
     env = dict(os.environ)
+    # pnpm is pnpm.cmd on Windows, which Popen does not find by the name alone.
+    pnpm = shutil.which("pnpm") or "pnpm"
     # tests/golden-setup.ts records the golden fixtures from this interpreter.
     env["CAMOUFOX_PYTHON"] = str(args.python.absolute())
     if args.browser:
@@ -121,7 +125,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         result.note(f"git-ignored test input: {path}")
     result.record("no test input is git-ignored", evidence.FAIL if stray else evidence.PASS)
 
-    install = run(["pnpm", "install", "--frozen-lockfile"], cwd=TYPESCRIPT, env=env,
+    install = run([pnpm, "install", "--frozen-lockfile"], cwd=TYPESCRIPT, env=env,
                   timeout=600, tee=True, capture=False)
     if not install.ok:
         result.note(f"pnpm install exited {install.code}")
@@ -132,7 +136,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # which one failed instead of reporting a bare non-zero exit.
     if not args.browser:
         for script in ("typecheck", "check"):
-            proc = run(["pnpm", script], cwd=TYPESCRIPT, env=env, timeout=600, tee=True, capture=False)
+            proc = run([pnpm, script], cwd=TYPESCRIPT, env=env, timeout=600, tee=True, capture=False)
             result.record(f"pnpm {script}", evidence.PASS if proc.ok else evidence.FAIL)
 
     # The tarball a user would install: builds, ships every data file, installs
@@ -140,7 +144,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     # the same check before uploading; running it here means a packaging mistake
     # is caught on the pull request that makes it, not on release day.
     if not args.browser:
-        build = run(["pnpm", "build"], cwd=TYPESCRIPT, env=env, timeout=600, tee=True, capture=False)
+        build = run([pnpm, "build"], cwd=TYPESCRIPT, env=env, timeout=600, tee=True, capture=False)
         pack = build.ok and run(["node", "scripts/check-pack.mjs"], cwd=TYPESCRIPT, env=env,
                                 timeout=900, tee=True, capture=False).ok
         result.record("npm package (scripts/check-pack.mjs)", evidence.PASS if pack else evidence.FAIL)
@@ -158,7 +162,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     tmp = Path(tempfile.mkdtemp(prefix="camoufox-ts-tmp-"))
     try:
         proc = run(
-            ["pnpm", "exec", "vitest", "run",
+            [pnpm, "exec", "vitest", "run",
              "--reporter=default", "--reporter=junit", f"--outputFile.junit={junit}", *files],
             cwd=TYPESCRIPT, env={**env, "TMPDIR": str(tmp), "TMP": str(tmp), "TEMP": str(tmp)},
             timeout=args.timeout, tee=True, capture=False,

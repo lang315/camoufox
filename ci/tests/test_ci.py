@@ -1006,6 +1006,7 @@ def test_required_suites_are_names_a_runner_actually_writes():
 
     producible = {
         "build", "build_tester", "patch_guards", "pythonlib",
+        "pythonlib_windows", "typescript_windows",
         "patch_guards_spoofing", "patch_guards_automation", "patch_guards_parity",
         "native", "native_rules", "native_browser", "native_growth",
         "playwright", "skiplist_audit", "typescript", "conformance", "typescript_browser", "goapi_browser", "observer", "e2e", "install",

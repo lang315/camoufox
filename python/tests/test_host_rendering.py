@@ -7,10 +7,12 @@ Run with:
 
 import os
 import re
+import subprocess
 import sys
 import time
 import warnings
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
@@ -393,14 +395,29 @@ def test_a_per_launch_log_file_does_not_run_another_probe():
     assert probe.call_args_list[0].args[2] == (("DISPLAY", ":0"),)
 
 
+def fake_browser(tmp_path, body):
+    """A `firefox` that runs the Python `body`, whatever arguments Playwright passes it."""
+    script = tmp_path / "firefox"
+    script.write_text(f"#!{sys.executable}\n{body}")
+    script.chmod(0o755)
+    if sys.platform != "win32":
+        return script
+    # Windows starts a program, not a script: the launcher pip makes for console scripts.
+    from pip._vendor.distlib.scripts import ScriptMaker
+
+    maker = ScriptMaker(str(tmp_path), str(tmp_path / "bin"))
+    maker.executable = sys.executable
+    os.mkdir(maker.target_dir)
+    (made,) = maker.make(script.name)
+    return Path(made)
+
+
 @pytest.mark.parametrize(
     "platform, names_x",
     [("linux", True), ("win32", False), ("darwin", False)],
 )
 def test_a_timed_out_probe_names_a_display_only_where_there_is_one(tmp_path, monkeypatch, platform, names_x):
-    browser = tmp_path / "firefox"
-    browser.write_text("#!/bin/sh\nexec sleep 600\n")
-    browser.chmod(0o755)
+    browser = fake_browser(tmp_path, "import time\ntime.sleep(600)\n")
     monkeypatch.setattr(host_rendering, "HOST_GPU_PROBE_TIMEOUT_S", 2)
     monkeypatch.setattr(host_rendering.sys, "platform", platform)
     host_rendering._host_gpu.cache_clear()
@@ -419,9 +436,12 @@ def test_a_timed_out_host_gpu_probe_takes_its_browser_down(tmp_path, monkeypatch
     leaves Firefox hung. The launch fails, naming the display, and the hung
     browser does not outlive the probe."""
     pid_file = tmp_path / "browser.pid"
-    browser = tmp_path / "firefox"
-    browser.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 600\n")
-    browser.chmod(0o755)
+    browser = fake_browser(
+        tmp_path,
+        "import os, pathlib, time\n"
+        f"pathlib.Path({str(pid_file)!r}).write_text(str(os.getpid()))\n"
+        "time.sleep(600)\n",
+    )
     monkeypatch.setattr(host_rendering, "HOST_GPU_PROBE_TIMEOUT_S", 5)
     host_rendering._host_gpu.cache_clear()
     try:
@@ -438,6 +458,9 @@ def test_a_timed_out_host_gpu_probe_takes_its_browser_down(tmp_path, monkeypatch
 
 
 def process_is_running(pid):
+    if sys.platform == "win32":  # os.kill(pid, 0) sends CTRL_C_EVENT there
+        listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, check=True)
+        return str(pid).encode() in listed.stdout.split()
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

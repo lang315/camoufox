@@ -7,6 +7,7 @@ webgl.py. python/scripts/pin-fpgen-model.py pinned the model for CI only.
 """
 
 import ast
+import contextlib
 import errno
 import hashlib
 import io
@@ -283,6 +284,26 @@ needs_non_root = pytest.mark.skipif(
 )
 
 
+@contextlib.contextmanager
+def denied(path, mode, rights):
+    """Take permissions from `path`: its Unix `mode`, or on Windows, where chmod
+    only sets the read-only attribute, a deny entry for the icacls `rights`."""
+    if sys.platform != "win32":
+        before = path.stat().st_mode
+        path.chmod(mode)
+        try:
+            yield
+        finally:
+            path.chmod(before)
+        return
+    user = os.environ["USERNAME"]
+    subprocess.run(["icacls", str(path), "/deny", f"{user}:({rights})"], check=True, capture_output=True)
+    try:
+        yield
+    finally:
+        subprocess.run(["icacls", str(path), "/remove:d", user], check=True, capture_output=True)
+
+
 @pytest.fixture
 def read_only(tmp_path):
     data_dir = tmp_path / "data"
@@ -294,10 +315,10 @@ def read_only(tmp_path):
 @needs_non_root
 def test_read_only_missing_model_names_the_fix(read_only, pinned):
     read_only.mkdir()
-    read_only.chmod(0o555)
 
-    with pytest.raises(FpgenModelError, match="camoufox fetch"):
-        ensure_fpgen_model(read_only)
+    with denied(read_only, mode=0o555, rights="WD,AD"):
+        with pytest.raises(FpgenModelError, match="camoufox fetch"):
+            ensure_fpgen_model(read_only)
 
 
 @needs_non_root
@@ -378,13 +399,10 @@ def test_an_unreadable_model_names_the_file_and_the_fix(tmp_path, pinned):
     data_dir = tmp_path / "data"
     ensure_fpgen_model(data_dir)
     unreadable = data_dir / "values.json.zst"
-    unreadable.chmod(0)
-    try:
+    with denied(unreadable, mode=0, rights="RD"):
         with pytest.raises(FpgenModelError, match="fpgen remove") as raised:
             ensure_fpgen_model(data_dir)
         assert str(unreadable) in str(raised.value)
-    finally:
-        unreadable.chmod(0o644)
 
 
 def test_install_writes_nothing_to_stdout(tmp_path, pinned, capfd):

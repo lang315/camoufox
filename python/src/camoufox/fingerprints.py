@@ -1490,7 +1490,7 @@ def load_presets(ff_version: Optional[Any] = None) -> Optional[Dict]:
         return _PRESETS_CACHE[path]
     if not path.exists():
         return None
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         _PRESETS_CACHE[path] = json.load(f)
     return _PRESETS_CACHE[path]
 

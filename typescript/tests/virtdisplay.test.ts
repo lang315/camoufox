@@ -10,7 +10,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	CannotExecuteXorg,
 	CannotExecuteXvfb,
@@ -341,6 +341,12 @@ describe("an Xvfb that does not report a display (#722)", () => {
 	// A fake Xvfb and a pass-through setpriv lead PATH, and the platform check
 	// is stubbed, so this runs on any host. The fake keeps its socket in a temp
 	// dir; nothing here touches /tmp/.X11-unix.
+	beforeEach(({ skip }) =>
+		skip(
+			process.platform === "win32",
+			"Xvfb and Xorg are Linux subjects; the fakes need a Unix shell and fd inheritance",
+		),
+	);
 	let dir = "";
 	const savedPath = process.env.PATH;
 	afterEach(() => {

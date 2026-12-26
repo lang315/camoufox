@@ -39,8 +39,8 @@ in full.
 | Job | Runner | What it proves |
 |---|---|---|
 | `static` | `ci.run_native --subset rules`, `pytest ci/tests`, `browser/scripts/check-input-dispatch.py` | Settled decisions still hold, the skiplist is valid, input goes through one chokepoint, the pipeline reports honestly |
-| `pythonlib` | `ci.run_pythonlib` | `python/`'s own tests |
-| `typescript` | `ci.run_typescript` | Type check, lint, vitest, byte-for-byte parity with `python/` |
+| `pythonlib` | `ci.run_pythonlib` | `python/`'s own tests, on Linux and Windows |
+| `typescript` | `ci.run_typescript` | Type check, lint, vitest, byte-for-byte parity with `python/`, on Linux and Windows |
 | `conformance` | `ci.run_conformance` | goapi's launch plan for every scenario of the launch goldens (`ci/golden/launch_golden.py`), against Python's, key by key: config, prefs, environment, arguments, the warning count and whether it fails. Every difference must be listed in `ci/conformance-diffs.yml` with the issue that closes it, or the tribal rule that makes it deliberate; an unlisted difference fails, and so does an entry that no longer differs. Linux only, as the goldens are |
 | `install` | `ci.run_install` | The packed packages install into clean environments, fetch a real browser, and launch it and the browser under test through the installed package: the User-Agent claims the launched Firefox, the page and the request agree on it, the bundled fonts render, and a click and typed text reach the page as trusted events |
 | `build` / `fetch-browser` | `ci.run_prepare`, `ci.run_build` | The browser under test: built and packaged from this branch by the command a release's build runs, or the published release built from the same sources. The artifact carries its own SHA-256, which every job that downloads it checks before unpacking (`ci/dist_digest.py`); a short download fails there and is not downloaded again |
@@ -169,6 +169,10 @@ The native gate fails on any skip unless its full reason matches a pattern in
 skip when there is no separate driver to kill, the target process is absent
 from this build, memory growth stays below the noise floor, or FrameTree.js
 has no cached sandbox. A missing Xvfb fails the display tests directly.
+
+`pythonlib` and `typescript` run on `ubuntu-24.04` and on `windows-2025`, and report the Windows results as
+`pythonlib_windows` and `typescript_windows`. On Windows the tests of a Linux-only subject (Xvfb, Xorg,
+`virtual-gpu`) are skipped with that reason.
 
 `ci/readonly_x11.sh COMMAND` runs a command with WSLg's `/tmp/.X11-unix` (read-only, holding a live `X0`), in a
 private mount namespace, and needs sudo. `tests.yml` runs one browser check per launcher under it (#833).
