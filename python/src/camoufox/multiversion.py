@@ -9,7 +9,7 @@ import shutil
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Dict, Iterator, List, Optional, Tuple, TypeVar
@@ -93,6 +93,10 @@ def _cache_lock() -> Iterator[None]:
     lock = INSTALL_DIR / CACHE_LOCK_NAME
     try:
         fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+        # The umask can hide a new file from the other users of the cache. Only
+        # its owner can change the mode, so an error is another user's file.
+        with suppress(OSError):
+            lock.chmod(0o644)
     except OSError:
         if not lock.exists():
             raise
@@ -581,6 +585,9 @@ def remove_version(path: Path) -> bool:
         rel_path = path.relative_to(INSTALL_DIR).as_posix()
     except ValueError:
         return True  # Path not relative to INSTALL_DIR
+    # A build that is not in use changes no config, and needs no lock.
+    if load_config().get('active_version') != rel_path:
+        return True
 
     def activate_another(config: Dict) -> bool:
         if config.get('active_version') != rel_path:

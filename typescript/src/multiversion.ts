@@ -670,7 +670,8 @@ export function removeVersion(versionPath: string): boolean {
 		.relative(INSTALL_DIR, versionPath)
 		.split(path.sep)
 		.join("/");
-	if (relPath.startsWith("..")) return true;
+	// A build that is not in use changes no config.
+	if (loadConfig().active_version !== relPath) return true;
 	updateConfig((config) => {
 		if (config.active_version !== relPath) return false;
 		const remaining = listInstalled(config);

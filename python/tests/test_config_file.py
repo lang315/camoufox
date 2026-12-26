@@ -233,3 +233,17 @@ def test_remove_says_what_it_could_not_delete(monkeypatch):
     assert result.exit_code == 1
     output = result.output.replace("\n", "")  # rich wraps the line
     assert "Not everything was removed" in output and str(mv.INSTALL_DIR) in output
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no umask")
+def test_another_user_can_lock_a_cache_made_under_a_strict_umask():
+    umask = os.umask(0o077)
+    try:
+        mv.set_active(BUILD)
+    finally:
+        os.umask(umask)
+    lock = mv.INSTALL_DIR / mv.CACHE_LOCK_NAME
+    assert lock.stat().st_mode & 0o777 == 0o644
+    lock.chmod(0o444)  # as another user's: open for reading only
+    mv.set_active("other")
+    assert mv.load_config() == {"active_version": "other"}

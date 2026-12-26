@@ -142,6 +142,7 @@ def _synced(tmp_path, monkeypatch, incompatible):
     (root / "repo_cache.json").write_text(json.dumps(cache))
     monkeypatch.setattr(multiversion, "INSTALL_DIR", root)
     monkeypatch.setattr(multiversion, "REPO_CACHE_FILE", root / "repo_cache.json")
+    monkeypatch.setattr(multiversion, "COMPAT_FLAG", root / ".0.5_FLAG")
     monkeypatch.setattr(pkgman, "_outdated_warned", False)
 
 
