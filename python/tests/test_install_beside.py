@@ -222,21 +222,18 @@ def test_a_replace_whose_new_build_cannot_move_in_puts_the_old_one_back(monkeypa
     assert_only_install("old")
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses to move a running program")
-def test_a_replace_of_a_running_build_leaves_it_and_names_its_folder():
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows refuses to move a folder in use")
+def test_a_replace_of_a_build_in_use_leaves_it_and_names_its_folder():
     install("old")
-    program = TARGET / "camoufox.exe"
-    shutil.copy(Path(os.environ["SystemRoot"]) / "System32" / "PING.EXE", program)
     installed = files(TARGET)
-    running = subprocess.Popen(
-        [str(program), "-n", "120", "127.0.0.1"], cwd=Path.home(), stdout=subprocess.DEVNULL
-    )
+    # A running browser refuses the rename as this does (winerror 32). An
+    # executable alone, running from the folder, does not.
+    holder = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"], cwd=TARGET)
     try:
         second = Launcher("new", replace=True)
         assert not second.finish()
-        assert running.poll() is None
     finally:
-        running.kill()
-        running.wait()
+        holder.kill()
+        holder.wait()
     assert TARGET.name in second.output
     assert files(TARGET) == installed

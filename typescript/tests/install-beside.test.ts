@@ -5,7 +5,6 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import { createRequire } from "node:module";
-import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import AdmZip from "adm-zip";
@@ -349,27 +348,27 @@ it("a replace whose new build cannot move in puts the old one back", async () =>
 });
 
 it.runIf(process.platform === "win32")(
-	"a replace of a running build leaves it and names its folder",
+	"a replace of a build in use leaves it and names its folder",
 	async () => {
 		await install("old");
-		const program = path.join(target, "camoufox.exe");
-		fs.copyFileSync(
-			path.join(process.env.SystemRoot as string, "System32", "PING.EXE"),
-			program,
-		);
 		const installed = files(target);
-		const running = spawn(program, ["-n", "120", "127.0.0.1"], {
-			cwd: os.tmpdir(),
-			stdio: "ignore",
-		});
+		// A running browser refuses the rename as this does (winerror 32). An
+		// executable alone, running from the folder, does not.
+		const holder = spawn(
+			process.execPath,
+			["-e", "setTimeout(() => {}, 120000)"],
+			{
+				cwd: target,
+				stdio: "ignore",
+			},
+		);
 		const second = new Launcher("new", { replace: true });
 		try {
-			await new Promise((resolve) => running.once("spawn", resolve));
+			await new Promise((resolve) => holder.once("spawn", resolve));
 			expect(await second.finish()).toBe(false);
-			expect(running.exitCode).toBeNull();
 		} finally {
-			running.kill();
-			await new Promise((resolve) => running.once("close", resolve));
+			holder.kill();
+			await new Promise((resolve) => holder.once("close", resolve));
 		}
 		expect(second.output).toContain(path.basename(target));
 		expect(files(target)).toEqual(installed);
