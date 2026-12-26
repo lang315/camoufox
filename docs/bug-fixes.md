@@ -21,6 +21,9 @@ later change should read first.
 - **Not `tempfile.mkdtemp`**: since Python 3.13 its folder is private on Windows, and files moved out of it keep that ACL (see `write_atomic`).
 - **Known limit**: an older launcher beside a new one still unpacks into the target, and can still delete it.
 - **Evidence**: `test_install_beside.py`, `install-beside.test.ts` and `TestEnsureReplacesAFolderWithoutVersionJSON` run installs in real processes on one cache. On main the finished install is empty after the other one fails.
+- **On Windows**: while a browser runs from the old folder, `--replace` cannot move it, fails with that folder's name and leaves it untouched. Measured on `windows-2025` with the fork.11 browser: winerror 32, with its working directory inside the folder or outside.
+- **What misled**: a running executable alone does not stand in for the browser. A copy of `PING.EXE` running from the folder let Windows rename it.
+
 
 ## #864: the launcher read its own files with the locale's encoding
 
