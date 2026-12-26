@@ -262,6 +262,8 @@ it("removing a build moves active_version with Windows separators", async () => 
  */
 async function userChoosesMeanwhile(reads: number, active: string) {
 	let count = 0;
+	// Without a file, Windows reads more than once per load.
+	if (!fs.existsSync(mv.CONFIG_FILE)) fs.writeFileSync(mv.CONFIG_FILE, "{}");
 	vi.resetModules();
 	vi.doMock("node:fs", async (load) => {
 		const actual = await load<typeof import("node:fs")>();
