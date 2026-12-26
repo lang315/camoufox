@@ -398,17 +398,20 @@ def test_a_per_launch_log_file_does_not_run_another_probe():
 def fake_browser(tmp_path, body):
     """A `firefox` that runs the Python `body`, whatever arguments Playwright passes it."""
     script = tmp_path / "firefox"
-    script.write_text(f"#!{sys.executable}\n{body}")
-    script.chmod(0o755)
     if sys.platform != "win32":
+        script.write_text(f"#!{sys.executable}\n{body}")
+        script.chmod(0o755)
         return script
-    # Windows starts a program, not a script: the launcher pip makes for console scripts.
+    # Windows starts a program, not a script: the launcher pip makes for console
+    # scripts. It takes a script whose first line names `python`, not `python.exe`.
     from pip._vendor.distlib.scripts import ScriptMaker
 
+    script.write_text(f"#!python\n{body}")
     maker = ScriptMaker(str(tmp_path), str(tmp_path / "bin"))
     maker.executable = sys.executable
     os.mkdir(maker.target_dir)
     (made,) = maker.make(script.name)
+    assert made.endswith(".exe"), made
     return Path(made)
 
 
