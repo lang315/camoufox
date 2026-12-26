@@ -595,8 +595,8 @@ launchers installed is used as it is, and one goapi installed is theirs.
 - **config.json.** The build in use is the one Python's `get_active_path` picks: the
   library pin, unless config.json holds a `channel` or `pinned` choice, then its
   `active_version`, then the newest install. Python and goapi read and write the same
-  `config.json` and `repo_cache.json`, and `.0.5_FLAG` is touched when an install starts and on every write, instead of
-  Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
+  `config.json` and `repo_cache.json`, and `.0.5_FLAG` is there before an install
+  or a write puts anything in the cache, instead of Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
   `camoufox remove` with no build does. A launch that finds no
   active build fetches the library pin's build, or the newest in the default repository when
   config.json chose a channel or build or the library has no pin, as Python's `camoufox_path` does.
