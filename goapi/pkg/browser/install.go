@@ -55,14 +55,18 @@ func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir, err := activePath(cache, pin)
+	dir, err := activePath(ctx, cache, pin, out)
 	if err != nil {
 		return "", err
 	}
 	if dir != "" {
 		return executable(dir, plat)
 	}
-	b, err := selectBuild(repo, effectivePin(loadConfig(cache), pin), plat,
+	cfg, err := loadConfig(cache)
+	if err != nil {
+		return "", err
+	}
+	b, err := selectBuild(repo, effectivePin(cfg, pin), plat,
 		func(repo string) ([]githubRelease, error) { return listReleases(ctx, repo) },
 		func(manifest string) (int, error) { return releaseInterface(ctx, manifest) })
 	if err != nil {
@@ -73,7 +77,7 @@ func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	}
 	// As camoufox_path does, ask again: an install that was already there may
 	// not be the one config.json names.
-	if dir, err = activePath(cache, pin); err != nil {
+	if dir, err = activePath(ctx, cache, pin, out); err != nil {
 		return "", err
 	}
 	if dir == "" {
@@ -190,7 +194,7 @@ func installDir(cache string, b Build) string {
 func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 	dest := installDir(cache, b)
 	if _, err := os.Stat(filepath.Join(dest, "version.json")); err == nil {
-		return alreadyInstalled(cache, b, dest, out)
+		return alreadyInstalled(ctx, cache, b, dest, out)
 	}
 	browsers := filepath.Join(cache, "browsers")
 	if err := os.MkdirAll(browsers, 0o755); err != nil {
@@ -233,7 +237,7 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 			return fmt.Errorf("browser: %w", err)
 		}
 	}
-	if err := setActive(cache, dest); err != nil { // writing config.json touches the compatibility flag
+	if err := setActive(ctx, cache, dest, out); err != nil { // writing config.json touches the compatibility flag
 		return err
 	}
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)
@@ -241,15 +245,20 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 }
 
 // setActive is multiversion.set_active for the install at dir.
-func setActive(cache, dir string) error {
-	cfg := loadConfig(cache)
-	cfg["active_version"] = installedVersion{RepoName: filepath.Base(filepath.Dir(dir)), Dir: dir}.relativePath()
-	return saveConfig(cache, cfg)
+func setActive(ctx context.Context, cache, dir string, out io.Writer) error {
+	return updateConfig(ctx, cache, out, func(cfg userConfig) bool {
+		cfg["active_version"] = relativePathOf(dir)
+		return true
+	})
+}
+
+func relativePathOf(dir string) string {
+	return installedVersion{RepoName: filepath.Base(filepath.Dir(dir)), Dir: dir}.relativePath()
 }
 
 // alreadyInstalled is install_versioned's answer to a build that is there: say
 // so, with what the release changed, and activate it if nothing is active.
-func alreadyInstalled(cache string, b Build, dest string, out io.Writer) error {
+func alreadyInstalled(ctx context.Context, cache string, b Build, dest string, out io.Writer) error {
 	var changes []string
 	for _, i := range listInstalled(cache, nil) {
 		if i.Build == b.Build && i.RepoName == b.RepoName {
@@ -262,10 +271,17 @@ func alreadyInstalled(cache string, b Build, dest string, out io.Writer) error {
 		note = " (" + strings.Join(changes, ", ") + ")"
 	}
 	fmt.Fprintf(out, "camoufox: Camoufox v%s-%s is already installed%s.\n", b.Version, b.Build, note)
-	if loadConfig(cache).str("active_version") == "" {
-		return setActive(cache, dest)
+	cfg, err := loadConfig(cache)
+	if err != nil || cfg.str("active_version") != "" {
+		return err
 	}
-	return nil
+	return updateConfig(ctx, cache, out, func(cfg userConfig) bool {
+		if cfg.str("active_version") != "" {
+			return false
+		}
+		cfg["active_version"] = relativePathOf(dest)
+		return true
+	})
 }
 
 // releaseInterface is pkgman.release_interface: the browser interface a

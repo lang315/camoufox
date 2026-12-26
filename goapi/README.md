@@ -600,6 +600,12 @@ launchers installed is used as it is, and one goapi installed is theirs.
   `camoufox remove` with no build does. A launch that finds no
   active build fetches the library pin's build, or the newest in the default repository when
   config.json chose a channel or build or the library has no pin, as Python's `camoufox_path` does.
+- **Concurrent launches.** goapi processes change `config.json` one at a time, under a lock
+  on `.config.lock` in the cache, and replace the file whole. The wait for the lock ends after
+  10 s, or with the caller's context. A `config.json` that cannot be read is an error, not an
+  empty one. Python and TypeScript take no lock and write the file in place, so a change made
+  with one of them at the same moment can still be lost. A cache that cannot be written still
+  launches the install its `config.json` names.
 - **What it does not do.** It does not check a build's interface or version floor
   (`CONSTRAINTS` in `__version__.py`), which Python refuses to launch below; it records the
   interface the release declares in `version.json`, as Python does, so Python's own check sees

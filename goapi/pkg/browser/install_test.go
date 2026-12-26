@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -178,7 +179,7 @@ func TestActivePathPrefersThePinThenTheNewest(t *testing.T) {
 	}
 	active := func(pin *Pin) string {
 		t.Helper()
-		dir, err := activePath(cache, pin)
+		dir, err := activePath(context.Background(), cache, pin, io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}

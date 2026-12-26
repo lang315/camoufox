@@ -1,0 +1,264 @@
+package browser
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/lang315/camoufox/goapi/internal/filelock"
+	"github.com/lang315/camoufox/goapi/internal/scratchcache"
+)
+
+// Launches that fetch at once end with the build and a config.json that names
+// it. On Windows a rename over a file another launch has open is refused
+// (#840); many calls over several rounds make that all but certain to show.
+func TestEnsureSurvivesManyConcurrentFetches(t *testing.T) {
+	gh, _ := serveBuild(t)
+	for range 25 {
+		cache := scratchcache.Isolate(t)
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if _, err := Ensure(context.Background(), &bytes.Buffer{}); err != nil {
+					t.Error(err)
+				}
+			}()
+		}
+		wg.Wait()
+		if got, want := config(t, cache).str("active_version"), "browsers/lang315/156.0.1-beta.33-"+gh.Digest[:8]; got != want {
+			t.Errorf("active_version = %q, want %q", got, want)
+		}
+		if t.Failed() {
+			return
+		}
+	}
+}
+
+// A choice the user makes stays in config.json, with a key goapi does not know,
+// while other launches read the file and record the build they run: neither a
+// stale copy nor a read refused during the write is saved over it (#840).
+func TestAChoiceSurvivesConcurrentLaunches(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	writeInstall(t, cache, "lang315", "156.0.1-beta.33", "156.0.1", "beta.33")
+	dir := filepath.Join(cache, "browsers", "lang315", "156.0.1-beta.33")
+	if err := os.WriteFile(filepath.Join(cache, configFile), []byte(`{"geoip": "kept", "channel": "lang315/stable"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for _, launch := range []func() error{
+		func() error { return setActive(context.Background(), cache, dir, io.Discard) },
+		func() error { _, err := activePath(context.Background(), cache, nil, io.Discard); return err },
+	} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-done:
+					return
+				default:
+				}
+				if err := launch(); err != nil {
+					t.Error(err)
+					return
+				}
+			}
+		}()
+	}
+	env := &Env{Cache: cache, Out: io.Discard}
+	for i := range 300 {
+		channelType := []string{"stable", "prerelease"}[i%2]
+		if err := env.setChannel("lang315", channelType); err != nil {
+			t.Error(err)
+			break
+		}
+		cfg := config(t, cache)
+		if cfg.str("channel") != "lang315/"+channelType || cfg.str("geoip") != "kept" {
+			t.Errorf("config.json after `set lang315/%s` number %d: %v", channelType, i, cfg)
+			break
+		}
+	}
+	close(done)
+	wg.Wait()
+}
+
+// A config.json that cannot be read is an error, never "the user chose
+// nothing": a launch would run another build, and an update would drop the choice.
+func TestAnUnreadableConfigIsAnError(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	writeInstall(t, cache, "lang315", "156.0.1-beta.33", "156.0.1", "beta.33")
+	if err := os.MkdirAll(filepath.Join(cache, configFile), 0o755); err != nil { // every read of a directory fails
+		t.Fatal(err)
+	}
+	if dir, err := activePath(context.Background(), cache, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "read config.json") {
+		t.Errorf("activePath: %q, %v, want a read error", dir, err)
+	}
+	if err := setActive(context.Background(), cache, "x", io.Discard); err == nil || !strings.Contains(err.Error(), "read config.json") {
+		t.Errorf("setActive: %v, want a read error", err)
+	}
+}
+
+// Python and Node write config.json in place: a read that meets half of it
+// waits for the rest. A file that stays broken is empty, as in Python, and the
+// next change replaces it.
+func TestAHalfWrittenConfigIsReadAgain(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	path := filepath.Join(cache, configFile)
+	write := func(s string) {
+		t.Helper()
+		if err := os.MkdirAll(cache, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	set := func() error { return setActive(context.Background(), cache, filepath.Join("lang315", "x"), io.Discard) }
+
+	write(`{"channel": "lang3`)
+	done := make(chan error)
+	go func() { done <- set() }()
+	time.Sleep(halfWrittenWait / 5)
+	write(`{"channel": "lang315/stable"}`)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if cfg := config(t, cache); cfg.str("channel") != "lang315/stable" || cfg.str("active_version") != "browsers/lang315/x" {
+		t.Errorf("config.json = %v, want the channel kept and the build recorded", cfg)
+	}
+
+	write(`{"channel": "lang3`)
+	if err := set(); err != nil {
+		t.Fatal(err)
+	}
+	if cfg := config(t, cache); len(cfg) != 1 || cfg.str("active_version") != "browsers/lang315/x" {
+		t.Errorf("config.json = %v, want the broken file replaced", cfg)
+	}
+}
+
+// A cache the user cannot write still launches the install it names, and a
+// change to it fails with the reason, without a wait.
+func TestAReadOnlyCacheStillLaunches(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root writes a read-only folder")
+	}
+	cache := scratchcache.Isolate(t)
+	exe := writeInstall(t, cache, "lang315", "156.0.1-beta.33", "156.0.1", "beta.33")
+	if err := os.WriteFile(filepath.Join(cache, configFile), []byte(`{"active_version": "browsers/lang315/156.0.1-beta.33"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	denyWrites(t, cache)
+
+	if got, err := ensure(t, &bytes.Buffer{}); err != nil || got != exe {
+		t.Errorf("Ensure: %q, %v, want %s", got, err, exe)
+	}
+	start := time.Now()
+	err := setActive(context.Background(), cache, "x", io.Discard)
+	if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), cacheLock) {
+		t.Errorf("setActive: %v, want a permission error that names %s", err, cacheLock)
+	}
+	if d := time.Since(start); d > refusedWait {
+		t.Errorf("setActive took %s to fail", d)
+	}
+}
+
+func denyWrites(t *testing.T, dir string) {
+	t.Helper()
+	if runtime.GOOS != "windows" {
+		if err := os.Chmod(dir, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(dir, 0o755) })
+		return
+	}
+	icacls := func(args ...string) {
+		t.Helper()
+		if out, err := exec.Command("icacls", append([]string{dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("icacls %v: %v\n%s", args, err, out)
+		}
+	}
+	icacls("/deny", "*S-1-1-0:(WD,AD)") // Everyone: create files, create folders
+	t.Cleanup(func() { icacls("/remove:d", "*S-1-1-0") })
+}
+
+// Windows refuses to replace a read-only file with the same error as one that is
+// open: the wait for the second ends, with the error.
+func TestARefusedRenameEnds(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows refuses a rename over a read-only file")
+	}
+	cache := scratchcache.Isolate(t)
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(cache, configFile)
+	if err := os.WriteFile(path, []byte("{}"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(path, 0o644) })
+	start := time.Now()
+	err := setActive(context.Background(), cache, "x", io.Discard)
+	if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), "write config.json") {
+		t.Errorf("setActive: %v, want a permission error about config.json", err)
+	}
+	if d := time.Since(start); d < refusedWait {
+		t.Errorf("setActive gave up after %s, before the %s a reader is given", d, refusedWait)
+	}
+}
+
+// The wait for another process's lock ends with the caller's context, and the
+// error names the file.
+func TestAHeldLockDoesNotHangAnUpdate(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(cache, cacheLock)
+	unlock, err := filelock.TryLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if err := setActive(ctx, cache, "x", io.Discard); !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), path) {
+		t.Errorf("setActive: %v, want a deadline error that names %s", err, path)
+	}
+}
+
+// A filesystem without file locks keeps working, and says what it lacks.
+func TestAFilesystemWithoutLocksWarns(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	old := lockFile
+	t.Cleanup(func() { lockFile = old })
+	lockFile = func(context.Context, string) (func(), error) { return nil, errors.ErrUnsupported }
+	var out bytes.Buffer
+	if err := setActive(context.Background(), cache, filepath.Join("lang315", "x"), &out); err != nil {
+		t.Fatal(err)
+	}
+	if config(t, cache).str("active_version") != "browsers/lang315/x" || !strings.Contains(out.String(), "no file locks") {
+		t.Errorf("config.json = %v, output %q, want the change and a warning", config(t, cache), out.String())
+	}
+}
+
+func config(t *testing.T, cache string) userConfig {
+	t.Helper()
+	cfg, err := loadConfig(cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
+}

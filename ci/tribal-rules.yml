@@ -2312,6 +2312,22 @@ rules:
       messages that exit 0 on a failure (set with an unknown specifier, remove
       of a build that is not installed) keep that status.
 
+  - id: goapi-locks-config-json
+    title: goapi changes config.json under an OS lock on .config.lock, and only waits out a reader it cannot lock out (#840)
+    check: manual   # goapi/pkg/browser/config_test.go, goapi/internal/filelock/lock_test.go
+    evidence:
+      - "docs/bug-fixes.md, #840: failure rates of concurrent launches before and after, on Windows and Linux"
+    rationale: >-
+      Every load, edit and save is one step under an exclusive lock that the OS
+      drops with its holder; the wait ends after 10 s or with the caller's
+      context. The rename and the read are repeated for up to 2 s only for
+      Windows' access denied and sharing violation, because Python and Node
+      open the file without a lock. goapi readers take none: a shared lock with
+      a time limit has to poll, and overlapping readers could keep a writer
+      out. On a filesystem without locks the write goes on with a warning, and
+      a cache that cannot be written still launches the install it names,
+      because both worked before the lock.
+
   - id: ci-apt-reads-ubuntu-and-llvm-only
     title: Every CI apt update reads Ubuntu's sources, plus apt.llvm.org for the compiler (#716)
     check: manual   # ci/tests/test_apt_install.py::test_no_step_updates_apt_from_every_source
