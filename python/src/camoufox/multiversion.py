@@ -38,6 +38,9 @@ POLL_EVERY = 0.01
 LOCK_WAIT = 10.0  # for a holder that is stopped; one that runs lets go in milliseconds
 REFUSED_WAIT = 2.0  # for a file another process has open (Windows)
 HALF_WRITTEN_WAIT = 0.25  # for a file that does not parse: older launchers write in place
+# For a config.json that is not there. Windows can show none while another launch
+# replaces it, for up to 62 ms in #840's runs, and TypeScript does that without the lock.
+MISSING_WAIT = 0.25
 
 T = TypeVar('T')
 
@@ -128,26 +131,31 @@ def _cache_lock() -> Iterator[None]:
         os.close(fd)
 
 
-def _read_json(path: Path, locked: bool = False) -> Dict:
+def _read_json(path: Path, locked: bool = False, missing_wait: float = 0) -> Dict:
     """
     The JSON object in `path`, or an empty dict when the file is missing or
     holds something else. A file that cannot be read raises: taken for empty,
     it would drop the user's choice.
     """
-    deadline = time.monotonic() + HALF_WRITTEN_WAIT
+    start = time.monotonic()
     while True:
+        wait = HALF_WRITTEN_WAIT
         try:
             data = orjson.loads(while_refused(path.read_bytes))
             return data if isinstance(data, dict) else {}
         except FileNotFoundError:
             # Windows shows no file for a moment while another launch replaces it.
-            if locked or not (INSTALL_DIR / CACHE_LOCK_NAME).exists():
+            if not locked and (INSTALL_DIR / CACHE_LOCK_NAME).exists():
+                with _cache_lock():
+                    return _read_json(path, locked=True, missing_wait=missing_wait)
+            # Without the flag no launcher has written here: a first launch waits for nothing.
+            if OS_NAME != 'win' or not COMPAT_FLAG.exists():
                 return {}
-            with _cache_lock():
-                return _read_json(path, locked=True)
+            wait = missing_wait
         except orjson.JSONDecodeError:
-            if time.monotonic() >= deadline:
-                return {}
+            pass
+        if time.monotonic() - start >= wait:
+            return {}
         time.sleep(POLL_EVERY)
 
 
@@ -173,7 +181,7 @@ def load_config() -> Dict:
     """
     Load user config from disk, or return empty dict
     """
-    return _read_json(CONFIG_FILE)
+    return _read_json(CONFIG_FILE, missing_wait=MISSING_WAIT)
 
 
 def update_config(edit: Callable[[Dict], Optional[bool]]) -> None:
@@ -183,7 +191,7 @@ def update_config(edit: Callable[[Dict], Optional[bool]]) -> None:
     returns False. It runs under the lock: no download, no prompt, no other load.
     """
     with _cache_lock():
-        config = _read_json(CONFIG_FILE, locked=True)
+        config = _read_json(CONFIG_FILE, locked=True, missing_wait=MISSING_WAIT)
         if edit(config) is not False:
             _write_json(CONFIG_FILE, config)
 
@@ -201,6 +209,7 @@ def load_repo_cache() -> Dict:
     """
     Load cached repo data from disk
     """
+    # Every launch reads it and most caches have none, so a missing one is no wait.
     return _read_json(REPO_CACHE_FILE)
 
 

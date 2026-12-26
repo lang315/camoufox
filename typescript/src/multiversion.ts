@@ -39,8 +39,8 @@ const REFUSED_WAIT_MS = 2000;
 /** For a file that does not parse: older launchers write it in place. */
 const HALF_WRITTEN_WAIT_MS = 250;
 /**
- * For a file that is not there. Windows can show none while another launch
- * replaces it, for up to 57 ms in #840's runs.
+ * For a config.json that is not there. Windows can show none while another
+ * launch replaces it, for up to 62 ms in #840's runs.
  */
 const MISSING_WAIT_MS = 250;
 
@@ -89,7 +89,7 @@ export function whileRefused<T>(op: () => T): T {
  * is no lock here (see updateConfig), so this reads again for a short time, and
  * only where a launcher has written before: a first launch waits for nothing.
  */
-function readJson(file: string): Record<string, unknown> {
+function readJson(file: string, missingWaitMs = 0): Record<string, unknown> {
 	const start = performance.now();
 	for (;;) {
 		let wait = HALF_WRITTEN_WAIT_MS;
@@ -103,7 +103,7 @@ function readJson(file: string): Record<string, unknown> {
 		} catch (error) {
 			if ((error as NodeJS.ErrnoException).code === "ENOENT") {
 				if (OS_NAME !== "win" || !fs.existsSync(COMPAT_FLAG)) return {};
-				wait = MISSING_WAIT_MS;
+				wait = missingWaitMs;
 			} else if (!(error instanceof SyntaxError)) {
 				throw error;
 			}
@@ -143,7 +143,7 @@ function writeJson(file: string, data: object): void {
  * Load user config from disk, or return an empty object.
  */
 export function loadConfig(): CamoufoxConfig {
-	return readJson(CONFIG_FILE);
+	return readJson(CONFIG_FILE, MISSING_WAIT_MS);
 }
 
 /**
@@ -190,6 +190,7 @@ export interface RepoCache {
  * Load cached repo data from disk.
  */
 export function loadRepoCache(): RepoCache {
+	// Every launch reads it and most caches have none, so a missing one is no wait.
 	return readJson(REPO_CACHE_FILE);
 }
 

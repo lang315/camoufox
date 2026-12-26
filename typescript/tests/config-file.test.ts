@@ -219,7 +219,7 @@ it("a refused read is an error, not an empty config", async () => {
 	expect(mv.loadConfig()).toEqual({ active_version: BUILD });
 });
 
-it("a first launch in an empty cache does not wait for a file", async () => {
+it("a launch waits neither in an empty cache nor for a missing repo cache", async () => {
 	let waits = 0;
 	const windows = await onWindows({});
 	const wait = vi.spyOn(Atomics, "wait").mockImplementation(() => {
@@ -227,6 +227,8 @@ it("a first launch in an empty cache does not wait for a file", async () => {
 		return "timed-out";
 	});
 	expect(windows.getActivePath()).toBeNull();
+	windows.setActive(BUILD);
+	expect(windows.loadRepoCache()).toEqual({});
 	expect(waits).toBe(0);
 	wait.mockRestore();
 });

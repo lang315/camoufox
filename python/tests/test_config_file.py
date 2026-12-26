@@ -194,6 +194,36 @@ def test_a_read_and_a_replace_refused_for_a_moment_go_through(monkeypatch):
     assert mv.load_config() == {"active_version": BUILD}
 
 
+def _count_waits(monkeypatch):
+    waits = []
+    monkeypatch.setattr(mv, "OS_NAME", "win")
+    monkeypatch.setattr(mv.time, "sleep", waits.append)
+    return waits
+
+
+def test_a_file_missing_while_typescript_replaces_it_is_read_again(monkeypatch):
+    """TypeScript holds no lock, so the look under the lock finds no file either."""
+    mv.set_active(BUILD)
+    config = mv.CONFIG_FILE.read_bytes()
+    mv.CONFIG_FILE.unlink()
+    waits = _count_waits(monkeypatch)
+    monkeypatch.setattr(
+        mv.time, "sleep", lambda s: (waits.append(s), len(waits) == 3 and mv.CONFIG_FILE.write_bytes(config))
+    )
+    assert mv.load_config() == {"active_version": BUILD}
+    assert len(waits) == 3
+
+
+def test_a_launch_waits_neither_in_an_empty_cache_nor_for_a_missing_repo_cache(monkeypatch):
+    waits = _count_waits(monkeypatch)
+    assert mv.get_active_path() is None
+    assert mv.load_repo_cache() == {}
+    mv.set_active(BUILD)
+    waits.clear()  # the first save looks for a file for MISSING_WAIT, once
+    assert mv.load_repo_cache() == {}
+    assert waits == []
+
+
 def test_a_refused_read_is_an_error_not_an_empty_config(monkeypatch):
     mv.set_active(BUILD)
     monkeypatch.setattr(mv, "REFUSED_WAIT", 0.05)
@@ -212,7 +242,7 @@ def test_a_filesystem_without_locks_warns_and_goes_on(monkeypatch, capsys):
     monkeypatch.setattr(mv, "_try_lock", no_locks)
     mv.set_active(BUILD)
     assert mv.load_config() == {"active_version": BUILD}
-    assert "has no file locks" in capsys.readouterr().out
+    assert "has no file locks" in " ".join(capsys.readouterr().out.split())  # rich wraps the line
 
 
 def test_removing_a_build_moves_active_version_with_windows_separators(monkeypatch):
