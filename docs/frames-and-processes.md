@@ -58,6 +58,13 @@ Firefox refuses to cache a page with a request pending. Juggler's scripts for a
 worker are kept out of the page's load group so that they are not one
 (`debugger-script-load-group.patch`).
 
+A page left by `page.goto()` is sometimes not cached, in stock Firefox too. The
+parent process starts that load, and the page's process then sends two messages:
+the page has a request open, and that request is the load. When the server answers
+between the two, the parent takes the load for another request of the page
+(#867). When the page leaves by itself, the parent starts the load on the second
+message, so it knows the request.
+
 Init scripts do not run again. The document is as it was left, and so are the
 worlds the driver made in it.
 
