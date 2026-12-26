@@ -42,12 +42,14 @@ from helpers import resolve_binary  # noqa: E402
 
 VIEWPORT = {"width": 1000, "height": 600}
 
-# Classic scrollbar width by claimed OS (ui.useOverlayScrollbars 0). None: the
-# host's own theme, which only has to be non-zero.
+# Classic scrollbar width in CSS px by claimed OS (ui.useOverlayScrollbars 0).
+# None: the host's own theme, which only has to be non-zero.
 CLASSIC_PX = {"linux": None, "windows": 17}
 
 PAGE = """<!doctype html><style>body{margin:0;height:3000px}
-#b{width:200px;height:100px;overflow:scroll}</style><div id=b></div>"""
+#b{width:200px;height:100px;overflow:scroll}
+#v,#f{position:fixed;top:0;height:1px}#v{width:100vw}#f{left:0;right:0}</style>
+<div id=b></div><div id=v></div><div id=f></div>"""
 
 # The events land in an attribute: page.evaluate runs in an isolated world and
 # cannot read the page's globals.
@@ -56,19 +58,25 @@ for (const k of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
   t.addEventListener(k, () => t.dataset.ev = (t.dataset.ev ? t.dataset.ev + ' ' : '') + k);
 </script>"""
 
-MEASURE = """() => {
+# The page scrollbar is in device px, from two unrounded layout widths:
+# innerWidth and clientWidth round apart, and read 16 for stock's 17 (#832).
+# 100vw (#v) counts the scrollbar only while the root's overflow stays auto.
+MEASURE = """classic => {
   const b = document.getElementById('b');
+  const width = id => document.getElementById(id).getBoundingClientRect().width;
   return {
-    page: innerWidth - document.documentElement.clientWidth,
+    page: Math.round((width('v') - width('f')) * devicePixelRatio),
+    classic: Math.round(classic * devicePixelRatio),
     box: b.offsetWidth - b.clientWidth,
+    dpr: devicePixelRatio,
     viewport: [innerWidth, innerHeight],
   };
 }"""
 
 
-def measure(page) -> dict:
+def measure(page, classic) -> dict:
     page.set_content(PAGE)
-    return page.evaluate(MEASURE)
+    return page.evaluate(MEASURE, classic or 0)
 
 
 def click_events(page) -> str:
@@ -84,11 +92,12 @@ def check(os_name: str, binary) -> list:
     with Camoufox(os=os_name, headless=True, executable_path=str(binary),
                   firefox_user_prefs={"ui.useOverlayScrollbars": 0},
                   i_know_what_im_doing=True) as browser:
-        control = measure(browser.new_page(no_viewport=True))
-        emulated = measure(browser.new_context(viewport=VIEWPORT).new_page())
+        classic = CLASSIC_PX[os_name]
+        control = measure(browser.new_page(no_viewport=True), classic)
+        emulated = measure(browser.new_context(viewport=VIEWPORT).new_page(), classic)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", LeakWarning)  # is_mobile warns; that is the point
-            mobile = measure(browser.new_context(viewport=VIEWPORT, is_mobile=True).new_page())
+            mobile = measure(browser.new_context(viewport=VIEWPORT, is_mobile=True).new_page(), classic)
         control_click = click_events(browser.new_page(no_viewport=True))
         touch_click = click_events(browser.new_context(viewport=VIEWPORT, has_touch=True).new_page())
 
@@ -100,22 +109,22 @@ def check(os_name: str, binary) -> list:
     print(f"  click, viewport + has_touch:  {touch_click}")
 
     failures = []
-    stock_px = CLASSIC_PX[os_name]
     if control["page"] <= 0 or control["box"] <= 0:
         failures.append(f"launch page shows no classic scrollbar ({control}): the check is vacuous")
-    elif stock_px and (control["page"], control["box"]) != (stock_px, stock_px):
-        failures.append(f"launch page scrollbar {control['page']}/{control['box']} px, stock {os_name} "
-                        f"classic is {stock_px} (the host theme's, not the claimed OS's)")
+    elif classic and (control["page"], control["box"]) != (control["classic"], classic):
+        failures.append(f"launch page scrollbar {control['page']} device px / box {control['box']} CSS px, "
+                        f"stock {os_name} classic is {control['classic']} / {classic} "
+                        "(the host theme's, not the claimed OS's)")
     if emulated["viewport"] != [VIEWPORT["width"], VIEWPORT["height"]]:
         failures.append(f"viewport {VIEWPORT} not applied: page reports {emulated['viewport']}")
     if (emulated["page"], emulated["box"]) != (control["page"], control["box"]):
         failures.append(
-            f"scrollbar width differs with a viewport: {emulated['page']}/{emulated['box']} px "
-            f"vs {control['page']}/{control['box']} px without (Responsive Design Mode)")
+            f"scrollbar width differs with a viewport: {emulated['page']}/{emulated['box']} "
+            f"vs {control['page']}/{control['box']} without (Responsive Design Mode)")
     if (mobile["page"], mobile["box"]) != (control["page"], control["box"]):
         failures.append(
-            f"scrollbar width differs with is_mobile=True: {mobile['page']}/{mobile['box']} px "
-            f"vs {control['page']}/{control['box']} px without (Responsive Design Mode)")
+            f"scrollbar width differs with is_mobile=True: {mobile['page']}/{mobile['box']} "
+            f"vs {control['page']}/{control['box']} without (Responsive Design Mode)")
     if "pointerdown" not in control_click:
         failures.append(f"a click on the launch page fired no pointerdown ({control_click!r}): the check is vacuous")
     if touch_click != control_click:
