@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LOGS = ROOT / ".ci-work" / "bflogs"
-ARMS = [(1, 60), (4, 150), (8, 200), (16, 250)]  # browsers at once, seconds
+ARMS = [(1, 20), (4, 200), (12, 300)]  # browsers at once, seconds
 PAGES = 4  # each browser's new pages; fewer than the ten closes that minimize memory
 
 
@@ -53,14 +53,17 @@ def worker(binary, tag, seconds):
             shutil.rmtree(logs, ignore_errors=True)
 
 
-def show(folder, limit=220):
+def show(folder, limit=160):
     lines = []
     for f in sorted((LOGS / folder).iterdir()):
         for line in f.read_text(errors="replace").splitlines():
-            if re.search(r"SHIPBFCache|PageCache|nsSHistory|LoadGroup.*(127\.0\.0\.1|localhost)", line):
-                lines.append(line[:260])
+            if re.search(r"SHIPBFCache|PageCache", line) and re.search(r"127\.0\.0\.1|SHIPBFCache  ?[*+]|Evict|destroying|saving", line):
+                lines.append(line[11:330])
     lines.sort()
-    print(f"--- {folder}: {len(lines)} lines")
+    cut = next((i for i, x in enumerate(lines) if "* requests in the loadgroup" in x), None)
+    print(f"--- {folder}: {len(lines)} lines, blocked at {cut}")
+    if cut is not None:
+        lines = lines[max(0, cut - 70):cut + 40]
     print("\n".join(lines[:limit]), flush=True)
 
 
@@ -92,8 +95,8 @@ def main():
             reds += dict.fromkeys(r["logs"] for r in rows if r.get("ok") is False)
             green = green or next((r["logs"] for r in rows if r.get("ok") and (LOGS / r["logs"]).exists()), None)
         if green:
-            show(green, 90)
-        for r in reds[:5]:
+            show(green, 70)
+        for r in reds[:12]:
             show(r)
         whys = collections.Counter()
         for r in reds:
