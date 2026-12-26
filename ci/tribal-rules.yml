@@ -2320,16 +2320,19 @@ rules:
     rationale: >-
       Every load, edit and save is one step under an exclusive lock that the OS
       drops with its holder; the wait ends after 10 s or with the caller's
-      context. The rename and the read are repeated for up to 2 s only for
-      Windows' access denied and sharing violation, because Python and Node
-      open the file without a lock. goapi readers take none: a shared lock with
-      a time limit has to poll, and overlapping readers could keep a writer
-      out. The exception is a missing file, which Windows shows for a moment
-      during a rename: a reader checks it again under the lock, if there is
-      one. On a filesystem without locks the write goes on with a warning, and
-      a cache that cannot be written still launches the install it names,
-      because both worked before the lock. The lock file is mode 0644 whatever
-      the umask, so that another user of the cache can lock it.
+      context. Python takes the same lock. The rename and the read are repeated
+      for up to 2 s only for Windows' access denied and sharing violation,
+      because readers take no lock and TypeScript has none to take. goapi
+      readers take none because a shared lock with a time limit has to poll,
+      and overlapping readers could keep a writer out. The exception is a
+      missing file, which Windows shows for a moment during a rename: a reader
+      checks it again under the lock, if there is one. TypeScript renames
+      without the lock, so on Windows a missing config.json is looked for again
+      for up to 250 ms, under the lock too, in a cache that has the
+      compatibility flag. On a filesystem without locks the write goes on with
+      a warning, and a cache that cannot be written still launches the install
+      it names, because both worked before the lock. The lock file is mode 0644
+      whatever the umask, so that another user of the cache can lock it.
 
   - id: python-locks-config-json-typescript-cannot
     title: Python changes config.json under goapi's lock; TypeScript replaces the file whole, without a lock (#858)

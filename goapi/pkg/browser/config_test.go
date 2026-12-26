@@ -146,6 +146,67 @@ func TestAFileMissingDuringAWriteIsReadAgain(t *testing.T) {
 	}
 }
 
+// The TypeScript launcher replaces config.json without the lock, so on Windows
+// the file can be missing under the lock too. A cache with the flag is in use,
+// and there a missing file is looked for again.
+func TestAFileMissingWithoutTheLockIsReadAgain(t *testing.T) {
+	old := replaceShowsNoFile
+	replaceShowsNoFile = true
+	t.Cleanup(func() { replaceShowsNoFile = old })
+	for name, use := range map[string]func(cache string) error{
+		"read": func(cache string) error { _, err := loadConfig(context.Background(), cache); return err },
+		"change": func(cache string) error {
+			return setActive(context.Background(), cache, filepath.Join("lang315", "x"), io.Discard)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cache := scratchcache.Isolate(t)
+			if err := os.MkdirAll(cache, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := touchFlag(cache); err != nil {
+				t.Fatal(err)
+			}
+			var got userConfig
+			done := make(chan error)
+			go func() {
+				err := use(cache)
+				if err == nil {
+					got, err = loadConfig(context.Background(), cache)
+				}
+				done <- err
+			}()
+			time.Sleep(halfWrittenWait / 5)
+			// Whole at once, as a rename leaves it.
+			tmp := filepath.Join(cache, "tmp")
+			if err := os.WriteFile(tmp, []byte(`{"channel": "lang315/stable"}`), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := os.Stat(filepath.Join(cache, configFile)); err == nil {
+				t.Error("the missing file was taken for an empty one and written")
+			}
+			if err := os.Rename(tmp, filepath.Join(cache, configFile)); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-done; err != nil {
+				t.Fatal(err)
+			}
+			if got.str("channel") != "lang315/stable" {
+				t.Errorf("config = %v, want the channel kept", got)
+			}
+		})
+	}
+	t.Run("no flag, no wait", func(t *testing.T) {
+		wait := halfWrittenWait
+		halfWrittenWait = time.Minute
+		t.Cleanup(func() { halfWrittenWait = wait })
+		start := time.Now()
+		if cfg := config(t, scratchcache.Isolate(t)); len(cfg) != 0 || time.Since(start) > 30*time.Second {
+			t.Errorf("config = %v after %s, want none at once", cfg, time.Since(start))
+		}
+	})
+}
+
 // Without a config.json a read is an empty config: it creates nothing in a new
 // cache, and needs no write in one the user cannot write.
 func TestAMissingConfigIsEmpty(t *testing.T) {
