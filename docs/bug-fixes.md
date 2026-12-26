@@ -12,6 +12,16 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #832: `viewport-no-rdm` read a 16 px scrollbar at a ratio of 1.25
+
+- **Symptom**: `viewport-no-rdm.py` failed at random for its Windows identity: `launch page scrollbar 16/17 px, stock windows classic is 17` (run 51460746018). About 0.3% of drawn Windows identities hit it.
+- **Cause**: the check, not the browser. It read the page's scrollbar as `innerWidth - documentElement.clientWidth`, two numbers that round apart. At a ratio of 1.25 a 17 px scrollbar is 21 device px, or 16.8 CSS px. With a content width of 1683 device px (1346.4 CSS px), `innerWidth` reads 1346 and `clientWidth` rounds 1329.6 to 1330.
+- **Stock**: Firefox 159.0 on `windows-2025` reads 16 there too (runs 51869957861 and 51871220872). Across the widths sampled the old quantity reads 17 at a ratio of 1, 16 or 17 at 1.25, and 17 or 18 at 1.5.
+- **Fix**: the guard and goapi's `TestWindowsScrollbarsFollowTheFontDraw` round once: `Math.round(width(100vw) - width(position:fixed; left:0; right:0))`. Both widths are unrounded layout widths, and their difference is within 0.5 px of 17 at every ratio of 1 and above. `100vw` counts the scrollbar only while the root's `overflow` stays `auto`. The box check (`offsetWidth - clientWidth`) stays: its width is the integer 200, so it cannot round away.
+- **Tried first**: the difference in device px, against `Math.round(17 * devicePixelRatio)`. A context with a viewport reports a `devicePixelRatio` of 1 where the launch page reports the identity's, so the guard failed there (run 51871708546).
+- **Evidence**: run 51872372678, on Windows build 51778759758 and on the Linux build of Tests run 51867038212. On Windows with the issue's identity (ratio 1.25, `innerWidth` 1346) the old guard fails with 16/17 px and the new one passes; the new one also passes at a ratio of 1 and on drawn identities, and the goapi test passes. It fails on a build whose Juggler puts a viewport context into Responsive Design Mode (0 px against 17 on both hosts, and 0 against 12 for the Linux identity on Linux), and on a Linux host whose Windows identity is left the host's scrollbar (`widget.non-native-theme.scrollbar.style` 0: 12/12 px).
+- **What misled**: nothing in the browser. The box's scrollbar read 17 in the same launch that read 16 for the page, which pointed at the arithmetic.
+
 ## #831: the first legacy font name blocked a page for over 4 s on a Windows host
 
 - **Symptom**: with `os="linux"` or `os="macos"` on Windows, the first font name on a page that is not a primary family name (`DejaVu Sans Condensed`) blocked the page for over 4 s. Every later name took 1 to 33 ms.
