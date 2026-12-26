@@ -12,6 +12,37 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #860: a second first launch deleted the browser the first was still downloading
+
+- **Symptom**: two programs made their first launch at about the same time, and the second deleted the download of the first. Found by reading the code, then reproduced.
+- **Cause**: a launch deletes a cache folder that holds anything but no `.0.5_FLAG`, because such a folder is from before the versioned layout (`remove_incompatible_data` in `multiversion.py`, `resolveInstalledPath` in `pkgman.ts`). An install wrote the flag at its end, so the folder looked old for the whole first download.
+- **Fix**: an install writes the flag before it puts anything else in the folder, in all three launchers. A folder without the flag is still deleted. An install that was cut off has no `version.json`, which is written last, so it does not count as installed and the next launch installs again.
+- **Evidence**: `test_first_install_race.py` and `download-stream.test.ts` launch during an install: the folder is gone on main and stays with the fix. In run 51883032856 on `ubuntu-24.04` a Python launch beside main's goapi removed 4 of 5 entries, and goapi ended with `open .../download.zip: no such file or directory`; with the fix nothing is removed and the install ends well.
+- **Not measured**: the goapi and Python pair on Windows. The two used different cache folders in that check.
+- **What misled**: "cleaning old data" is right for a cache from before 0.5, so the message does not look like a fault.
+
+## #858: Python and TypeScript launches at once lost the user's pinned build
+
+- **Symptom**: after `camoufox set`, `config.json` could lose `pinned` and `channel`, and the next launch ran another build without an error.
+- **Cause**: both launchers wrote `config.json` in place and took a file that does not parse for an empty config. A launch that read half a file then saved it with only its own `active_version`. Python also did not catch the `PermissionError` of a read during another launch's rename on Windows. And every change was a load, an edit and a save without a lock.
+- **A second way to lose it, with one process**: `sync` and `set` wrote their files without `.0.5_FLAG`, so on a machine without an install the next launch deleted the cache and the choice in it.
+- **Fix, Python**: every change goes through `update_config`, which loads, edits and saves under goapi's lock on `.config.lock` (`flock`, or `msvcrt.locking` of byte 0 on Windows). `get_active_path` decides again under the lock. The rules and bounds are those of #840.
+- **Fix, TypeScript**: `updateConfig` has the same shape and replaces the file whole, but takes no lock, because Node's standard library has none.
+- **Known limit**: of two changes made at once, one of them by TypeScript, one can still be lost. In tight loops TypeScript beside itself loses 4 to 7% of the edits on Windows and 24 to 47% on Ubuntu. The file stays whole and keeps the pin.
+- **A missing file**: TypeScript's rename shows no file for a moment on Windows, and it holds no lock, so the second look under the lock found none either. Python and goapi therefore look again for up to 250 ms, as TypeScript does: on Windows only, for `config.json` only, and only where the flag exists. A first launch in an empty cache waits for nothing. `repo_cache.json` is left out, because every launch reads it and most caches have none.
+- **What changes for a user**: a `config.json` that is there and cannot be read fails the launch. `camoufox set` or `sync` on a cache from before 0.5 now writes the flag, so the old files stay on the disk. `camoufox remove` on Windows tries again for 2 s while a file is in use, then names the file and exits 1. `remove` of the active build now updates `active_version` on Windows, where it compared a path with backslashes.
+- **Evidence**: main against the fix in one job each, tight loops of two processes of 2 s, not real rates. Run 51882203721, 4 repeats on `windows-2025` and 3 on `ubuntu-24.04`. Lost pins with a Python writer beside a Python launch: 1478 of 18805 writes to 0 on Windows, 16082 of 100409 to 0 on Ubuntu. TypeScript beside TypeScript: 966 of 19559 to 0, and 27493 of 90021 to 0. Lost edits of two Python editors: 14835 of 29643 to 0, and 122688 of 192522 to 0; of a Python and a goapi editor, 4057 of 27746 to 0, and 38705 of 149700 to 0. Refused reads that Python raised beside a goapi writer on Windows: 1206 of 157294 to 0. Each of Python and goapi is refused the lock while the other holds it, on both systems.
+- **Evidence for the missing file**: run 51882203721, before the second look, lost a pin in 2 of the 24 repeats of a TypeScript writer beside Python or goapi on Windows. The final run 51883339252 has 0 of 396 repeats beside Python and 0 of 396 beside goapi, which excludes a rate above about 0.4% of repeats at 95% (0.8% for each alone). Without the second look 3 of 184 repeats lost it (that run and 51883032856).
+- **What misled**: a clean pair of 2 s proves little here. The missing file cost nothing in 159 of 160 repeats without the second look.
+
+## #859: the TypeScript package could not be built on Windows
+
+- **Symptom**: `pnpm install` in `typescript/` failed on Windows with `ERR_UNSUPPORTED_ESM_URL_SCHEME ... Received protocol 'd:'`.
+- **Cause**: `scripts/copy-files.mjs` called `import()` with an absolute path, and Node reads the drive letter as a URL scheme.
+- **Fix**: it passes a `file:` URL.
+- **Evidence**: `windows-2025`, run 51879465283: main fails with this error; with the fix `pnpm install --frozen-lockfile` and `pnpm build` exit 0 and `dist/data-files` holds 17 of 17 files.
+- **What misled**: nothing.
+
 ## #840: two goapi launches at once failed on config.json, or lost the user's choice
 
 - **Symptom**: on Windows, one of two launches that fetched the browser together failed with `browser: write config.json: rename ... Access is denied`, although the browser was installed. Seen once in 24 goapi gates (run 51497655736).
