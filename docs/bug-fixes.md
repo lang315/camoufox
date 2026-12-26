@@ -12,6 +12,18 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #862: a failed install deleted the browser another program had just installed
+
+- **Symptom**: two programs installed the same build at once, one failed, and the finished install of the other was gone. A `--replace` whose download failed left no browser at all. Found by reading the code, then reproduced.
+- **Cause**: Python and TypeScript unpacked into the target folder itself, and on an error removed that folder whoever had filled it (`install_versioned` in `multiversion.py`, `installVersioned` in `multiversion.ts`). `--replace` removed the old install before the download.
+- **Fix**: both unpack in `browsers/.fetch-<random>/tree`, as goapi did, and rename the whole tree into place. An install another process finished stays. With `--replace` the old one is moved aside only when the new one is unpacked, and moved back if the new one cannot move in. A folder without `version.json` is moved aside. Work folders older than a day, which killed installs leave, are removed by the next install.
+- **goapi**: it already unpacked beside the target, but a target without `version.json`, left by an older launcher that was cut off, made every install fail with `file exists`. It now moves that folder aside too.
+- **Not `tempfile.mkdtemp`**: since Python 3.13 its folder is private on Windows, and files moved out of it keep that ACL (see `write_atomic`).
+- **Known limit**: an older launcher beside a new one still unpacks into the target, and can still delete it.
+- **Evidence**: `test_install_beside.py`, `install-beside.test.ts` and `TestEnsureReplacesAFolderWithoutVersionJSON` run installs in real processes on one cache. On main the finished install is empty after the other one fails.
+- **On Windows**: while a browser runs from the old folder, `--replace` cannot move it, fails with that folder's name and leaves it untouched. Measured on `windows-2025` with the fork.11 browser: winerror 32, with its working directory inside the folder or outside.
+- **What misled**: a running executable alone does not stand in for the browser. A copy of `PING.EXE` running from the folder let Windows rename it.
+
 ## #864: the launcher read its own files with the locale's encoding
 
 - **Symptom**: `ci.run_pythonlib` and `ci.run_typescript`, run on `windows-2025` for the first time, failed 24 and 20 tests. One was TypeScript disagreeing with Python about a preset.

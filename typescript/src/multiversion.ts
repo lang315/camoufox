@@ -531,6 +531,53 @@ export function findInstalledVersion(specifier: string): string | null {
 	return null;
 }
 
+/** Remove the work folders of installs that were killed. */
+function removeAbandonedWork(): void {
+	if (!fs.existsSync(BROWSERS_DIR)) return;
+	for (const name of fs.readdirSync(BROWSERS_DIR)) {
+		if (!name.startsWith(".fetch-")) continue;
+		const work = path.join(BROWSERS_DIR, name);
+		try {
+			// A younger one can be a live install.
+			if (Date.now() - fs.statSync(work).mtimeMs > 86_400_000) {
+				fs.rmSync(work, { recursive: true, force: true });
+			}
+		} catch {
+			// Gone, or it cannot be removed: no reason to stop the install.
+		}
+	}
+}
+
+/**
+ * Rename the unpacked `tree` to `target`. An install another process finished
+ * there stays, unless `replace`. What is moved aside goes beside `tree`.
+ */
+function moveIntoPlace(tree: string, target: string, replace: boolean): void {
+	const old = path.join(path.dirname(tree), "old");
+	const complete = path.join(target, "version.json");
+	if (fs.existsSync(target)) {
+		if (fs.existsSync(complete) && !replace) return;
+		try {
+			whileRefused(() => fs.renameSync(target, old));
+		} catch (error) {
+			// Another process moved it first.
+			if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		}
+		// Finished since we looked.
+		if (!replace && fs.existsSync(path.join(old, "version.json"))) {
+			tree = old;
+		}
+	}
+	try {
+		fs.mkdirSync(path.dirname(target), { recursive: true });
+		whileRefused(() => fs.renameSync(tree, target));
+	} catch (error) {
+		if (fs.existsSync(complete)) return; // another process was faster
+		if (fs.existsSync(old)) whileRefused(() => fs.renameSync(old, target));
+		throw error;
+	}
+}
+
 /**
  * Install to browsers/{repoName}/{version}-{build}-{sha8}; the suffix is
  * omitted when the release carries no sha.
@@ -577,15 +624,19 @@ export async function installVersioned(
 			return false;
 		}
 		rprint(`Replacing: ${installPath}`, "yellow");
-		fs.rmSync(installPath, { recursive: true, force: true });
 	}
 
 	const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "camoufox-"));
 	const tempFilePath = path.join(tempDir, "camoufox.zip");
+	let work = "";
 
 	try {
 		markCache();
-		fs.mkdirSync(installPath, { recursive: true });
+		removeAbandonedWork();
+		// Unpacked beside the target, so that only a whole install is ever at it.
+		fs.mkdirSync(BROWSERS_DIR, { recursive: true });
+		work = fs.mkdtempSync(path.join(BROWSERS_DIR, ".fetch-"));
+		const tree = path.join(work, "tree");
 
 		const tempFileStream = fs.createWriteStream(tempFilePath);
 		// finished() listens for the stream's 'error' from the start. Without a
@@ -612,7 +663,8 @@ export async function installVersioned(
 		verifySha256(tempFilePath, expectedSha, `Camoufox v${fetcher.verstr}`);
 
 		rprint(`Extracting Camoufox: ${installPath}`);
-		unzip(tempFilePath, installPath);
+		fs.mkdirSync(tree, { recursive: true });
+		unzip(tempFilePath, tree);
 
 		const metadata = fetcher._selectedVersion
 			? fetcher._selectedVersion.toMetadata()
@@ -624,14 +676,13 @@ export async function installVersioned(
 					created_at: fetcher.installedCreatedAt ?? null,
 					interface: fetcher.installedInterface,
 				};
-		fs.writeFileSync(
-			path.join(installPath, "version.json"),
-			JSON.stringify(metadata),
-		);
+		fs.writeFileSync(path.join(tree, "version.json"), JSON.stringify(metadata));
 
 		if (OS_NAME !== "win") {
-			makeExecutable(installPath);
+			makeExecutable(tree);
 		}
+
+		moveIntoPlace(tree, installPath, replace);
 
 		setActive(`browsers/${repoName}/${versionFolder}`);
 
@@ -640,12 +691,20 @@ export async function installVersioned(
 		return true;
 	} catch (error) {
 		rprint(`Error: ${error}`, "red");
-		if (fs.existsSync(installPath)) {
-			fs.rmSync(installPath, { recursive: true, force: true });
-		}
 		throw error;
 	} finally {
 		fs.rmSync(tempDir, { recursive: true, force: true });
+		// An old install that could not be put back stays in the work folder.
+		if (
+			work &&
+			(fs.existsSync(installPath) || !fs.existsSync(path.join(work, "old")))
+		) {
+			try {
+				fs.rmSync(work, { recursive: true, force: true });
+			} catch {
+				// A file in use: a later install removes the folder.
+			}
+		}
 	}
 }
 
