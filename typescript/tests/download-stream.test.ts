@@ -58,11 +58,13 @@ it("a second launch during the first install keeps it (#860)", async () => {
 	const { CamoufoxFetcher, camoufoxPath } = await import("../src/pkgman.js");
 	const folder = path.join(BROWSERS_DIR, "example", "152.0.4-beta.99");
 	const seen: boolean[] = [];
+	const notInstalled = () =>
+		expect(() => camoufoxPath()).toThrow("not installed");
 
 	class Interrupted extends CamoufoxFetcher {
 		static override async downloadFile(): Promise<void> {
 			seen.push(fs.existsSync(folder));
-			expect(() => camoufoxPath()).toThrow("not installed"); // the second launch
+			notInstalled(); // the second launch
 			seen.push(fs.existsSync(folder));
 			throw new Error("enough");
 		}
@@ -80,6 +82,13 @@ it("a second launch during the first install keeps it (#860)", async () => {
 
 	await expect(installVersioned(fetcher)).rejects.toThrow("enough");
 	expect(seen).toEqual([true, true]);
+
+	// One that was killed leaves its folder. It is no install: the next one runs.
+	fs.mkdirSync(folder, { recursive: true });
+	fs.writeFileSync(path.join(folder, "camoufox-bin"), "half");
+	notInstalled();
+	await expect(installVersioned(fetcher)).rejects.toThrow("enough");
+	expect(seen).toHaveLength(4);
 });
 
 it("waits for a slow stream to drain instead of queueing the download", async () => {
