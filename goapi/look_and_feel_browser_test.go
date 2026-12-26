@@ -58,20 +58,19 @@ func TestWindowsScrollbarsFollowTheFontDraw(t *testing.T) {
 			if err := p.Goto(ctx, srv.URL+"/"); err != nil {
 				t.Fatal(err)
 			}
-			// Device px from two unrounded widths: innerWidth and clientWidth round
-			// apart (#832). 100vw counts the scrollbar only while the root's overflow is auto.
-			got, err := p.Evaluate(ctx, fmt.Sprintf(`(() => {
+			// Two unrounded widths, rounded once: innerWidth and clientWidth round apart
+			// (#832). 100vw counts the scrollbar only while the root's overflow is auto.
+			v, err := p.Evaluate(ctx, `(() => {
 				const width = id => document.getElementById(id).getBoundingClientRect().width;
-				const gutter = Math.round((width('v') - width('f')) * devicePixelRatio);
-				const want = Math.round(%v * devicePixelRatio);
-				return {ok: gutter === want, gutter, want, devicePixelRatio, inner: [innerWidth, innerHeight],
-					outer: [outerWidth, outerHeight], screen: [screen.width, screen.height]};
-			})()`, c.gutter))
+				return {gutter: Math.round(width('v') - width('f')), devicePixelRatio,
+					inner: [innerWidth, innerHeight], outer: [outerWidth, outerHeight],
+					screen: [screen.width, screen.height]};
+			})()`)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if m, ok := got.(map[string]any); !ok || m["ok"] != true {
-				t.Errorf("scrollbar gutter in device px: %v", got)
+			if got, ok := v.(map[string]any); !ok || got["gutter"] != c.gutter {
+				t.Errorf("scrollbar gutter %v px in window %v, want %v", got["gutter"], v, c.gutter)
 			}
 		})
 	}
