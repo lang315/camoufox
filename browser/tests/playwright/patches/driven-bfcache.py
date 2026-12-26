@@ -124,6 +124,7 @@ def checks(page, port):
     yield "a reload makes a new document", state(page)["loads"] != first["loads"], None
 
     page.goto(base + "/framed", wait_until="load")
+    wait_until(page, lambda: page.frame(name="f"))  # its own process reports its name
     frame = page.frame(name="f")
     inside = state(frame)
     leave(page, base + "/two")

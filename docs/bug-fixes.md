@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #867: the bfcache guard failed once, and stock Firefox does the same
+
+- **Symptom**: `driven-bfcache.py` failed in one of 91 CI jobs. The first page it went back to was loaded again, instead of coming from the back/forward cache.
+- **Cause**: Firefox, not the fork. The guard left the page by `page.goto()`, and the parent process starts such a load before the page's process knows of it (`AttemptSpeculativeLoadInParent`). The page's process then sends two messages: the page has request X open (`SetSingleChannelId`), and X is that load (`DocumentChannelParent::Init`). When the server answers between the two, `AllowedInBFCache` takes X for another request of the page and refuses the cache. The guard's server is on the same machine and answers within milliseconds, so it sometimes hit the gap.
+- **Fix**: the guard leaves its pages as a link does. The parent starts that load on the second message, so there is no gap. The browser is not changed: Firefox takes this path for every http(s) load the parent starts, and Camoufox behaves as it does.
+- **Evidence**: @EVIDENCE@
+- **What misled**: the first failure was on the first page of a new browser, but later pages fail as often. A run of stock Firefox under Marionette also lost pages that left by themselves (19 of 1202): Marionette's `ExecuteScript` adds an `unload` listener to the page while a script runs, and that blocks the cache too.
+
 ## #862: a failed install deleted the browser another program had just installed
 
 - **Symptom**: two programs installed the same build at once, one failed, and the finished install of the other was gone. A `--replace` whose download failed left no browser at all. Found by reading the code, then reproduced.
