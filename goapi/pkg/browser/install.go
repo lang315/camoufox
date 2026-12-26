@@ -21,7 +21,7 @@ import (
 )
 
 // compatFlag is multiversion.COMPAT_FLAG: Python deletes a cache directory that
-// holds data and not this file, so a finished install leaves it behind.
+// holds data and not this file, so an install writes it before anything else.
 const compatFlag = ".0.5_FLAG"
 
 // retryDelays is pkgman.DOWNLOAD_RETRY_DELAYS: GitHub's release-asset host has
@@ -196,6 +196,15 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 	if _, err := os.Stat(filepath.Join(dest, "version.json")); err == nil {
 		return alreadyInstalled(ctx, cache, b, dest, out)
 	}
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		return fmt.Errorf("browser: %w", err)
+	}
+	// First, or a Python or TypeScript launch deletes the cache during the
+	// download. goapi does not look for data from before 0.5, so such data then
+	// stays on the disk.
+	if err := touchFlag(cache); err != nil {
+		return err
+	}
 	browsers := filepath.Join(cache, "browsers")
 	if err := os.MkdirAll(browsers, 0o755); err != nil {
 		return fmt.Errorf("browser: %w", err)
@@ -237,7 +246,7 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 			return fmt.Errorf("browser: %w", err)
 		}
 	}
-	if err := setActive(ctx, cache, dest, out); err != nil { // writing config.json touches the compatibility flag
+	if err := setActive(ctx, cache, dest, out); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)

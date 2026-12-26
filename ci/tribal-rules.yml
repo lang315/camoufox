@@ -2285,8 +2285,8 @@ rules:
       version floor, and warns on a release with no published sha256 where
       Python prints the same warning on stdout. A wrong digest is
       ErrCorruptedDownload. A build is unpacked in a hidden directory and
-      renamed into place, and the compatibility flag is touched after that, as
-      multiversion.install_versioned does.
+      renamed into place. The compatibility flag is touched before the
+      download, or a Python launch would delete the cache under it (#860).
 
   - id: goapi-cli-writes-the-shared-config
     title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache on a write (#594)
