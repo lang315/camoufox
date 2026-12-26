@@ -83,15 +83,17 @@ it("does not create the Linux directory on other platforms", async () => {
 
 it("falls back to the process HOME when the env mapping has none", async () => {
 	fs.mkdirSync(home);
-	const saved = process.env.HOME;
-	process.env.HOME = home;
+	// os.homedir() reads USERPROFILE on Windows.
+	const key = process.platform === "win32" ? "USERPROFILE" : "HOME";
+	const saved = process.env[key];
+	process.env[key] = home;
 	try {
 		const pkgman = await pkgmanAs("lin");
 		expect(pkgman.ensureBrowserProfileDir({})).toBe(
 			path.join(home, ".camoufox"),
 		);
 	} finally {
-		process.env.HOME = saved;
+		process.env[key] = saved;
 	}
 });
 

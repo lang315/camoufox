@@ -127,13 +127,16 @@ def _host_gpu(
     child_env['PYTHONPATH'] = os.pathsep.join(
         filter(None, (str(Path(__file__).resolve().parent.parent), child_env.get('PYTHONPATH')))
     )
+    # The Node driver writes UTF-8 to the same stderr as the child's traceback.
+    child_env['PYTHONIOENCODING'] = 'utf-8'
     child = subprocess.Popen(
         [sys.executable, '-m', 'camoufox.host_rendering'],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         env=child_env,
-        text=True,
+        encoding='utf-8',
+        errors='replace',
     )
     request = json.dumps(
         {'executable_path': executable_path, 'headless': headless, 'env': dict(env), 'prefs': dict(prefs)}

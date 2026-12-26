@@ -52,7 +52,7 @@ def test_an_unknown_key_prints_only_its_name_so_a_console_cannot_choke_on_the_va
     """The value of a skipped key may not encode on the console (U+0101 under cp1252, #428)."""
     binary = _browser_with(tmp_path, [{"property": "navigator.userAgent", "type": "str"}])
     raw = io.BytesIO()
-    console = io.TextIOWrapper(raw, encoding="cp1252")
+    console = io.TextIOWrapper(raw, encoding="cp1252", newline="\n")
     monkeypatch.setattr(sys, "stdout", console)
     validate_config({"some:unknown": "ā"}, path=binary)
     console.flush()

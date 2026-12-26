@@ -358,10 +358,14 @@ jobs:
 
   # ---------------------------------------------------------------------------
   pythonlib:
-    name: pythonlib
+    name: pythonlib (${{ matrix.os }})
     # Tier 1. Waits on the static checks so an obvious mistake costs seconds.
     needs: [resolve, static]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     steps:
@@ -383,24 +387,32 @@ jobs:
         # fails on `403 rate limit exceeded` having tested nothing.
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 -m ci.run_pythonlib
+        run: python -m ci.run_pythonlib
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-pythonlib-attempt${{ github.run_attempt }}
+          name: results-pythonlib-${{ matrix.os }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
 
   # ---------------------------------------------------------------------------
   typescript:
-    name: typescript
+    name: typescript (${{ matrix.os }})
     # Tier 1, beside pythonlib. The npm package's type check, lint and vitest
     # suite, including the golden tests that hold it to pythonlib's output byte
     # for byte -- so a pythonlib change that typescript/ does not mirror fails
     # here, in a minute, not after the build.
     needs: [resolve, static]
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: .venv/bin/python
+          - os: windows-2025
+            python: .venv/Scripts/python.exe
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     env:
@@ -418,15 +430,17 @@ jobs:
           # computes it (3.12/3.13 round mixed int/float sums differently in
           # the last bit).
           python-version: "3.14"
-      - run: |
+      - shell: bash
+        run: |
           # A venv at the repo root: tests/golden-setup.ts records the golden
           # fixtures from its pythonlib before the suite runs.
-          python3 -m venv .venv
-          .venv/bin/pip install -r ci/requirements.txt -e python
+          python -m venv .venv
+          ${{ matrix.python }} -m pip install -r ci/requirements.txt -e python
       - uses: ./.github/actions/fpgen-model
         with:
-          python: .venv/bin/python
+          python: ${{ matrix.python }}
       - name: Test prerequisites
+        if: runner.os == 'Linux'
         # Everything tests/prereq.ts may ask for. In CI a missing prerequisite
         # FAILS its tests rather than skipping them, so this list is the job's
         # contract. xvfb: the virtual-display lifecycle.
@@ -447,11 +461,12 @@ jobs:
       - name: Run
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: .venv/bin/python -m ci.run_typescript
+        shell: bash
+        run: ${{ matrix.python }} -m ci.run_typescript
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: results-typescript-attempt${{ github.run_attempt }}
+          name: results-typescript-${{ matrix.os }}-attempt${{ github.run_attempt }}
           path: .ci-work/results/
           include-hidden-files: true
           if-no-files-found: warn
@@ -1525,7 +1540,7 @@ jobs:
           # summarize report "produced no result file" and fail the gate on
           # every pull request that did not touch the browser. Which is most of
           # them, and exactly the cheap path this pipeline advertises.
-          required="pythonlib typescript conformance install typescript_browser goapi_browser observer native_rules patch_guards_spoofing patch_guards_automation patch_guards_parity skiplist_audit build_tester playwright native_browser native_growth e2e"
+          required="pythonlib pythonlib_windows typescript typescript_windows conformance install typescript_browser goapi_browser observer native_rules patch_guards_spoofing patch_guards_automation patch_guards_parity skiplist_audit build_tester playwright native_browser native_growth e2e"
           if [ "${{ needs.resolve.outputs.browser_changed }}" = "true" ]; then
             required="$required build"
           fi

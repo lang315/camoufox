@@ -220,16 +220,22 @@ describe("spoofsWindowDimensions", () => {
 });
 
 describe("Python-compatible serialisation", () => {
-	it("chunks by code point, as Python slices a str", () => {
-		// 32767 emoji: one chunk in Python (code points), two UTF-16 halves each.
+	afterEach(() => vi.restoreAllMocks());
+
+	it.each([
+		["lin", 32767],
+		["win", 2047],
+	] as const)("chunks by code point, as Python slices a str, on a %s host", (host, size) => {
+		// 40000 emoji: one code point each in Python, two UTF-16 halves each here.
+		vi.spyOn(utilsDeps, "osName").mockReturnValue(host);
 		const config = { v: "\u{1F600}".repeat(40_000) };
 		const env = getEnvVars(config, "win", BUNDLE_EXE);
 		const chunks = Object.keys(env).filter((k) =>
 			k.startsWith("CAMOU_CONFIG_"),
 		);
 		const blob = JSON.stringify(config);
-		expect(chunks).toHaveLength(Math.ceil(Array.from(blob).length / 32767));
-		expect(Array.from(String(env.CAMOU_CONFIG_1))).toHaveLength(32767);
+		expect(chunks).toHaveLength(Math.ceil(Array.from(blob).length / size));
+		expect(Array.from(String(env.CAMOU_CONFIG_1))).toHaveLength(size);
 	});
 
 	it("writes a PyFloat with its .0 and a bigint exactly", () => {

@@ -12,6 +12,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -30,7 +31,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--timeout", type=int, default=1800)
     args = parser.parse_args(argv)
 
-    result = evidence.GateResult(gate="pythonlib")
+    # The Windows leg writes beside the Linux one, so neither hides the other.
+    result = evidence.GateResult(gate="pythonlib_windows" if os.name == "nt" else "pythonlib")
     if not (PYTHONLIB / "tests").is_dir():
         result.note("python/tests does not exist")
         result.finish(evidence.ERROR).save(args.evidence_dir)

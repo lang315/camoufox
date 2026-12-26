@@ -11,7 +11,15 @@ import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 import {
 	HOME,
 	quietly,
@@ -77,6 +85,7 @@ const AMD_IGPU: GpuDevice = {
 	nvidiaNode: null,
 };
 const HOST = [NVIDIA, AMD, AMD_IGPU];
+const NOT_WINDOWS = "Xorg is a Linux subject, and Windows has no getuid";
 
 const scratch: string[] = [];
 function tmpdir(): string {
@@ -249,6 +258,8 @@ describe("xorg.conf", () => {
 });
 
 describe("the Xorg command", () => {
+	beforeEach(({ skip }) => skip(process.platform === "win32", NOT_WINDOWS));
+
 	function display(gpu: GpuDevice) {
 		const d = new GpuDisplay(gpu);
 		Object.defineProperty(d, "xorgPath", { get: () => "/usr/bin/Xorg" });
@@ -502,6 +513,8 @@ describe("the GPU check", () => {
 
 // /proc/<pid>/fdinfo of Firefox's render node on an RX 7900 XTX, trimmed.
 describe("setting a machine up", () => {
+	beforeEach(({ skip }) => skip(process.platform === "win32", NOT_WINDOWS));
+
 	function xwrapper(contents: string, wrapperExists = true): string {
 		vi.spyOn(process, "getuid").mockReturnValue(1000);
 		const dir = tmpdir();

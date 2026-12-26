@@ -12,6 +12,16 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #864: the launcher read its own files with the locale's encoding
+
+- **Symptom**: `ci.run_pythonlib` and `ci.run_typescript`, run on `windows-2025` for the first time, failed 24 and 20 tests. One was TypeScript disagreeing with Python about a preset.
+- **Cause**: `load_presets` and `_generate_fontconfig` opened UTF-8 files without an encoding, so Windows' code page or a Latin-1 locale read `Amélie` as `AmÃ©lie`. TypeScript was the one that was right. The host GPU probe also decoded its child's output with the locale's encoding, so bytes it could not decode replaced the probe's error.
+- **No page saw it**: with a Latin-1 locale over all 398 presets, 58 return a misread `preset['speechVoices']` from `generate_context_fingerprint`, and none has it in the init script or in the config. `_generate_fontconfig` runs on a Linux host only, so Windows users do not reach it.
+- **Fix**: those reads and writes name UTF-8.
+- **Also in the run**: the other failures were a `check-pack.mjs` that could not start `npm.cmd`, and tests that assumed Unix. Three TypeScript tests ran past 30 s because every WebGL draw read every value of two fpgen nodes from disk again (8 MB for `webgl`); the ids are now kept, and a draw takes 1.0 ms where it took 8.7 ms on a Mac, with the same result.
+- **Evidence**: `test_text_encoding.py` replaces the default encoding with Latin-1 and fails on main on every host.
+- **What misled**: the suites run on Linux only, where the default encoding is UTF-8, so nothing showed it.
+
 ## #860: a second first launch deleted the browser the first was still downloading
 
 - **Symptom**: two programs made their first launch at about the same time, and the second deleted the download of the first. Found by reading the code, then reproduced.

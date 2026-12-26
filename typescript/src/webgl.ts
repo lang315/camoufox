@@ -112,6 +112,10 @@ function fpgenOs(targetOs: string): string {
 
 type Pin = readonly [node: string, index: string];
 
+// fpgen reads every value a node can take from disk on each call, 8 MB for
+// `webgl`, and a draw pins two nodes.
+const valueIds = new Map<string, ReturnType<typeof lookupPossibilities>>();
+
 /**
  * Evidence fixing `node` to exactly the value stored as `text`.
  *
@@ -120,7 +124,12 @@ type Pin = readonly [node: string, index: string];
  * applies. Pinning the value's own lookup index is exact.
  */
 function pin(node: string, text: string): Pin {
-	const index = lookupPossibilities(node, false)?.get(text);
+	let ids = valueIds.get(node);
+	if (!ids) {
+		ids = lookupPossibilities(node, false);
+		valueIds.set(node, ids);
+	}
+	const index = ids?.get(text);
 	if (index === undefined) throw new KeyError(pyStrRepr(text));
 	return [node, index];
 }

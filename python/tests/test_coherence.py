@@ -382,11 +382,14 @@ def test_a_midpoint_repairs_to_the_lower_step_whether_or_not_bytecode_is_cached(
     A frozenset literal iterates in one order when compiled from source and in
     another when loaded back from a .pyc, so the same identity repaired
     differently on its first launch than on later ones."""
+    import os
     import subprocess
     import sys
     from pathlib import Path
 
-    env = {"PYTHONPYCACHEPREFIX": str(tmp_path), "PYTHONPATH": str(Path(coherence.__file__).parents[1])}
+    # Windows' Python does not start without SYSTEMROOT.
+    env = {**{k: os.environ[k] for k in ("SYSTEMROOT",) if k in os.environ},
+           "PYTHONPYCACHEPREFIX": str(tmp_path), "PYTHONPATH": str(Path(coherence.__file__).parents[1])}
     runs = [
         subprocess.run([sys.executable, "-c", _MIDPOINT_REPAIRS], env=env, capture_output=True,
                        text=True, check=True).stdout

@@ -2,7 +2,7 @@
 VirtualDisplay.get() against a fake Xvfb (#722).
 
 The fake and a pass-through `setpriv` sit first on PATH and the module believes
-it runs on Linux, so these tests need no Xvfb and run on any host. The fake keeps
+it runs on Linux, so these tests need no Xvfb and run on any Unix host. The fake keeps
 its socket in a temp dir; nothing here touches /tmp/.X11-unix.
 
 Run with:
@@ -24,6 +24,11 @@ from camoufox import virtdisplay
 from camoufox.exceptions import CannotExecuteXorg, CannotExecuteXvfb
 from camoufox.gpudisplay import GpuDevice, GpuDisplay
 from camoufox.virtdisplay import VirtualDisplay
+
+pytestmark = pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="Xvfb and Xorg are Linux subjects; the fakes need a Unix shell, fd inheritance and statvfs",
+)
 
 # Creates its socket, never reports a display, and removes the socket on SIGTERM
 # the way a real Xvfb does. SIGKILL leaves the socket behind.

@@ -294,7 +294,7 @@ def _generate_fontconfig(
 
     fonts_conf_src = os.path.join(fontconfig_path, "fonts.conf")
 
-    with open(fonts_conf_src, 'r') as f:
+    with open(fonts_conf_src, encoding='utf-8') as f:
         conf_content = f.read()
 
     conf_content = conf_content.replace(
@@ -309,7 +309,7 @@ def _generate_fontconfig(
     content_hash = hashlib.sha256(conf_content.encode()).hexdigest()[:12]
     runtime_conf = os.path.join(cache_dir, f'fonts-{content_hash}.conf')
     if not os.path.exists(runtime_conf):
-        with open(runtime_conf, 'w') as f:
+        with open(runtime_conf, 'w', encoding='utf-8') as f:
             f.write(conf_content)
 
     return runtime_conf
