@@ -2285,8 +2285,8 @@ rules:
       version floor, and warns on a release with no published sha256 where
       Python prints the same warning on stdout. A wrong digest is
       ErrCorruptedDownload. A build is unpacked in a hidden directory and
-      renamed into place, and the compatibility flag is touched after that, as
-      multiversion.install_versioned does.
+      renamed into place. The compatibility flag is touched before the
+      download, or a Python launch would delete the cache under it (#860).
 
   - id: goapi-cli-writes-the-shared-config
     title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache on a write (#594)
@@ -2311,6 +2311,44 @@ rules:
       prerelease question). Python's
       messages that exit 0 on a failure (set with an unknown specifier, remove
       of a build that is not installed) keep that status.
+
+  - id: goapi-locks-config-json
+    title: goapi changes config.json under an OS lock on .config.lock, and only waits out a reader it cannot lock out (#840)
+    check: manual   # goapi/pkg/browser/config_test.go, goapi/internal/filelock/lock_test.go
+    evidence:
+      - "docs/bug-fixes.md, #840: failure rates of concurrent launches before and after, on Windows and Linux"
+    rationale: >-
+      Every load, edit and save is one step under an exclusive lock that the OS
+      drops with its holder; the wait ends after 10 s or with the caller's
+      context. Python takes the same lock. The rename and the read are repeated
+      for up to 2 s only for Windows' access denied and sharing violation,
+      because readers take no lock and TypeScript has none to take. goapi
+      readers take none because a shared lock with a time limit has to poll,
+      and overlapping readers could keep a writer out. The exception is a
+      missing file, which Windows shows for a moment during a rename: a reader
+      checks it again under the lock, if there is one. TypeScript renames
+      without the lock, so on Windows a missing config.json is looked for again
+      for up to 250 ms, under the lock too, in a cache that has the
+      compatibility flag. On a filesystem without locks the write goes on with
+      a warning, and a cache that cannot be written still launches the install
+      it names, because both worked before the lock. The lock file is mode 0644
+      whatever the umask, so that another user of the cache can lock it.
+
+  - id: python-locks-config-json-typescript-cannot
+    title: Python changes config.json under goapi's lock; TypeScript replaces the file whole, without a lock (#858)
+    check: manual   # python/tests/test_config_file.py, typescript/tests/config-file.test.ts
+    evidence:
+      - "docs/bug-fixes.md, #858: lost pins and lost edits per pair of launchers, before and after, on Windows and Linux"
+    rationale: >-
+      Python uses flock (msvcrt.locking of byte 0 on Windows) on .config.lock,
+      never fcntl.lockf: a POSIX record lock and goapi's flock do not see each
+      other. The bounds and the read rules are those of goapi-locks-config-json.
+      Node's standard library has no OS lock. A dependency for it was refused,
+      and so was a lock file with a pid, which a killed process leaves behind.
+      So of two changes made at the same moment, one of them from TypeScript,
+      one can be lost; that limit is written at updateConfig in
+      typescript/src/multiversion.ts. The compatibility flag goes into the cache
+      before anything else, because a launch deletes a cache without it (#860).
 
   - id: ci-apt-reads-ubuntu-and-llvm-only
     title: Every CI apt update reads Ubuntu's sources, plus apt.llvm.org for the compiler (#716)

@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"fmt"
 	"strings"
 )
@@ -12,16 +13,23 @@ func (e *Env) SetRelease() error {
 		e.say("This camoufox is a development copy; it pairs with no particular browser.\n")
 		return nil
 	}
-	cfg := loadConfig(e.Cache)
-	for _, key := range []string{"channel", "pinned", "pinned_sha", "active_version"} {
-		delete(cfg, key)
-	}
-	if err := saveConfig(e.Cache, cfg); err != nil {
+	if err := e.updateConfig(func(cfg userConfig) {
+		for _, key := range []string{"channel", "pinned", "pinned_sha", "active_version"} {
+			delete(cfg, key)
+		}
+	}); err != nil {
 		return err
 	}
 	e.say("Using the paired browser: %s %s (%s)\n", e.Pin.RepoName, e.Pin.Spec(), e.Pin.Tag)
 	e.say("Run 'camoufox fetch' if it is not installed.\n")
 	return nil
+}
+
+func (e *Env) updateConfig(edit func(userConfig)) error {
+	return updateConfig(context.Background(), e.Cache, e.Out, func(cfg userConfig) bool {
+		edit(cfg)
+		return true
+	})
 }
 
 // Set is `camoufox set <specifier>`: <repo>/<channel> follows a channel,
@@ -73,7 +81,11 @@ func (e *Env) Set(specifier string) error {
 			count++
 		}
 	}
-	inst, installed := findInstall(picked.vb(), picked.sha(), listInstalled(e.Cache, loadConfig(e.Cache)), count)
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil {
+		return err
+	}
+	inst, installed := findInstall(picked.vb(), picked.sha(), listInstalled(e.Cache, cfg), count)
 	return e.setPinned(repoData.Name, channelType(picked.IsPrerelease), picked, inst, installed, sha)
 }
 
@@ -82,59 +94,67 @@ func validChannelType(s string) bool { return s == "stable" || s == "prerelease"
 // setChannel is __main__._set_channel: follow a channel, and use its latest
 // build at once when that is installed.
 func (e *Env) setChannel(repoName, channelType string) error {
-	cfg := loadConfig(e.Cache)
-	cfg["channel"] = repoName + "/" + channelType
-	delete(cfg, "pinned")
-	delete(cfg, "pinned_sha")
-
-	if repoData, ok := loadRepoCache(e.Cache).repo(repoName); ok {
-		for _, v := range repoData.Versions {
-			if v.IsPrerelease != (channelType == "prerelease") {
-				continue
-			}
-			for _, inst := range listInstalled(e.Cache, cfg) {
-				if inst.Build == v.Build && inst.RepoName == repoName {
-					cfg["active_version"] = inst.relativePath()
-					if err := saveConfig(e.Cache, cfg); err != nil {
-						return err
-					}
-					e.say("Channel: %s/%s\n", repoName, channelType)
-					e.say("Using latest: %s (installed)\n", inst.channelPath())
-					return nil
-				}
-			}
-			break // only the first of the channel is the latest
+	latest, installed := e.latestInstalled(repoName, channelType)
+	if err := e.updateConfig(func(cfg userConfig) {
+		cfg["channel"] = repoName + "/" + channelType
+		delete(cfg, "pinned")
+		delete(cfg, "pinned_sha")
+		if installed {
+			cfg["active_version"] = latest.relativePath()
+		} else {
+			delete(cfg, "active_version")
 		}
-	}
-	delete(cfg, "active_version")
-	if err := saveConfig(e.Cache, cfg); err != nil {
+	}); err != nil {
 		return err
 	}
 	e.say("Channel: %s/%s\n", repoName, channelType)
-	e.say("Run 'camoufox fetch' to install latest.\n")
+	if installed {
+		e.say("Using latest: %s (installed)\n", latest.channelPath())
+	} else {
+		e.say("Run 'camoufox fetch' to install latest.\n")
+	}
 	return nil
+}
+
+// latestInstalled is the install of the channel's latest build in the last sync.
+func (e *Env) latestInstalled(repoName, channelType string) (installedVersion, bool) {
+	repoData, _ := loadRepoCache(e.Cache).repo(repoName)
+	for _, v := range repoData.Versions {
+		if v.IsPrerelease != (channelType == "prerelease") {
+			continue
+		}
+		for _, inst := range listInstalled(e.Cache, nil) {
+			if inst.Build == v.Build && inst.RepoName == repoName {
+				return inst, true
+			}
+		}
+		break // only the first of the channel is the latest
+	}
+	return installedVersion{}, false
 }
 
 // setPinned is __main__._set_pinned: pin a build, to one dated asset when sha
 // is given.
 func (e *Env) setPinned(repoName, channelType string, v cachedVersion, inst installedVersion, installed bool, sha string) error {
-	cfg := loadConfig(e.Cache)
-	cfg["channel"] = strings.ToLower(repoName) + "/" + channelType
-	cfg["pinned"] = v.vb()
 	tag := ""
 	if sha != "" {
-		cfg["pinned_sha"] = sha
 		tag = fmt.Sprintf(" (%s)", shaPrefix(sha, 8))
-	} else {
-		delete(cfg, "pinned_sha")
 	}
 	display := strings.ToLower(repoName) + "/" + channelType + "/" + v.vb() + tag
-	if installed {
-		cfg["active_version"] = inst.relativePath()
-	} else {
-		delete(cfg, "active_version")
-	}
-	if err := saveConfig(e.Cache, cfg); err != nil {
+	if err := e.updateConfig(func(cfg userConfig) {
+		cfg["channel"] = strings.ToLower(repoName) + "/" + channelType
+		cfg["pinned"] = v.vb()
+		if sha != "" {
+			cfg["pinned_sha"] = sha
+		} else {
+			delete(cfg, "pinned_sha")
+		}
+		if installed {
+			cfg["active_version"] = inst.relativePath()
+		} else {
+			delete(cfg, "active_version")
+		}
+	}); err != nil {
 		return err
 	}
 	if installed {

@@ -437,6 +437,11 @@ that the build differs from the paired one. `camoufox set --release` goes back.
 The `browser` launch option overrides it for one launch, the same way: the named
 build must already be installed, and nothing is downloaded.
 
+The choice is kept in `config.json` in the data directory. Programs that use
+Camoufox at the same time change that file one at a time, under a lock on
+`.config.lock` beside it, and wait up to 10 seconds for it. A `config.json` that
+cannot be read is an error, never "nothing chosen".
+
 Every browser release declares the interface it speaks, and the package refuses
 one it cannot drive: `sync` leaves it out, `fetch` refuses it, and a launch
 fails, each saying which package upgrade is needed. Once a sync has seen such a

@@ -29,7 +29,10 @@ func (e *Env) ResolveFetch(ctx context.Context, version string) (Repo, Build, bo
 	if err != nil {
 		return Repo{}, Build{}, false, err
 	}
-	cfg := loadConfig(e.Cache)
+	cfg, err := loadConfig(ctx, e.Cache)
+	if err != nil {
+		return Repo{}, Build{}, false, err
+	}
 	var pin *Pin
 	if version == "" {
 		pin = effectivePin(cfg, e.Pin)
@@ -209,11 +212,15 @@ func (v cachedVersion) build(r Repo) Build {
 func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 	verstr := b.Version + "-" + b.Build
 	var current *installedVersion
-	dir, err := activePath(e.Cache, e.Pin)
+	dir, err := activePath(ctx, e.Cache, e.Pin, e.Out)
 	if err != nil {
 		return err
 	}
-	for _, i := range listInstalled(e.Cache, loadConfig(e.Cache)) {
+	cfg, err := loadConfig(ctx, e.Cache)
+	if err != nil {
+		return err
+	}
+	for _, i := range listInstalled(e.Cache, cfg) {
 		if dir != "" && i.Dir == dir {
 			current = &i
 			break

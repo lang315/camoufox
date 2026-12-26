@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,7 +14,10 @@ import (
 // <repo>/<channel>/<version>-<build>, browsers/<repo>/<folder>, a build, a
 // <version>-<build>, or <repo>/<stable|prerelease> for the latest of a channel.
 func (e *Env) Remove(specifier string, yes bool) error {
-	cfg := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil {
+		return err
+	}
 	target, ok := findInstalledSpec(listInstalled(e.Cache, cfg), specifier)
 	if !ok {
 		e.say("Version '%s' not found.\n", specifier)
@@ -70,14 +74,20 @@ func (e *Env) removeVersion(v installedVersion) error {
 			}
 		}
 	}
-	cfg := loadConfig(e.Cache)
-	if cfg.str("active_version") == v.relativePath() {
+	// A build that is not in use changes no config.json, and needs no lock.
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil || cfg.str("active_version") != v.relativePath() {
+		return err
+	}
+	return updateConfig(context.Background(), e.Cache, e.Out, func(cfg userConfig) bool {
+		if cfg.str("active_version") != v.relativePath() {
+			return false
+		}
 		var next any
 		if remaining := listInstalled(e.Cache, cfg); len(remaining) > 0 {
 			next = remaining[0].relativePath()
 		}
 		cfg["active_version"] = next
-		return saveConfig(e.Cache, cfg)
-	}
-	return nil
+		return true
+	})
 }

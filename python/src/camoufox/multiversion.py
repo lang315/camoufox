@@ -2,26 +2,47 @@
 Manager for handling multiple Camoufox versions side by side
 """
 
+import errno
 import os
 import shlex
 import shutil
+import sys
 import tempfile
+import time
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Dict, List, Optional
+from typing import TYPE_CHECKING, Callable, Dict, Iterator, List, Optional, Tuple, TypeVar
 
 if TYPE_CHECKING:
     from .pkgman import AvailableVersion
 
+if sys.platform == 'win32':
+    import msvcrt
+else:
+    import fcntl
+
 import orjson
 import rich_click as click
 
-from .pkgman import INSTALL_DIR, OS_NAME, Version, rprint, unzip, verify_sha256
+from .pkgman import INSTALL_DIR, OS_NAME, Version, rprint, unzip, verify_sha256, write_atomic
 
 BROWSERS_DIR: Path = INSTALL_DIR / "browsers"
 CONFIG_FILE: Path = INSTALL_DIR / "config.json"
 REPO_CACHE_FILE: Path = INSTALL_DIR / "repo_cache.json"
 COMPAT_FLAG: Path = INSTALL_DIR / ".0.5_FLAG"
+# goapi locks this file too (goapi/pkg/browser/config.go), and keeps to the same waits.
+CACHE_LOCK_NAME = ".config.lock"
+
+POLL_EVERY = 0.01
+LOCK_WAIT = 10.0  # for a holder that is stopped; one that runs lets go in milliseconds
+REFUSED_WAIT = 2.0  # for a file another process has open (Windows)
+HALF_WRITTEN_WAIT = 0.25  # for a file that does not parse: older launchers write in place
+# For a config.json that is not there. Windows can show none while another launch
+# replaces it, for up to 62 ms in #840's runs, and TypeScript does that without the lock.
+MISSING_WAIT = 0.25
+
+T = TypeVar('T')
 
 
 def remove_incompatible_data() -> None:
@@ -31,16 +52,148 @@ def remove_incompatible_data() -> None:
         shutil.rmtree(INSTALL_DIR)
 
 
+def while_refused(op: Callable[[], T]) -> T:
+    """
+    Repeat `op` while Windows refuses it because another process has the file open
+    """
+    deadline = time.monotonic() + REFUSED_WAIT
+    while True:
+        try:
+            return op()
+        except PermissionError:
+            if OS_NAME != 'win' or time.monotonic() >= deadline:
+                raise
+        time.sleep(POLL_EVERY)
+
+
+def _try_lock(fd: int) -> None:
+    # flock, not lockf: a POSIX record lock does not exclude goapi's flock.
+    if sys.platform == 'win32':
+        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock(fd: int) -> None:
+    if sys.platform == 'win32':
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
+# What a filesystem without locks answers; EINVAL is Windows' and the BSDs'.
+_NO_LOCKS = {errno.EINVAL, errno.ENOLCK, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
+
+
+@contextmanager
+def _cache_lock() -> Iterator[None]:
+    """
+    Hold the lock on the cache's JSON files. The OS drops it with its holder.
+
+    Not reentrant: code that runs under it must not load a config or a repo cache.
+    """
+    _mark_cache()
+    lock = INSTALL_DIR / CACHE_LOCK_NAME
+    try:
+        fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
+        # The umask can hide a new file from the other users of the cache. Only
+        # its owner can change the mode, so an error is another user's file.
+        with suppress(OSError):
+            lock.chmod(0o644)
+    except OSError:
+        if not lock.exists():
+            raise
+        fd = os.open(lock, os.O_RDONLY)  # another user's: reading it is enough to lock it
+    locked = False
+    try:
+        deadline = time.monotonic() + LOCK_WAIT
+        while not locked:
+            try:
+                _try_lock(fd)
+                locked = True
+            except (BlockingIOError, PermissionError):  # held, on Unix and on Windows
+                if time.monotonic() >= deadline:
+                    raise TimeoutError(f"{lock}: another process holds this lock") from None
+                time.sleep(POLL_EVERY)
+            except OSError as e:
+                if e.errno not in _NO_LOCKS:
+                    raise
+                rprint(
+                    f"Warning: the filesystem of {INSTALL_DIR} has no file locks; "
+                    "two launches at once can lose a change to config.json.",
+                    fg="yellow",
+                )
+                break
+        yield
+    finally:
+        if locked:
+            _unlock(fd)
+        os.close(fd)
+
+
+def _read_json(path: Path, locked: bool = False, missing_wait: float = 0) -> Dict:
+    """
+    The JSON object in `path`, or an empty dict when the file is missing or
+    holds something else. A file that cannot be read raises: taken for empty,
+    it would drop the user's choice.
+    """
+    start = time.monotonic()
+    while True:
+        wait = HALF_WRITTEN_WAIT
+        try:
+            data = orjson.loads(while_refused(path.read_bytes))
+            return data if isinstance(data, dict) else {}
+        except FileNotFoundError:
+            # Windows shows no file for a moment while another launch replaces it.
+            if not locked and (INSTALL_DIR / CACHE_LOCK_NAME).exists():
+                with _cache_lock():
+                    return _read_json(path, locked=True, missing_wait=missing_wait)
+            # Without the flag no launcher has written here: a first launch waits for nothing.
+            if OS_NAME != 'win' or not COMPAT_FLAG.exists():
+                return {}
+            wait = missing_wait
+        except orjson.JSONDecodeError:
+            pass
+        if time.monotonic() - start >= wait:
+            return {}
+        time.sleep(POLL_EVERY)
+
+
+def _write_json(path: Path, data: Dict) -> None:
+    """
+    Replace `path` in one step. The caller holds the cache's lock
+    """
+    content = orjson.dumps(data, option=orjson.OPT_INDENT_2)
+    while_refused(lambda: write_atomic(path, content))
+
+
+def _mark_cache() -> None:
+    """
+    Write the compatibility flag. Without it, the next launch deletes a cache
+    that holds anything, so it goes in before anything else
+    """
+    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+    if not COMPAT_FLAG.exists():
+        COMPAT_FLAG.touch()
+
+
 def load_config() -> Dict:
     """
     Load user config from disk, or return empty dict
     """
-    if CONFIG_FILE.exists():
-        try:
-            return orjson.loads(CONFIG_FILE.read_bytes())
-        except orjson.JSONDecodeError:
-            pass
-    return {}
+    return _read_json(CONFIG_FILE, missing_wait=MISSING_WAIT)
+
+
+def update_config(edit: Callable[[Dict], Optional[bool]]) -> None:
+    """
+    Load the user config, change it with `edit` and save it, as one step that no
+    other Python or goapi process can come between. Nothing is saved when `edit`
+    returns False. It runs under the lock: no download, no prompt, no other load.
+    """
+    with _cache_lock():
+        config = _read_json(CONFIG_FILE, locked=True, missing_wait=MISSING_WAIT)
+        if edit(config) is not False:
+            _write_json(CONFIG_FILE, config)
 
 
 def get_default_channel() -> str:
@@ -52,32 +205,20 @@ def get_default_channel() -> str:
     return f"{RepoConfig.get_default_name().lower()}/stable"
 
 
-def save_config(config: Dict) -> None:
-    """
-    Save user config to disk
-    """
-    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_bytes(orjson.dumps(config, option=orjson.OPT_INDENT_2))
-
-
 def load_repo_cache() -> Dict:
     """
     Load cached repo data from disk
     """
-    if REPO_CACHE_FILE.exists():
-        try:
-            return orjson.loads(REPO_CACHE_FILE.read_bytes())
-        except orjson.JSONDecodeError:
-            pass
-    return {}
+    # Every launch reads it and most caches have none, so a missing one is no wait.
+    return _read_json(REPO_CACHE_FILE)
 
 
 def save_repo_cache(cache: Dict) -> None:
     """
     Save repo cache to disk
     """
-    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
-    REPO_CACHE_FILE.write_bytes(orjson.dumps(cache, option=orjson.OPT_INDENT_2))
+    with _cache_lock():
+        _write_json(REPO_CACHE_FILE, cache)
 
 
 def latest_per_build(versions: List[Dict]) -> List[Dict]:
@@ -211,12 +352,14 @@ def find_installed_by_build(
     return None
 
 
-def list_installed() -> List[InstalledVersion]:
+def list_installed(config: Optional[Dict] = None) -> List[InstalledVersion]:
     """
     Scan browsers/ for installed versions, sorted by repo then version descending
+    `config` is the loaded user config, for a caller that holds it
     """
     installed: List[InstalledVersion] = []
-    config = load_config()
+    if config is None:
+        config = load_config()
     active = config.get('active_version')
 
     if not BROWSERS_DIR.exists():
@@ -264,7 +407,24 @@ def get_active_path() -> Optional[Path]:
     """
     Get path to active version, or None if no version is active
     """
-    config = load_config()
+    path, record = _choose_active(load_config())
+    if record:
+        # Decided again on the config the record goes into: the user may have
+        # chosen another build since. No record, no lock, so a cache the user
+        # cannot write still launches.
+        def choose_again(config: Dict) -> bool:
+            nonlocal path
+            path, record = _choose_active(config)
+            return record
+
+        update_config(choose_again)
+    return path
+
+
+def _choose_active(config: Dict) -> Tuple[Optional[Path], bool]:
+    """
+    The install a launch runs, and whether config['active_version'] was changed to it
+    """
     active = config.get('active_version')
 
     # A released library launches the build it was released with, whatever
@@ -273,37 +433,32 @@ def get_active_path() -> Optional[Path]:
 
     pin = effective_pin(config)
     if pin:
-        for inst in list_installed():
+        for inst in list_installed(config):
             if matches(pin, inst.repo_name, inst.version.version or '', inst.version.build):
-                if active != inst.relative_path:
-                    config['active_version'] = inst.relative_path
-                    save_config(config)
-                return inst.path
-        return None
+                config['active_version'] = inst.relative_path
+                return inst.path, active != inst.relative_path
+        return None, False
 
     if active:
         path = INSTALL_DIR / active
         if path.exists() and (path / 'version.json').exists():
-            return path
+            return path, False
 
     # Only auto-select if user didnt set a channel or pin
     if not config.get('channel') and not config.get('pinned'):
-        installed = list_installed()
+        installed = list_installed(config)
         if installed:
             config['active_version'] = installed[0].relative_path
-            save_config(config)
-            return installed[0].path
+            return installed[0].path, True
 
-    return None
+    return None, False
 
 
 def set_active(relative_path: str) -> None:
     """
     Set the active version by its relative path
     """
-    config = load_config()
-    config['active_version'] = relative_path
-    save_config(config)
+    update_config(lambda config: config.update(active_version=relative_path))
 
 
 def find_installed_version(specifier: str) -> Optional[Path]:
@@ -360,12 +515,20 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
             else:
                 rprint("Use --replace to reinstall.", fg="yellow")
             if not load_config().get('active_version'):
-                set_active(f"browsers/{repo_name}/{version_folder}")
+
+                def activate(config: Dict) -> bool:
+                    if config.get('active_version'):
+                        return False
+                    config['active_version'] = f"browsers/{repo_name}/{version_folder}"
+                    return True
+
+                update_config(activate)
             return False
         rprint(f"Replacing: {install_path}", fg="yellow")
         shutil.rmtree(install_path)
 
     try:
+        _mark_cache()
         install_path.mkdir(parents=True, exist_ok=True)
 
         with tempfile.NamedTemporaryFile() as temp_file:
@@ -400,9 +563,6 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
 
         set_active(f"browsers/{repo_name}/{version_folder}")
 
-        # Mark the install dir as compatible with this version
-        COMPAT_FLAG.touch()
-
         rprint(f'\nCamoufox v{fetcher.verstr} installed.', fg="green")
         rprint(f'Path: {install_path}', fg="green")
         return True
@@ -430,15 +590,22 @@ def remove_version(path: Path) -> bool:
     if BROWSERS_DIR.exists() and not any(BROWSERS_DIR.iterdir()):
         BROWSERS_DIR.rmdir()
 
-    config = load_config()
     try:
-        rel_path = str(path.relative_to(INSTALL_DIR))
-        if config.get('active_version') == rel_path:
-            remaining = list_installed()
-            config['active_version'] = remaining[0].relative_path if remaining else None
-            save_config(config)
+        rel_path = path.relative_to(INSTALL_DIR).as_posix()
     except ValueError:
-        pass  # Path not relative to INSTALL_DIR
+        return True  # Path not relative to INSTALL_DIR
+    # A build that is not in use changes no config, and needs no lock.
+    if load_config().get('active_version') != rel_path:
+        return True
+
+    def activate_another(config: Dict) -> bool:
+        if config.get('active_version') != rel_path:
+            return False
+        remaining = list_installed(config)
+        config['active_version'] = remaining[0].relative_path if remaining else None
+        return True
+
+    update_config(activate_another)
 
     return True
 

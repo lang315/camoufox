@@ -270,7 +270,8 @@ func orEmpty(s []string) []string {
 	return s
 }
 
-// entriesOf is what the cache directory holds, nil when it is gone.
+// entriesOf is what the cache directory holds, nil when it is gone, without
+// the lock file: the vectors list what a command writes for its user (#840).
 func entriesOf(cache string) *[]string {
 	dirs, err := os.ReadDir(cache)
 	if err != nil {
@@ -278,7 +279,9 @@ func entriesOf(cache string) *[]string {
 	}
 	names := []string{}
 	for _, d := range dirs {
-		names = append(names, d.Name())
+		if d.Name() != ".config.lock" {
+			names = append(names, d.Name())
+		}
 	}
 	return &names
 }

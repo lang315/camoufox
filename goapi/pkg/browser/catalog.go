@@ -1,9 +1,10 @@
 package browser
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
-	"os"
+	"io"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -75,7 +76,7 @@ func repoCachePath(cache string) string { return filepath.Join(cache, repoCacheF
 
 // repoCacheExists is Python's _ensure_synced test: the file is there, whatever it holds.
 func repoCacheExists(cache string) bool {
-	_, err := os.Stat(repoCachePath(cache))
+	_, err := readSettled(context.Background(), repoCachePath(cache))
 	return err == nil
 }
 
@@ -83,7 +84,7 @@ func repoCacheExists(cache string) bool {
 // or is not JSON.
 func loadRepoCache(cache string) repoCache {
 	var c repoCache
-	if data, err := os.ReadFile(repoCachePath(cache)); err == nil {
+	if data, err := readSettled(context.Background(), repoCachePath(cache)); err == nil {
 		if json.Unmarshal(data, &c) != nil {
 			c = repoCache{}
 		}
@@ -92,8 +93,8 @@ func loadRepoCache(cache string) repoCache {
 }
 
 // saveRepoCache is multiversion.save_repo_cache.
-func saveRepoCache(cache string, c repoCache) error {
-	return saveJSONObject(cache, repoCacheFile, c)
+func saveRepoCache(ctx context.Context, cache string, out io.Writer, c repoCache) error {
+	return locked(ctx, cache, out, func() error { return saveJSONObject(cache, repoCacheFile, c) })
 }
 
 func (c repoCache) repo(name string) (cachedRepo, bool) {

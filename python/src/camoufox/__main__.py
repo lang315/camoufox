@@ -35,8 +35,9 @@ from .multiversion import (
     print_tree,
     remove_incompatible_data,
     remove_version,
-    save_config,
     save_repo_cache,
+    update_config,
+    while_refused,
 )
 from .browser_pin import BrowserPin, effective_pin, load_pin
 from .pkgman import (
@@ -400,12 +401,8 @@ def _set_channel(repo_name: str, channel_type: str):
     """
     Set to track a channel (fetches latest on fetch)
     """
-    config = load_config()
-    config["channel"] = f"{repo_name}/{channel_type}"
-    config.pop("pinned", None)
-    config.pop("pinned_sha", None)
-
     # Check if latest for this channel is already installed
+    latest = None
     is_pre = channel_type == "prerelease"
     cache = load_repo_cache()
     for repo_data in cache.get("repos", []):
@@ -417,19 +414,25 @@ def _set_channel(repo_name: str, channel_type: str):
             latest_build = candidates[0]["build"]
             for inst in list_installed():
                 if inst.version.build == latest_build and inst.repo_name == repo_name.lower():
-                    config["active_version"] = inst.relative_path
-                    save_config(config)
-                    click.secho(
-                        f"Channel: {repo_name.lower()}/{channel_type}", fg="cyan", bold=True
-                    )
-                    click.secho(f"Using latest: {inst.channel_path} (installed)", fg="green")
-                    return
+                    latest = inst
+                    break
         break
 
-    config.pop("active_version", None)
-    save_config(config)
+    def edit(config: dict) -> None:
+        config["channel"] = f"{repo_name}/{channel_type}"
+        for key in ("pinned", "pinned_sha"):
+            config.pop(key, None)
+        if latest:
+            config["active_version"] = latest.relative_path
+        else:
+            config.pop("active_version", None)
+
+    update_config(edit)
     click.secho(f"Channel: {repo_name.lower()}/{channel_type}", fg="cyan", bold=True)
-    click.secho("Run 'camoufox fetch' to install latest.", fg="yellow")
+    if latest:
+        click.secho(f"Using latest: {latest.channel_path} (installed)", fg="green")
+    else:
+        click.secho("Run 'camoufox fetch' to install latest.", fg="yellow")
 
 
 def _repo_data(cache: dict, repo_name: str) -> Optional[dict]:
@@ -472,22 +475,26 @@ def _set_pinned(repo_name: str, channel_type: str, ver_data: dict, inst, sha: Op
     """
     Pin a version-build, optionally to a specific dated asset by sha
     """
-    config = load_config()
-    config["channel"] = f"{repo_name.lower()}/{channel_type}"
-    config["pinned"] = f"{ver_data['version']}-{ver_data['build']}"
-    if sha:
-        config["pinned_sha"] = sha
-    else:
-        config.pop("pinned_sha", None)
+    pinned = f"{ver_data['version']}-{ver_data['build']}"
+
+    def edit(config: dict) -> None:
+        config["channel"] = f"{repo_name.lower()}/{channel_type}"
+        config["pinned"] = pinned
+        if sha:
+            config["pinned_sha"] = sha
+        else:
+            config.pop("pinned_sha", None)
+        if inst:
+            config["active_version"] = inst.relative_path
+        else:
+            config.pop("active_version", None)
+
+    update_config(edit)
     tag = f" ({sha[:8]})" if sha else ""
-    display = f"{repo_name.lower()}/{channel_type}/{ver_data['version']}-{ver_data['build']}{tag}"
+    display = f"{repo_name.lower()}/{channel_type}/{pinned}{tag}"
     if inst:
-        config["active_version"] = inst.relative_path
-        save_config(config)
         click.secho(f"Pinned: {display} (installed)", fg="green")
     else:
-        config.pop("active_version", None)
-        save_config(config)
         click.secho(f"Pinned: {display}", fg="cyan", bold=True)
         click.secho("Run 'camoufox fetch' to install.", fg="yellow")
 
@@ -519,10 +526,12 @@ def set_cmd(specifier, geoip, paired):
         if pin is None:
             rprint("This camoufox is a development copy; it pairs with no particular browser.", fg="yellow")
             return
-        config = load_config()
-        for key in ("channel", "pinned", "pinned_sha", "active_version"):
-            config.pop(key, None)
-        save_config(config)
+
+        def forget_choice(config: dict) -> None:
+            for key in ("channel", "pinned", "pinned_sha", "active_version"):
+                config.pop(key, None)
+
+        update_config(forget_choice)
         click.secho(f"Using the paired browser: {pin.repo_name} {pin.spec} ({pin.tag})", fg="green")
         click.secho("Run 'camoufox fetch' if it is not installed.", fg="yellow")
         return
@@ -885,7 +894,10 @@ def remove(version_path, select, yes):
         return
 
     if yes or click.confirm(f"Remove the camoufox data directory ({INSTALL_DIR})?"):
-        shutil.rmtree(INSTALL_DIR)
+        try:
+            while_refused(lambda: shutil.rmtree(INSTALL_DIR))
+        except OSError as e:
+            _fail(f"Not everything was removed: {e}. Close what uses Camoufox and try again.")
         rprint("Removed camoufox data directory.", fg="green")
 
 

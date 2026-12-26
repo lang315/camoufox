@@ -259,7 +259,8 @@ def _run(state, argv, stdin):
             # Whether it was rewritten is a matter of what it holds, not of how it is laid out.
             changed[name] = parsed if parsed is not None and (before[name] is None or parsed != json.loads(before[name])) else None
         installs = sorted(p.parent.relative_to(cache).as_posix() for p in (cache / "browsers").rglob("version.json"))
-        entries = sorted(p.name for p in cache.iterdir()) if cache.exists() else None  # `remove` empties it
+        # Without the lock file, as in goapi's test: when it appears is no part of the parity (#858).
+        entries = sorted({p.name for p in cache.iterdir()} - {multiversion.CACHE_LOCK_NAME}) if cache.exists() else None  # `remove` empties it
         return {"stdout": result.output.replace(str(cache), "<cache>"), "exit": result.exit_code, "config": changed["config.json"],
                 "repo_cache": changed["repo_cache.json"], "installs": installs, "entries": entries, **({"aborted": True} if aborted else {})}
 
