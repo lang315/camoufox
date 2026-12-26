@@ -3,6 +3,7 @@
  *
  * TypeScript twin of python/src/camoufox/multiversion.py.
  */
+import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -32,6 +33,17 @@ export const REPO_CACHE_FILE: string = path.join(
 );
 export const COMPAT_FLAG: string = path.join(INSTALL_DIR, ".0.5_FLAG");
 
+const POLL_EVERY_MS = 10;
+/** For a file another process has open (Windows). */
+const REFUSED_WAIT_MS = 2000;
+/** For a file that does not parse: older launchers write it in place. */
+const HALF_WRITTEN_WAIT_MS = 250;
+/**
+ * For a file that is not there. Windows can show none while another launch
+ * replaces it, for up to 57 ms in #840's runs.
+ */
+const MISSING_WAIT_MS = 250;
+
 export interface CamoufoxConfig {
 	active_version?: string | null;
 	channel?: string;
@@ -41,18 +53,105 @@ export interface CamoufoxConfig {
 	[key: string]: unknown;
 }
 
+/** Wait without yielding: the path helpers that read the config are synchronous. */
+function sleepSync(ms: number): void {
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/**
+ * Repeat `op` while Windows refuses it because another process has the file open.
+ */
+export function whileRefused<T>(op: () => T): T {
+	const deadline = performance.now() + REFUSED_WAIT_MS;
+	for (;;) {
+		try {
+			return op();
+		} catch (error) {
+			const code = (error as NodeJS.ErrnoException).code ?? "";
+			if (
+				OS_NAME !== "win" ||
+				!["EACCES", "EBUSY", "EPERM"].includes(code) ||
+				performance.now() >= deadline
+			) {
+				throw error;
+			}
+		}
+		sleepSync(POLL_EVERY_MS);
+	}
+}
+
+/**
+ * The JSON object in `file`, or an empty object when the file is missing or
+ * holds something else. A file that cannot be read throws: taken for empty, it
+ * would drop the user's choice.
+ *
+ * The Python twin looks for a missing file again under the cache's lock. There
+ * is no lock here (see updateConfig), so this reads again for a short time, and
+ * only where a launcher has written before: a first launch waits for nothing.
+ */
+function readJson(file: string): Record<string, unknown> {
+	const start = performance.now();
+	for (;;) {
+		let wait = HALF_WRITTEN_WAIT_MS;
+		try {
+			const data = JSON.parse(
+				whileRefused(() => fs.readFileSync(file, "utf-8")),
+			);
+			return data && typeof data === "object" && !Array.isArray(data)
+				? data
+				: {};
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+				if (OS_NAME !== "win" || !fs.existsSync(COMPAT_FLAG)) return {};
+				wait = MISSING_WAIT_MS;
+			} else if (!(error instanceof SyntaxError)) {
+				throw error;
+			}
+		}
+		if (performance.now() - start >= wait) return {};
+		sleepSync(POLL_EVERY_MS);
+	}
+}
+
+/**
+ * Replace `file` in one step, so a reader sees the whole file or the one before.
+ */
+function writeJson(file: string, data: object): void {
+	fs.mkdirSync(INSTALL_DIR, { recursive: true });
+	// Without the flag, the next launch deletes a cache that holds data.
+	if (!fs.existsSync(COMPAT_FLAG)) fs.writeFileSync(COMPAT_FLAG, "");
+	const tmp = path.join(
+		INSTALL_DIR,
+		`.${path.basename(file)}.${randomUUID()}.tmp`,
+	);
+	try {
+		fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+		whileRefused(() => fs.renameSync(tmp, file));
+	} finally {
+		fs.rmSync(tmp, { force: true });
+	}
+}
+
 /**
  * Load user config from disk, or return an empty object.
  */
 export function loadConfig(): CamoufoxConfig {
-	if (fs.existsSync(CONFIG_FILE)) {
-		try {
-			return JSON.parse(fs.readFileSync(CONFIG_FILE, "utf-8"));
-		} catch {
-			// Corrupt config: treat as absent, exactly as the Python twin does.
-		}
-	}
-	return {};
+	return readJson(CONFIG_FILE);
+}
+
+/**
+ * Load the user config, change it with `edit` and save it. Nothing is saved
+ * when `edit` returns false.
+ *
+ * Unlike the Python twin and goapi, this holds no lock, because Node's standard
+ * library has none. No launcher sees half a file, but two changes at the same
+ * moment, one of them from here, can both start from the same config, and then
+ * the one saved last drops the other. `edit` must not wait for anything: the
+ * time between the load and the save is the time in which that can happen.
+ */
+export function updateConfig(edit: (config: CamoufoxConfig) => unknown): void {
+	const config = loadConfig();
+	if (edit(config) !== false) writeJson(CONFIG_FILE, config);
 }
 
 /**
@@ -60,14 +159,6 @@ export function loadConfig(): CamoufoxConfig {
  */
 export function getDefaultChannel(): string {
 	return `${RepoConfig.getDefaultName().toLowerCase()}/stable`;
-}
-
-/**
- * Save user config to disk.
- */
-export function saveConfig(config: CamoufoxConfig): void {
-	fs.mkdirSync(INSTALL_DIR, { recursive: true });
-	fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 2));
 }
 
 export interface CachedVersion {
@@ -92,22 +183,14 @@ export interface RepoCache {
  * Load cached repo data from disk.
  */
 export function loadRepoCache(): RepoCache {
-	if (fs.existsSync(REPO_CACHE_FILE)) {
-		try {
-			return JSON.parse(fs.readFileSync(REPO_CACHE_FILE, "utf-8"));
-		} catch {
-			// Corrupt cache: treat as absent.
-		}
-	}
-	return {};
+	return readJson(REPO_CACHE_FILE);
 }
 
 /**
  * Save repo cache to disk.
  */
 export function saveRepoCache(cache: RepoCache): void {
-	fs.mkdirSync(INSTALL_DIR, { recursive: true });
-	fs.writeFileSync(REPO_CACHE_FILE, JSON.stringify(cache, null, 2));
+	writeJson(REPO_CACHE_FILE, cache);
 }
 
 /**
@@ -274,10 +357,13 @@ function findInstalledByBuild(
 
 /**
  * Scan browsers/ for installed versions, sorted by repo then version descending.
+ * `config` is the loaded user config, for a caller that holds it.
  */
-export function listInstalled(): InstalledVersion[] {
+export function listInstalled(
+	config: CamoufoxConfig = loadConfig(),
+): InstalledVersion[] {
 	const installed: InstalledVersion[] = [];
-	const active = loadConfig().active_version;
+	const active = config.active_version;
 
 	if (!fs.existsSync(BROWSERS_DIR)) return installed;
 
@@ -331,14 +417,30 @@ export function listInstalled(): InstalledVersion[] {
  * Get the path to the active version, or null if no version is active.
  */
 export function getActivePath(): string | null {
-	const config = loadConfig();
+	let [found, record] = chooseActive(loadConfig());
+	if (record) {
+		// Decided again on the config the record goes into: the user may have
+		// chosen another build since. No record, no write, so a cache the user
+		// cannot write still launches.
+		updateConfig((config) => {
+			[found, record] = chooseActive(config);
+			return record;
+		});
+	}
+	return found;
+}
+
+/**
+ * The install a launch runs, and whether config.active_version was changed to it.
+ */
+function chooseActive(config: CamoufoxConfig): [string | null, boolean] {
 	const active = config.active_version;
 
 	// A released library launches the build it was released with, whatever
 	// happens to be marked active, unless the user explicitly chose otherwise.
 	const pin = effectivePin(config);
 	if (pin) {
-		for (const inst of listInstalled()) {
+		for (const inst of listInstalled(config)) {
 			if (
 				pinMatches(
 					pin,
@@ -347,14 +449,11 @@ export function getActivePath(): string | null {
 					inst.version.build,
 				)
 			) {
-				if (active !== inst.relativePath) {
-					config.active_version = inst.relativePath;
-					saveConfig(config);
-				}
-				return inst.path;
+				config.active_version = inst.relativePath;
+				return [inst.path, active !== inst.relativePath];
 			}
 		}
-		return null;
+		return [null, false];
 	}
 
 	if (active) {
@@ -363,30 +462,29 @@ export function getActivePath(): string | null {
 			fs.existsSync(activePath) &&
 			fs.existsSync(path.join(activePath, "version.json"))
 		) {
-			return activePath;
+			return [activePath, false];
 		}
 	}
 
 	// Only auto-select if the user didn't set a channel or pin
 	if (!config.channel && !config.pinned) {
-		const installed = listInstalled();
+		const installed = listInstalled(config);
 		if (installed.length) {
 			config.active_version = installed[0].relativePath;
-			saveConfig(config);
-			return installed[0].path;
+			return [installed[0].path, true];
 		}
 	}
 
-	return null;
+	return [null, false];
 }
 
 /**
  * Set the active version by its relative path.
  */
 export function setActive(relativePath: string): void {
-	const config = loadConfig();
-	config.active_version = relativePath;
-	saveConfig(config);
+	updateConfig((config) => {
+		config.active_version = relativePath;
+	});
 }
 
 /**
@@ -457,7 +555,10 @@ export async function installVersioned(
 				"yellow",
 			);
 			if (!loadConfig().active_version) {
-				setActive(`browsers/${repoName}/${versionFolder}`);
+				updateConfig((config) => {
+					if (config.active_version) return false;
+					config.active_version = `browsers/${repoName}/${versionFolder}`;
+				});
 			}
 			return false;
 		}
@@ -560,13 +661,16 @@ export function removeVersion(versionPath: string): boolean {
 		fs.rmdirSync(BROWSERS_DIR);
 	}
 
-	const config = loadConfig();
-	const relPath = path.relative(INSTALL_DIR, versionPath);
-	if (!relPath.startsWith("..") && config.active_version === relPath) {
-		const remaining = listInstalled();
+	const relPath = path
+		.relative(INSTALL_DIR, versionPath)
+		.split(path.sep)
+		.join("/");
+	if (relPath.startsWith("..")) return true;
+	updateConfig((config) => {
+		if (config.active_version !== relPath) return false;
+		const remaining = listInstalled(config);
 		config.active_version = remaining.length ? remaining[0].relativePath : null;
-		saveConfig(config);
-	}
+	});
 
 	return true;
 }

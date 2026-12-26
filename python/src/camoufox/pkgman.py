@@ -925,7 +925,7 @@ def camoufox_path(download_if_missing: bool = True) -> Path:
     """
     Full path to the active camoufox folder
     """
-    from .multiversion import get_active_path, remove_incompatible_data
+    from .multiversion import get_active_path, list_installed, remove_incompatible_data
 
     remove_incompatible_data()
     active = get_active_path()
@@ -937,7 +937,8 @@ def camoufox_path(download_if_missing: bool = True) -> Path:
         if installed.is_supported():
             return active
 
-    if not os.path.exists(INSTALL_DIR) or not os.listdir(INSTALL_DIR):
+    # config.json or an unfinished install can be there without any build.
+    if not (INSTALL_DIR / 'version.json').exists() and not list_installed():
         if not download_if_missing:
             raise CamoufoxNotInstalled(_not_installed_message())
 
