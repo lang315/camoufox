@@ -2324,7 +2324,8 @@ rules:
       Windows' access denied and sharing violation, because Python and Node
       open the file without a lock. goapi readers take none: a shared lock with
       a time limit has to poll, and overlapping readers could keep a writer
-      out. On a filesystem without locks the write goes on with a warning, and
+      out. The exception is a missing file, which Windows shows for a moment
+      during a rename: a reader checks it again under the lock, if there is one. On a filesystem without locks the write goes on with a warning, and
       a cache that cannot be written still launches the install it names,
       because both worked before the lock.
 
