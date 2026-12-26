@@ -100,17 +100,47 @@ func TestEnsureSendsTheGitHubToken(t *testing.T) {
 	}
 }
 
-// multiversion.install_versioned touches the flag once the install succeeded:
-// a refused download leaves the cache as it found it.
-func TestEnsureLeavesNoFlagAfterARefusedDownload(t *testing.T) {
+// Python and TypeScript delete a cache that holds anything and has no flag, so
+// the flag is there before the download starts, not only at its end (#860).
+func TestEnsureFlagsTheCacheBeforeItDownloads(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	serveBuild(t)
+	server, downloads := http.DefaultTransport, 0
+	t.Cleanup(func() { http.DefaultTransport = server })
+	http.DefaultTransport = roundTrip(func(r *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(r.URL.Path, ".zip") { // the install waits here for its download
+			downloads++
+			if _, err := os.Stat(filepath.Join(cache, compatFlag)); err != nil {
+				t.Errorf("no compatibility flag while the build downloads: %v", err)
+			}
+		}
+		return server.RoundTrip(r)
+	})
+	if _, err := ensure(t, &bytes.Buffer{}); err != nil || downloads != 1 {
+		t.Fatalf("Ensure: %v after %d downloads, want one", err, downloads)
+	}
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// The flag a refused download leaves does not make it an install: the next
+// launch installs the build.
+func TestEnsureInstallsAfterARefusedDownload(t *testing.T) {
 	cache := scratchcache.Isolate(t)
 	gh, _ := serveBuild(t)
+	digest := gh.Digest
 	gh.Digest = strings.Repeat("0", 64)
 	if _, err := ensure(t, &bytes.Buffer{}); !errors.Is(err, errs.CorruptedDownload) {
 		t.Fatalf("Ensure error = %v, want CorruptedDownload", err)
 	}
-	if _, err := os.Stat(filepath.Join(cache, ".0.5_FLAG")); err == nil {
-		t.Error("the compatibility flag exists after a download that failed")
+	if found := listInstalled(cache, nil); len(found) != 0 {
+		t.Errorf("a refused download is listed as installed: %v", found)
+	}
+	gh.Digest = digest
+	if _, err := ensure(t, &bytes.Buffer{}); err != nil {
+		t.Errorf("the next Ensure: %v", err)
 	}
 }
 

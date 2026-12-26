@@ -3,7 +3,9 @@ package filelock
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -44,5 +46,25 @@ func TestLockWaitsForItsHolder(t *testing.T) {
 	unlock()
 	if err := <-got; err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Another user of the cache opens the lock file read-only, whatever the umask
+// was of the one who made it.
+func TestLockFileIsReadableByAll(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no umask")
+	}
+	path := filepath.Join(t.TempDir(), "x.lock")
+	if err := os.WriteFile(path, nil, 0o600); err != nil { // what a umask of 077 leaves
+		t.Fatal(err)
+	}
+	unlock, err := Lock(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	if st, err := os.Stat(path); err != nil || st.Mode().Perm() != 0o644 {
+		t.Errorf("lock file %v (%v), want mode 644", st.Mode(), err)
 	}
 }

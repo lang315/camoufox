@@ -81,7 +81,7 @@ func (e *Env) Set(specifier string) error {
 			count++
 		}
 	}
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}

@@ -28,8 +28,8 @@ type userConfig map[string]any
 // loadConfig reads config.json from the cache. A missing file, or one that is
 // not a JSON object, is an empty config, as in Python. A file that cannot be
 // read is an error: taken for empty, it would drop the user's choice.
-func loadConfig(cache string) (userConfig, error) {
-	return parseConfig(filepath.Join(cache, configFile), readSettled)
+func loadConfig(ctx context.Context, cache string) (userConfig, error) {
+	return parseConfig(filepath.Join(cache, configFile), func(path string) ([]byte, error) { return readSettled(ctx, path) })
 }
 
 func parseConfig(path string, read func(string) ([]byte, error)) (userConfig, error) {
@@ -106,6 +106,9 @@ func locked(ctx context.Context, cache string, out io.Writer, write func() error
 	if err := os.MkdirAll(cache, 0o755); err != nil {
 		return fmt.Errorf("browser: %w", err)
 	}
+	if err := touchFlag(cache); err != nil {
+		return err
+	}
 	ctx, cancel := context.WithTimeout(ctx, lockWait)
 	defer cancel()
 	path := filepath.Join(cache, cacheLock)
@@ -148,16 +151,16 @@ func readFile(path string) (data []byte, err error) {
 // readSettled is readFile for a reader without the cache's lock. Windows shows
 // no file for a moment while a rename replaces it, so when goapi has written in
 // this cache, "not found" is checked again under the lock.
-func readSettled(path string) ([]byte, error) {
+func readSettled(ctx context.Context, path string) ([]byte, error) {
 	data, err := readFile(path)
 	lock := filepath.Join(filepath.Dir(path), cacheLock)
 	if _, statErr := os.Stat(lock); !errors.Is(err, fs.ErrNotExist) || statErr != nil {
 		return data, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), lockWait)
+	ctx, cancel := context.WithTimeout(ctx, lockWait)
 	defer cancel()
 	unlock, lockErr := lockFile(ctx, lock)
-	if errors.Is(lockErr, context.DeadlineExceeded) {
+	if lockErr != nil && ctx.Err() != nil {
 		return nil, lockErr
 	}
 	if lockErr != nil { // no locks here, or not for this user: "not found" stands
@@ -181,9 +184,8 @@ func parseJSONObject(data []byte) (m map[string]any, ok bool) {
 }
 
 // saveJSONObject writes m as orjson's OPT_INDENT_2 does, through a rename so a
-// reader sees the whole file or the one before. It touches the compatibility
-// flag: without it Python deletes a cache directory that holds data, and this
-// file is data. The caller holds the cache's lock.
+// reader sees the whole file or the one before. The caller holds the
+// cache's lock.
 func saveJSONObject(cache, name string, m any) error {
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -210,10 +212,16 @@ func saveJSONObject(cache, name string, m any) error {
 	if err := waitWhileRefused(func() error { return os.Rename(tmp.Name(), filepath.Join(cache, name)) }); err != nil {
 		return fmt.Errorf("browser: write %s: %w", name, err)
 	}
-	return touchFlag(cache)
+	return nil
 }
 
+// touchFlag writes the compatibility flag, before anything else that goes into
+// the cache: Python and TypeScript delete a cache that holds data and no flag.
+// A flag that is there is enough, and may be another user's.
 func touchFlag(cache string) error {
+	if _, err := os.Stat(filepath.Join(cache, compatFlag)); err == nil {
+		return nil
+	}
 	f, err := os.OpenFile(filepath.Join(cache, compatFlag), os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return fmt.Errorf("browser: %w", err)

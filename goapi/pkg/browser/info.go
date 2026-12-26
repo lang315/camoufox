@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"os"
@@ -14,7 +15,7 @@ import (
 // Version is `camoufox version`: this library and the browser in use, the GeoIP
 // database and where the cache is. library is the library's own version.
 func (e *Env) Version(library string) error {
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}

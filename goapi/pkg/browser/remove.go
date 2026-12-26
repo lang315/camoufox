@@ -14,7 +14,7 @@ import (
 // <repo>/<channel>/<version>-<build>, browsers/<repo>/<folder>, a build, a
 // <version>-<build>, or <repo>/<stable|prerelease> for the latest of a channel.
 func (e *Env) Remove(specifier string, yes bool) error {
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}
@@ -73,6 +73,11 @@ func (e *Env) removeVersion(v installedVersion) error {
 				return fmt.Errorf("browser: %w", err)
 			}
 		}
+	}
+	// A build that is not in use changes no config.json, and needs no lock.
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil || cfg.str("active_version") != v.relativePath() {
+		return err
 	}
 	return updateConfig(context.Background(), e.Cache, e.Out, func(cfg userConfig) bool {
 		if cfg.str("active_version") != v.relativePath() {

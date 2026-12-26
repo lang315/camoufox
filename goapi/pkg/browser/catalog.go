@@ -76,7 +76,7 @@ func repoCachePath(cache string) string { return filepath.Join(cache, repoCacheF
 
 // repoCacheExists is Python's _ensure_synced test: the file is there, whatever it holds.
 func repoCacheExists(cache string) bool {
-	_, err := readSettled(repoCachePath(cache))
+	_, err := readSettled(context.Background(), repoCachePath(cache))
 	return err == nil
 }
 
@@ -84,7 +84,7 @@ func repoCacheExists(cache string) bool {
 // or is not JSON.
 func loadRepoCache(cache string) repoCache {
 	var c repoCache
-	if data, err := readSettled(repoCachePath(cache)); err == nil {
+	if data, err := readSettled(context.Background(), repoCachePath(cache)); err == nil {
 		if json.Unmarshal(data, &c) != nil {
 			c = repoCache{}
 		}

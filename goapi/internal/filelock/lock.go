@@ -37,6 +37,9 @@ func Lock(ctx context.Context, path string) (unlock func(), err error) {
 	if err != nil {
 		return nil, err
 	}
+	// The umask can hide a new file from the other users of the folder. Only its
+	// owner can change the mode, so an error here is another user's file.
+	_ = f.Chmod(0o644)
 	for {
 		err := tryLock(f)
 		if err == nil {
