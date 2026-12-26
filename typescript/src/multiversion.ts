@@ -565,8 +565,7 @@ function moveIntoPlace(tree: string, target: string, replace: boolean): void {
 		}
 		// Finished since we looked.
 		if (!replace && fs.existsSync(path.join(old, "version.json"))) {
-			whileRefused(() => fs.renameSync(old, target));
-			return;
+			tree = old;
 		}
 	}
 	try {

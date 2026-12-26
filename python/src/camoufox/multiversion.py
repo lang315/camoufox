@@ -521,8 +521,7 @@ def _move_into_place(tree: Path, target: Path, replace: bool) -> None:
         with suppress(FileNotFoundError):  # another process moved it first
             while_refused(lambda: os.rename(target, old))
         if not replace and (old / 'version.json').exists():  # finished since we looked
-            while_refused(lambda: os.rename(old, target))
-            return
+            tree = old
     try:
         target.parent.mkdir(parents=True, exist_ok=True)
         while_refused(lambda: os.rename(tree, target))

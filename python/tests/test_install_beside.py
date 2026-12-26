@@ -191,6 +191,24 @@ def test_an_install_finished_just_before_it_is_moved_aside_is_put_back(monkeypat
     assert set(files(TARGET)) == {"stale", "version.json"}
 
 
+def test_an_install_that_lands_while_another_is_put_back_is_no_failure(monkeypatch):
+    leftover()
+    rename = os.rename
+
+    def another_lands_after(source, destination):
+        if Path(source) == TARGET:
+            (TARGET / "version.json").write_text("{}")
+        rename(source, destination)
+        if Path(source) == TARGET:
+            TARGET.mkdir()
+            (TARGET / "version.json").write_text("{}")
+
+    monkeypatch.setattr(os, "rename", another_lands_after)
+    assert multiversion.install_versioned(Fetcher())
+    assert set(files(TARGET)) == {"version.json"}
+    assert [p.name for p in multiversion.BROWSERS_DIR.iterdir()] == ["example"]
+
+
 def test_a_leftover_another_process_moved_first_is_no_failure(monkeypatch):
     leftover()
     rename = os.rename

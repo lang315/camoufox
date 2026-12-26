@@ -24,7 +24,6 @@ later change should read first.
 - **On Windows**: while a browser runs from the old folder, `--replace` cannot move it, fails with that folder's name and leaves it untouched. Measured on `windows-2025` with the fork.11 browser: winerror 32, with its working directory inside the folder or outside.
 - **What misled**: a running executable alone does not stand in for the browser. A copy of `PING.EXE` running from the folder let Windows rename it.
 
-
 ## #864: the launcher read its own files with the locale's encoding
 
 - **Symptom**: `ci.run_pythonlib` and `ci.run_typescript`, run on `windows-2025` for the first time, failed 24 and 20 tests. One was TypeScript disagreeing with Python about a preset.

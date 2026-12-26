@@ -267,9 +267,7 @@ func moveIntoPlace(tree, dest, work string) error {
 			return fmt.Errorf("browser: %w", err)
 		}
 		if complete(old) { // finished since we looked
-			if err := rename(old, dest); err != nil {
-				return fmt.Errorf("browser: %w", err)
-			}
+			tree = old
 		}
 	}
 	if err := rename(tree, dest); err != nil && !complete(dest) {

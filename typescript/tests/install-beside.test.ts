@@ -273,8 +273,11 @@ it("old work folders go and young ones stay", async () => {
 	expect(fs.existsSync(young)).toBe(true);
 });
 
-/** Reload multiversion.ts with a rename that `before` sees first. */
-async function withRename(before: (from: string, to: string) => void) {
+/** Reload multiversion.ts with a rename that `before` sees first and `after` last. */
+async function withRename(
+	before: (from: string, to: string) => void,
+	after: (from: string) => void = () => {},
+) {
 	vi.resetModules();
 	vi.doMock("node:fs", async (load) => {
 		const actual = await load<typeof import("node:fs")>();
@@ -283,6 +286,7 @@ async function withRename(before: (from: string, to: string) => void) {
 			renameSync: (from: string, to: string) => {
 				before(from, to);
 				actual.renameSync(from, to);
+				after(from);
 			},
 		};
 	});
@@ -318,6 +322,19 @@ it("an install finished just before it is moved aside is put back", async () => 
 	});
 	expect(await run()).toBe(true);
 	expect(Object.keys(files(target)).sort()).toEqual(["stale", "version.json"]);
+});
+
+it("an install that lands while another is put back is no failure", async () => {
+	leftover();
+	const finish = (from: string) => {
+		if (from !== target) return;
+		fs.mkdirSync(target, { recursive: true });
+		fs.writeFileSync(path.join(target, "version.json"), "{}");
+	};
+	const run = await withRename(finish, finish);
+	expect(await run()).toBe(true);
+	expect(Object.keys(files(target))).toEqual(["version.json"]);
+	expect(fs.readdirSync(mv.BROWSERS_DIR)).toEqual(["example"]);
 });
 
 it("a leftover another process moved first is no failure", async () => {
