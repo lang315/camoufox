@@ -51,6 +51,37 @@ it("a failed write rejects, and the partial install is removed", async () => {
 	).toBe(false);
 });
 
+it("a second launch during the first install keeps it (#860)", async () => {
+	const { installVersioned, BROWSERS_DIR } = await import(
+		"../src/multiversion.js"
+	);
+	const { CamoufoxFetcher, camoufoxPath } = await import("../src/pkgman.js");
+	const folder = path.join(BROWSERS_DIR, "example", "152.0.4-beta.99");
+	const seen: boolean[] = [];
+
+	class Interrupted extends CamoufoxFetcher {
+		static override async downloadFile(): Promise<void> {
+			seen.push(fs.existsSync(folder));
+			expect(() => camoufoxPath()).toThrow("not installed"); // the second launch
+			seen.push(fs.existsSync(folder));
+			throw new Error("enough");
+		}
+	}
+	const fetcher = Object.create(Interrupted.prototype);
+	const own = (value: unknown) => ({ value, configurable: true });
+	Object.defineProperties(fetcher, {
+		githubRepo: own("example/camoufox"),
+		version: own("152.0.4"),
+		build: own("beta.99"),
+		verstr: own("152.0.4-beta.99"),
+		url: own("https://example.invalid/camoufox.zip"),
+		_selectedVersion: own(null),
+	});
+
+	await expect(installVersioned(fetcher)).rejects.toThrow("enough");
+	expect(seen).toEqual([true, true]);
+});
+
 it("waits for a slow stream to drain instead of queueing the download", async () => {
 	const { webdl } = await import("../src/pkgman.js");
 	const chunks = 64;

@@ -89,10 +89,7 @@ def _cache_lock() -> Iterator[None]:
 
     Not reentrant: code that runs under it must not load a config or a repo cache.
     """
-    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
-    # Without the flag, the next launch deletes a cache that holds data.
-    if not COMPAT_FLAG.exists():
-        COMPAT_FLAG.touch()
+    _mark_cache()
     lock = INSTALL_DIR / CACHE_LOCK_NAME
     try:
         fd = os.open(lock, os.O_RDWR | os.O_CREAT, 0o644)
@@ -156,6 +153,16 @@ def _write_json(path: Path, data: Dict) -> None:
     """
     content = orjson.dumps(data, option=orjson.OPT_INDENT_2)
     while_refused(lambda: write_atomic(path, content))
+
+
+def _mark_cache() -> None:
+    """
+    Write the compatibility flag. Without it, the next launch deletes a cache
+    that holds anything, so it goes in before anything else
+    """
+    INSTALL_DIR.mkdir(parents=True, exist_ok=True)
+    if not COMPAT_FLAG.exists():
+        COMPAT_FLAG.touch()
 
 
 def load_config() -> Dict:
@@ -508,6 +515,7 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
         shutil.rmtree(install_path)
 
     try:
+        _mark_cache()
         install_path.mkdir(parents=True, exist_ok=True)
 
         with tempfile.NamedTemporaryFile() as temp_file:
@@ -541,9 +549,6 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
             os.system(f'chmod -R 755 {shlex.quote(str(install_path))}')  # nosec
 
         set_active(f"browsers/{repo_name}/{version_folder}")
-
-        # Mark the install dir as compatible with this version
-        COMPAT_FLAG.touch()
 
         rprint(f'\nCamoufox v{fetcher.verstr} installed.', fg="green")
         rprint(f'Path: {install_path}', fg="green")

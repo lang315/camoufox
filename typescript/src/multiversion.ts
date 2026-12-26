@@ -114,12 +114,19 @@ function readJson(file: string): Record<string, unknown> {
 }
 
 /**
+ * Write the compatibility flag. Without it, the next launch deletes a cache that
+ * holds anything, so it goes in before anything else.
+ */
+function markCache(): void {
+	fs.mkdirSync(INSTALL_DIR, { recursive: true });
+	if (!fs.existsSync(COMPAT_FLAG)) fs.writeFileSync(COMPAT_FLAG, "");
+}
+
+/**
  * Replace `file` in one step, so a reader sees the whole file or the one before.
  */
 function writeJson(file: string, data: object): void {
-	fs.mkdirSync(INSTALL_DIR, { recursive: true });
-	// Without the flag, the next launch deletes a cache that holds data.
-	if (!fs.existsSync(COMPAT_FLAG)) fs.writeFileSync(COMPAT_FLAG, "");
+	markCache();
 	const tmp = path.join(
 		INSTALL_DIR,
 		`.${path.basename(file)}.${randomUUID()}.tmp`,
@@ -570,6 +577,7 @@ export async function installVersioned(
 	const tempFilePath = path.join(tempDir, "camoufox.zip");
 
 	try {
+		markCache();
 		fs.mkdirSync(installPath, { recursive: true });
 
 		const tempFileStream = fs.createWriteStream(tempFilePath);
@@ -619,9 +627,6 @@ export async function installVersioned(
 		}
 
 		setActive(`browsers/${repoName}/${versionFolder}`);
-
-		// Mark the install dir as compatible with this version
-		fs.writeFileSync(COMPAT_FLAG, "");
 
 		rprint(`\nCamoufox v${fetcher.verstr} installed.`, "green");
 		rprint(`Path: ${installPath}`, "green");
