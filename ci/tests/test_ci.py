@@ -534,7 +534,6 @@ def test_a_skip_without_a_reason_fails_the_native_gate(monkeypatch, tmp_path):
     [
         "the browser was launched directly; there is no separate driver to kill",
         "no RDD Process process in this build's tree",
-        "no WebExtensions process in this build's tree",
         "canvas: growth stayed under the noise floor (1.0 MB at n=150, 2.0 MB at n=600); "
         "nothing to measure a slope against",
         "no cached sandbox in this version of FrameTree.js",
@@ -552,7 +551,8 @@ def test_allowlisted_skip_reasons(reason):
         "Xvfb is not installed",
         "Xvfb unavailable: Please install Xvfb to use headless mode.",
         "Xvfb is missing, so there is no separate driver to kill",
-        "no WebExtensions process in this build's tree because Xvfb failed",
+        "no RDD Process process in this build's tree because Xvfb failed",
+        "no WebExtensions process in this build's tree",
         "could not import 'psutil': No module named 'psutil'",
         "needs a GPU: set CAMOUFOX_GPU to the card under test, e.g. CAMOUFOX_GPU=01:00.0",
         "",

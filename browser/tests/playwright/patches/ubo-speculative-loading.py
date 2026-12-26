@@ -1,5 +1,5 @@
 """
-A default launch, uBlock Origin included, keeps Firefox's speculative loading.
+A launch with uBlock Origin keeps Firefox's speculative loading.
 
 uBO's default `prefetchingDisabled: true` (js/background.js:123, uBO 1.76.0) is applied
 at startup (js/start.js:197) as `privacy.network.networkPredictionEnabled.set(false)`,
@@ -77,7 +77,6 @@ def counting_listener() -> tuple:
 
 def arm(ubo, with_ubo: bool) -> dict:
     """One launch: the same proxy and pages whether or not uBO is loaded."""
-    from camoufox import DefaultAddons
     from camoufox.sync_api import Camoufox
 
     requested: list = []
@@ -105,7 +104,7 @@ def arm(ubo, with_ubo: bool) -> dict:
         # The recording proxy refuses every CONNECT, as ubo-lists-frozen.py's does: uBO's
         # ad block is observable without a network, and geoip would fail through it.
         with Camoufox(**launch_kwargs(i_know_what_im_doing=True, geoip=False,
-                                      exclude_addons=[] if with_ubo else [DefaultAddons.UBO],
+                                      ublock=with_ubo,
                                       proxy={"server": f"http://127.0.0.1:{proxy.getsockname()[1]}"})) as browser:
             page = browser.new_page()
             if with_ubo:

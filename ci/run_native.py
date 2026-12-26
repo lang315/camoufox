@@ -61,7 +61,7 @@ FILES = {
 # mentioning one of the allowed reasons in its diagnostic.
 ALLOWED_SKIP_REASONS = (
     r"the browser was launched directly; there is no separate driver to kill",
-    r"no (?:RDD Process|WebExtensions) process in this build's tree",
+    r"no RDD Process process in this build's tree",
     r"\w+: growth stayed under the noise floor "
     r"\(-?\d+\.\d MB at n=\d+, -?\d+\.\d MB at n=\d+\); nothing to measure a slope against",
     r"no cached sandbox in this version of FrameTree\.js",

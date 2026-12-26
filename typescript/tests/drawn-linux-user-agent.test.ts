@@ -26,7 +26,6 @@ afterEach(() => restoreDeps());
 
 const launched = async (opts: Record<string, any> = {}) => {
 	stubHost();
-	utils.utilsDeps.addDefaultAddons = async () => undefined;
 	return configOf(
 		await quietly(() =>
 			utils.launchOptions({

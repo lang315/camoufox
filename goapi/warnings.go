@@ -80,7 +80,7 @@ var goapiNames = strings.NewReplacer(
 	"`cpu={'arch': 'x86'}`", "`WithCPU(fingerprint.CPU{Arch: \"x86\"})`",
 	"`os`", "`WithOS`",
 	"`screen`", "`WithScreen`",
-	"exclude_addons", "`WithExcludeAddons`",
+	"`ublock=True`", "`WithUBlock()`",
 	"the `locale` parameter in Camoufox", "`WithLocale`",
 )
 

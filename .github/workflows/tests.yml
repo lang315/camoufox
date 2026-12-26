@@ -667,9 +667,8 @@ jobs:
           #                            binary, so AsyncCamoufox dies with
           #                            FileNotFoundError without it. That breaks
           #                            patch-guards and the leak suite.
-          #   addons/UBO/           -- the uBlock Origin the launchers load by
-          #                            default; without it every suite runs a
-          #                            browser no user runs.
+          #   addons/UBO/           -- the uBlock Origin a launch with
+          #                            ublock=True loads; its guards need it.
           make -C browser stage-fonts
           [ -f "$src/properties.json" ] || cp -v browser/settings/properties.json "$src/properties.json"
           python3 browser/scripts/fetch-ubo.py stage "$src"
@@ -750,8 +749,8 @@ jobs:
           "
 
       # The bundled uBO's selfie, as a release ships it (fetch-ubo.py seed):
-      # without it every suite runs a uBO that holds a fresh profile's requests
-      # for 4-7 s at launch, which no user's does. One step for the built and
+      # without it a launch with ublock=True holds a fresh profile's requests
+      # for 4-7 s, which no user's does. One step for the built and
       # the restored browser alike, after the build, so installing the
       # launcher cannot reach the compile.
       - run: pip install -e python

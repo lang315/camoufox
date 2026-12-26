@@ -101,12 +101,9 @@ async def font_status_at_ready(browser):
 
 
 async def main() -> int:
-    from camoufox import DefaultAddons
     from camoufox.async_api import AsyncCamoufox
 
-    # uBlock Origin holds requests while it starts, the font's included.
     async with AsyncCamoufox(headless=True, os="linux", i_know_what_im_doing=True,
-                             exclude_addons=[DefaultAddons.UBO],
                              executable_path=str(resolve_binary())) as browser:
         page = await browser.new_page()
         await page.set_content("<p style='font-family: serif'>text</p>")

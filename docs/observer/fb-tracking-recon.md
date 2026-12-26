@@ -16,7 +16,7 @@ FB tracks through two distinct client-side channels — not one "pixel":
 | When | Any site embedding a pixel | Logged into facebook.com |
 | Reads | screen WxH, URL, referrer, iframe context, UA family, (Android-Chrome only) client-hints | encoded signal payload per event |
 | Params | `fbp`/`fbc`/`eid` + beacon `id/ev/dl/rl/sw/sh/cd[]` (see `fb-beacon-generation.md`) | batched events with encoded `e` payloads |
-| camoufox default | **blocked** (bundled uBlock Origin blocks `connect.facebook.net`) | first-party → runs; fingerprint is spoofed-but-coherent |
+| camoufox | runs by default; **blocked** with `ublock=True` (uBlock Origin blocks `connect.facebook.net`) | first-party → runs; fingerprint is spoofed-but-coherent |
 
 **Headline:** the client-side fingerprint surface FB's Pixel actually reads is much
 smaller than folklore ("the FB pixel fingerprints everything") suggests — it is
@@ -72,7 +72,7 @@ timestamps, and an encoded `e` payload (the actual signal data).
 `/ajax/bz` fires during the fresh-login flow and not during ordinary browsing of an
 already-established session. Re-measured on `152.0.4-beta.31` (build run
 `34744383071`, payload `XUL` sha256 `db0f5da4b657c438…`), driven through the real
-pythonlib + Playwright launch with uBlock Origin loaded as it ships:
+pythonlib + Playwright launch with uBlock Origin loaded, the default then:
 
 | arm | `/ajax/bz` | total requests through the listener |
 |---|---|---|
@@ -145,8 +145,8 @@ established-session arm is replicated.
 
 ## camoufox's position
 
-- **3rd-party Pixel is blocked by default** (bundled uBlock Origin) → the `/tr` beacon
-  never fires on 3rd-party sites → no cross-site pixel fingerprinting for a default user.
+- **3rd-party Pixel runs by default**, as in stock Firefox, and reads the spoofed values.
+  With `ublock=True` it is blocked → the `/tr` beacon never fires on 3rd-party sites.
 - **First-party facebook.com tracking runs**, but the fingerprint camoufox presents is
   spoofed and coherent (`browser/tests/build-tester/observer/audit_coherence.py`: 12/12), so the
   device signals FB reads (`screen`, `wd`) match the claimed profile.

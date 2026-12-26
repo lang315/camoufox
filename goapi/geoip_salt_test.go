@@ -110,7 +110,7 @@ func TestPlanLaunchLeavesTheCallersConfig(t *testing.T) {
 			t.Fatal(err)
 		}
 		lc := newLaunchConfig(WithExecutablePath(plannedBuild(t)), WithHeadless(true), WithOS("windows"),
-			WithEnv("PATH=/usr/bin"), WithConfig(cfg), WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
+			WithEnv("PATH=/usr/bin"), WithConfig(cfg), WithUBlock(), WithProxy(proxy.Proxy{Server: "http://proxy.example:8080"}))
 		if _, err := planLaunch(context.Background(), lc, "macos", io.Discard); !errors.Is(err, lookupErr) {
 			t.Fatalf("%s: error %v", name, err)
 		}

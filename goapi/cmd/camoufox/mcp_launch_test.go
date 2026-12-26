@@ -41,7 +41,6 @@ func fakeBrowser(t *testing.T) string {
 	}
 	write("properties.json", read("../../../browser/settings/properties.json"), 0o644)
 	write("application.ini", []byte("[App]\nVersion=159.0\n"), 0o644)
-	write("addons/UBO/manifest.json", []byte("{}"), 0o644)
 	for _, osName := range []string{"linux", "macos", "windows"} {
 		write("fontconfig/"+osName+"/fonts.conf", []byte("<fontconfig>\n</fontconfig>\n"), 0o644)
 		// A Linux launch also wants the fonts of the OS it claims.

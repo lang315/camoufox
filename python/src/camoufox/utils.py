@@ -1524,6 +1524,7 @@ def launch_options(
     addons: Optional[List[str]] = None,
     fonts: Optional[List[str]] = None,
     custom_fonts_only: Optional[bool] = None,
+    ublock: Optional[bool] = None,
     exclude_addons: Optional[List[Union[DefaultAddons, str]]] = None,
     screen: Optional[Screen] = None,
     window: Optional[Tuple[int, int]] = None,
@@ -1592,8 +1593,12 @@ def launch_options(
             (or to `config['fonts']`, when set). A family the list holds is not repeated.
         custom_fonts_only (Optional[bool]):
             If enabled, claim `fonts` alone, and do not pass OS-specific system fonts to Camoufox.
+        ublock (Optional[bool]):
+            Load the uBlock Origin the browser bundles. Off by default: stock Firefox has no ad
+            blocker, and a page can see one.
         exclude_addons (Optional[List[Union[DefaultAddons, str]]]):
-            Default addons to exclude, by camoufox.DefaultAddons member or name ("UBO").
+            Bundled addons that `ublock` does not load, by camoufox.DefaultAddons member or name
+            ("UBO"). No effect without `ublock`.
         screen (Optional[Screen]):
             Constrains the screen dimensions of the generated fingerprint.
             Takes a camoufox.fingerprints.Screen instance.
@@ -1794,8 +1799,9 @@ def launch_options(
     browser_binary = str(executable_path) if executable_path else launch_path()
     warn_if_package_outdated()
 
-    # The default addons are the ones that build bundles, beside its binary
-    add_default_addons(addons, exclude_addons, browser_binary)
+    # uBlock Origin is the copy that build bundles, beside its binary
+    if ublock:
+        add_default_addons(addons, exclude_addons, browser_binary)
 
     # Confirm all addon paths are valid
     if addons:

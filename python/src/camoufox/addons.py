@@ -10,8 +10,9 @@ from .pkgman import build_file
 
 class DefaultAddons(Enum):
     """
-    Default addons. Each browser release bundles them, extracted, under
-    addons/<name>/ beside its binary (browser/scripts/fetch-ubo.py).
+    The addons each browser release bundles, extracted, under addons/<name>/
+    beside its binary (browser/scripts/fetch-ubo.py). A launch loads them with
+    ublock=True.
     """
 
     UBO = 'UBO'
@@ -43,7 +44,7 @@ def add_default_addons(
     executable_path: Union[str, Path],
 ) -> None:
     """
-    Adds the default addons the build at executable_path bundles, minus any
+    Adds the addons the build at executable_path bundles, minus any
     specified in exclude_list (by member or name), to addons_list
     """
     excluded = {DefaultAddons(addon) for addon in exclude_list or []}
@@ -52,7 +53,7 @@ def add_default_addons(
             continue
         path = get_addon_path(addon.name, executable_path)
         # A build released before the addons were bundled, or an unpackaged
-        # one, has none. It still launches, but not as the browser asked for.
+        # one, has none. It still launches, but not as the caller asked for.
         if not os.path.exists(os.path.join(path, 'manifest.json')):
             _warn_from_caller(
                 WARNINGS_DATA['addon_not_bundled'].format(addon=addon.name, path=path),

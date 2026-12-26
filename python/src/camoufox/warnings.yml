@@ -119,9 +119,9 @@ humanize_remote: >-
 
 addon_not_bundled: >-
     This Camoufox build has no {addon} addon at {path}, so it launches without it.
-    Browser releases bundle their default addons; an older release or an unpackaged build does not.
+    Browser releases bundle it; an older release or an unpackaged build does not.
     Install a current release with `camoufox fetch` (for a local build, `make stage-ubo`),
-    or list {addon} in exclude_addons to leave it out on purpose.
+    or launch without `ublock=True`.
 
 caller_value_incoherent: >-
     LEAK: config sets {keys}, which no real machine presents together with the rest of this identity

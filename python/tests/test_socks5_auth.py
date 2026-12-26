@@ -72,7 +72,6 @@ def test_init_script_carries_the_credentials_to_juggler():
 
 @pytest.fixture
 def isolated_launch_dependencies(monkeypatch):
-    monkeypatch.setattr(utils, "add_default_addons", lambda *args, **kwargs: None)
     monkeypatch.setattr(utils, "generate_fingerprint", lambda *args, **kwargs: object())
     monkeypatch.setattr(utils, "from_fpgen", lambda *args, **kwargs: {})
     monkeypatch.setattr(utils, "get_screen_cons", lambda *args, **kwargs: None)

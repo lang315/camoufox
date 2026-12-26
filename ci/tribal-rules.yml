@@ -392,6 +392,27 @@ rules:
       only effect is to become detectable is not a feature, so the manager,
       the window setter, the shaper hook and the config key are gone.
 
+  - id: ublock-is-opt-in
+    title: uBlock Origin is bundled but off by default; ublock=True loads it (#856)
+    check: manual   # python/tests/test_addons.py, typescript/tests/launch.test.ts, goapi/default_addons_test.go
+    evidence:
+      - "issue #856, maintainer decision 2026-12-25"
+      - "run 51782984894, two hosted Linux runners, Linux identity, headless, 16 launches each way: medians per runner with uBO against without, 564 MB PSS against 360 and 366 at 12 s, 5.1 and 4.4 s of CPU against 3.5 and 2.9; launch and first page within 0.05 s of each other, with the bundled lists' selfie. After 75 s more, two launches each way per runner: 445 to 525 MB against 349 to 356"
+      - "browser/tests/playwright/patches/ubo-seeded-start.py: behind a proxy that refuses every CONNECT, a page's fetch of pagead2.googlesyndication.com succeeds, because uBO answers it with its stand-in"
+    rationale: >-
+      Stock Firefox has no ad blocker, and a page can see one: an ad
+      network's script is blocked or replaced by uBO's stand-in. (The same run's
+      page on 127.0.0.1 saw no difference in a bait element or in same-origin
+      ad-like paths, so those are not the tell.) uBO also held every launch's page
+      requests while it loaded its lists (ubo-lists-pinned-to-bundled), and
+      dropped CSP reports (ubo-drops-page-csp-reports). The cost of leaving it
+      out: ads and trackers load, so ad-heavy pages use more bandwidth, and
+      third-party scripts run against the spoofed identity. The package keeps
+      its copy, because a stock one passed in addons downloads its lists on
+      every fresh profile and can hold pages for 30 s (#211). exclude_addons
+      stays accepted, so code written for the old default runs unchanged. An
+      upstream sync does not turn uBO on again.
+
   - id: ubo-lists-pinned-to-bundled
     title: uBlock Origin's filter lists are pinned to the ones it bundles; no regional list
     check: manual
@@ -428,7 +449,7 @@ rules:
       it by `fetch-ubo.py inject` at release; a package without it compiles as
       before.
 
-      The lists are also why every launch holds page requests for seconds.
+      The lists are also why a launch with uBO holds page requests for seconds.
       A launch has a fresh profile and so no saved filter state, and uBO
       parks every tab request from when it registers its listener until all
       pinned lists are compiled. On a hosted two-vCPU Linux runner all 45
@@ -442,9 +463,8 @@ rules:
       blocking for badware, privacy, unbreak, quick-fixes, easyprivacy,
       urlhaus and plowe-0, which is a coverage choice and not a fix, and a
       saved filter state helps only a persistent profile. The hold was
-      measured on Linux only. Users who do not want uBO, and its hold, pass
-      exclude_addons=[DefaultAddons.UBO] (TypeScript: exclude_addons:
-      ["UBO"]).
+      measured on Linux only. Since #856 a launch loads
+      uBO, and has its hold, only with ublock=True (ublock-is-opt-in).
 
       freeze_lists also sets uBO's prefetchingDisabled default to false
       (#427). Left true, uBO's startup sets network.prefetch-next=false,
@@ -455,7 +475,7 @@ rules:
       ubo-speculative-loading.py guards it.
 
   - id: ubo-drops-page-csp-reports
-    title: A default launch can drop a page's CSP violation reports, as uBlock Origin's Firefox default does
+    title: A launch with ublock=True can drop a page's CSP violation reports, as uBlock Origin's Firefox default does
     check: manual   # browser/tests/playwright/patches/context-http-user-agent.py launches without uBO for this reason
     evidence:
       - "issue #443; e2e probe run 50334257550 (job 155269808099) on the macOS arm64 build of main, run 47866286980: 50 launches, 25 with uBO and 25 without; the report reached the server in 21 of 25 with uBO within 10 s, in 2 more at 10.7 s and 11.0 s and in 2 never, and in 25 of 25 without"
@@ -468,16 +488,15 @@ rules:
       page's CSP violation report once it has a page store for the tab. A
       report sent before that still goes out; the two reports that arrived
       after 10 s came with every other request of their launch, which fits
-      uBO's start-up hold. A default launch therefore delivers a page's
+      uBO's start-up hold. A launch with uBO therefore delivers a page's
       reports only when they win a race against uBO, which is what
       context-http-user-agent.py saw on hosted macOS arm64: the report's
       channel was created, never got a transaction, and the other six paths
       arrived. The page's securitypolicyviolation event fires either way. This
       is uBO behaving as designed, with its own default on Firefox, so
       Camoufox does not change it: no patch and no uBO setting. The guard
-      is about the report's User-Agent, so it launches with
-      exclude_addons=[DefaultAddons.UBO] and still checks all seven paths.
-      Users who need their pages' reports to arrive pass the same option.
+      is about the report's User-Agent, so it launches without
+      uBO, the default since #856, and checks all seven paths.
 
   - id: ubo-release-pinned
     title: The bundled uBlock Origin is a committed pin, never AMO's newest, and Tests runs load the same one
