@@ -280,14 +280,11 @@ def stock_launch(binary, url, server, timeout=PAGE_TIMEOUT_S):
         time.sleep(0.5)
     status = proc.poll()
     stop_stock(profile, proc)
-    output = Path(log).read_text(encoding="utf-8", errors="replace")
+    why = "" if server.results else stock_gpu_parity().silent_end(status, Path(log))
     # Windows refuses to delete a file a surviving process still has open.
     with contextlib.suppress(OSError):
         Path(log).unlink()
-    if server.results:
-        return server.results[0], ""
-    print(f"stock Firefox output ({len(output)} bytes, last 3000):\n{output[-3000:]}")
-    return None, f"{'still running' if status is None else f'exit status {status}'}"
+    return (None if why else server.results[0]), why
 
 
 def run_camoufox(binary, url, identity):
