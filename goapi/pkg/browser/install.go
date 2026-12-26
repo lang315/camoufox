@@ -240,16 +240,41 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
 		return fmt.Errorf("browser: %w", err)
 	}
-	if err := os.Rename(tree, dest); err != nil {
-		// A launch that installed the same build first is as good as ours.
-		if _, statErr := os.Stat(filepath.Join(dest, "version.json")); statErr != nil {
-			return fmt.Errorf("browser: %w", err)
-		}
+	if err := moveIntoPlace(tree, dest, work); err != nil {
+		return err
 	}
 	if err := setActive(ctx, cache, dest, out); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)
+	return nil
+}
+
+// moveIntoPlace renames tree to dest, and leaves an install another process
+// finished there. A folder with no version.json, which a cut-off install of an
+// older launcher leaves, is moved into work first.
+func moveIntoPlace(tree, dest, work string) error {
+	complete := func(dir string) bool {
+		_, err := os.Stat(filepath.Join(dir, "version.json"))
+		return err == nil
+	}
+	rename := func(from, to string) error {
+		return waitWhileRefused(func() error { return os.Rename(from, to) })
+	}
+	if _, err := os.Stat(dest); err == nil && !complete(dest) {
+		old := filepath.Join(work, "old")
+		if err := rename(dest, old); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("browser: %w", err)
+		}
+		if complete(old) { // finished since we looked
+			if err := rename(old, dest); err != nil {
+				return fmt.Errorf("browser: %w", err)
+			}
+		}
+	}
+	if err := rename(tree, dest); err != nil && !complete(dest) {
+		return fmt.Errorf("browser: %w", err)
+	}
 	return nil
 }
 

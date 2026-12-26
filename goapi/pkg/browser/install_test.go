@@ -347,3 +347,23 @@ func TestEnsureForPython(t *testing.T) {
 	}
 	t.Logf("EXECUTABLE=%s", exe)
 }
+
+// A launcher that was cut off while it unpacked into the target leaves a folder
+// with no version.json, which a rename cannot land on (#862).
+func TestEnsureReplacesAFolderWithoutVersionJSON(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	gh, _ := serveBuild(t)
+	dest := filepath.Join(cache, "browsers", "lang315", "156.0.1-beta.33-"+gh.Digest[:8])
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dest, "stale"), []byte("half"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ensure(t, &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dest, "stale")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the half install was unpacked over, not replaced: %v", err)
+	}
+}
