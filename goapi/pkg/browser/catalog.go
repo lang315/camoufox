@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -77,7 +76,7 @@ func repoCachePath(cache string) string { return filepath.Join(cache, repoCacheF
 
 // repoCacheExists is Python's _ensure_synced test: the file is there, whatever it holds.
 func repoCacheExists(cache string) bool {
-	_, err := os.Stat(repoCachePath(cache))
+	_, err := readSettled(repoCachePath(cache))
 	return err == nil
 }
 
@@ -85,7 +84,7 @@ func repoCacheExists(cache string) bool {
 // or is not JSON.
 func loadRepoCache(cache string) repoCache {
 	var c repoCache
-	if data, err := readFile(repoCachePath(cache)); err == nil {
+	if data, err := readSettled(repoCachePath(cache)); err == nil {
 		if json.Unmarshal(data, &c) != nil {
 			c = repoCache{}
 		}

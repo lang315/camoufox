@@ -111,6 +111,60 @@ func TestAnUnreadableConfigIsAnError(t *testing.T) {
 	}
 }
 
+// Windows shows no file for a moment while a rename replaces it. A reader takes
+// "not found" for an answer only when no other launch holds the lock.
+func TestAFileMissingDuringAWriteIsReadAgain(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	unlock, err := filelock.TryLock(filepath.Join(cache, cacheLock)) // a writer, before its file is there
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel, synced := make(chan string), make(chan bool)
+	go func() {
+		cfg, err := loadConfig(cache)
+		if err != nil {
+			t.Error(err)
+		}
+		channel <- cfg.str("channel")
+	}()
+	go func() { synced <- repoCacheExists(cache) && len(loadRepoCache(cache).Repos) == 1 }()
+	time.Sleep(50 * time.Millisecond)
+	for name, data := range map[string]string{configFile: `{"channel": "lang315/stable"}`, repoCacheFile: `{"repos": [{"name": "lang315"}]}`} {
+		if err := os.WriteFile(filepath.Join(cache, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	unlock()
+	if got := <-channel; got != "lang315/stable" {
+		t.Errorf("channel = %q, want the one being written", got)
+	}
+	if !<-synced {
+		t.Error("the repo cache being written was not found")
+	}
+}
+
+// Without a config.json a read is an empty config: it creates nothing in a new
+// cache, and needs no write in one the user cannot write.
+func TestAMissingConfigIsEmpty(t *testing.T) {
+	cache := scratchcache.Isolate(t)
+	if cfg := config(t, cache); len(cfg) != 0 {
+		t.Errorf("config = %v, want none", cfg)
+	}
+	if _, err := os.Stat(cache); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a read created the cache folder (%v)", err)
+	}
+	if err := os.MkdirAll(cache, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	denyWrites(t, cache)
+	if cfg := config(t, cache); len(cfg) != 0 {
+		t.Errorf("config = %v, want none", cfg)
+	}
+}
+
 // Python and Node write config.json in place: a read that meets half of it
 // waits for the rest. A file that stays broken is empty, as in Python, and the
 // next change replaces it.

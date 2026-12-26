@@ -29,10 +29,13 @@ type userConfig map[string]any
 // not a JSON object, is an empty config, as in Python. A file that cannot be
 // read is an error: taken for empty, it would drop the user's choice.
 func loadConfig(cache string) (userConfig, error) {
-	path := filepath.Join(cache, configFile)
+	return parseConfig(filepath.Join(cache, configFile), readSettled)
+}
+
+func parseConfig(path string, read func(string) ([]byte, error)) (userConfig, error) {
 	deadline := time.Now().Add(halfWrittenWait)
 	for {
-		data, err := readFile(path)
+		data, err := read(path)
 		if errors.Is(err, fs.ErrNotExist) {
 			return userConfig{}, nil
 		}
@@ -71,7 +74,7 @@ func (c userConfig) channel() (string, error) {
 // not lock again, download or ask.
 func updateConfig(ctx context.Context, cache string, out io.Writer, edit func(userConfig) bool) error {
 	return locked(ctx, cache, out, func() error {
-		cfg, err := loadConfig(cache)
+		cfg, err := parseConfig(filepath.Join(cache, configFile), readFile)
 		if err != nil || !edit(cfg) {
 			return err
 		}
@@ -140,6 +143,28 @@ func readFile(path string) (data []byte, err error) {
 		return err
 	})
 	return data, err
+}
+
+// readSettled is readFile for a reader without the cache's lock. Windows shows
+// no file for a moment while a rename replaces it, so when goapi has written in
+// this cache, "not found" is checked again under the lock.
+func readSettled(path string) ([]byte, error) {
+	data, err := readFile(path)
+	lock := filepath.Join(filepath.Dir(path), cacheLock)
+	if _, statErr := os.Stat(lock); !errors.Is(err, fs.ErrNotExist) || statErr != nil {
+		return data, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), lockWait)
+	defer cancel()
+	unlock, lockErr := lockFile(ctx, lock)
+	if errors.Is(lockErr, context.DeadlineExceeded) {
+		return nil, lockErr
+	}
+	if lockErr != nil { // no locks here, or not for this user: "not found" stands
+		return data, err
+	}
+	defer unlock()
+	return readFile(path)
 }
 
 // parseJSONObject reads a JSON object, keeping numbers as written. Any other
