@@ -47,7 +47,9 @@ VIEWPORT = {"width": 1000, "height": 600}
 CLASSIC_PX = {"linux": None, "windows": 17}
 
 PAGE = """<!doctype html><style>body{margin:0;height:3000px}
-#b{width:200px;height:100px;overflow:scroll}</style><div id=b></div>"""
+#b{width:200px;height:100px;overflow:scroll}
+#v,#f{position:fixed;top:0;height:1px}#v{width:100vw}#f{left:0;right:0}</style>
+<div id=b></div><div id=v></div><div id=f></div>"""
 
 # The events land in an attribute: page.evaluate runs in an isolated world and
 # cannot read the page's globals.
@@ -56,10 +58,15 @@ for (const k of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'])
   t.addEventListener(k, () => t.dataset.ev = (t.dataset.ev ? t.dataset.ev + ' ' : '') + k);
 </script>"""
 
+# The page scrollbar is the difference of two unrounded layout widths, rounded
+# once: innerWidth and clientWidth round apart, and read 16 for stock's 17 at a
+# ratio of 1.25 (#832). 100vw (#v) counts the scrollbar only while the root's
+# overflow stays auto.
 MEASURE = """() => {
   const b = document.getElementById('b');
+  const width = id => document.getElementById(id).getBoundingClientRect().width;
   return {
-    page: innerWidth - document.documentElement.clientWidth,
+    page: Math.round(width('v') - width('f')),
     box: b.offsetWidth - b.clientWidth,
     viewport: [innerWidth, innerHeight],
   };

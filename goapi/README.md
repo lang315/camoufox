@@ -595,11 +595,18 @@ launchers installed is used as it is, and one goapi installed is theirs.
 - **config.json.** The build in use is the one Python's `get_active_path` picks: the
   library pin, unless config.json holds a `channel` or `pinned` choice, then its
   `active_version`, then the newest install. Python and goapi read and write the same
-  `config.json` and `repo_cache.json`, and `.0.5_FLAG` is touched on every write instead of
-  Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
+  `config.json` and `repo_cache.json`, and `.0.5_FLAG` is there before an install
+  or a write puts anything in the cache, instead of Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
   `camoufox remove` with no build does. A launch that finds no
   active build fetches the library pin's build, or the newest in the default repository when
   config.json chose a channel or build or the library has no pin, as Python's `camoufox_path` does.
+- **Concurrent launches.** goapi and Python change `config.json` one at a time, under a lock on
+  `.config.lock` in the cache, and every launcher replaces the file whole. The wait for the lock
+  ends after 10 s, or with the caller's context. TypeScript takes no lock, because Node has none:
+  of two changes made at once, one of them by TypeScript, one can still be lost. A `config.json`
+  that cannot be read is an error, not an empty one. On a filesystem without file locks a change
+  is made without one, with a warning. A cache that cannot be written still launches the install
+  its `config.json` names.
 - **What it does not do.** It does not check a build's interface or version floor
   (`CONSTRAINTS` in `__version__.py`), which Python refuses to launch below; it records the
   interface the release declares in `version.json`, as Python does, so Python's own check sees

@@ -83,12 +83,17 @@ it("auto-selects the first install when no channel or pin is set", () => {
 		"browsers/official/152.0.4-beta.30",
 	);
 	// With a channel set, nothing is auto-selected.
-	mv.saveConfig({ channel: "official/stable" });
+	mv.updateConfig((config) => {
+		config.channel = "official/stable";
+		delete config.active_version;
+	});
 	expect(mv.getActivePath()).toBeNull();
 });
 
 it("writes config.json as orjson OPT_INDENT_2 does", () => {
-	mv.saveConfig({ channel: "official/stable", pinned: "x" });
+	mv.updateConfig((config) => {
+		Object.assign(config, { channel: "official/stable", pinned: "x" });
+	});
 	expect(fs.readFileSync(mv.CONFIG_FILE, "utf-8")).toBe(
 		'{\n  "channel": "official/stable",\n  "pinned": "x"\n}',
 	);

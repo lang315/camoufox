@@ -41,6 +41,7 @@ import {
 	getActivePath,
 	getDefaultChannel,
 	installVersioned,
+	listInstalled,
 	loadConfig,
 	loadRepoCache,
 } from "./multiversion.js";
@@ -707,7 +708,12 @@ let outdatedWarned = false;
  */
 export function warnIfPackageOutdated(): void {
 	if (outdatedWarned) return;
-	const newer = (loadRepoCache().incompatible ?? []) as IncompatibleBuild[];
+	let newer: IncompatibleBuild[];
+	try {
+		newer = (loadRepoCache().incompatible ?? []) as IncompatibleBuild[];
+	} catch {
+		return; // it holds no choice of the user, so a launch goes on without it
+	}
 	if (!newer.length) return;
 	outdatedWarned = true;
 	const versionOf = (v: IncompatibleBuild) => new Version(v.build, v.version);
@@ -1245,7 +1251,11 @@ function resolveInstalledPath(downloadIfMissing: boolean): string | null {
 		if (installed.isSupported()) return active;
 	}
 
-	if (!fs.existsSync(INSTALL_DIR) || fs.readdirSync(INSTALL_DIR).length === 0) {
+	// config.json or an unfinished install can be there without any build.
+	if (
+		!fs.existsSync(path.join(INSTALL_DIR, "version.json")) &&
+		!listInstalled().length
+	) {
 		if (!downloadIfMissing) throw notInstalledError();
 	} else if (rootInstallSupported()) {
 		return INSTALL_DIR;

@@ -2,8 +2,10 @@ package browser
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -59,6 +61,9 @@ func TestEnsureRunsTheBuildConfigJSONPins(t *testing.T) {
 // #594: activePath chooses, and writes back, what multiversion.get_active_path
 // does (ci/tests/test_goapi_browser_active_vectors.py).
 func TestActivePathMatchesPythonlib(t *testing.T) {
+	old := halfWrittenWait
+	halfWrittenWait = 0 // the broken files here stay broken
+	t.Cleanup(func() { halfWrittenWait = old })
 	data, err := os.ReadFile(filepath.Join("..", "..", "testdata", "browser-active-vectors.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -110,7 +115,7 @@ func TestActivePathMatchesPythonlib(t *testing.T) {
 			pin = &Pin{RepoName: c.Pin.RepoName, Version: c.Pin.Version, Build: c.Pin.Build}
 		}
 		what := fmt.Sprintf("case %d (installs %d, pin %+v, config %q)", i, len(c.Installs), c.Pin, orNil(c.Config))
-		dir, err := activePath(cache, pin)
+		dir, err := activePath(context.Background(), cache, pin, io.Discard)
 		if err != nil {
 			t.Fatalf("%s: %v", what, err)
 		}

@@ -469,6 +469,9 @@ it until `camoufox set` chooses another. In this fork the default repository is
 `lang315/camoufox` alone, with no upstream fallback. The
 Python README explains the rules:
 [Which browser build is used](https://github.com/daijro/camoufox/blob/main/python/README.md#which-browser-build-is-used).
+One differs: Node has no file lock, so this package replaces `config.json` whole
+but without the lock the Python package takes. When a change from here and
+another one are made at the same moment, one of the two can be lost.
 
 ## Development
 

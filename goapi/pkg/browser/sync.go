@@ -138,7 +138,7 @@ func (e *Env) Sync(ctx context.Context, spoofOS, spoofArch string) error {
 		cache.Repos = append(cache.Repos, repo)
 		e.say(" %d versions\n", len(repo.Versions))
 	}
-	if err := saveRepoCache(e.Cache, cache); err != nil {
+	if err := saveRepoCache(ctx, e.Cache, e.Out, cache); err != nil {
 		return err
 	}
 	if len(cache.Incompatible) > 0 {

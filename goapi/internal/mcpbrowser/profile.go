@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/lang315/camoufox/goapi/internal/filelock"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
@@ -58,7 +59,7 @@ func openProfile(dir, osName string) (*profile, error) {
 			return nil, err
 		}
 	}
-	unlock, err := lockFile(filepath.Join(dir, lockName))
+	unlock, err := filelock.TryLock(filepath.Join(dir, lockName))
 	if err != nil {
 		return nil, fmt.Errorf("profile %s is in use by another camoufox mcp (%w)", dir, err)
 	}

@@ -21,7 +21,8 @@ import (
 func TestWindowsScrollbarsFollowTheFontDraw(t *testing.T) {
 	exe := browserBinary(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprint(w, "<!doctype html><style>body{margin:0;height:3000px}</style>")
+		fmt.Fprint(w, "<!doctype html><style>body{margin:0;height:3000px}"+
+			"#v,#f{position:fixed;top:0;height:1px}#v{width:100vw}#f{left:0;right:0}</style><div id=v></div><div id=f></div>")
 	}))
 	defer srv.Close()
 
@@ -57,12 +58,19 @@ func TestWindowsScrollbarsFollowTheFontDraw(t *testing.T) {
 			if err := p.Goto(ctx, srv.URL+"/"); err != nil {
 				t.Fatal(err)
 			}
-			got, err := p.Evaluate(ctx, "innerWidth - document.documentElement.clientWidth")
+			// Two unrounded widths, rounded once: innerWidth and clientWidth round apart
+			// (#832). 100vw counts the scrollbar only while the root's overflow is auto.
+			v, err := p.Evaluate(ctx, `(() => {
+				const width = id => document.getElementById(id).getBoundingClientRect().width;
+				return {gutter: Math.round(width('v') - width('f')), devicePixelRatio,
+					inner: [innerWidth, innerHeight], outer: [outerWidth, outerHeight],
+					screen: [screen.width, screen.height]};
+			})()`)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got != c.gutter {
-				t.Errorf("scrollbar gutter %v px, want %v", got, c.gutter)
+			if got, ok := v.(map[string]any); !ok || got["gutter"] != c.gutter {
+				t.Errorf("scrollbar gutter %v px in window %v, want %v", got["gutter"], v, c.gutter)
 			}
 		})
 	}

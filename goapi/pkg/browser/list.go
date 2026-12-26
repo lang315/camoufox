@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,15 +22,17 @@ func (e *Env) installedLabel(i installedVersion) string {
 // builds the last sync found, as a tree.
 func (e *Env) List(mode string, showPaths bool) error {
 	if mode == "all" {
-		e.listAll(showPaths)
-		return nil
+		return e.listAll(showPaths)
 	}
-	e.listInstalled(showPaths)
-	return nil
+	return e.listInstalled(showPaths)
 }
 
-func (e *Env) listInstalled(showPaths bool) {
-	installed := listInstalled(e.Cache, loadConfig(e.Cache))
+func (e *Env) listInstalled(showPaths bool) error {
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil {
+		return err
+	}
+	installed := listInstalled(e.Cache, cfg)
 	if len(installed) == 0 {
 		e.say("No versions installed.\n")
 		e.say("Run `camoufox fetch` to install.\n")
@@ -57,10 +60,10 @@ func (e *Env) listInstalled(showPaths bool) {
 
 	e.say("\ngeoip/")
 	dir := filepath.Join(e.Cache, "geoip")
-	_, err := os.Stat(dir)
+	_, err = os.Stat(dir)
 	if err != nil {
 		e.say("\n    └── Not configured\n")
-		return
+		return nil
 	}
 	if showPaths {
 		e.say(" -> %s", dir)
@@ -69,13 +72,14 @@ func (e *Env) listInstalled(showPaths bool) {
 	name, mmdb, err := geoip.ActiveDatabase(e.Cache)
 	if err != nil {
 		e.say("    └── %v\n", err) // the saved source is gone from repos.yml
-		return
+		return nil
 	}
 	if _, err := os.Stat(mmdb); err != nil {
 		e.say("    └── Not downloaded\n")
-		return
+		return nil
 	}
 	e.say("    └── %s (%s)\n", filepath.Base(mmdb), name)
+	return nil
 }
 
 func branch(last bool) string {
@@ -85,14 +89,18 @@ func branch(last bool) string {
 	return "├── "
 }
 
-func (e *Env) listAll(showPaths bool) {
+func (e *Env) listAll(showPaths bool) error {
 	if !repoCacheExists(e.Cache) {
 		e.say("No repo cache found. Run 'camoufox sync' first.\n")
-		return
+		return nil
+	}
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil {
+		return err
 	}
 	// Python keys the installs by build alone, the last of a build winning.
 	byBuild := map[string]installedVersion{}
-	for _, v := range listInstalled(e.Cache, loadConfig(e.Cache)) {
+	for _, v := range listInstalled(e.Cache, cfg) {
 		byBuild[v.Build] = v
 	}
 	e.say("Available versions:\n\n")
@@ -115,6 +123,7 @@ func (e *Env) listAll(showPaths bool) {
 		}
 		e.say("\n")
 	}
+	return nil
 }
 
 // findInstalledSpec is __main__._find_installed: the install a channel path,
@@ -152,7 +161,10 @@ func label(v installedVersion) string {
 // Active is `camoufox active`: the build in use, or the one that is chosen and
 // not fetched.
 func (e *Env) Active() error {
-	cfg := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
+	if err != nil {
+		return err
+	}
 	pinned := cfg.str("pinned")
 	channel, err := cfg.channel()
 	if err != nil {

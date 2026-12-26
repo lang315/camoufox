@@ -6,6 +6,7 @@ import sys
 import tempfile
 import threading
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import total_ordering
 from io import BufferedWriter, BytesIO
@@ -504,7 +505,10 @@ def warn_if_package_outdated() -> None:
 
     if _outdated_warned:
         return
-    newer = load_repo_cache().get('incompatible') or []
+    try:
+        newer = load_repo_cache().get('incompatible') or []
+    except OSError:
+        return  # it holds no choice of the user, so a launch goes on without it
     if not newer:
         return
     _outdated_warned = True
@@ -925,7 +929,7 @@ def camoufox_path(download_if_missing: bool = True) -> Path:
     """
     Full path to the active camoufox folder
     """
-    from .multiversion import get_active_path, remove_incompatible_data
+    from .multiversion import get_active_path, list_installed, remove_incompatible_data
 
     remove_incompatible_data()
     active = get_active_path()
@@ -937,7 +941,8 @@ def camoufox_path(download_if_missing: bool = True) -> Path:
         if installed.is_supported():
             return active
 
-    if not os.path.exists(INSTALL_DIR) or not os.listdir(INSTALL_DIR):
+    # config.json or an unfinished install can be there without any build.
+    if not (INSTALL_DIR / 'version.json').exists() and not list_installed():
         if not download_if_missing:
             raise CamoufoxNotInstalled(_not_installed_message())
 
@@ -1129,7 +1134,9 @@ def webdl(
     return buffer
 
 
-def write_atomic(dest: Path, data: bytes, mtime: Optional[float] = None) -> None:
+def write_atomic(
+    dest: Path, data: bytes, mtime: Optional[float] = None, mode: Optional[int] = None
+) -> None:
     """Write `dest` through a temporary file beside it, then replace it in one step.
 
     The temporary file is created in dest's own directory, so it takes that
@@ -1142,6 +1149,9 @@ def write_atomic(dest: Path, data: bytes, mtime: Optional[float] = None) -> None
         tmp.write_bytes(data)
         if mtime is not None:
             os.utime(tmp, (mtime, mtime))
+        if mode is not None:
+            with suppress(OSError):  # a filesystem without modes
+                tmp.chmod(mode)
         os.replace(tmp, dest)
     finally:
         tmp.unlink(missing_ok=True)
