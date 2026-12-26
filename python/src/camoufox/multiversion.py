@@ -4,6 +4,7 @@ Manager for handling multiple Camoufox versions side by side
 
 import errno
 import os
+import secrets
 import shlex
 import shutil
 import sys
@@ -499,6 +500,40 @@ def find_installed_version(specifier: str) -> Optional[Path]:
     return None
 
 
+def _remove_abandoned_work() -> None:
+    """Remove the work folders of installs that were killed."""
+    for work in BROWSERS_DIR.glob('.fetch-*'):
+        with suppress(OSError):
+            if time.time() - work.stat().st_mtime > 86400:  # a younger one can be a live install
+                shutil.rmtree(work, ignore_errors=True)
+
+
+def _move_into_place(tree: Path, target: Path, replace: bool) -> None:
+    """
+    Rename the unpacked `tree` to `target`. An install another process finished
+    there stays, unless `replace`. What is moved aside goes beside `tree`
+    """
+    old = tree.with_name('old')
+    complete = target / 'version.json'
+    if target.exists():
+        if complete.exists() and not replace:
+            return
+        with suppress(FileNotFoundError):  # another process moved it first
+            while_refused(lambda: os.rename(target, old))
+        if not replace and (old / 'version.json').exists():  # finished since we looked
+            while_refused(lambda: os.rename(old, target))
+            return
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        while_refused(lambda: os.rename(tree, target))
+    except OSError:
+        if complete.exists():  # another process was faster
+            return
+        if old.exists():
+            while_refused(lambda: os.rename(old, target))
+        raise
+
+
 def install_versioned(fetcher, replace: bool = False) -> bool:
     """
     Install to browsers/{repo_name}/{version}-{build}-{sha8}, suffix omitted when no sha
@@ -536,11 +571,15 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
                 update_config(activate)
             return False
         rprint(f"Replacing: {install_path}", fg="yellow")
-        shutil.rmtree(install_path)
 
+    _mark_cache()
+    _remove_abandoned_work()
+    # Unpacked beside the target, so that only a whole install is ever at it. Not
+    # mkdtemp: on Windows its private ACL would follow the files to the target.
+    work = BROWSERS_DIR / f".fetch-{secrets.token_hex(8)}"
+    tree = work / 'tree'
     try:
-        _mark_cache()
-        install_path.mkdir(parents=True, exist_ok=True)
+        work.mkdir(parents=True)
 
         with tempfile.NamedTemporaryFile() as temp_file:
             fetcher.download_file(temp_file, fetcher.url)
@@ -553,7 +592,8 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
             verify_sha256(temp_file, expected_sha, desc=f"Camoufox v{fetcher.verstr}")
 
             rprint(f'Extracting Camoufox: {install_path}')
-            unzip(temp_file, str(install_path))
+            tree.mkdir(parents=True)
+            unzip(temp_file, str(tree))
 
             if fetcher._selected_version:
                 metadata = fetcher._selected_version.to_metadata()
@@ -566,12 +606,13 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
                     'created_at': getattr(fetcher, "installed_created_at", None),
                     'interface': getattr(fetcher, "installed_interface", 1),
                 }
-            with open(install_path / 'version.json', 'wb') as f:
+            with open(tree / 'version.json', 'wb') as f:
                 f.write(orjson.dumps(metadata))
 
         if OS_NAME != 'win':
-            os.system(f'chmod -R 755 {shlex.quote(str(install_path))}')  # nosec
+            os.system(f'chmod -R 755 {shlex.quote(str(tree))}')  # nosec
 
+        _move_into_place(tree, install_path, replace)
         set_active(f"browsers/{repo_name}/{version_folder}")
 
         rprint(f'\nCamoufox v{fetcher.verstr} installed.', fg="green")
@@ -580,9 +621,12 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
 
     except Exception as e:
         rprint(f"Error: {e}", fg="red")
-        if install_path.exists():
-            shutil.rmtree(install_path)
         raise
+
+    finally:
+        # An old install that could not be put back stays in the work folder.
+        if install_path.exists() or not (work / 'old').exists():
+            shutil.rmtree(work, ignore_errors=True)
 
 
 def remove_version(path: Path) -> bool:

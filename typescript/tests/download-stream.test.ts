@@ -49,6 +49,7 @@ it("a failed write rejects, and the partial install is removed", async () => {
 	expect(
 		fs.existsSync(path.join(BROWSERS_DIR, "example", "152.0.4-beta.99")),
 	).toBe(false);
+	expect(fs.readdirSync(BROWSERS_DIR)).toEqual([]);
 });
 
 it("a second launch during the first install keeps it (#860)", async () => {
@@ -57,15 +58,16 @@ it("a second launch during the first install keeps it (#860)", async () => {
 	);
 	const { CamoufoxFetcher, camoufoxPath } = await import("../src/pkgman.js");
 	const folder = path.join(BROWSERS_DIR, "example", "152.0.4-beta.99");
-	const seen: boolean[] = [];
+	const work = () => fs.readdirSync(BROWSERS_DIR).length;
+	const seen: number[] = [];
 	const notInstalled = () =>
 		expect(() => camoufoxPath()).toThrow("not installed");
 
 	class Interrupted extends CamoufoxFetcher {
 		static override async downloadFile(): Promise<void> {
-			seen.push(fs.existsSync(folder));
+			seen.push(work());
 			notInstalled(); // the second launch
-			seen.push(fs.existsSync(folder));
+			seen.push(work());
 			throw new Error("enough");
 		}
 	}
@@ -81,7 +83,7 @@ it("a second launch during the first install keeps it (#860)", async () => {
 	});
 
 	await expect(installVersioned(fetcher)).rejects.toThrow("enough");
-	expect(seen).toEqual([true, true]);
+	expect(seen).toEqual([1, 1]);
 
 	// One that was killed leaves its folder. It is no install: the next one runs.
 	fs.mkdirSync(folder, { recursive: true });

@@ -15,7 +15,7 @@ class Fetcher:
 
     @staticmethod
     def download_file(file, url):
-        [folder] = (multiversion.BROWSERS_DIR / "example").iterdir()
+        [folder] = multiversion.BROWSERS_DIR.glob(".fetch-*")
         multiversion.remove_incompatible_data()  # what every launch does first
         assert folder.is_dir()
         archive = io.BytesIO()
