@@ -76,7 +76,7 @@ func (c userConfig) channel() (string, error) {
 	return defaultChannel()
 }
 
-// updateConfig is multiversion.load_config, an edit and save_config, under the
+// updateConfig is multiversion.update_config: load, edit and save under the
 // cache's lock, so no other goapi process changes the file in between. edit
 // returns whether there is something to save. It runs under the lock: it must
 // not lock again, download or ask.
