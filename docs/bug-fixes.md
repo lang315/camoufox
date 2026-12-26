@@ -17,8 +17,10 @@ later change should read first.
 - **Symptom**: `driven-bfcache.py` failed in one of 91 CI jobs. The first page it went back to was loaded again, instead of coming from the back/forward cache.
 - **Cause**: Firefox, not the fork. The guard left the page by `page.goto()`, and the parent process starts such a load before the page's process knows of it (`AttemptSpeculativeLoadInParent`). The page's process then sends two messages: the page has request X open (`SetSingleChannelId`), and X is that load (`DocumentChannelParent::Init`). When the server answers between the two, `AllowedInBFCache` takes X for another request of the page and refuses the cache. The guard's server is on the same machine and answers within milliseconds, so it sometimes hit the gap.
 - **Fix**: the guard leaves its pages as a link does. The parent starts that load on the second message, so there is no gap. The browser is not changed: Firefox takes this path for every http(s) load the parent starts, and Camoufox behaves as it does.
-- **Evidence**: @EVIDENCE@
-- **What misled**: the first failure was on the first page of a new browser, but later pages fail as often. A run of stock Firefox under Marionette also lost pages that left by themselves (19 of 1202): Marionette's `ExecuteScript` adds an `unload` listener to the page while a script runs, and that blocks the cache too.
+- **Evidence**: an observer of `document-on-opening-request` held the page's process between the two messages for 80 ms, with an answer after 40 ms. Stock Firefox 159 and Camoufox both reloaded the page 40 times of 40. Without the hold, or with the answer after it, neither did (0 of 40 each). With the hold the old guard failed 10 of 10 and the new one passed 10 of 10; with the cache turned off the new one fails.
+- **What misled**: the first failure was on the first page of a new browser, but later pages fail as often. A run of stock Firefox under Marionette also lost pages that left by themselves (19 of 1202). In a logged repeat each such loss was blocked by an `unload` listener, which Marionette's `ExecuteScript` adds to the page while a script runs.
+- **Not covered**: the guard no longer checks that a page left by `goto()` is cached, because Firefox does not promise it.
+- **Found on the way**: `page.goto()` can return before a cross-site iframe has its name (#869). The guard now waits for the frame.
 
 ## #862: a failed install deleted the browser another program had just installed
 
