@@ -2331,6 +2331,22 @@ rules:
       because both worked before the lock. The lock file is mode 0644 whatever
       the umask, so that another user of the cache can lock it.
 
+  - id: python-locks-config-json-typescript-cannot
+    title: Python changes config.json under goapi's lock; TypeScript replaces the file whole, without a lock (#858)
+    check: manual   # python/tests/test_config_file.py, typescript/tests/config-file.test.ts
+    evidence:
+      - "docs/bug-fixes.md, #858: lost pins and lost edits per pair of launchers, before and after, on Windows and Linux"
+    rationale: >-
+      Python uses flock (msvcrt.locking of byte 0 on Windows) on .config.lock,
+      never fcntl.lockf: a POSIX record lock and goapi's flock do not see each
+      other. The bounds and the read rules are those of goapi-locks-config-json.
+      Node's standard library has no OS lock. A dependency for it was refused,
+      and so was a lock file with a pid, which a killed process leaves behind.
+      So of two changes made at the same moment, one of them from TypeScript,
+      one can be lost; that limit is written at updateConfig in
+      typescript/src/multiversion.ts. The compatibility flag goes into the cache
+      before anything else, because a launch deletes a cache without it (#860).
+
   - id: ci-apt-reads-ubuntu-and-llvm-only
     title: Every CI apt update reads Ubuntu's sources, plus apt.llvm.org for the compiler (#716)
     check: manual   # ci/tests/test_apt_install.py::test_no_step_updates_apt_from_every_source
