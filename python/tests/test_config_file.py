@@ -232,7 +232,8 @@ def test_remove_says_what_it_could_not_delete(monkeypatch):
     result = CliRunner().invoke(cli.cli, ["remove", "-y"])
     assert result.exit_code == 1
     output = result.output.replace("\n", "")  # rich wraps the line
-    assert "Not everything was removed" in output and str(mv.INSTALL_DIR) in output
+    # OSError quotes the path as repr() does, which doubles Windows' separators.
+    assert "Not everything was removed" in output and repr(str(mv.INSTALL_DIR)) in output
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows has no umask")
