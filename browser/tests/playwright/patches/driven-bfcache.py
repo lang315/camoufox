@@ -8,7 +8,8 @@ persisted=true and leaves the document's scripts alone, a driven one rebuilt
 the document.
 
 The guard goes away from a page and back, by the driver and by the page, with
-and without a frame of another site on it, and uses the page it finds.
+and without a frame of another site on it, and uses the page it finds. No page
+that must be kept is left by goto(): Firefox itself drops it now and then (leave()).
 
     python browser/tests/playwright/patches/driven-bfcache.py
 """
@@ -69,6 +70,13 @@ def hears_click(frame):
     return frame.evaluate("window.heard") > before
 
 
+def leave(page, url):
+    """Go on to `url` as a link does. When goto() starts the load, stock Firefox drops
+    the page if the answer comes before the parent hears which request is that load (#867)."""
+    with page.expect_navigation(url=url):
+        page.evaluate("url => { setTimeout(() => { location.href = url }, 0) }", url)
+
+
 def checks(page, port):
     base = f"http://127.0.0.1:{port}"
     calls, logs = [], []
@@ -79,7 +87,7 @@ def checks(page, port):
     # No browser caches a page whose worker is still loading.
     page.wait_for_selector("html[data-worker]")
     first = state(page)
-    page.goto(base + "/two")
+    leave(page, base + "/two")
     returned = page.go_back()
     back = state(page)
     yield "go_back() finds the document as it was left", back["loads"] == first["loads"], (first, back)
@@ -118,7 +126,7 @@ def checks(page, port):
     page.goto(base + "/framed", wait_until="load")
     frame = page.frame(name="f")
     inside = state(frame)
-    page.goto(base + "/two")
+    leave(page, base + "/two")
     yield "a page's frames leave with it", len(page.frames) == 1, len(page.frames)
     page.go_back()
     wait_until(page, lambda: page.frame(name="f"))
@@ -128,7 +136,7 @@ def checks(page, port):
 
     page.goto(base + "/ping")
     page.wait_for_selector("html[data-worker]")
-    page.goto(base + "/pong")
+    leave(page, base + "/pong")
     page.evaluate("setTimeout(() => history.back(), 0)")
     # The page stops at the first return that is not from the cache.
     returned = page.wait_for_function("() => document.documentElement.dataset.returns === '20'", timeout=60_000)
