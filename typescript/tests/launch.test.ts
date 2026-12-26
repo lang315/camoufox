@@ -166,10 +166,33 @@ describe("test_launch_environment: caller inputs", () => {
 		const options = await launch({
 			block_webgl: true,
 			i_know_what_im_doing: true,
+			ublock: true,
 			...inputs,
 		});
 		expect(inputs).toEqual(before);
 		expect(options.firefoxUserPrefs["caller.pref"]).toBe(1);
+	});
+
+	// #856: stock Firefox has no ad blocker, and a page can see one.
+	it("loads uBlock Origin only when asked", async () => {
+		deps.addDefaultAddons = async (addons: string[]) => {
+			addons.push("/bundled-ublock");
+		};
+		deps.confirmPaths = () => undefined;
+		let launched: Record<string, any> = {};
+		deps.getEnvVars = (config) => {
+			launched = config;
+			return {};
+		};
+		const addons = async (opts: Record<string, any>) => {
+			await launch({ i_know_what_im_doing: true, ...opts });
+			return launched.addons;
+		};
+		expect(await addons({})).toBeUndefined();
+		expect(await addons({ addons: ["/mine"], ublock: true })).toEqual([
+			"/mine",
+			"/bundled-ublock",
+		]);
 	});
 });
 

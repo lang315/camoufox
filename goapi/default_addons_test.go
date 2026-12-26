@@ -38,20 +38,30 @@ func planWithBundle(t *testing.T, bundled bool, opts ...Option) (addons []string
 	return p.cfg.Addons, ubo, warn.String()
 }
 
-// #589: a launch loads the bundled default addons after the caller's, as
+// #856: stock Firefox has no ad blocker, and a page can see one.
+func TestALaunchHasNoUBlockUnlessAsked(t *testing.T) {
+	for _, bundled := range []bool{true, false} {
+		got, _, warned := planWithBundle(t, bundled)
+		if len(got) != 0 || strings.Contains(warned, "RuntimeWarning") {
+			t.Errorf("bundled %v: addons %q, warnings %q: want none of either", bundled, got, warned)
+		}
+	}
+}
+
+// #589: WithUBlock loads the bundled copy after the caller's addons, as
 // add_default_addons does.
-func TestALaunchLoadsTheBundledDefaultAddons(t *testing.T) {
+func TestWithUBlockLoadsTheBundledCopy(t *testing.T) {
 	custom := t.TempDir()
 	writeFile(t, filepath.Join(custom, "manifest.json"), "{}")
-	got, ubo, _ := planWithBundle(t, true, WithAddons(custom))
+	got, ubo, _ := planWithBundle(t, true, WithAddons(custom), WithUBlock())
 	if want := []string{custom, ubo}; strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Errorf("addons %q, want %q", got, want)
 	}
 }
 
 // A build that bundles none still launches, with the warning Python gives.
-func TestABuildWithoutTheDefaultAddonWarns(t *testing.T) {
-	got, ubo, warned := planWithBundle(t, false)
+func TestABuildWithoutUBlockWarns(t *testing.T) {
+	got, ubo, warned := planWithBundle(t, false, WithUBlock())
 	if len(got) != 0 {
 		t.Errorf("addons %q, want none", got)
 	}
@@ -60,13 +70,13 @@ func TestABuildWithoutTheDefaultAddonWarns(t *testing.T) {
 	}
 }
 
-// WithExcludeAddons leaves a default addon out, with no warning for its absence.
+// WithExcludeAddons leaves a bundled addon out, with no warning for its absence.
 func TestExcludedDefaultAddonsAreLeftOut(t *testing.T) {
-	got, _, warned := planWithBundle(t, false, WithExcludeAddons(UBO))
+	got, _, warned := planWithBundle(t, false, WithUBlock(), WithExcludeAddons(UBO))
 	if len(got) != 0 || strings.Contains(warned, "RuntimeWarning") {
 		t.Errorf("addons %q, warnings %q: want none of either", got, warned)
 	}
-	got, ubo, _ := planWithBundle(t, true, WithExcludeAddons(UBO))
+	got, ubo, _ := planWithBundle(t, true, WithUBlock(), WithExcludeAddons(UBO))
 	if len(got) != 0 {
 		t.Errorf("addons %q from %s, want none", got, ubo)
 	}

@@ -87,7 +87,6 @@ def test_launch_options_does_not_consult_the_managed_install(tmp_path, monkeypat
     unrelated reasons; any exception that is not _ManagedInstallConsulted means
     the managed install was not consulted, which is what this test checks.
     """
-    from camoufox import DefaultAddons
     from camoufox import utils as camoufox_utils
 
     def _boom():
@@ -100,11 +99,7 @@ def test_launch_options_does_not_consult_the_managed_install(tmp_path, monkeypat
     (tmp_path / "application.ini").write_bytes(APP_INI)
 
     try:
-        # exclude_addons=[UBO]: the fake build bundles no uBlock Origin, so
-        # without it the addon step warns, which is not what this test reads.
-        camoufox_utils.launch_options(
-            executable_path=str(exe), headless=True, exclude_addons=[DefaultAddons.UBO]
-        )
+        camoufox_utils.launch_options(executable_path=str(exe), headless=True)
     except _ManagedInstallConsulted:
         raise AssertionError(
             "launch_options() still reads the managed install when the caller "

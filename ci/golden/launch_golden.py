@@ -348,8 +348,9 @@ scenario('pin_cpu_cores', fingerprint=FP['linux'], os='linux', pin_cpu_cores=Tru
 
 # addons
 scenario('addons_custom', fingerprint=FP['linux'], os='linux', addons=['<ADDON>'])
-scenario('addons_exclude_default', fingerprint=FP['linux'], os='linux', exclude_addons=['UBO'])
-scenario('addons_only_custom', fingerprint=FP['linux'], os='linux', addons=['<ADDON>'], exclude_addons=['UBO'])
+scenario('addons_ublock', fingerprint=FP['linux'], os='linux', ublock=True)
+scenario('addons_exclude_default', fingerprint=FP['linux'], os='linux', ublock=True, exclude_addons=['UBO'])
+scenario('addons_only_custom', fingerprint=FP['linux'], os='linux', ublock=True, addons=['<ADDON>'], exclude_addons=['UBO'])
 scenario('addons_invalid', fingerprint=FP['linux'], os='linux', addons=['<BUNDLE>/fonts'])
 
 # webgl

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// DefaultAddon names an addon the browser bundles and loads by default.
+// DefaultAddon names an addon the browser bundles. A launch WithUBlock loads it.
 type DefaultAddon string
 
 // UBO is uBlock Origin.
@@ -17,7 +17,7 @@ const UBO DefaultAddon = "UBO"
 // allDefaultAddons is addons.py DefaultAddons.
 var allDefaultAddons = []DefaultAddon{UBO}
 
-// defaultAddons is addons.py add_default_addons: the extracted default addons
+// defaultAddons is addons.py add_default_addons: the extracted addons
 // the build at exe bundles under addons/, minus exclude. A build that bundles
 // none still launches, with a warning, as it does in Python.
 func defaultAddons(exe string, exclude []DefaultAddon, warn io.Writer) []string {

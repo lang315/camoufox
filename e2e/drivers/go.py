@@ -74,10 +74,10 @@ class GoDriver:
         return reply.get("result")
 
     def launch(self, os=None, headless=True, humanize=False, proxy=None, geoip=None, locale=None,
-               webrtc_ip=None, prefs=None, env=None, exclude_addons=None) -> "GoBrowser":  # goapi bundles no uBO: nothing to exclude
+               webrtc_ip=None, prefs=None, env=None, ublock=None) -> "GoBrowser":
         if isinstance(geoip, str):
             pytest.skip("go: no geoip with a target IP")
-        for opt, value in (("locale", locale), ("env", env)):
+        for opt, value in (("locale", locale), ("env", env), ("ublock", ublock)):
             if value:
                 pytest.skip(f"go: no {opt}")
         if humanize is not None and not isinstance(humanize, bool):  # the RPC takes a flag; a per-channel dict must not become all-myuri

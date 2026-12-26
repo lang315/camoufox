@@ -364,7 +364,7 @@ jobs:
           ubo_version="$(python3 -c 'import json, os; print(json.loads(os.environ["UBO"])["version"])')"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --prerelease --latest=false --title "$TAG" \
-            --notes "Bundles uBlock Origin $ubo_version." --generate-notes \
+            --notes "Bundles uBlock Origin $ubo_version, off by default (ublock=True loads it)." --generate-notes \
             $(find artifacts -type f) manifest.json
 
   # ---------------------------------------------------------------------------

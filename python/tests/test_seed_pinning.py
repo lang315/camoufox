@@ -23,7 +23,6 @@ from pathlib import Path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from camoufox import utils  # noqa: E402
-from camoufox.addons import DefaultAddons  # noqa: E402
 from camoufox.utils import launch_options  # noqa: E402
 
 # --- launch_options(): already correct, locked in as a regression guard -----
@@ -53,7 +52,6 @@ def test_launch_options_preserves_pinned_seeds_via_config_dict(tmp_path, monkeyp
         config={'canvas:seed': 555666},
         headless=True,
         os='linux',
-        exclude_addons=[DefaultAddons.UBO],  # the fake build bundles no addon
         executable_path=str(fake_exe),  # so get_env_vars() reads the fontconfig bundle above
         env={},
     )

@@ -1,10 +1,10 @@
 """
-Tests for camoufox.addons: the default addons are the ones the browser bundles.
+Tests for camoufox.addons: uBlock Origin is the browser's bundled copy, on request.
 
 Each browser release carries uBlock Origin under addons/UBO/ beside its binary
 (Contents/Resources/addons/UBO/ in a macOS app bundle), put there by
-browser/scripts/fetch-ubo.py when it is packaged. The launcher loads that copy,
-so the uBO a user runs is the one the release was tested with.
+browser/scripts/fetch-ubo.py when it is packaged. A launch with ublock=True loads
+that copy, so the uBO a user runs is the one the release was tested with.
 
 Run with:
     cd python && python -m pytest tests/test_addons.py -v
@@ -73,7 +73,7 @@ def test_a_build_without_the_addon_launches_without_it_and_says_so(tmp_path):
     assert len(caught) == 1
     message = str(caught[0].message)
     assert str(tmp_path / "addons" / "UBO") in message
-    assert "exclude_addons" in message
+    assert "ublock=True" in message
 
 
 def test_a_partial_directory_does_not_count(tmp_path):
@@ -87,17 +87,35 @@ def test_a_partial_directory_does_not_count(tmp_path):
     assert out == []
 
 
+def _launched_addons(monkeypatch, binary, **kwargs):
+    """The addons a launch of this build tells the browser to load."""
+    monkeypatch.setattr(utils, "launch_path", lambda *_a, **_k: str(binary))
+    env = utils.launch_options(os="linux", headless=True, i_know_what_im_doing=True, **kwargs)["env"]
+    config = orjson.loads("".join(env[f"CAMOU_CONFIG_{i}"] for i in range(1, 99) if f"CAMOU_CONFIG_{i}" in env))
+    return config.get("addons", [])
+
+
+@pytest.mark.parametrize("bundled", [True, False])
+def test_a_launch_has_no_ublock_unless_asked(tmp_path, monkeypatch, bundled):
+    """#856: stock Firefox has no ad blocker, and a page can see one."""
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message=".*UBO addon")
+        assert _launched_addons(monkeypatch, _build(tmp_path, bundled=bundled)) == []
+
+
+def test_ublock_loads_the_bundled_copy_after_the_callers_addons(tmp_path, monkeypatch):
+    custom = tmp_path / "custom"
+    custom.mkdir()
+    (custom / "manifest.json").write_text("{}")
+    binary = _build(tmp_path)
+    assert _launched_addons(monkeypatch, binary, addons=[str(custom)], ublock=True) == [
+        str(custom), str(tmp_path / "addons" / "UBO")]
+
+
 @pytest.mark.parametrize("excluded", [[DefaultAddons.UBO], ["UBO"]])
 def test_a_launch_leaves_out_an_addon_named_by_member_or_string(tmp_path, monkeypatch, excluded):
     """#793: the string was ignored, so uBlock Origin was installed anyway."""
-    binary = _build(tmp_path)
-    monkeypatch.setattr(utils, "add_default_addons", add_default_addons)
-    monkeypatch.setattr(utils, "launch_path", lambda *_a, **_k: str(binary))
-
-    env = utils.launch_options(exclude_addons=excluded, os="linux", headless=True, i_know_what_im_doing=True)["env"]
-
-    config = orjson.loads("".join(env[f"CAMOU_CONFIG_{i}"] for i in range(1, 99) if f"CAMOU_CONFIG_{i}" in env))
-    assert config.get("addons", []) == []
+    assert _launched_addons(monkeypatch, _build(tmp_path), ublock=True, exclude_addons=excluded) == []
 
 
 def test_an_addon_name_the_launcher_does_not_know_fails(tmp_path):

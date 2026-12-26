@@ -45,13 +45,12 @@ div { width: 300px; height: 200px; margin: 20px; border-radius: 40px; overflow: 
 
 
 def main() -> int:
-    from camoufox.addons import DefaultAddons
     from camoufox.sync_api import Camoufox
 
     port = free_port()
     failures = []
     with Camoufox(**launch_kwargs(
-        os="linux", window=(1280, 800), i_know_what_im_doing=True, exclude_addons=[DefaultAddons.UBO],
+        os="linux", window=(1280, 800), i_know_what_im_doing=True,
         args=marionette_args(), env=marionette_env(),
         firefox_user_prefs={"marionette.port": port, "gfx.webrender.software": True},
     )) as browser:

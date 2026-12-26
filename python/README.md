@@ -357,7 +357,8 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 | `fonts` | `list[str]` | none | Extra font families, added after the identity's drawn list (a family it holds is not repeated). A launch that passes `fonts` claims the identity's list as well (the drawn one, or `config['fonts']`); pass `custom_fonts_only` to claim only yours. |
 | `custom_fonts_only` | `bool` | `False` | Claim `fonts` alone, with no drawn list and no bundled OS fonts. Warns: the font set no longer matches the OS. |
 | `addons` | `list[str]` | none | Paths to extracted Firefox addons (folders with a `manifest.json`). |
-| `exclude_addons` | `list[DefaultAddons \| str]` | none | Default addons to leave out, e.g. `[DefaultAddons.UBO]` or `["UBO"]`; another string raises `ValueError`. A default launch holds every page request until uBlock Origin has compiled its filter lists, which takes seconds and longer on a small machine; leaving uBO out removes the wait. |
+| `ublock` | `bool` | `False` | Load the uBlock Origin the browser bundles. Off by default: stock Firefox has no ad blocker, and a page can see one. With it, a launch holds every page request until uBlock Origin has its filter lists: about a second with a release's compiled lists, seconds without. |
+| `exclude_addons` | `list[DefaultAddons \| str]` | none | Bundled addons `ublock` does not load, e.g. `[DefaultAddons.UBO]` or `["UBO"]`. No effect without `ublock`; accepted for code written when uBlock Origin was on by default. |
 | `block_images` | `bool` | `False` | Block image loading. Warns: some WAFs detect it. |
 | `block_webrtc` | `bool` | `False` | Disable WebRTC entirely. |
 | `block_webgl` | `bool` | `False` | Disable WebGL. Warns: many WAFs check for it. `webgl.disabled: True` in `firefox_user_prefs` does the same for the launch plan (no host GPU probe, no GPU drawn), without the warning; only a real `True` counts. |

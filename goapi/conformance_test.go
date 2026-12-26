@@ -426,6 +426,10 @@ func scenarioOptions(kwargs map[string]any, ph placeholders) ([]Option, []string
 			for _, a := range v.([]any) {
 				opts = append(opts, WithAddons(ph.fill(a.(string))))
 			}
+		case "ublock":
+			if v.(bool) {
+				opts = append(opts, WithUBlock())
+			}
 		case "exclude_addons":
 			for _, a := range v.([]any) {
 				opts = append(opts, WithExcludeAddons(DefaultAddon(a.(string))))

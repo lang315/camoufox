@@ -113,14 +113,11 @@ def no_browser_fetch(request, monkeypatch, tmp_path):
         monkeypatch.setattr(pkgman, "webdl", _refuse)
         monkeypatch.setattr(pkgman.requests, "get", _refuse)
 
-    # Tests that call launch_options() without `executable_path` or
-    # `exclude_addons` would otherwise need a managed install and the default
-    # addons: read the bundle from the repo and skip the addon lookup, which a
-    # build with no bundled uBlock Origin answers with a warning.
+    # Tests that call launch_options() without `executable_path` would otherwise
+    # need a managed install: read the bundle from the repo.
     monkeypatch.setattr(utils, "get_path", repo_get_path)
     monkeypatch.setattr(utils, "installed_verstr", lambda: repo_version())
     monkeypatch.setattr(utils, "launch_path", lambda *_a, **_k: "/nonexistent/camoufox")
-    monkeypatch.setattr(utils, "add_default_addons", lambda *_a, **_k: None)
 
 
 @pytest.fixture(autouse=True)

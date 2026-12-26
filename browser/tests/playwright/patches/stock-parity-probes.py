@@ -136,9 +136,7 @@ PROBES = """async (port) => {
     const f = document.createElement('iframe');
     f.src = `http://127.0.0.1:${port}/frame`;
     document.body.appendChild(f);
-    // The bundled uBO holds every request until its filter lists are compiled,
-    // which in a fresh profile takes 2.7 s on a 16-core host and past 5 s on a
-    // CI runner. The value is what is checked; this only bounds a hang.
+    // The value is what is checked; this only bounds a hang.
     setTimeout(() => r('timeout'), 30000);
   });
 
@@ -186,15 +184,11 @@ PAGE = PAGE.replace(b"%PROBES%", PROBES.encode())
 
 
 def run_probes(binary, port):
-    from camoufox import DefaultAddons
     from camoufox.sync_api import Camoufox
 
     config = {"webrtc:ipv4": "203.0.113.7", "timezone": "Asia/Tokyo"}
-    # Without uBlock Origin: its webRequest listener holds a request for ~6 s in
-    # about 3 launches in 100 on a hosted runner, which makes the iframe's 5 s timer
-    # below measure uBO, not storage partitioning (#387).
     with Camoufox(headless=True, executable_path=str(binary), os="linux", config=config,
-                  exclude_addons=[DefaultAddons.UBO], i_know_what_im_doing=True) as b:
+                  i_know_what_im_doing=True) as b:
         page = b.new_page()
         page.goto(f"http://localhost:{port}/")
         page.wait_for_function("() => document.body.dataset.result", timeout=60000)

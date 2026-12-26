@@ -510,7 +510,7 @@ async def test_auxiliary_process_sigkill_does_not_hang_or_leak(binary, psutil_mo
     of the forkserver, and a teardown that waits on a dead child hangs the same
     way whichever child it was.
     """
-    manager, browser = await open_browser(binary)
+    manager, browser = await open_browser(binary, ublock=victim == WEB_EXTENSIONS)
     await a_page(browser)
     try:
         sigkill(psutil_mod, victim, timeout=20)
@@ -581,7 +581,7 @@ async def test_one_of_two_browsers_crashing_leaves_the_other_usable(binary, psut
 # a content process dies on its own  (daijro/camoufox#762)
 # ---------------------------------------------------------------------------
 #
-# #762: with uBlock Origin excluded, an ad-heavy page grows its content process
+# #762: without uBlock Origin, an ad-heavy page grows its content process
 # to ~15 GB and the tab dies. The parent stays flat at 479 MB throughout, so the
 # failure is contained to one content process -- and Playwright surfaces it as
 # `Target crashed` on the *next* call.
@@ -795,17 +795,18 @@ async def test_the_parent_stays_flat_across_content_crashes(binary, psutil_mod, 
     leak_check.assert_clean()
 
 
-async def test_teardown_is_clean_with_ublock_excluded(binary, psutil_mod, leak_check):
-    """#762's one non-default argument, on the teardown path.
+async def test_teardown_is_clean_with_ublock(binary, psutil_mod, leak_check):
+    """The bundled addon, on the teardown path.
 
-    Excluding a bundled addon changes how the profile is assembled, and the
-    reported configuration is the one worth checking behaves like any other --
-    including when the browser is killed under it.
+    Loading it changes how the profile is assembled. #762's own configuration,
+    without it, is the default launch every other test here uses.
     """
-    from camoufox.addons import DefaultAddons
+    from camoufox.addons import get_addon_path
 
-    manager, browser = await open_browser(binary, exclude_addons=[DefaultAddons.UBO])
+    # Without the copy the launch only warns, and this would test the default.
+    assert Path(get_addon_path("UBO", binary), "manifest.json").exists()
+    manager, browser = await open_browser(binary, ublock=True)
     await a_page(browser)
     sigkill(psutil_mod, BROWSER)
-    await teardown(manager, "teardown with uBlock Origin excluded")
+    await teardown(manager, "teardown with uBlock Origin loaded")
     leak_check.assert_clean()
