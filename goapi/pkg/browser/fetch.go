@@ -29,7 +29,7 @@ func (e *Env) ResolveFetch(ctx context.Context, version string) (Repo, Build, bo
 	if err != nil {
 		return Repo{}, Build{}, false, err
 	}
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(ctx, e.Cache)
 	if err != nil {
 		return Repo{}, Build{}, false, err
 	}
@@ -216,7 +216,7 @@ func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 	if err != nil {
 		return err
 	}
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(ctx, e.Cache)
 	if err != nil {
 		return err
 	}

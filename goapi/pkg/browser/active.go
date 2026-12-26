@@ -35,7 +35,7 @@ func effectivePin(cfg userConfig, pin *Pin) *Pin {
 // have chosen another build since the first look. No record, no write, so a
 // cache the user cannot write still launches the install it names.
 func activePath(ctx context.Context, cache string, pin *Pin, out io.Writer) (string, error) {
-	cfg, err := loadConfig(cache)
+	cfg, err := loadConfig(ctx, cache)
 	if err != nil {
 		return "", err
 	}

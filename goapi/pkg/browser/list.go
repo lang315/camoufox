@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,7 +28,7 @@ func (e *Env) List(mode string, showPaths bool) error {
 }
 
 func (e *Env) listInstalled(showPaths bool) error {
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}
@@ -93,7 +94,7 @@ func (e *Env) listAll(showPaths bool) error {
 		e.say("No repo cache found. Run 'camoufox sync' first.\n")
 		return nil
 	}
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}
@@ -160,7 +161,7 @@ func label(v installedVersion) string {
 // Active is `camoufox active`: the build in use, or the one that is chosen and
 // not fetched.
 func (e *Env) Active() error {
-	cfg, err := loadConfig(e.Cache)
+	cfg, err := loadConfig(context.Background(), e.Cache)
 	if err != nil {
 		return err
 	}

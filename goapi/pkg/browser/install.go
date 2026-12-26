@@ -62,7 +62,7 @@ func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	if dir != "" {
 		return executable(dir, plat)
 	}
-	cfg, err := loadConfig(cache)
+	cfg, err := loadConfig(ctx, cache)
 	if err != nil {
 		return "", err
 	}
@@ -280,7 +280,7 @@ func alreadyInstalled(ctx context.Context, cache string, b Build, dest string, o
 		note = " (" + strings.Join(changes, ", ") + ")"
 	}
 	fmt.Fprintf(out, "camoufox: Camoufox v%s-%s is already installed%s.\n", b.Version, b.Build, note)
-	cfg, err := loadConfig(cache)
+	cfg, err := loadConfig(ctx, cache)
 	if err != nil || cfg.str("active_version") != "" {
 		return err
 	}
