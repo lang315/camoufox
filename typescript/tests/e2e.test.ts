@@ -402,6 +402,41 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 		}
 	}, 120_000);
 
+	it("a humanized click and fill work in a frame that myuri cannot judge", async () => {
+		const count =
+			'onclick="this.dataset.clicks = +(this.dataset.clicks || 0) + 1"';
+		const at = "position:absolute;left:200px;width:80px";
+		const inner = `<input id=field ${count} style='${at};top:100px'><button id=hit ${count} style='${at};top:150px;height:40px'>whole</button>`;
+		const frame = (style = "") =>
+			`<iframe style="width:300px;height:200px;border:0;${style}" srcdoc="${inner.replaceAll('"', "&quot;")}"></iframe>`;
+		const bodies = {
+			"in a closed shadow root": `<div><template shadowrootmode="closed">${frame()}</template></div>`,
+			"scaled up": frame("transform:scale(2);transform-origin:0 0"),
+			"in an inline span with overflow": `<span style="overflow:hidden">${frame()}</span>`,
+			"in display:contents with overflow": `<div style="display:contents;overflow:hidden">${frame()}</div>`,
+		};
+		const browser: any = await quietly(() =>
+			mods.sync.Camoufox({ ...kwargsFor("fpgen_linux_de"), humanize: true }),
+		);
+		try {
+			const page = await browser.newPage();
+			for (const [name, body] of Object.entries(bodies)) {
+				await page.goto(url);
+				await page.setContent(body);
+				const root = page.frames()[1];
+				await root.locator("#hit").click({ timeout: 10_000 });
+				await root.locator("#field").fill("hi", { timeout: 10_000 });
+				for (const id of ["#hit", "#field"])
+					expect(
+						await root.locator(id).getAttribute("data-clicks"),
+						`${name}: ${id}`,
+					).toBe("1");
+			}
+		} finally {
+			await browser.close();
+		}
+	}, 120_000);
+
 	for (const identity of Object.keys(IDENTITIES)) {
 		describe(identity, () => {
 			it("builds the same CAMOU_CONFIG as Python", async () => {

@@ -46,6 +46,7 @@ from functools import wraps
 from typing import Any, Callable, Dict, Generator, Mapping, Optional, Tuple
 
 from myuri import Actions, Missed, make_rng, profile_from_seed, run_async, run_sync
+from myuri.page_functions import HIT_TEST_JS
 from playwright._impl._errors import TimeoutError as PlaywrightTimeoutError
 
 from ._warnings import LeakWarning
@@ -68,6 +69,33 @@ _VIEWPORT = '() => [innerWidth, innerHeight]'
 # The element's client origin in its frame, or null in the top window, whose
 # viewport is the page's.
 _FRAME_ORIGIN = 'e => { if (window === window.top) return null; const r = e.getBoundingClientRect(); return [r.x, r.y]; }'
+# Whether myuri's page functions can judge a frame element. They take a frame as
+# covered inside a closed shadow root, which its hit test cannot enter, and as
+# cut off where its size on the page is not its layout size (a transform, zoom),
+# or where a box around it has an overflow that does not clip it: an inline box,
+# display: contents, an SVG element, a clip margin, or a box the frame is
+# positioned out of.
+_FRAME_JUDGED = """e => {
+  for (let root = e.getRootNode(); root.host; root = root.host.getRootNode())
+    if (root.mode === 'closed') return false;
+  const drawnAsLaidOut = n => {
+    const r = n.getBoundingClientRect();
+    return Math.abs(r.width - n.offsetWidth) <= 1 && Math.abs(r.height - n.offsetHeight) <= 1;
+  };
+  if (!drawnAsLaidOut(e)) return false;
+  const { body, documentElement, defaultView } = e.ownerDocument;
+  let out = '';
+  for (let n = e; n && n !== body && n !== documentElement; n = n.assignedSlot || n.parentElement || n.getRootNode().host) {
+    const s = defaultView.getComputedStyle(n);
+    if (n !== e && (s.overflowX !== 'visible' || s.overflowY !== 'visible' || /paint|strict|content/.test(s.contain))) {
+      if (/^(inline|contents)$/.test(s.display) || !drawnAsLaidOut(n) || parseFloat(s.overflowClipMargin)) return false;
+      if (out === 'fixed' || (out && s.position === 'static')) return false;
+    }
+    if (n.matches(':modal, :popover-open, :fullscreen')) out = 'fixed';
+    else if (out !== 'fixed' && s.position !== 'static') out = /absolute|fixed/.test(s.position) ? s.position : '';
+  }
+  return true;
+}"""
 
 
 class _FrameElement:
@@ -144,7 +172,9 @@ class _Host:
         """The element of each frame around the target's window, innermost
         first. A page function sees only its own window, so myuri asks each of
         these what shows of the frame inside it, and whether a press there
-        reaches it or lands on what is in front of or behind the frame."""
+        reaches it or lands on what is in front of or behind the frame.
+        None at all when myuri cannot judge one of them: it then goes by the
+        element's own window, where a click that works is not refused."""
         timeout = _TIMEOUT.get()
         if (yield target.evaluate(_FRAME_ORIGIN, timeout=timeout)) is None:
             return []
@@ -159,6 +189,8 @@ class _Host:
             if element is None:
                 element = _FrameElement((yield frame.frame_element()))
                 setattr(frame, _FRAME_ELEMENT, element)
+            if not (yield element.evaluate(_FRAME_JUDGED)):
+                return []
             frames.append(element)
             frame = frame.parent_frame
         return frames
@@ -312,12 +344,16 @@ def _click_to_focus(setup: _Setup, actions: Actions, locator: Any, params: Mappi
         return
     yield from actions.into_view(locator)
     # The click is for the focus alone: a field whose middle is covered, or cut
-    # off by a frame, is filled without it. myuri's own check, frames included.
-    box = yield locator.bounding_box(timeout=timeout)
-    if box is None or (yield from actions._default_reaches(
-        locator, box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, False,
-    )) is not None:
+    # off by a frame, is filled without it.
+    if (yield locator.evaluate(HIT_TEST_JS, timeout=timeout)) is not None:
         return
+    if (yield actions.host.frames(locator)):
+        # myuri's own check, which asks the frames too.
+        box = yield locator.bounding_box(timeout=timeout)
+        if box is None or (yield from actions._default_reaches(
+            locator, box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, False,
+        )) is not None:
+            return
     if setup.drives('mouse'):
         yield from _reach(actions, locator, 'click', {'force': params.get('force')}, timeout)
     else:

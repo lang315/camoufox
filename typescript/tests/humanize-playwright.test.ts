@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	attach,
 	clock,
+	FRAME_JUDGED,
 	FRAME_ORIGIN,
 	VIEWPORT,
 } from "../src/_humanize_playwright.js";
@@ -234,6 +235,8 @@ function fakeBrowser() {
 		async evaluate(fn: any, arg?: any) {
 			this.owner.handles.push(["evaluate", this.name, fn, arg]);
 			if (fn === HIT_TEST_JS) return this.owner.frameCover;
+			if (String(fn) === FRAME_JUDGED)
+				return !this.owner.unjudged.includes(this.name);
 			// Anything else asks a frame element where its window is and what
 			// shows of it: all of it, at FRAME.
 			const view = {
@@ -290,6 +293,8 @@ function fakeBrowser() {
 		readonly handles: any[][] = [];
 		// What covers the frames, as the hit test on a frame's element says it.
 		frameCover: string | null = null;
+		// The frame elements myuri's page functions cannot judge.
+		unjudged: string[] = [];
 		readonly FakeFrame = FakeFrame;
 		readonly mouse = {
 			move: async (x: number, y: number) => log("mouse.move", x, y),
@@ -588,7 +593,7 @@ describe("myuri", () => {
 			"element of child",
 		]);
 		// The locator's own handle is let go of; a frame's element is asked for once.
-		expect(page.handles).toEqual([
+		expect(page.handles.filter((h: any[]) => h[0] !== "evaluate")).toEqual([
 			["dispose", "handle of #framed"],
 			["frameElement", "grandchild"],
 			["frameElement", "child"],
@@ -599,6 +604,29 @@ describe("myuri", () => {
 		expect(
 			page.handles.filter((h: any[]) => h[0] === "frameElement"),
 		).toHaveLength(2);
+	});
+
+	it.each([
+		["child", "click"],
+		["child", "fill"],
+		["grandchild", "click"],
+		["grandchild", "fill"],
+	])("names no frame when myuri cannot judge the %s (%s)", async (unjudged, act) => {
+		const { browser, page } = await attachedPage({ mouse: myuri() });
+		const child = page.frameOf["#framed"];
+		page.frameOf["#framed"] = new page.FakeFrame(page, child, "grandchild");
+		page.unjudged = [`element of ${unjudged}`];
+		page.frameCover = "<div> intercepts pointer events";
+		const host = page[Symbol.for("camoufox.humanize-actions")].host;
+		const hit = page.locator("#framed");
+		expect(await host.frames(hit)).toEqual([]);
+		// So the click, and the one before a fill, go by the element's own window.
+		await (act === "click"
+			? hit.click({ timeout: 3000 })
+			: hit.fill("text", { timeout: 3000 }));
+		expect(names(browser).filter((name) => name === "mouse.down")).toHaveLength(
+			1,
+		);
 	});
 
 	it("names no frame around a locator in the page's own window", async () => {

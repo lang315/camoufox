@@ -38,6 +38,7 @@ import {
 	Actions,
 	type DeepPartial,
 	generateProfile,
+	HIT_TEST_JS,
 	type Host,
 	Missed,
 	type MyuriSettings,
@@ -95,6 +96,33 @@ export const VIEWPORT = "() => [innerWidth, innerHeight]";
 // viewport is the page's.
 export const FRAME_ORIGIN =
 	"e => { if (window === window.top) return null; const r = e.getBoundingClientRect(); return [r.x, r.y]; }";
+// Whether myuri's page functions can judge a frame element. They take a frame as
+// covered inside a closed shadow root, which its hit test cannot enter, and as
+// cut off where its size on the page is not its layout size (a transform, zoom),
+// or where a box around it has an overflow that does not clip it: an inline box,
+// display: contents, an SVG element, a clip margin, or a box the frame is
+// positioned out of.
+export const FRAME_JUDGED = `e => {
+  for (let root = e.getRootNode(); root.host; root = root.host.getRootNode())
+    if (root.mode === 'closed') return false;
+  const drawnAsLaidOut = n => {
+    const r = n.getBoundingClientRect();
+    return Math.abs(r.width - n.offsetWidth) <= 1 && Math.abs(r.height - n.offsetHeight) <= 1;
+  };
+  if (!drawnAsLaidOut(e)) return false;
+  const { body, documentElement, defaultView } = e.ownerDocument;
+  let out = '';
+  for (let n = e; n && n !== body && n !== documentElement; n = n.assignedSlot || n.parentElement || n.getRootNode().host) {
+    const s = defaultView.getComputedStyle(n);
+    if (n !== e && (s.overflowX !== 'visible' || s.overflowY !== 'visible' || /paint|strict|content/.test(s.contain))) {
+      if (/^(inline|contents)$/.test(s.display) || !drawnAsLaidOut(n) || parseFloat(s.overflowClipMargin)) return false;
+      if (out === 'fixed' || (out && s.position === 'static')) return false;
+    }
+    if (n.matches(':modal, :popover-open, :fullscreen')) out = 'fixed';
+    else if (out !== 'fixed' && s.position !== 'static') out = /absolute|fixed/.test(s.position) ? s.position : '';
+  }
+  return true;
+}`;
 
 type Original = (...args: any[]) => Promise<any>;
 type Options = Record<string, any>;
@@ -152,7 +180,9 @@ function host(page: any): Host<any> {
 		// The element of each frame around the target's window, innermost first.
 		// A page function sees only its own window, so myuri asks each of these
 		// what shows of the frame inside it, and whether a press there reaches it
-		// or lands on what is in front of or behind the frame.
+		// or lands on what is in front of or behind the frame. None at all when
+		// myuri cannot judge one of them: it then goes by the element's own window,
+		// where a click that works is not refused.
 		frames: async (target) => {
 			const origin = await target.evaluate(
 				pageFunction(FRAME_ORIGIN),
@@ -169,6 +199,8 @@ function host(page: any): Host<any> {
 				// handle serves every read. An ElementHandle's evaluate ignores the
 				// timeout the host passes.
 				frame[FRAME_ELEMENT] ??= await frame.frameElement();
+				if (!(await frame[FRAME_ELEMENT].evaluate(pageFunction(FRAME_JUDGED))))
+					return [];
 				frames.push(frame[FRAME_ELEMENT]);
 			}
 			return frames;
@@ -336,17 +368,21 @@ async function clickToFocus(
 		return;
 	await actions.intoView(locator);
 	// The click is for the focus alone: a field whose middle is covered, or cut
-	// off by a frame, is filled without it. myuri's own check, frames included.
-	const box = await locator.boundingBox({ timeout });
-	const missed =
-		!box ||
-		(await (actions as any).defaultReaches(
-			locator,
-			box.x + box.width / 2,
-			box.y + box.height / 2,
-			false,
-		));
-	if (missed) return;
+	// off by a frame, is filled without it.
+	if ((await locator.evaluate(HIT_TEST_JS, null, { timeout })) !== null) return;
+	if ((await (actions.host as any).frames(locator)).length) {
+		// myuri's own check, which asks the frames too.
+		const box = await locator.boundingBox({ timeout });
+		const missed =
+			!box ||
+			(await (actions as any).defaultReaches(
+				locator,
+				box.x + box.width / 2,
+				box.y + box.height / 2,
+				false,
+			));
+		if (missed) return;
+	}
 	if (setup.drives("mouse"))
 		await reach(actions, locator, "click", { force: options.force }, timeout);
 	else

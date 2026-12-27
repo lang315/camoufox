@@ -1227,7 +1227,7 @@ rules:
       - "daijro/camoufox#1000: the launchers carried a second smart click (scroll into view, hit test, retry) beside the one in myuri; it moved into myuri (JWriter20/Myuri#23) and both launchers drive myuri.Actions"
       - "JWriter20/Myuri#23: Actions takes a host of input calls and page reads, so one implementation drives Playwright in Python and TypeScript"
       - "#512: browser/tests/humanize/sequence-default.json, myuri's own parts with seed 1234, is played by python/tests/test_humanize_playwright.py, typescript/tests/humanize-playwright.test.ts and goapi/humanize_sequence_test.go; Go's first wait differs from Python's in the last bit (10.221748137427266 against 10.221748137427264), so numbers compare to 1e-9 relative"
-      - "#795: the host also names the frame elements around a target (frames()), so myuri, not the launcher, decides what a frame cuts off; e2e/journeys/test_11_click_in_frames.py clicks in such frames, and goapi/pkg/myuri/testdata/frames.json pins the port"
+      - "#795: the host also names the frame elements around a target (frames()), so myuri, not the launcher, decides what a frame cuts off; it names none when myuri's page functions cannot judge one of them (a closed shadow root, a scale, an overflow that does not clip), so no click is refused that worked without frames(); e2e/journeys/test_11_click_in_frames.py clicks in such frames, and goapi/pkg/myuri/testdata/frames.json pins the port"
     rationale: >-
       Two copies of the decisions around a click drift, and input built from
       two drifting copies is a fingerprint. The launchers hold only the host
