@@ -356,10 +356,14 @@ def main() -> int:
                   f"{len(page.frames)} left")
             if not left:
                 failed.append("no isolation")
-        for name, passed, detail in slow_frames(port):
-            print(f"{'ok' if passed else 'FAIL'}  {name}" + ("" if passed else f": {detail}"), flush=True)
-            if not passed:
-                failed.append(name)
+        try:
+            for name, passed, detail in slow_frames(port):
+                print(f"{'ok' if passed else 'FAIL'}  {name}" + ("" if passed else f": {detail}"), flush=True)
+                if not passed:
+                    failed.append(name)
+        except Exception as error:
+            print(f"FAIL  slow frames stopped: {type(error).__name__}: {str(error)[:600]}")
+            failed.append("slow frames stopped")
     finally:
         server.shutdown()
     if failed:
