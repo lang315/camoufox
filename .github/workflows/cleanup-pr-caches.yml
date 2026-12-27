@@ -7,13 +7,15 @@ name: Delete a closed pull request's or a deleted branch's caches
 # the oldest-accessed caches first, and main's build caches, saved only when a
 # build is dispatched, are often the oldest (#500).
 # This is the recipe from GitHub's "Managing caches" documentation, "Force
-# deleting cache entries". It runs on pull_request_target so that a pull request
-# from a fork is cleaned up too (the pull_request token is read-only for forks).
+# deleting cache entries". It runs on pull_request, because GitHub blocks
+# pull_request_target by default in public repositories. So it cannot clean up
+# after a pull request from a fork (its token is read-only) or one closed with a
+# merge conflict (GitHub starts no run).
 # It never checks out or runs any code; the only input it uses is the pull
 # request number or the deleted branch's name.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
   delete:
 
@@ -21,7 +23,7 @@ permissions: {}
 
 jobs:
   cleanup:
-    if: github.event_name == 'pull_request_target' || github.event.ref_type == 'branch'
+    if: github.event_name == 'pull_request' || github.event.ref_type == 'branch'
     runs-on: ubuntu-24.04
     permissions:
       actions: write
