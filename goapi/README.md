@@ -41,6 +41,12 @@ The package implements the launch path and Juggler RPC core:
 - `pkg/fingerprint` — the identity: fpgen draws, presets, fonts, voices, media devices and coherence
 - `camoufox` — top-level public API: `Launch`, `Browser`, `BrowserContext`, `Page`
 
+An identity claims one whole font list recorded from a real machine of its OS, and a Linux
+identity's voices are the ones of the Ubuntu release that list shows. An identity pinned with an
+older version, which put its list together from parts, therefore gets another font list, and on
+Linux other voices, than it had there
+([`font-lists-are-recorded-whole`](../ci/tribal-rules.yml)).
+
 An identity's fonts, voices and media devices are drawn from its seed, as the Python launcher draws them, with
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
@@ -75,8 +81,8 @@ On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`
 (`~/.cache` by default). A `FONTCONFIG_FILE` passed through `WithEnv` takes precedence. A bundle
-without `fonts.conf` fails the launch. `pkg/fingerprint/data/fonts.json` must match
-`python/src/camoufox/fonts.json`; a test enforces it.
+without `fonts.conf` fails the launch. `pkg/fingerprint/data/font-lists.json` must match
+`python/src/camoufox/font-lists.json`; a test enforces it.
 
 A page reads the canvas and WebGL pixels the host renders, whatever the identity claims, so
 `Launch` plans the rendering as the Python launcher does (#196, #581). An identity on the host's OS
@@ -188,9 +194,8 @@ after the drawn list, or after `Config.Fonts` when that is set (those skip the d
 `WithFonts` claims the identity's list as well; pass `WithCustomFontsOnly()` to claim only yours. With
 `WithNoFingerprint()` no draw runs, so the list is `Config.Fonts` plus yours. No names is no option. For a Windows
 identity the scrollbars follow the list: one with a Windows 11 font gets overlay scrollbars and one without gets
-Windows 10's classic ones, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`. A drawn list keeps
-its Windows 11 fonts, so only `Config.Fonts` or `WithCustomFontsOnly()` can bring the classic ones to a Windows 11
-draw. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
+Windows 10's classic ones, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`. A drawn list
+is one or the other: about one in six has no Windows 11 font. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
 `gfx.bundled-fonts.activate` to 0 (over a caller's value), prints a leak warning, and fails the launch without
 `WithFonts`.
 

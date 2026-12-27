@@ -4,11 +4,10 @@ Camoufox ships its own fonts so that font enumeration and text rendering are a
 property of the *claimed* OS rather than of the host. There are two halves: a
 font bundle (`browser/bundle/fonts/`) and one fontconfig per OS
 (`browser/bundle/fontconfig/<os>/fonts.conf`). The data the launcher draws from
-(`python/src/camoufox/fonts.json`, `font-bases.json`, `font-groups.json` and
-`essential-fonts.json`) is generated against that bundle and must be regenerated
-with it. The marker fonts and Windows 11 marker fonts, in `markerFonts` and
-`windows11MarkerFonts` of `python/src/camoufox/launcher-constants.json`, are
-kept by hand and must name fonts the bundle has.
+(`python/src/camoufox/font-lists.json`, `fonts.json` and `essential-fonts.json`)
+is generated against that bundle and must be regenerated with it. The Windows 11
+fonts, in `windows11MarkerFonts` of `python/src/camoufox/launcher-constants.json`,
+are kept by hand and must name fonts the bundle has.
 
 ## Getting the bundle
 
@@ -194,15 +193,19 @@ subfamilies DirectWrite folds into their parent ("Barlow Black"), the bare
 `Sitka` / `Segoe UI Variable` umbrella names, and CJK families a stock install
 does not report. They stay renderable but unreported.
 
-## How `fonts.json` is derived (`browser/scripts/gen-fonts-json.py`)
+## How the font data is derived (`browser/scripts/gen-fonts-json.py`)
 
 ```
-reportable[os] = fc-scan(the groups <os> reads)          families fontconfig publishes
-               + SCAN_FAMILIES                           Sitka * / Segoe UI Variable * (scan-time matches)
-               + ALIASES                                 names fonts.conf rewrites to a bundled target
-               + SHIPPED_BY_BROWSER                      Twemoji Mozilla (from the Firefox build)
-               ∩ names(browser/scripts/data/font-manifests.json) bases + additions + marker fonts for that OS
-               + ALIASES, REPORTABLE_EXTRA               forced in
+font-lists.json[os]   = the whole Firefox font lists BrowserForge 2.0.1 records for <os>, with their
+                        weights, less every list that is not drawable (below)
+fonts.json[os]        = every name of font-lists.json
+                      + names(browser/scripts/data/font-manifests.json) OS-version bases ∩ what renders
+                      + ALIASES, REPORTABLE_EXTRA
+essential-fonts.json  = the families every OS-version base has, and the aliases of those families
+
+what renders          = fc-scan(the groups <os> reads)   families fontconfig publishes
+                      + SCAN_FAMILIES                    Sitka * / Segoe UI Variable * (scan-time matches)
+                      + SHIPPED_BY_BROWSER               Twemoji Mozilla (from the Firefox build)
 ```
 
 Namespace matters here and is easy to get wrong: Windows and macOS enumerate the
@@ -210,124 +213,101 @@ Namespace matters here and is easy to get wrong: Windows and macOS enumerate the
 `system_profiler` and WPF report *typographic* families (nameID 16), a different
 namespace — a list gathered that way will disagree with what a browser sees.
 
-`--print-bases` prints the OS base lists intersected with the result and writes
-them to `essential-fonts.json`. Each OS's list there is the
-**intersection** of an OS's bases, never a superset: a name present in only one
-version's base must not be forced onto every identity, or that version's base
-becomes a no-op.
+BrowserForge (Apache-2.0) is an input of the generator only. No launcher depends
+on it. Version 2.1.0 returns no font lists, so the generator refuses any version
+but 2.0.1.
 
-Regenerate together whenever the bundle changes:
+Regenerate whenever the bundle, a fonts.conf or the manifest changes:
 
 ```
-python3 browser/scripts/gen-font-groups.py          # font-groups.json + font-bases.json
-python3 browser/scripts/gen-fonts-json.py           # fonts.json
-python3 browser/scripts/gen-fonts-json.py --print-bases   # essential-fonts.json
-python3 browser/scripts/verify-fonts.py             # must pass before committing
+pip install browserforge==2.0.1
+python3 browser/scripts/gen-fonts-json.py       # the three files
+cp python/src/camoufox/{font-lists,essential-fonts}.json goapi/pkg/fingerprint/data/
+python3 browser/scripts/verify-fonts.py         # must pass before committing
 ```
+
+After a change to the Linux names or `fontconfig/linux/fonts.conf`, also run
+`browser/scripts/gen-font-aliases.py` on Linux (`docs/fonts-gating.md`).
 
 Deliberate choices:
 
-- **Windows aliases are unconditional and always reported.** The 13
-  GDI-substitution / Light-Semilight rules (`Courier -> Courier New`,
-  `Helvetica -> Arial`, `Calibri Light -> Calibri`, ...) are unconditional in
-  `browser/bundle/fontconfig/windows/fonts.conf` because there is no per-launch
-  fontconfig hook, and the names are in `essential-fonts.json`'s Windows list. That matches
-  reality: every Windows install resolves all of them.
+- **An alias renders only for an identity whose list has it.** The confs rewrite
+  names with no file of their own to a bundled family (`Courier -> Courier New`,
+  `Calibri Light -> Calibri`, `Futura Bold -> Futura`, `Arial -> Liberation Sans`
+  on Linux). The browser asks the identity's list about the name first
+  (`font-substitutes-gate.patch`). Two kinds of name are let through although no
+  recorded list has them. `MS Shell Dlg 2`, the font of buttons and fields, for a
+  context that claims Windows: it is a registry substitution to Tahoma, which stock
+  Windows Firefox answers for a page. And, for one that claims Linux, seven quoted
+  generics (`"monospace"`) and 28 aliases such as `ITC Bookman`, which stock Firefox
+  on Ubuntu draws ([fonts-gating.md](fonts-gating.md)).
+- **Eight CJK aliases on Linux do as Ubuntu does.** `MS Gothic`, `MS PGothic`,
+  `MS UI Gothic`, `Meiryo UI`, `Microsoft YaHei`, `微软雅黑`, `ＭＳ ゴシック` and
+  `ＭＳ Ｐゴシック` each name the one bundled family Ubuntu draws them with. The fact
+  is from its `language-selector-common` 0.225, whose GPL-2+ rules are not copied.
+  The commonest Ubuntu list names all eight. That package also aliases nine more names that
+  BrowserForge's lists of other machines show (`AppleGothic`, `Malgun Gothic`,
+  `맑은 고딕`, `Microsoft JhengHei`, `微軟正黑體`, `SimSun`, `宋体`, `NSimSun`,
+  `新宋体`). No list with the eight reports them, although it has their targets,
+  and we do not know why. They are left out.
 - **macOS TTC weight names are reported.** The confs rewrite `American
   Typewriter Semibold`, `Futura Bold`, `STIX Two Math Regular`, ... to their base
-  family. A real Mac registers those as families but `fc-scan` cannot see them,
-  so the ones whose target is bundled are forced in.
-- **An alias name is essential only where its target is in every base.** A
-  name fonts.conf rewrites renders only through its target, so it joins a base
-  only with it. On Linux, `Calibri` and `Cambria` resolve to Carlito and
-  Caladea, which come with LibreOffice (the `libreoffice` addition) and are in
-  neither Ubuntu base: a draw without that bundle does not have them, as a
-  stock Ubuntu without it does not. Every Linux identity used to claim both,
-  and they rendered only because the bundled-font activation leaked Windows'
-  own Calibri and Cambria to every OS. macOS's `Noto Sans Canadian Aboriginal
-  Regular` left the floor for the same reason (its family is not in every
-  macOS base).
-- **`Twemoji Mozilla` is reportable on Linux** (a CreepJS Linux marker, and
-  Firefox exposes its bundled font to content). Not reported on macOS.
-- One name renders for every Linux identity but is not always reported
-  (`Noto Sans Canadian Aboriginal Regular`) because a real Ubuntu does not report
-  it. `verify-fonts.py` warns rather than fails.
+  family. A real Mac registers those as families but `fc-scan` cannot see them.
+- **`Twemoji Mozilla` is reportable on Linux** (Firefox exposes its bundled font to
+  content). Not reported on macOS.
 
 ## The per-launch draw (`fingerprints._generate_random_font_subset`)
 
-Modelled on how real machines actually differ: one OS-version base, always whole,
-plus independent per-unit draws. Not a uniform percentage of a pool.
+An identity claims **one whole recorded list**, drawn by its weight and never
+changed. A list put together from parts, a base plus independent additions, is a
+combination no real machine may have, and a page that compares an identity's fonts
+with recorded ones can tell: 0 of 500 draws per OS equalled a recorded list before
+(#790), and all 500 do now.
 
-1. **One base, drawn by weight, always complete.** A real machine has all of its
-   OS defaults, so a base is never sampled.
+| OS | recorded lists | kept | share of the recorded weight | families per list |
+|----|---------------:|-----:|-----------------------------:|------------------:|
+| Windows | 55 | 54 | 98.9% | 81–282 |
+| macOS | 12 | 10 | 96.1% | 415–533 |
+| Linux | 67 | 17 | 70.7% | 243–288 |
 
-   | OS | bases (weight / families) |
-   |----|---------------------------|
-   | Windows | `win11` 1.00 / 125 |
-   | macOS | `sonoma` 0.20 / 499 · `tahoe26` 0.65 / 364 · `macos27` 0.15 / 361 |
-   | Linux | `ubuntu2404` 0.45 / 257 · `ubuntu2604` 0.55 / 266 |
+A list is left out when it names a family the bundle does not render, when it
+claims an alias but none of the families that would draw it, when it has no text
+family at all (one Linux list is `Twemoji Mozilla` alone), or when it is a Linux list
+without `Ubuntu`. The alias rule alone drops
+16 Linux lists: 11 claim `Palatino`, `Helvetica Narrow` or `Calibri`, and 5 claim
+`Courier`, without the family Ubuntu's fontconfig draws it with. Claiming the name
+would report a font that measures as the fallback.
 
-   Windows 10 was dropped entirely. macOS 27 differs from 26.6.2 by only three
-   families and is identified by the *absence* of `Noto Sans Brahmi` /
-   `Noto Sans CanAborig`.
-
-2. **The essential floor** (`essential-fonts.json`: 125 / 368 / 272) — the
-   intersection of that OS's bases, so it holds whichever base was drawn.
-
-3. **Per-unit Bernoulli draws, per OS.** Each addition is one independent
-   decision at its own measured probability. `kind: bundle` is atomic — it
-   installs whole or not at all. `kind: alacarte` is piecemeal: on a hit, a
-   size is drawn from its `sizes` distribution and that many families are taken.
-   `requiresLocale` gates a unit on the identity's locale (e.g. `cjk-tc` on
-   `zh-TW`).
-
-   | unit | kind | Windows | macOS | Linux |
-   |------|------|--------:|------:|------:|
-   | `office` | bundle | 0.501 | — | — |
-   | `apple-optional` | bundle | — | 0.818 | — |
-   | `hololens` | bundle | 0.289 | — | — |
-   | `distro-i18n` | bundle | — | — | 0.372 |
-   | `libreoffice` | bundle | 0.075 | — | 0.112 |
-   | `pan-euro` | bundle | 0.024 | — | — |
-   | `cascadia` | bundle | 0.100 | 0.060 | 0.080 |
-   | `meslo` | bundle | 0.040 | 0.040 | 0.060 |
-   | `cjk-tc` | bundle (`zh-TW`) | 0.900 | — | — |
-   | `dev` | à la carte | 0.017 | 0.070 | 0.174 |
-   | `web` | à la carte | 0.158 | 0.270 | 0.195 |
-
-   The Windows rates of `office`, `hololens`, `libreoffice`, `pan-euro`, `dev` and `web` are
-   measured from the pinned fpgen model by `browser/scripts/measure-font-units.py` (8000 seeded
-   draws; a unit is counted by the fonts only it carries; a bundle counts when half of its probed
-   fonts show (a bundle installs whole, so a few of its fonts alone point at other software: one
-   font reads `office` 0.626, a quarter to a half of them 0.503, and a one-font threshold on
-   `libreoffice` reads 0.163 against 0.073 to 0.088 from a quarter up); an à-la-carte rate is corrected for the fonts the model never probes). Each carries
-   the model's tag in the manifest, and `ci/tests/test_font_units.py` fails when the model is
-   bumped and the rates are not re-measured. `meslo` and `cascadia` have no font the model probes,
-   and `cjk-tc` is conditional on a locale the samples do not carry, so they keep their rates.
-   The macOS and Linux columns are not re-measured. A Windows machine with only some of a bundle's
-   fonts is not drawn: 12% of the model's samples show one to a quarter of Office's fonts. Units are drawn
-   independently; the model pairs `web` with `dev` 4.2 times as often as independence would.
-
-   `apple-optional` is one atomic unit rather than base because Apple ships those
-   57 faces as optional Font Book downloads, and the fpgen corpus puts all of
-   them on exactly 81.8% of Macs.
-
-4. **Marker fonts** appended if missing (`_ensure_marker_fonts`).
-
-Resulting list sizes over 20 draws (seeds 0 to 19): 125–282 of 335 (Windows),
-368–492 of 538 (macOS), 276–310 of 358 (Linux).
+- **A Linux list needs `Ubuntu`**, because `font: caption` computes to it for every
+  Linux identity (`font-system-fonts-css2.patch`): a page would see a system font that
+  measures as missing. This drops 32 more lists, from 90.3% of the weight to 70.7%.
+  It is one line in the generator (`SYSTEM_FONT`).
+- **Linux weights are those of Ubuntu's user agents**, because a drawn Linux
+  identity presents Ubuntu's Firefox. They are concentrated: two lists are 87.9% of
+  the draws. An identity with a
+  caller's own Linux user agent draws from the same weights.
+- **Linux voices follow the list.** Each Linux list carries the Ubuntu release its
+  families show (`release`), and the identity has that release's voices. The second
+  commonest list (254 families) has no `Ubuntu Sans`, so it looks older than 24.04,
+  the oldest release we have voices for, and gets 24.04's.
+- **Windows scrollbars follow the list.** One with a Windows 11 font
+  (`windows11MarkerFonts`) has overlay scrollbars, 83.5% of the draws; the others
+  have classic ones. 15.6% (three lists) have `Sans Serif Collection` but no `Segoe
+  UI Variable`, and reading them as Windows 11 is an inference
+  (`font-lists-are-recorded-whole` in `ci/tribal-rules.yml`).
 
 For a **native** identity — the host's own OS — on macOS and Windows the draw
-claims the OS base only, because the real system fonts are the right ones there
-and `font-hijacker.patch` does not activate the bundle. On a Windows host the
-Win11 marker families are *subtracted* when the host cannot render them, rather
-than added when it can; claiming a marker the host lacks is the leak.
+claims `essential-fonts.json` instead, because the real system fonts are the right
+ones there and `font-hijacker.patch` does not activate the bundle: a recorded list
+names families the host may lack. On a Windows host the Windows 11 families are
+*subtracted* when the host cannot render them; claiming one the host lacks is the
+leak.
 
-`python/tests/test_font_distribution.py` covers this: base
-completeness and weights, per-unit probability, bundle atomicity, à-la-carte
-sizing, locale gating, determinism, renderable-only, and that the draw actually
-varies (distinct lists, no single list dominating). Tolerances are binomial, at
-5σ, so they fail on a real shift rather than on noise.
+`python/tests/test_font_distribution.py` covers the draw, and its siblings in
+`typescript/tests/fingerprints.test.ts` and `goapi/pkg/fingerprint` do for the
+other launchers: every draw is a recorded list, each at its weight (binomial, at
+5σ), and the Linux voices are the drawn list's release.
+`ci/tests/test_font_data_matches_manifest.py` checks the data itself.
 
 ## fontconfig parity
 
@@ -354,9 +334,8 @@ cd python && python3 -m pytest -q -k "font or humanize or launch_environment"
 The full run checks, per OS: `fonts.json[os]` ⊆ what `fc-list` publishes (aliases
 resolved via `fc-match`), no file reachable outside that OS's groups, generics
 resolve to a reportable family, an unknown family resolves to the default sans,
-essential / variant / marker ⊆ `fonts.json`, every OS version that reports an
-alias's target reports the alias, 20 draws stay
-inside `fonts.json`, each face stored exactly once, no subfolders, no
+essential / variant ⊆ `fonts.json`, every list of `font-lists.json` and 20 draws
+stay inside `fonts.json`, each face stored exactly once, no subfolders, no
 basename collisions within a package's group set, and `windows-font-table.tsv`
 names exactly the bundle's files, with their sizes, and both Windows tables are for the
 pinned bundle. The
@@ -364,15 +343,10 @@ release runs the full check; every pull request runs `--quick` on the fonts its 
 
 ## Known residue
 
-- **The Linux base over-claims against the recorded corpus.** A draw reports a
-  median ~287 families where real Linux machines in the corpus report ~100. The
-  cause is that the bundle ships fontconfig's `30-metric-aliases`, so
-  Arial/Times/Courier always resolve and must therefore always be reported.
-  Closing it needs either distro base variants or a change to which aliases ship.
-- **The macOS base weights (0.20 / 0.65 / 0.15) are estimates.** There is no
-  version-share data source behind them, unlike the addition probabilities,
-  which are measured. Sonoma's base is inherited and not re-verifiable on
-  current hardware.
+- **Some recorded lists are not drawable.** The bundle cannot render `ZWAdobeF`
+  (Windows), `BIZ UDGothic` and `BIZ UDMincho` (macOS), or a tail of families that
+  single Linux machines report. Those lists are never drawn, so identities
+  under-represent them.
 - **Nothing has been checked in a running browser.** Both invariants above are
   verified at the fontconfig layer, which is the gate on Linux packages. On
   macOS and Windows hosts the gate is the allowlist patch instead, and that has

@@ -1,7 +1,7 @@
 """Journey 9: a Linux claim draws the Linux faces, on every host (#325).
 
 fontconfig answers a Linux identity's named lookups through browser/bundle/
-fontconfig/linux/fonts.conf: Helvetica is Nimbus Sans, Arial is Arimo. Windows
+fontconfig/linux/fonts.conf: Helvetica is Nimbus Sans, Arial is Arimo when the list has it. Windows
 and macOS have no fontconfig, and their flat package also holds the Apple and
 Microsoft files under those names, so a Linux claim there used to draw
 Helvetica.ttc for Helvetica. The browser applies the conf's answer itself

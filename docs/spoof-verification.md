@@ -12,8 +12,8 @@ check a code fact against the tree before you rely on it. Known to have changed 
 - Lesson 3: codepoint fallback is gated now, by `font-hijacker.patch` and
   `font-list-spoofing.patch`.
 - Lesson 8: the Linux conf's generics now prefer Noto and DejaVu faces. A mac list
-  refuses them, and so does a win list unless it drew the LibreOffice fonts
-  (`python/src/camoufox/font-groups.json`).
+  refuses them, and so does a win list unless it is a recorded one with those fonts
+  (`python/src/camoufox/font-lists.json`).
 
 Lessons from the #44 fonts work and after, most of which produced green CI and
 a wrong conclusion. They generalise; read them before asserting that a spoof is

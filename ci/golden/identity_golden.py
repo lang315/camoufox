@@ -219,17 +219,16 @@ def record_fonts():
     cases = []
     for os_name in OS_NAMES + ('plan9',):
         for seed in range(150):
-            locale = None if seed < 100 else ('zh-TW' if seed < 125 else 'en-US')
-            fonts = fp._generate_random_font_subset(os_name, seed=seed, locale=locale)
-            case = {'os': os_name, 'seed': seed, 'locale': locale, 'hash': h(fonts), 'len': len(fonts)}
+            fonts = fp._generate_random_font_subset(os_name, seed=seed)
+            case = {'os': os_name, 'seed': seed, 'hash': h(fonts), 'len': len(fonts)}
             if seed < 2:
                 case['fonts'] = fonts
             cases.append(case)
         for seed in (2**32 - 1, 2**40 + 3):
             fonts = fp._generate_random_font_subset(os_name, seed=seed)
-            cases.append({'os': os_name, 'seed': str(seed), 'locale': None, 'hash': h(fonts), 'len': len(fonts)})
+            cases.append({'os': os_name, 'seed': str(seed), 'hash': h(fonts), 'len': len(fonts)})
         fonts = fp._generate_random_font_subset(os_name, seed=0, native=True)
-        cases.append({'os': os_name, 'seed': 0, 'native': True, 'locale': None, 'hash': h(fonts),
+        cases.append({'os': os_name, 'seed': 0, 'native': True, 'hash': h(fonts),
                       'len': len(fonts), 'fonts': fonts})
     write('fonts.json', {'cases': cases})
 
@@ -700,11 +699,6 @@ def record_presets():
 def record_constants():
     write('constants.json', compress=False, data={
         'fpgenData': fp.FPGEN_DATA,
-        'essentialMacos': fp._ESSENTIAL_FONTS_MACOS,
-        'essentialWindows': fp._ESSENTIAL_FONTS_WINDOWS,
-        'essentialLinux': fp._ESSENTIAL_FONTS_LINUX,
-        'markers': {'macos': fp._MACOS_MARKER_FONTS, 'windows': fp._WINDOWS_MARKER_FONTS,
-                    'linux': fp._LINUX_MARKER_FONTS},
         'windows11Markers': sorted(fp.WINDOWS_11_MARKER_FONTS),
         'plausibleCoreCounts': list(fp.PLAUSIBLE_CORE_COUNTS),
         'modernScreenFloor': list(fp.MODERN_SCREEN_FLOOR),

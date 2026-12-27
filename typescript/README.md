@@ -464,6 +464,12 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 and `from_options` (an object from `launchOptions()` to use as is).
 `launchServer()` also takes `port` and `ws_path`.
 
+**Fonts of an identity.** An identity claims one whole font list recorded from a real machine of its OS, and a Linux
+identity's voices are the ones of the Ubuntu release that list shows. An identity pinned with an
+older version, which put its list together from parts, therefore gets another font list, and on
+Linux other voices, than it had there
+([`font-lists-are-recorded-whole`](../ci/tribal-rules.yml)).
+
 **Saving a pinned identity.** An identity pinned with `fingerprint`, `fingerprint_preset` or a `config`
 naming `navigator.userAgent` draws the same fonts, voices, GPU and media devices on every launch, because
 those draws are seeded from a hash of the pinned value, and the hash includes how each number is written:

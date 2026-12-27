@@ -12,7 +12,7 @@ and records from_fpgen's config. from_fpgen draws window.screenY from the
 same generator only for a screenX outside [-50, 50]; goapi draws it from the
 launch's generator, so such a case records no screenY. `gpu` records the
 vendor and renderer drawn, or the error raised; the WebGL parameters behind
-them are #553's.
+them are #553's. `fonts` records which list of font-lists.json each seed draws (#790).
 """
 
 import json
@@ -107,10 +107,20 @@ def _gpu_cases():
     return out
 
 
+def _font_cases():
+    from camoufox.fingerprints import _generate_random_font_subset
+
+    lists = json.loads((REPO_ROOT / "python/src/camoufox/font-lists.json").read_text(encoding="utf-8"))
+    return [{"os": os_name, "seed": seed,
+             "list": [entry["fonts"] for entry in lists[key]].index(_generate_random_font_subset(os_name, seed=seed))}
+            for os_name, key in (("windows", "win"), ("macos", "mac"), ("linux", "lin"))
+            for seed in (*range(40), 2**32 + 1, 2**53 + 1)]
+
+
 def identity_draw_vectors() -> str:
     state = random.getstate()
     try:
-        vectors = {"generate": _generate_cases(), "gpu": _gpu_cases()}
+        vectors = {"generate": _generate_cases(), "gpu": _gpu_cases(), "fonts": _font_cases()}
     finally:
         random.setstate(state)
     return json.dumps(vectors, indent=1, sort_keys=True, ensure_ascii=False) + "\n"

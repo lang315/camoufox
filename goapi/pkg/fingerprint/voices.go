@@ -233,20 +233,12 @@ func RandomVoices(targetOS, locale string, seed uint64) ([]config.Voice, error) 
 }
 
 // SpeechdGrid is _speechd_grid: the speech-dispatcher grid of the Ubuntu
-// release the identity runs. The release is the identity's first draw from
-// seed, so it is the one RandomFontSubset drew the fonts from.
+// release the identity runs, the one RandomFontSubset's list for seed shows.
 func SpeechdGrid(seed uint64) (config.SpeechdGrid, error) {
-	m, ok := voiceManifests["lin"]
-	if !ok || len(m.Releases) == 0 {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice releases")
-	}
-	release := pickRelease("lin", pyrandom.New(seed))
-	if release == nil {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux release to draw voices for")
-	}
-	r, ok := m.Releases[release.ID]
+	release := pickFontList("lin", seed).Release
+	r, ok := voiceManifests["lin"].Releases[release]
 	if !ok {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", release.ID)
+		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", release)
 	}
 	return r.Speechd, nil
 }

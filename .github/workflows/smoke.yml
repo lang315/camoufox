@@ -7536,9 +7536,8 @@ jobs:
             // mac/win monospace aliases; Monaco is monospaced at 600/1000em
             // next to Menlo's 602 and collapses to the same width at 72px.
             // PingFang HK (855/755) replaced it. Every marker is in exactly one
-            // OS of fonts.json and is always listed by a launch of that OS
-            // (the OS base in essential-fonts.json, or _LINUX_MARKER_FONTS for
-            // Arimo/Tinos). Calibri/Cambria are
+            // OS of fonts.json and is in every font list of that OS
+            // (font-lists.json). Calibri/Cambria are
             // not markers because the Linux metric aliases made them lin-listed
             // too (Carlito/Caladea), so a masked win context in a lin launch
             // could resolve them.
@@ -7563,7 +7562,7 @@ jobs:
               base: baseWidth,
               mac: ['Helvetica Neue', 'Lucida Grande', 'PingFang HK'].filter(probe),
               win: ['Segoe UI', 'Candara', 'Corbel'].filter(probe),
-              lin: ['Arimo', 'Tinos', 'URW Gothic'].filter(probe),
+              lin: ['Nimbus Sans', 'C059', 'URW Gothic'].filter(probe),
               absent: probe('__CamouAbsentRef__0001'),
             };
           }'''
@@ -7575,7 +7574,7 @@ jobs:
           REQUIRED = {
               'mac': ['Helvetica Neue', 'Lucida Grande', 'PingFang HK'],
               'win': ['Segoe UI', 'Candara', 'Corbel'],
-              'lin': ['Arimo', 'Tinos', 'URW Gothic'],
+              'lin': ['Nimbus Sans', 'C059', 'URW Gothic'],
           }
           NARROW = "can only narrow it, never restore a family (#44)"
           BIN = os.environ['CAMOUFOX_BIN']

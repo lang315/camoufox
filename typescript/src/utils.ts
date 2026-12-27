@@ -538,8 +538,8 @@ function generateFontconfig(
 	// the allowlist for direct lookups, but still candidates for glyph fallback.
 	//
 	// The bundle stores each face ONCE, in a directory named for the set of
-	// OSes that use it (L, M, W, LM, LW, MW, LMW) -- see browser/bundle/fonts/groups.json
-	// and browser/scripts/gen-font-groups.py. An OS reads the groups its letter appears
+	// OSes that use it (L, M, W, LM, LW, MW, LMW) -- see
+	// browser/bundle/fonts/groups.json. An OS reads the groups its letter appears
 	// in, so nothing has to be hidden after the fact.
 	let scanDirs: string[] = [];
 	const groupsPath = path.join(fontsDir, "groups.json");

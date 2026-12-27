@@ -279,8 +279,8 @@ def _generate_fontconfig(
     # claiming Linux).
     #
     # The bundle stores each face ONCE, in a directory named for the set of
-    # OSes that use it (L, M, W, LM, LW, MW, LMW) -- see browser/bundle/fonts/groups.json
-    # and browser/scripts/gen-font-groups.py. Storing per-OS instead meant 41% of the
+    # OSes that use it (L, M, W, LM, LW, MW, LMW) -- see
+    # browser/bundle/fonts/groups.json. Storing per-OS instead meant 41% of the
     # bundle was byte-identical copies. An OS reads the four groups its letter
     # appears in, so nothing has to be hidden after the fact: a face Windows
     # must not see is simply not in a group Windows reads.
@@ -2043,7 +2043,7 @@ def launch_options(
                 seed=identity_seed(config, _identity_salt),
                 # host's own OS on macOS/Windows: the real system fonts are used
                 # (font-hijacker.patch keeps the bundle inactive), so only the
-                # OS base is claimed
+                # families every version of the OS ships are claimed
                 native=(target_os in ('mac', 'win') and _host_os_key() == target_os),
             )
         except (OSError, ValueError) as e:
@@ -2167,7 +2167,7 @@ def launch_options(
     # `gfx.bundled-fonts.activate` cannot do it from here (a `once` pref the
     # font list reads before profile prefs apply), so font-hijacker.patch
     # skips the activation itself whenever navigator.platform is the host's;
-    # the font draw above claims only the OS base in that case (`native`).
+    # the font draw above claims only what the OS ships in that case (`native`).
 
     # navigator.doNotTrack and navigator.globalPrivacyControl are pref-backed: the
     # getters, the worker getters and the DNT / Sec-GPC headers all read the same

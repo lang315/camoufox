@@ -217,22 +217,6 @@ const PRESETS_CACHE = new Map<string, PresetBundle>();
 // Fonts
 // ---------------------------------------------------------------------------
 
-// CreepJS OS marker fonts used for OS detection (see fingerprints.py).
-export const MACOS_MARKER_FONTS: readonly string[] =
-	LAUNCHER_CONSTANTS.markerFonts.mac;
-export const LINUX_MARKER_FONTS: readonly string[] =
-	LAUNCHER_CONSTANTS.markerFonts.lin;
-export const WINDOWS_MARKER_FONTS: readonly string[] =
-	LAUNCHER_CONSTANTS.markerFonts.win;
-
-/** Add any missing marker fonts to the font list (in place). */
-function ensureMarkerFonts(fonts: string[], markers: readonly string[]): void {
-	const existing = new Set(fonts);
-	for (const m of markers) {
-		if (!existing.has(m)) fonts.push(m);
-	}
-}
-
 let osFontsCache: Record<string, string[]> | null = null;
 
 /** The full OS font lists (fonts.json). */
@@ -241,20 +225,16 @@ export function loadOsFonts(): Record<string, string[]> {
 	return osFontsCache;
 }
 
-// The OS BASE font sets that must always be reported: every family a real
-// machine of that OS ships by default, intersected with fonts.json (see
-// fingerprints.py for the sources). essential-fonts.json is the file
-// pythonlib reads, so the two launchers cannot disagree on them.
-const ESSENTIAL_FONTS = loadDataFile<Record<"win" | "mac" | "lin", string[]>>(
+// What an identity on its host's own macOS or Windows claims: the families every
+// version of that OS ships (browser/scripts/gen-fonts-json.py). pythonlib reads
+// the same file, so the two launchers cannot disagree on them.
+const ESSENTIAL_FONTS = loadDataFile<Record<TargetOS, string[]>>(
 	"essential-fonts.json",
 );
-export const ESSENTIAL_FONTS_MACOS: readonly string[] = ESSENTIAL_FONTS.mac;
-export const ESSENTIAL_FONTS_WINDOWS: readonly string[] = ESSENTIAL_FONTS.win;
-export const ESSENTIAL_FONTS_LINUX: readonly string[] = ESSENTIAL_FONTS.lin;
 
 /**
- * Fonts only a Windows 11 base has: a Windows identity whose font list
- * contains them presents Windows 11, and the rest of the identity must agree.
+ * Fonts that present Windows 11: a list with one of them gets its overlay
+ * scrollbars, and a native identity on Windows 10 claims none.
  */
 export const WINDOWS_11_MARKER_FONTS: ReadonlySet<string> = new Set(
 	LAUNCHER_CONSTANTS.windows11MarkerFonts,
@@ -348,122 +328,40 @@ function rng(seed: number | bigint | null | undefined): random.Random {
 	return new random.Random(seed ?? null);
 }
 
-interface FontUnit {
-	id: string;
-	kind: "bundle" | "alacarte" | string;
-	prob?: number;
-	fonts: string[];
-	requiresLocale?: string;
-	sizes?: Array<{ n: number; w: number }>;
-}
-
-interface FontBase {
-	id: string;
-	weight?: number;
+interface FontList {
+	/** The share of the OS's recorded machines that have this list. */
+	p: number;
+	/** Linux only: the Ubuntu release whose voices go with the list. */
+	release?: string;
 	fonts: string[];
 }
 
-let fontGroupsCache: Record<string, FontUnit[]> | null = null;
+let fontListsCache: Record<TargetOS, FontList[]> | null = null;
 
-/** The addition units per OS (font-groups.json), each with its own probability. */
-function loadFontGroups(): Record<string, FontUnit[]> {
-	if (!fontGroupsCache) {
-		try {
-			fontGroupsCache =
-				loadDataFile<Record<string, FontUnit[]>>("font-groups.json");
-		} catch (e) {
-			if (!isPyError(e, "OSError", "ValueError")) throw e;
-			FallbackWarning.warn(
-				"Reading font-groups.json",
-				"an OS-version base with no font additions",
-				e,
-			);
-			fontGroupsCache = {};
-		}
-	}
-	return fontGroupsCache;
-}
-
-let fontBasesCache: Record<string, FontBase[]> | null = null;
-
-/** The OS-version bases per OS (font-bases.json), drawn entire by weight. */
-function loadFontBases(): Record<string, FontBase[]> {
-	if (!fontBasesCache) {
-		try {
-			fontBasesCache =
-				loadDataFile<Record<string, FontBase[]>>("font-bases.json");
-		} catch (e) {
-			if (!isPyError(e, "OSError", "ValueError")) throw e;
-			FallbackWarning.warn(
-				"Reading font-bases.json",
-				"only the always-present core fonts as its OS base",
-				e,
-			);
-			fontBasesCache = {};
-		}
-	}
-	return fontBasesCache;
+/** The recorded Firefox font lists per OS (font-lists.json). */
+function loadFontLists(): Record<TargetOS, FontList[]> {
+	fontListsCache ??=
+		loadDataFile<Record<TargetOS, FontList[]>>("font-lists.json");
+	return fontListsCache;
 }
 
 /**
- * Draw the OS version a machine runs (a font-bases.json entry) by its
- * real-world weight (`_pick_release`). It is the identity's first draw, so the
- * font list and the voice list, drawn from the same seed, land on the same
- * version.
+ * The recorded list an identity has, drawn by its weight (`_pick_font_list`).
+ * The fonts and the Linux voices both call it with the identity's seed, so they
+ * are one machine's.
  */
-function pickRelease(osKey: string, r: random.Random): any | null {
-	const bases = loadFontBases()[osKey] ?? [];
-	if (!bases.length) return null;
-	const roll = r.random();
+function pickFontList(
+	osKey: TargetOS,
+	seed: number | bigint | null | undefined,
+): FontList {
+	const lists = loadFontLists()[osKey];
+	const roll = rng(seed).random();
 	let cumulative = 0.0;
-	for (const base of bases) {
-		cumulative += base.weight ?? 0.0;
-		if (roll < cumulative) return base;
+	for (const entry of lists) {
+		cumulative += entry.p;
+		if (roll < cumulative) return entry;
 	}
-	return bases[bases.length - 1];
-}
-
-function localeMatches(
-	locale: string | null | undefined,
-	required: string,
-): boolean {
-	return (locale ?? "").toLowerCase().startsWith(required.toLowerCase());
-}
-
-/** The additions this machine has, each unit judged on its own probability. */
-function drawUnits(
-	osKey: string,
-	r: random.Random,
-	exclude: Set<string>,
-	locale?: string | null,
-): string[] {
-	const out: string[] = [];
-	for (const unit of loadFontGroups()[osKey] ?? []) {
-		const required = unit.requiresLocale;
-		if (required && !localeMatches(locale, required)) continue;
-		if (r.random() >= (unit.prob ?? 0.0)) continue;
-		let members = unit.fonts.filter((f) => !exclude.has(f));
-		if (!members.length) continue;
-		if (unit.kind === "alacarte") {
-			const sizes = unit.sizes?.length
-				? unit.sizes
-				: [{ n: members.length, w: 1.0 }];
-			const roll = r.random() * pySumFloats(sizes.map((s) => s.w));
-			let cumulative = 0.0;
-			let count = sizes[sizes.length - 1].n;
-			for (const size of sizes) {
-				cumulative += size.w;
-				if (roll < cumulative) {
-					count = size.n;
-					break;
-				}
-			}
-			count = Math.max(1, Math.min(count, members.length));
-			members = r.sample(members, count);
-		}
-		out.push(...members);
-	}
-	return out;
+	return lists[lists.length - 1];
 }
 
 /** Whether the host itself ships the OS-version font variant (native identities only). */
@@ -485,77 +383,26 @@ function osKeyOf(targetOs: string): TargetOS {
 }
 
 /**
- * The font list of one plausible machine of the given OS
- * (`_generate_random_font_subset`): one OS-version base by weight, never
- * subsetted, then each addition unit at its own measured probability, then
- * the marker fonts.
+ * The font list of one real machine of the given OS
+ * (`_generate_random_font_subset`): a whole list recorded from Firefox there,
+ * never changed (ci/tribal-rules.yml, font-lists-are-recorded-whole).
  *
- * @param locale gates the units the manifest marks `requiresLocale`.
  * @param native the identity is the host's own OS (macOS / Windows), where the
- *   real system fonts are used: only the OS base is claimed.
+ *   real system fonts are used: only what every version of the OS ships is
+ *   claimed, because a recorded list names families the host may lack.
  */
 export function generateRandomFontSubset(
 	targetOs: string,
 	seed?: number | bigint | null,
 	native = false,
-	locale?: string | null,
 ): string[] {
-	const r = rng(seed);
-	const osFontsData = loadOsFonts();
 	const osKey = osKeyOf(targetOs);
-	const fullList = osFontsData[osKey] ?? osFontsData.mac ?? [];
-
-	let essential: Set<string>;
-	let markers: readonly string[];
-	if (targetOs === "windows") {
-		essential = new Set(ESSENTIAL_FONTS_WINDOWS);
-		markers = WINDOWS_MARKER_FONTS;
-	} else if (targetOs === "linux") {
-		essential = new Set(ESSENTIAL_FONTS_LINUX);
-		markers = LINUX_MARKER_FONTS;
-	} else {
-		essential = new Set(ESSENTIAL_FONTS_MACOS);
-		markers = MACOS_MARKER_FONTS;
-	}
-
-	if (native) {
-		let result = fullList.filter((f) => essential.has(f));
-		const full = new Set(fullList);
-		result.push(
-			...[...essential].filter((f) => !full.has(f)).sort(comparePyStr),
-		);
-		// A native identity may run on a Windows 10 host, which cannot render
-		// the Windows 11 families the base carries.
-		if (targetOs === "windows" && !hostHasVariantFonts(targetOs)) {
-			result = result.filter((f) => !WINDOWS_11_MARKER_FONTS.has(f));
-		}
-		return result;
-	}
-
-	const release = pickRelease(osKey, r);
-	let base: string[] = release ? [...release.fonts] : [];
-	if (!base.length) base = fullList.filter((f) => essential.has(f));
-	const result = [...base];
-	const chosen = new Set(result);
-
-	// The guaranteed floor underneath whichever base was drawn.
-	for (const font of fullList) {
-		if (essential.has(font) && !chosen.has(font)) {
-			result.push(font);
-			chosen.add(font);
-		}
-	}
-
-	// Every addition unit on its own real-world probability, atomically.
-	for (const font of drawUnits(osKey, r, chosen, locale)) {
-		if (!chosen.has(font)) {
-			result.push(font);
-			chosen.add(font);
-		}
-	}
-
-	ensureMarkerFonts(result, markers);
-	return result;
+	if (!native) return [...pickFontList(osKey, seed).fonts];
+	// A Windows 10 host cannot render the Windows 11 families.
+	const lacksWindows11 = osKey === "win" && !hostHasVariantFonts(targetOs);
+	return ESSENTIAL_FONTS[osKey].filter(
+		(f) => !(lacksWindows11 && WINDOWS_11_MARKER_FONTS.has(f)),
+	);
 }
 
 // ---------------------------------------------------------------------------
@@ -739,11 +586,8 @@ export interface SpeechdGrid {
  * (`_speechd_grid`).
  */
 function speechdGrid(seed?: number | bigint | null): SpeechdGrid {
-	const release = pickRelease("lin", rng(seed));
-	const releases = loadVoiceManifests().lin.releases;
-	return release
-		? releases[release.id].speechd
-		: (Object.values(releases)[0] as any).speechd;
+	const { release } = pickFontList("lin", seed);
+	return loadVoiceManifests().lin.releases[release as string].speechd;
 }
 
 /**
@@ -770,6 +614,13 @@ export function drawVoiceConfig(
 	if (osKeyOf(targetOs) === "lin")
 		return { "voices:speechd": speechdGrid(seed) };
 	return { voices: generateRandomVoiceSubset(targetOs, locale, seed) };
+}
+
+function localeMatches(
+	locale: string | null | undefined,
+	required: string,
+): boolean {
+	return (locale ?? "").toLowerCase().startsWith(required.toLowerCase());
 }
 
 /**
@@ -1827,16 +1678,7 @@ export function fromPreset(
 			presetKey,
 		);
 		if (pyTruthy(preset.fonts)) {
-			const fonts = [...(preset.fonts as string[])];
-			ensureMarkerFonts(
-				fonts,
-				{
-					macos: MACOS_MARKER_FONTS,
-					windows: WINDOWS_MARKER_FONTS,
-					linux: LINUX_MARKER_FONTS,
-				}[targetOs] ?? MACOS_MARKER_FONTS,
-			);
-			config.fonts = fonts;
+			config.fonts = [...(preset.fonts as string[])];
 		}
 	}
 	try {

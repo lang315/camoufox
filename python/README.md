@@ -426,6 +426,12 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 `NewBrowser` and `AsyncNewBrowser` also take `persistent_context` and
 `from_options` (a dict from `launch_options()` to use as is).
 
+**Fonts of an identity.** An identity claims one whole font list recorded from a real machine of its OS, and a Linux
+identity's voices are the ones of the Ubuntu release that list shows. An identity pinned with an
+older version, which put its list together from parts, therefore gets another font list, and on
+Linux other voices, than it had there
+([`font-lists-are-recorded-whole`](../ci/tribal-rules.yml)).
+
 **Saving a pinned identity.** An identity pinned with `fingerprint`, `fingerprint_preset` or a `config`
 naming `navigator.userAgent` draws the same fonts, voices, GPU and media devices on every launch, because
 those draws are seeded from a hash of the pinned value (`identity_salt`), and the hash includes how each

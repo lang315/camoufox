@@ -3178,14 +3178,14 @@ def test_a_coherent_installed_launch_has_no_problems():
     from ci.run_install import identity_problems
 
     ua = _probe()["navigator"]["userAgent"]
-    assert identity_problems(_probe(), ua, "156.0.1-beta.32", ["Arial", "DejaVu Sans", "Cantarell"]) == []
+    assert identity_problems(_probe(), ua, "156.0.1-beta.32", [["Cantarell"], ["Arial", "DejaVu Sans", "Not Probed"]]) == []
 
 
 def test_an_installed_launch_must_claim_the_browser_it_runs():
     from ci.run_install import identity_problems
 
     ua = "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0"
-    problems = identity_problems(_probe(ua), ua, "156.0.1", ["Arial"])
+    problems = identity_problems(_probe(ua), ua, "156.0.1", [["Arial", "DejaVu Sans"]])
     assert len(problems) == 1 and "Firefox 156.0.1" in problems[0]
 
 
@@ -3193,7 +3193,7 @@ def test_an_installed_launch_must_send_the_user_agent_the_page_sees():
     from ci.run_install import identity_problems
 
     other = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:156.0) Gecko/20100101 Firefox/156.0"
-    problems = identity_problems(_probe(), other, "156.0.1", ["Arial"])
+    problems = identity_problems(_probe(), other, "156.0.1", [["Arial", "DejaVu Sans"]])
     assert len(problems) == 1 and "request's User-Agent" in problems[0]
 
 
@@ -3203,9 +3203,16 @@ def test_an_installed_launch_must_render_the_fonts_it_claims():
     from ci.run_install import identity_problems
 
     ua = _probe()["navigator"]["userAgent"]
-    missing = identity_problems(_probe(fonts={"Arial": False, "DejaVu Sans": True}), ua, "156.0", ["Arial"])
-    assert len(missing) == 1 and "'Arial'" in missing[0]
-    unmeasured = identity_problems(_probe(fonts={"Menlo": True}), ua, "156.0", ["Arial"])
+    lists = [["Arial", "DejaVu Sans"], ["DejaVu Sans", "Ubuntu"]]
+
+    def problems(**fonts):
+        return identity_problems(_probe(fonts={k.replace("_", " "): v for k, v in fonts.items()}), ua, "156.0", lists)
+
+    assert problems(Arial=True, DejaVu_Sans=True, Ubuntu=False) == []
+    assert problems(Arial=True, DejaVu_Sans=True, Ubuntu=True) == [], "a released browser renders unlisted aliases"
+    for seen in ({"Arial": False, "DejaVu_Sans": True, "Ubuntu": False}, {"Arial": True, "DejaVu_Sans": False, "Ubuntu": True}):
+        assert len(problems(**seen)) == 1 and "no recorded font list" in problems(**seen)[0]
+    unmeasured = problems(Menlo=True)
     assert len(unmeasured) == 1 and "none of the fonts" in unmeasured[0]
 
 

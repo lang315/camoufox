@@ -1,70 +1,62 @@
 package fingerprint
 
 import (
-	"math/rand/v2"
+	"math"
+	"reflect"
 	"slices"
 	"testing"
 )
 
-// Every non-native draw is one machine pythonlib's model can produce (#185):
-// one whole OS base, the essential floor, the markers, and otherwise only
-// members of addition units.
-func TestFontDrawIsOneMachineOfPythonlibsModel(t *testing.T) {
-	all, err := loadFonts()
-	if err != nil {
-		t.Fatal(err)
-	}
+// Every non-native draw is one whole recorded list, drawn at its weight, and the
+// Linux voices of the same seed are the release that list shows (#790).
+func TestFontDrawIsAWholeRecordedList(t *testing.T) {
+	const n = 1500
 	for _, osName := range []string{"windows", "macos", "linux"} {
-		key := osKey(osName)
-		allowed := setOf(essentialFonts[key])
-		for _, f := range launcher.MarkerFonts[key] {
-			allowed[f] = true
-		}
-		for _, u := range fontUnits[key] {
-			for _, f := range u.Fonts {
-				allowed[f] = true
-			}
-		}
-		inFull := setOf(all[key])
-		rng := rand.New(rand.NewPCG(11, 12))
-		for i := range 300 {
-			fonts, err := RandomFontSubset(osName, false, rng.Uint64())
+		lists := fontLists[osKey(osName)]
+		seen := make([]int, len(lists))
+		releases := map[string]bool{}
+		for seed := range uint64(n) {
+			fonts, err := RandomFontSubset(osName, false, seed)
 			if err != nil {
 				t.Fatal(err)
 			}
-			got := setOf(fonts)
-			// A base can be a subset of another (Ubuntu 24.04's of 26.04's), so
-			// every base present in full counts.
-			baseFonts := map[string]bool{}
-			for _, b := range fontBases[key] {
-				if !slices.ContainsFunc(b.Fonts, func(f string) bool { return !got[f] }) {
-					for _, f := range b.Fonts {
-						baseFonts[f] = true
-					}
-				}
+			i := slices.IndexFunc(lists, func(l fontList) bool { return slices.Equal(l.Fonts, fonts) })
+			if i < 0 {
+				t.Fatalf("%s seed %d: the draw is no recorded list", osName, seed)
 			}
-			if len(baseFonts) == 0 {
-				t.Fatalf("%s draw %d: no OS base is present in full", osName, i)
+			seen[i]++
+			if osName != "linux" {
+				continue
 			}
-			for _, f := range essentialFonts[key] {
-				if inFull[f] && !got[f] {
-					t.Fatalf("%s draw %d: essential %q missing", osName, i, f)
-				}
+			releases[lists[i].Release] = true
+			grid, err := SpeechdGrid(seed)
+			if err != nil {
+				t.Fatal(err)
 			}
-			for _, f := range launcher.MarkerFonts[key] {
-				if !got[f] {
-					t.Fatalf("%s draw %d: marker %q missing", osName, i, f)
-				}
-			}
-			for _, f := range fonts {
-				if !baseFonts[f] && !allowed[f] {
-					t.Fatalf("%s draw %d: %q is in no base, unit, marker or essential list", osName, i, f)
-				}
-			}
-			if len(got) != len(fonts) {
-				t.Fatalf("%s draw %d: duplicate families", osName, i)
+			if !reflect.DeepEqual(grid, voiceManifests["lin"].Releases[lists[i].Release].Speechd) {
+				t.Fatalf("seed %d: the voices are not %s's, the release of the drawn list", seed, lists[i].Release)
 			}
 		}
+		for i, l := range lists {
+			slack := 5*math.Sqrt(l.P*(1-l.P)/n) + 1.0/n
+			if got := float64(seen[i]) / n; math.Abs(got-l.P) > slack {
+				t.Errorf("%s list %d: drawn %.4f of the time, recorded %.4f", osName, i, got, l.P)
+			}
+		}
+		if osName == "linux" && len(releases) != len(voiceManifests["lin"].Releases) {
+			t.Errorf("only the releases %v were drawn", releases)
+		}
+	}
+}
+
+func TestACallerCannotChangeTheRecordedList(t *testing.T) {
+	first, err := RandomFontSubset("windows", false, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first[0] = "My Font"
+	if again, _ := RandomFontSubset("windows", false, 1); again[0] == "My Font" {
+		t.Fatal("a draw shares its slice with the recorded list")
 	}
 }
 
@@ -102,31 +94,3 @@ func TestNativeWindowsDrawOnAWindows10Host(t *testing.T) {
 		}
 	}
 }
-
-// fontconfig's metric-alias rule names Carlito for Calibri and Caladea for Cambria and installs
-// neither, so a Linux machine without them does not have the names (#318).
-func TestLinuxDrawClaimsCalibriAndCambriaOnlyWithTheirTargets(t *testing.T) {
-	rng := rand.New(rand.NewPCG(11, 12))
-	claimed := map[string]int{}
-	for i := range 1500 {
-		fonts, err := RandomFontSubset("linux", false, rng.Uint64())
-		if err != nil {
-			t.Fatal(err)
-		}
-		got := setOf(fonts)
-		for alias, target := range map[string]string{"Calibri": "Carlito", "Cambria": "Caladea"} {
-			if got[alias] {
-				claimed[alias]++
-				if !got[target] {
-					t.Fatalf("draw %d claims %s without %s", i, alias, target)
-				}
-			}
-		}
-	}
-	for _, alias := range []string{"Calibri", "Cambria"} {
-		if claimed[alias] == 0 {
-			t.Errorf("%s is never claimed (else VACUOUS)", alias)
-		}
-	}
-}
-
