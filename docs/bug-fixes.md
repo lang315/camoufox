@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #891: a test expected a 400 px window, and drew one 200 px high
+
+- **Symptom**: `test_drawn_window_fits_the_visible_frame` failed once (run 52151413914): `window.outerHeight` 200, expected 400.
+- **Cause**: the test. `window.outerHeight` is in CSS pixels and the visible frame in monitor pixels, so a drawn identity at ratio 2 rightly gets 200, at 1.5 266. Its draw was unseeded.
+- **Fix**: the test sets the drawn ratio (1, 1.5, 2) and checks that the window is the tallest one the frame holds at the claimed ratio. The launcher is not changed.
+- **Evidence**: before, 21 of 300 runs of the test body on a Mac drew under 400. After, it passes; with the frame fit left out all three ratios fail, and with the ratio ignored 1.5 and 2 fail.
+- **What misled**: no recorded Firefox window is under 400 px high, which made 200 look like a launcher fault.
+
 ## #881: a caller's screen left a window larger than the screen
 
 - **Symptom**: `config={"screen.width": 1920, "screen.height": 1080}` launched with a Windows identity gave `screen.availHeight` 1080 and a `window.outer` of 2576x1416, in all three launchers. A caller's window left a drawn `screenY` of -1088.
