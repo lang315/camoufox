@@ -75,6 +75,9 @@ VIEWS = [
     ({"width": 1366, "height": 768}, {"outer": [1920, 1050], "inner": [None, None], "screen": [1920, 1080]}),
     ({"width": 1366, "height": 768}, {"outer": [1920, 1050], "inner": [1904, 950], "screen": [1920, 1080]}),
     ({"width": 1920, "height": 1080, "devicePixelRatio": 1.25}, {"outer": [2560, 1400], "inner": [None, None], "screen": [None, None]}),
+    # The recorded frame caps the viewport inside the available screen (#882).
+    ({"width": 1920, "height": 1080}, {"outer": [1920, 1080], "inner": [None, None], "screen": [1920, 1080], "frame": [0, 85]}),
+    ({"width": 1920, "height": 1080}, {"outer": [1920, 1032], "inner": [1920, 1000], "screen": [1920, 1080], "frame": [16, 93]}),
 ]
 
 

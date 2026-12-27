@@ -33,6 +33,13 @@
   "macEloquenceVoices": ["Eddy", "Flo", "Grandma", "Grandpa", "Reed", "Rocko", "Sandy", "Shelley"],
   "baselineTaskbarHeight": {"win": 48, "mac": 76, "lin": 0},
   "baselineMultiTouchPoints": 5,
+  "windowFrame": {
+    "measured": "outer - inner [width, height] on v159.0-beta.35-fork.12, Linux and Windows hosts, e2e run 52163810080 (#882)",
+    "headless": {"win": [16, 93], "mac": [0, 85], "lin": [52, 137], "linMaximized": [0, 85]},
+    "virtualDisplay": [0, 85],
+    "windowsHost": {"win": [16, 81], "mac": [16, 81], "lin": [16, 93]},
+    "largest": [52, 137]
+  },
   "minDesktopScreenWidth": 1024,
   "cachePrefs": {
     "browser.sessionhistory.max_total_viewers": -1,

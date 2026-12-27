@@ -269,8 +269,8 @@
    },
    "launch_window": null,
    "viewport": {
-    "width": 1920,
-    "height": 1052
+    "width": 1868,
+    "height": 867
    },
    "device_scale_factor": null,
    "claims_screen": [
@@ -286,8 +286,8 @@
    },
    "launch_window": null,
    "viewport": {
-    "width": 1440,
-    "height": 600
+    "width": 1388,
+    "height": 387
    },
    "device_scale_factor": 2,
    "claims_screen": [
@@ -316,7 +316,7 @@
    },
    "viewport": {
     "width": 1280,
-    "height": 900
+    "height": 867
    },
    "device_scale_factor": null,
    "claims_screen": [
@@ -345,7 +345,7 @@
    },
    "viewport": {
     "width": 1280,
-    "height": 1040
+    "height": 867
    },
    "device_scale_factor": null,
    "claims_screen": [
@@ -373,8 +373,8 @@
     ]
    },
    "viewport": {
-    "width": 1920,
-    "height": 1050
+    "width": 1868,
+    "height": 867
    },
    "device_scale_factor": null,
    "claims_screen": [
@@ -402,8 +402,8 @@
     ]
    },
    "viewport": {
-    "width": 1904,
-    "height": 950
+    "width": 1868,
+    "height": 867
    },
    "device_scale_factor": null,
    "claims_screen": [
@@ -432,10 +432,76 @@
     ]
    },
    "viewport": {
-    "width": 1920,
-    "height": 1052
+    "width": 1868,
+    "height": 867
    },
    "device_scale_factor": 1.25,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "launch_window": {
+    "outer": [
+     1920,
+     1080
+    ],
+    "inner": [
+     null,
+     null
+    ],
+    "screen": [
+     1920,
+     1080
+    ],
+    "frame": [
+     0,
+     85
+    ]
+   },
+   "viewport": {
+    "width": 1920,
+    "height": 919
+   },
+   "device_scale_factor": null,
+   "claims_screen": [
+    1920,
+    1080
+   ]
+  },
+  {
+   "screen": {
+    "width": 1920,
+    "height": 1080
+   },
+   "launch_window": {
+    "outer": [
+     1920,
+     1032
+    ],
+    "inner": [
+     1920,
+     1000
+    ],
+    "screen": [
+     1920,
+     1080
+    ],
+    "frame": [
+     16,
+     93
+    ]
+   },
+   "viewport": {
+    "width": 1904,
+    "height": 911
+   },
+   "device_scale_factor": null,
    "claims_screen": [
     1920,
     1080

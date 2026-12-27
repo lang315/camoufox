@@ -32,6 +32,7 @@ type contextVectors struct {
 			Outer  [2]uint32  `json:"outer"`
 			Inner  [2]*uint32 `json:"inner"`
 			Screen [2]*uint32 `json:"screen"`
+			Frame  [2]uint32  `json:"frame"`
 		} `json:"launch_window"`
 		Viewport     *struct{ Width, Height uint32 } `json:"viewport"`
 		ClaimsScreen [2]*uint32                      `json:"claims_screen"`
@@ -158,11 +159,12 @@ func TestContextViewMatchesPythonlib(t *testing.T) {
 		if w := c.LaunchWindow; w != nil {
 			lw = &launchWindow{
 				outer:  w.Outer,
+				frame:  w.Frame,
 				inner:  [2]uint32{orZeroU(w.Inner[0]), orZeroU(w.Inner[1])},
 				screen: [2]uint32{orZeroU(w.Screen[0]), orZeroU(w.Screen[1])},
 			}
 		}
-		viewport, screen := contextView([2]uint32{uint32(c.Screen.Width), uint32(c.Screen.Height)}, lw)
+		viewport, screen := contextView([2]uint32{uint32(c.Screen.Width), uint32(c.Screen.Height)}, lw, "macos")
 		var wantViewport [2]uint32
 		if c.Viewport != nil {
 			wantViewport = [2]uint32{c.Viewport.Width, c.Viewport.Height}

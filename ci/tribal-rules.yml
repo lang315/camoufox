@@ -1082,6 +1082,20 @@ rules:
       module: camoufox.utils
       has_callables: [spoofs_window_dimensions, attach_no_viewport_default]
 
+  - id: context-window-fits-available-screen
+    title: A NewContext viewport leaves room for the launch window's frame inside the available screen (#882)
+    check: manual   # python/tests/test_context_geometry.py, typescript/tests/context-geometry.test.ts, goapi/context_window_test.go, e2e/journeys/test_05_contexts.py
+    evidence:
+      - "issue #882; e2e run 52163810080, release v159.0-beta.35-fork.12, 20 contexts per arm: the browser adds 81 to 137 px of height and 0 to 52 of width around a viewport, and contexts were larger than screen.avail* in up to 20 of 20"
+      - "the same run: a context's frame equals its launch window's in every arm, so it follows the launch's claimed OS, head mode and host, not the context's OS"
+    rationale: >-
+      The frame is a table in launcher-constants.json, looked up when the launch
+      window is recorded. Where the launcher cannot know it (a headful window
+      under a desktop's own window manager or on macOS, or a browser it did not
+      launch) it takes the largest measured, which leaves such a window up to 52 px
+      narrower and shorter than it could be. Measure again after a Firefox bump or
+      a change to window-frame-headless.patch.
+
   - id: maximized-linux-window-keeps-its-recorded-height
     title: A headless Linux window recorded shorter than its screen is maximized at that height; upstream fills the screen
     check: automated

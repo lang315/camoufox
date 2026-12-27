@@ -213,7 +213,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 			v.Voices = append(v.Voices, voice.Name)
 		}
 	}
-	plan.viewport, screen = contextView(screen, &b.window)
+	plan.viewport, screen = contextView(screen, &b.window, fingerprint.OSFromPlatform(cfg.NavigatorPlatform))
 	v.ScreenWidth, v.ScreenHeight = screen[0], screen[1]
 	plan.initScript = buildInitScript(v)
 	plan.userAgent = cfg.NavigatorUserAgent
@@ -409,17 +409,40 @@ type contextHost struct {
 // that holds it (#164). 0 is a size the launch config left unset.
 type launchWindow struct {
 	outer, inner, screen [2]uint32
+	// frame is what a window adds around the viewport; {0, 0} is none recorded.
+	frame [2]uint32
 }
 
-func newLaunchWindow(cfg *config.Config) launchWindow {
+// startsMaximized is utils.starts_maximized: CamoufoxWindow.sys.mjs's
+// fillsClaimedScreen for a headless Linux claim, which then has no shadow
+// around it: change both.
+func startsMaximized(cfg *config.Config) bool {
+	availW, availH := orZeroU(cfg.ScreenAvailWidth), orZeroU(cfg.ScreenAvailHeight)
+	if availW == 0 {
+		availW = orZeroU(cfg.ScreenWidth)
+	}
+	if availH == 0 {
+		availH = orZeroU(cfg.ScreenHeight)
+	}
+	outerW, innerW := orZeroU(cfg.WindowOuterWidth), orZeroU(cfg.WindowInnerWidth)
+	return availW > 0 && availH > 0 && (innerW == 0 || innerW == outerW) && orZeroU(cfg.WindowInnerHeight) == 0 &&
+		outerW >= availW && float64(orZeroU(cfg.WindowOuterHeight)) >= 0.9*float64(availH)
+}
+
+func newLaunchWindow(cfg *config.Config, hostOS string, headless, virtualDisplay bool) launchWindow {
 	size := func(p *uint32, unset uint32) uint32 {
 		if p == nil {
 			return unset
 		}
 		return *p
 	}
+	claimed := hostOS
+	if cfg.NavigatorPlatform != "" {
+		claimed = fingerprint.OSFromPlatform(cfg.NavigatorPlatform)
+	}
 	// 1280x1040 is browser-init.patch's window when the config sets none.
 	return launchWindow{
+		frame:  fingerprint.WindowFrame(claimed, hostOS, headless, virtualDisplay, startsMaximized(cfg)),
 		outer:  [2]uint32{size(cfg.WindowOuterWidth, 1280), size(cfg.WindowOuterHeight, 1040)},
 		inner:  [2]uint32{size(cfg.WindowInnerWidth, 0), size(cfg.WindowInnerHeight, 0)},
 		screen: [2]uint32{size(cfg.ScreenWidth, 0), size(cfg.ScreenHeight, 0)},
@@ -466,8 +489,8 @@ func contextIdentity(host *contextHost, os string, preset *fingerprint.Preset) (
 
 // contextView is generate_context_fingerprint's viewport and screen for a
 // context whose identity claims screen, inside the launch window lw (nil: the
-// browser recorded none). A zero viewport is none.
-func contextView(screen [2]uint32, lw *launchWindow) (viewport, claimed [2]uint32) {
+// browser recorded none) for a context of targetOS. A zero viewport is none.
+func contextView(screen [2]uint32, lw *launchWindow, targetOS string) (viewport, claimed [2]uint32) {
 	sw, sh := screen[0], screen[1]
 	if lw != nil && !(sw > 0 && sh > 0 && sw >= lw.outer[0] && sh >= lw.outer[1]) && lw.screen[0] > 0 && lw.screen[1] > 0 {
 		// A screen that cannot hold the launch window claims the launch's own,
@@ -489,6 +512,14 @@ func contextView(screen [2]uint32, lw *launchWindow) (viewport, claimed [2]uint3
 	default:
 		viewport = [2]uint32{sw, uint32(height)}
 	}
+	// The window is the viewport plus its frame, and no desktop shows one larger
+	// than the available screen, which the browser reports by the context's OS (#882).
+	frame := fingerprint.LargestWindowFrame()
+	if lw != nil && lw.frame != [2]uint32{} {
+		frame = lw.frame
+	}
+	viewport[0] = uint32(max(1, min(int64(viewport[0]), int64(sw)-int64(frame[0]))))
+	viewport[1] = uint32(max(1, min(int64(viewport[1]), int64(sh)-int64(fingerprint.TaskbarHeight(targetOS))-int64(frame[1]))))
 	return viewport, claimed
 }
 

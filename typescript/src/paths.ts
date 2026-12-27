@@ -121,6 +121,13 @@ export interface LauncherConstants {
 	macEloquenceVoices: string[];
 	baselineTaskbarHeight: Record<"win" | "mac" | "lin", number>;
 	baselineMultiTouchPoints: number;
+	/** Outer minus inner [width, height] of a window, as measured (#882). */
+	windowFrame: {
+		headless: Record<"win" | "mac" | "lin" | "linMaximized", [number, number]>;
+		virtualDisplay: [number, number];
+		windowsHost: Record<"win" | "mac" | "lin", [number, number]>;
+		largest: [number, number];
+	};
 	minDesktopScreenWidth: number;
 	cachePrefs: Record<string, any>;
 	windowsBehaviourPrefs: Record<string, any>;

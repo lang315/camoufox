@@ -50,6 +50,7 @@ import {
 	identitySeed,
 	loadOsFonts,
 	localeSeed,
+	osKeyOf,
 	presentUbuntuFirefox,
 	raiseScreenToModernFloor,
 	reportedCoreCount,
@@ -61,6 +62,7 @@ import {
 	validateTimezone,
 	WINDOWS_11_MARKER_FONTS,
 	warnAppleSiliconOverHost,
+	windowFrame,
 } from "./fingerprints.js";
 import { getGeolocation } from "./geolocation.js";
 import {
@@ -95,7 +97,7 @@ import {
 	validIPv6,
 } from "./ip.js";
 import { type Geolocation, handleLocales, SELECTOR } from "./locales.js";
-import { INSTALL_DIR, LAUNCHER_CONSTANTS, OS_NAME } from "./paths.js";
+import { INSTALL_DIR, LAUNCHER_CONSTANTS, OS_MAP, OS_NAME } from "./paths.js";
 import {
 	buildFile,
 	effectiveVersionMin,
@@ -1647,6 +1649,26 @@ export function attachCanvasCover(
 }
 
 /**
+ * CamoufoxWindow.sys.mjs's fillsClaimedScreen for a headless Linux claim, which
+ * then has no shadow around it: change both.
+ */
+function startsMaximized(cfg: Record<string, any>): boolean {
+	const outerW = cfg["window.outerWidth"] || 0;
+	const outerH = cfg["window.outerHeight"] || 0;
+	const availW = cfg["screen.availWidth"] || cfg["screen.width"];
+	const availH = cfg["screen.availHeight"] || cfg["screen.height"];
+	const innerW = cfg["window.innerWidth"];
+	return Boolean(
+		availW &&
+			availH &&
+			(!innerW || innerW === outerW) &&
+			!cfg["window.innerHeight"] &&
+			outerW >= availW &&
+			outerH >= 0.9 * availH,
+	);
+}
+
+/**
  * Record the launch window and screen on the browser for NewContext (#164).
  * The launch window is process-wide (browser-init.patch resizes the real
  * window once), so every context shares it. 1280x1040 is browser-init.patch's
@@ -1655,9 +1677,20 @@ export function attachCanvasCover(
 export function attachLaunchWindow(
 	browser: any,
 	fromOptions: Record<string, any>,
+	virtualDisplay = false,
 ): void {
 	const cfg = JSON.parse(camouConfigBlob(fromOptions) || "{}");
+	const platform = cfg["navigator.platform"];
+	const claimed = platform
+		? osKeyOf(targetOsFromPlatform(platform))
+		: OS_MAP[process.platform];
 	browser._camoufoxLaunchWindow = {
+		frame: windowFrame(
+			claimed,
+			Boolean(fromOptions.headless),
+			virtualDisplay,
+			startsMaximized(cfg),
+		),
 		outer: [
 			cfg["window.outerWidth"] || 1280,
 			cfg["window.outerHeight"] || 1040,
