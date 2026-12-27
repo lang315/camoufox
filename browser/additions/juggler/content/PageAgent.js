@@ -365,6 +365,7 @@ export class PageAgent {
       frameId: frame.id(),
       parentFrameId: frame.parentFrame() ? frame.parentFrame().id() : undefined,
       name: frame.name(),
+      isElsewhere: !frame.docShell(),
     });
   }
 

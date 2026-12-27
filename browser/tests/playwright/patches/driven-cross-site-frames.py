@@ -10,19 +10,23 @@ The guard opens a page with a frame of another site (127.0.0.1 and localhost),
 which itself holds a frame of the first site, checks that the frames are in
 processes of their own, and uses them the way a driver does: evaluating,
 locating, clicking, typing, uploading, dragging, touching, moving them between
-processes and taking them away.
+processes and taking them away. Last it makes the frames' processes slow to hear,
+and checks that a navigation still ends with its frames known.
 
     python browser/tests/playwright/patches/driven-cross-site-frames.py
 """
 
+import contextlib
 import http.server
 import itertools
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import resolve_binary, wait_until  # noqa: E402
+from helpers import (  # noqa: E402
+    Marionette, free_port, launch_kwargs, marionette_args, marionette_env, resolve_binary, wait_until)
 
 TOP = """<!doctype html><title>top</title><style>body{margin:0}</style>
 <div style="height:120px">top</div><input id="own">
@@ -43,7 +47,14 @@ MIDDLE = """<!doctype html><title>middle</title><style>body{margin:0}</style>
 INNER = """<!doctype html><title>inner</title><body style="margin:0"><button id="b"
  onclick="window.clicked=true">in</button></body>"""
 PAGES = {"/": TOP, "/middle": MIDDLE, "/inner": INNER, "/next": "<!doctype html><title>next</title>next",
-         "/worker.js": "onmessage = e => postMessage(e.data * 2)"}
+         "/worker.js": "onmessage = e => postMessage(e.data * 2)",
+         # Its frame moves on, then goes, while the page's load waits for it.
+         "/restless": "<!doctype html><title>restless</title><iframe src='http://localhost:%PORT%/next'></iframe>"
+                      "<script>const frame = document.querySelector('iframe'); onload = () => setTimeout(() => {"
+                      "frame.onload = () => frame.remove(); frame.src = 'http://localhost:%PORT%/inner' }, 0)</script>",
+         "/beside-busy": "<!doctype html><title>beside busy</title><iframe src='http://localhost:%PORT%/busy'></iframe>",
+         "/busy": "<!doctype html><script>setInterval(() => { const start = performance.now();"
+                  "while (performance.now() - start < 300); }, 0)</script>"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -235,6 +246,63 @@ def settings(browser, port):
     context.close()
 
 
+# What the browser side sends to an iframe's process comes late, as in a process that is slow to
+# hear: until the first of it arrives, that process holds back what it has to report.
+HOLD_MS = 300
+SLOW_FRAMES = """
+const {JugglerFrameParent} = ChromeUtils.importESModule("resource://gre/modules/juggler/JugglerFrameParent.sys.mjs");
+const {setTimeout} = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+const proto = JugglerFrameParent.prototype;
+const send = Object.getPrototypeOf(proto).sendAsyncMessage;
+proto.sendAsyncMessage = function(...args) {
+  if (!this.browsingContext?.parent)
+    return send.apply(this, args);
+  setTimeout(() => { try { send.apply(this, args) } catch (e) { /* the frame is gone */ } }, %d);
+};
+""" % HOLD_MS
+
+
+def leave_busy(page, top):
+    """Leave for a page whose frame keeps the process that holds /middle too busy to say when it is back."""
+    page.evaluate("document.documentElement.dataset.left = true")
+    # As a link does, or Firefox may drop the page from its cache (#867).
+    with page.expect_navigation(url=top + "beside-busy"):
+        page.evaluate("url => { setTimeout(() => { location.href = url }, 0) }", top + "beside-busy")
+
+
+def slow_frames(port):
+    """When a navigation ends, the driver knows the page's frames, however slow their processes are (#869)."""
+    from camoufox.sync_api import Camoufox
+
+    top = f"http://127.0.0.1:{port}/"
+    marionette_port = free_port()
+    with Camoufox(**launch_kwargs(os="linux", args=marionette_args(), env=marionette_env(), i_know_what_im_doing=True,
+                                  firefox_user_prefs={"marionette.port": marionette_port})) as browser:
+        page = browser.new_page()
+        page.set_default_timeout(15_000)
+        # Its functions live as long as its session.
+        with contextlib.closing(Marionette(marionette_port)) as marionette:
+            marionette.js(SLOW_FRAMES)
+            for step, go in (("goto()", lambda: page.goto(top)), ("reload()", page.reload), ("go_back()", page.go_back)):
+                if step == "go_back()":
+                    leave_busy(page, top)
+                started = time.monotonic()
+                go()
+                took = (time.monotonic() - started) * 1000
+                known = {f.name: f.url for f in page.frames if f.parent_frame}
+                yield f"{step} ends when the page's frames are known", known == {
+                    "outer": f"http://localhost:{port}/middle", "inner": top + "inner"}, (known, f"{took:.0f} ms")
+                yield "and had to wait for them", took >= HOLD_MS, f"{took:.0f} ms"
+            yield "the page came back from the cache", page.evaluate(
+                "document.documentElement.dataset.left") == "true", None
+            leave_busy(page, top)
+            page.go_back(wait_until="commit")
+            page.goto(top + "next")
+            yield "a page that waits for its frames can be left", page.title() == "next", page.url
+            page.goto(top + "restless")
+            yield "nor does it wait for a frame that is gone", wait_until(page, lambda: len(page.frames) == 1), page.frames
+
+
 def main() -> int:
     from camoufox.sync_api import Camoufox
 
@@ -288,6 +356,14 @@ def main() -> int:
                   f"{len(page.frames)} left")
             if not left:
                 failed.append("no isolation")
+        try:
+            for name, passed, detail in slow_frames(port):
+                print(f"{'ok' if passed else 'FAIL'}  {name}" + ("" if passed else f": {detail}"), flush=True)
+                if not passed:
+                    failed.append(name)
+        except Exception as error:
+            print(f"FAIL  slow frames stopped: {type(error).__name__}: {str(error)[:600]}")
+            failed.append("slow frames stopped")
     finally:
         server.shutdown()
     if failed:
