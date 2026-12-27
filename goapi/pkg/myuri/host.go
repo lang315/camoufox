@@ -1,4 +1,4 @@
-// Package myuri is a Go port of the myuri 5.1.0 human-input library
+// Package myuri is a Go port of the myuri 5.1.6 human-input library
 // (@jwriter20/myuri) on cursory-js 2.1.0: the timing and motion of the mouse
 // and the wheel, and the decisions around a click. For one seed and one
 // sequence of calls it asks its Host for the same events, at the same times, as

@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// The goldens are the host calls @jwriter20/myuri 5.1.0 made for these scenarios
+// The goldens are the host calls @jwriter20/myuri 5.1.6 made for these scenarios
 // (testdata/gen/gen.mjs). The port must issue the same calls, floats within 1e-9.
 const tol = 1e-9
 
@@ -35,6 +35,8 @@ type goldenTarget struct {
 	Offset *[2]float64   `json:"offset"`
 	Plans  []*ScrollPlan `json:"plans"`
 	Hits   []*string     `json:"hits"`
+	Frames []string      `json:"frames"` // the frame elements around it, innermost first
+	Views  []FrameView   `json:"views"`  // of a frame element
 }
 
 type goldenOp struct {
@@ -124,13 +126,37 @@ func (t scripted) Offset(context.Context) (float64, float64, bool, error) {
 }
 
 func (t scripted) Plan(_ context.Context, a PlanArgs) (*ScrollPlan, error) {
-	t.r.add("plan", t.name, a.FromX, a.FromY, a.FinishPosition, a.Pad, a.Edge)
+	call := []any{"plan", t.name, a.FromX, a.FromY, a.FinishPosition, a.Pad, a.Edge}
+	call = append(append(call, boxValues(&a.Page)...), boxValues(a.Clip)...)
+	t.r.add(append(append(call, a.Still), boxValues(a.Part)...)...)
 	p := t.spec.Plans[t.r.next(t.name+":plan", len(t.spec.Plans))]
 	if p == nil {
 		return nil, nil
 	}
 	c := *p
 	return &c, nil
+}
+
+// boxValues is a box as gen.mjs records it: its four numbers, or one nil for none.
+func boxValues(b *Box) []any {
+	if b == nil {
+		return []any{nil}
+	}
+	return []any{b.X, b.Y, b.Width, b.Height}
+}
+
+func (t scripted) Frames(context.Context) ([]Frame, error) {
+	t.r.add("frames", t.name)
+	var out []Frame
+	for _, name := range t.spec.Frames {
+		out = append(out, scripted{r: t.r, name: name, spec: t.r.c.Targets[name]})
+	}
+	return out, nil
+}
+
+func (t scripted) View(_ context.Context, shown *Box) (FrameView, error) {
+	t.r.add(append([]any{"view", t.name}, boxValues(shown)...)...)
+	return t.spec.Views[t.r.next(t.name+":view", len(t.spec.Views))], nil
 }
 
 func (t scripted) HitTest(_ context.Context, x, y float64, pressing bool) (string, error) {
@@ -215,8 +241,8 @@ func runGolden(t *testing.T, file string, cases int) {
 	if err := json.Unmarshal(raw, &g); err != nil {
 		t.Fatal(err)
 	}
-	if g.Versions["myuri"] != "5.1.0" || g.Versions["cursory-js"] != "2.1.0" {
-		t.Fatalf("golden recorded from %v, the port tracks myuri 5.1.0 on cursory-js 2.1.0", g.Versions)
+	if g.Versions["myuri"] != "5.1.6" || g.Versions["cursory-js"] != "2.1.0" {
+		t.Fatalf("golden recorded from %v, the port tracks myuri 5.1.6 on cursory-js 2.1.0", g.Versions)
 	}
 	if len(g.Cases) != cases {
 		t.Fatalf("%d cases, want %d seeds", len(g.Cases), cases)
@@ -239,5 +265,6 @@ func runGolden(t *testing.T, file string, cases int) {
 
 func TestGoldenMouse(t *testing.T)  { runGolden(t, "mouse.json", 7) }
 func TestGoldenScroll(t *testing.T) { runGolden(t, "scroll.json", 7) }
+func TestGoldenFrames(t *testing.T) { runGolden(t, "frames.json", 7) }
 func TestGoldenTyping(t *testing.T) { runGolden(t, "typing.json", 4) }
 func TestGoldenKey(t *testing.T)    { runGolden(t, "key.json", 4) }
