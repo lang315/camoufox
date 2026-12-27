@@ -7,8 +7,8 @@ import (
 
 // Scroll planning (scroll-plan.ts, actions.ts). Settings.Scroll.FinishPosition
 // is where the planner puts the target: 0 top, 0.5 middle, 1 bottom of the
-// clear band. The page-side reads are the Target's: myuri runs SCROLL_PLAN_JS and HIT_TEST_JS in the page, and so must
-// whoever implements Target.
+// clear band. The page-side reads are the Target's: myuri runs SCROLL_PLAN_JS and HIT_TEST_JS in the page, and
+// FRAME_VIEW_JS on a frame's element, and so must whoever implements Target and Frame.
 
 const (
 	// scrollPad is the top and bottom margin (px) of the band the target is scrolled into.

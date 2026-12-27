@@ -38,7 +38,6 @@ import {
 	Actions,
 	type DeepPartial,
 	generateProfile,
-	HIT_TEST_JS,
 	type Host,
 	Missed,
 	type MyuriSettings,
@@ -336,7 +335,18 @@ async function clickToFocus(
 	)
 		return;
 	await actions.intoView(locator);
-	if ((await locator.evaluate(HIT_TEST_JS, null, { timeout })) !== null) return;
+	// The click is for the focus alone: a field whose middle is covered, or cut
+	// off by a frame, is filled without it. myuri's own check, frames included.
+	const box = await locator.boundingBox({ timeout });
+	const missed =
+		!box ||
+		(await (actions as any).defaultReaches(
+			locator,
+			box.x + box.width / 2,
+			box.y + box.height / 2,
+			false,
+		));
+	if (missed) return;
 	if (setup.drives("mouse"))
 		await reach(actions, locator, "click", { force: options.force }, timeout);
 	else

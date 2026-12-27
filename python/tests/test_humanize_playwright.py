@@ -277,7 +277,7 @@ class FakeHandle:
         # No timeout: Playwright's ElementHandle.evaluate takes none.
         self.page.handles.append(["evaluate", self.name, expression, arg])
         if expression == HIT_TEST_JS:
-            return self.page.rec.ret(None)
+            return self.page.rec.ret(self.page.frame_cover)
         # Anything else asks a frame element where its window is and what
         # shows of it: all of it, at FRAME.
         view = {"x": FRAME[0], "y": FRAME[1], "width": VIEWPORT[0] - FRAME[0], "height": VIEWPORT[1] - FRAME[1]}
@@ -307,6 +307,8 @@ class FakePage(SelectorMethods):
         # what was asked of frames and handles.
         self.frame_of = {"#framed": FakeFrame(self, self.main_frame, "child")}
         self.handles = []
+        # What covers the frames, as the hit test on a frame's element says it.
+        self.frame_cover = None
         self.mouse = FakeMouse(self)
         self.keyboard = FakeKeyboard(rec)
         self._locator_class = locator_class
@@ -663,6 +665,15 @@ def test_the_click_before_a_fill_is_myuris():
     page.fill("#name", "text")
     kinds = names(browser)
     assert "mouse.move" in kinds and kinds[-2:] == ["mouse.up", "locator.fill"]
+
+
+def test_a_field_in_a_covered_frame_is_filled_without_the_click():
+    # As one covered in the page's own window: the click is for the focus, and the fill needs none.
+    browser, page = attached_page({"mouse": myuri()})
+    page.frame_cover = "<div> intercepts pointer events"
+    page.locator("#framed").fill("text", timeout=3000)
+    kinds = names(browser)
+    assert "mouse.down" not in kinds and kinds[-1] == "locator.fill"
 
 
 def test_myuri_types_into_the_field_it_selected():

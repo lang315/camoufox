@@ -46,7 +46,6 @@ from functools import wraps
 from typing import Any, Callable, Dict, Generator, Mapping, Optional, Tuple
 
 from myuri import Actions, Missed, make_rng, profile_from_seed, run_async, run_sync
-from myuri.page_functions import HIT_TEST_JS
 from playwright._impl._errors import TimeoutError as PlaywrightTimeoutError
 
 from ._warnings import LeakWarning
@@ -312,7 +311,12 @@ def _click_to_focus(setup: _Setup, actions: Actions, locator: Any, params: Mappi
     if not (yield locator.evaluate(FILL_NEEDS_CLICK, timeout=timeout)):
         return
     yield from actions.into_view(locator)
-    if (yield locator.evaluate(HIT_TEST_JS, None, timeout=timeout)) is not None:
+    # The click is for the focus alone: a field whose middle is covered, or cut
+    # off by a frame, is filled without it. myuri's own check, frames included.
+    box = yield locator.bounding_box(timeout=timeout)
+    if box is None or (yield from actions._default_reaches(
+        locator, box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, False,
+    )) is not None:
         return
     if setup.drives('mouse'):
         yield from _reach(actions, locator, 'click', {'force': params.get('force')}, timeout)

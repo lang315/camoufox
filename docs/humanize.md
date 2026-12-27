@@ -77,8 +77,10 @@ For an element in a frame, myuri asks the host for the frame elements around it
 (`frames()`): it wheels the window that can show the element, and the point must
 reach the frame on the page as well as the element in the frame. An element that no
 wheel can bring into view, such as one past the edge of a frame with
-`scrolling="no"`, is a `TimeoutError` with `humanize` on. Playwright's own click
-scrolls to it from script, which no person can do.
+`scrolling="no"`, is a `TimeoutError` when myuri scrolls. Playwright's own scroll
+(`raw()`, or `humanize` off) reaches it from script, which no person can do. The
+click before a `fill` is left out when the field's middle is covered or cut off, in
+a frame as in the page, and the field is filled without it.
 
 ## Seeds
 

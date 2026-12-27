@@ -233,7 +233,7 @@ function fakeBrowser() {
 		}
 		async evaluate(fn: any, arg?: any) {
 			this.owner.handles.push(["evaluate", this.name, fn, arg]);
-			if (fn === HIT_TEST_JS) return null;
+			if (fn === HIT_TEST_JS) return this.owner.frameCover;
 			// Anything else asks a frame element where its window is and what
 			// shows of it: all of it, at FRAME.
 			const view = {
@@ -288,6 +288,8 @@ function fakeBrowser() {
 			"#framed": new FakeFrame(this, this.frame, "child"),
 		};
 		readonly handles: any[][] = [];
+		// What covers the frames, as the hit test on a frame's element says it.
+		frameCover: string | null = null;
 		readonly FakeFrame = FakeFrame;
 		readonly mouse = {
 			move: async (x: number, y: number) => log("mouse.move", x, y),
@@ -687,6 +689,15 @@ describe("myuri", () => {
 		await page.fill("#name", "text");
 		expect(names(browser)).toContain("mouse.move");
 		expect(names(browser).slice(-2)).toEqual(["mouse.up", "locator.fill"]);
+	});
+
+	it("fills a field in a covered frame without the click", async () => {
+		// As one covered in the page's own window: the click is for the focus, and the fill needs none.
+		const { browser, page } = await attachedPage({ mouse: myuri() });
+		page.frameCover = "<div> intercepts pointer events";
+		await page.locator("#framed").fill("text", { timeout: 3000 });
+		expect(names(browser)).not.toContain("mouse.down");
+		expect(names(browser).at(-1)).toBe("locator.fill");
 	});
 
 	it("types into the field it selected", async () => {
