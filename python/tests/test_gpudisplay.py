@@ -404,7 +404,7 @@ class TestLaunch:
 
     def test_a_failed_launch_tears_the_display_down(self, monkeypatch):
         display = mock.Mock()
-        monkeypatch.setattr(sync_api, 'start_virtual_display', lambda headless, debug, kwargs: (display, False))
+        monkeypatch.setattr(sync_api, 'start_virtual_display', lambda *args: (display, False))
         monkeypatch.setattr(sync_api, 'launch_options', mock.Mock(side_effect=RuntimeError('boom')))
 
         with pytest.raises(RuntimeError, match='boom'):

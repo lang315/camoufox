@@ -41,7 +41,7 @@ export const FEATURE_BLOCKED_DEVICE = 4;
 // GPU; missing a name here costs one more probe.
 const LAUNCHER_ENV = ["CAMOU_", "FONTCONFIG_FILE", "MOZ_LOG"];
 // The one CAMOU_ variable that does: the GPU a headless Linux browser draws on.
-const RENDER_NODE_ENV = "CAMOU_HEADLESS_RENDER_NODE";
+export const RENDER_NODE_ENV = "CAMOU_HEADLESS_RENDER_NODE";
 
 /** A GPU as WEBGL_debug_renderer_info reports it: [vendor, renderer]. */
 export type Gpu = [string, string];

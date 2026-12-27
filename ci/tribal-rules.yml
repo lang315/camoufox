@@ -278,6 +278,36 @@ rules:
       with no selector is an error, not a guess: the identity claims the GPU
       that renders, so the card must be the one the caller meant.
 
+  - id: headless-linux-draws-on-the-boot-card
+    title: headless=True on Linux draws on the named GPU, else the only one or the boot card, and that automatic choice never makes the claims worse
+    check: manual   # python/tests/test_headless_gpu.py and its TypeScript and goapi twins
+    evidence:
+      - "issue #799: the browser draws headless on the GPU CAMOU_HEADLESS_RENDER_NODE names, and no launcher named one"
+      - "camoucore 62c48882 and 276a140e: the same choice of card, and a warning in place of an error for several GPUs with no boot card"
+      - "headless-software-webgl.patch: a named node that does not open falls back to llvmpipe, also on a display whose GL works; with no name the browser asks the display"
+    rationale: >-
+      A desktop Firefox on this machine draws on the card the firmware booted on
+      (boot_vga in sysfs), so a headless one does too. gpu-selected-by-pci-address
+      still holds for headless='virtual-gpu', where several GPUs and no name are an
+      error: the caller asked for a GPU there. headless=True asked for none, so the
+      automatic choice never gives a covered canvas, a drawn GPU or a contradicted
+      claim to a launch that has none without it. It is dropped, and no node named,
+      when this user cannot open the node, when the GPU probe on it fails or reads
+      no hardware GPU, when fpgen never recorded that GPU, when the caller's CPU or
+      named GPU contradicts it, and, unprobed, when a GPU is named over an uncovered
+      canvas. A failure is caught only where the launch probes. An identity of
+      another OS claims nothing of the card and keeps it unprobed, because a probe
+      would cost the commonest use, a Windows identity on a Linux server, a second
+      start of the browser; an empty CAMOU_HEADLESS_RENDER_NODE restores software
+      where the driver does not work. Several GPUs and no boot
+      card name none, with a warning. An explicit choice (gpu=, CAMOUFOX_GPU) is
+      kept whatever it costs the identity, fails loudly when the card is not there
+      or does not open, and warns when the probe reads software on it. The caller's own CAMOU_HEADLESS_RENDER_NODE is the
+      more specific, so it wins over CAMOUFOX_GPU, unchecked; beside a gpu= that is
+      another card it is an error. The GPU probe runs with the same variable, so
+      the claim follows the browser, an older build that ignores the name included.
+      DISPLAY stays: this browser uses the named node with a display too.
+
   - id: gpu-use-is-read-from-the-kernel
     title: The GPU display proves rendering by the GPU the kernel accounts, not the renderer string or an open render node
     check: automated

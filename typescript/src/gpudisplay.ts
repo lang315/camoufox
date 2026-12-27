@@ -124,6 +124,8 @@ export interface GpuDevice {
 	kernelDriver: string;
 	/** /dev/nvidia<minor> for the NVIDIA driver, which renders through it. */
 	nvidiaNode: string | null;
+	/** The card the firmware booted on, which a desktop on this machine draws with. */
+	bootVga: boolean;
 }
 
 export function gpuVendor(gpu: GpuDevice): string {
@@ -246,6 +248,7 @@ export function enumerateGpus(root = "/"): GpuDevice[] {
 			kernelDriver,
 			nvidiaNode:
 				kernelDriver === "nvidia" ? nvidiaNode(root, pciAddress) : null,
+			bootVga: read(path.join(device, "boot_vga")) === "1",
 		});
 	}
 	return gpus.sort((a, b) =>
@@ -290,7 +293,7 @@ export function selectGpu(
 ): GpuDevice {
 	if (!gpus.length) {
 		throw new NoGpuFound(
-			"virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver " +
+			"no GPU render node with a PCI address. Is a GPU present, is its driver " +
 				"loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
 		);
 	}
@@ -300,22 +303,75 @@ export function selectGpu(
 	if (!wanted) {
 		if (gpus.length === 1) return gpus[0];
 		throw new AmbiguousGpuSelection(
-			`virtual-gpu: ${gpus.length} GPUs found. Name one with gpu= or ${GPU_ENV_VAR}, ` +
+			`${gpus.length} GPUs found. Name one with gpu= or ${GPU_ENV_VAR}, ` +
 				`preferably by PCI address:\n${listing(gpus)}`,
 		);
 	}
 	const matched = gpus.filter((gpu, i) => matches(i, gpu, wanted));
 	if (!matched.length) {
 		throw new GpuNotFound(
-			`virtual-gpu: no GPU matches '${wanted}'. Available:\n${listing(gpus)}`,
+			`no GPU matches '${wanted}'. Available:\n${listing(gpus)}`,
 		);
 	}
 	if (matched.length > 1) {
 		throw new AmbiguousGpuSelection(
-			`virtual-gpu: '${wanted}' matches ${matched.length} GPUs:\n${listing(gpus, matched)}`,
+			`'${wanted}' matches ${matched.length} GPUs:\n${listing(gpus, matched)}`,
 		);
 	}
 	return matched[0];
+}
+
+/**
+ * Whether this user can open the card's render node for reading and writing, as
+ * the browser has to. Opened, not asked: a container's device rules refuse a
+ * node whose file mode allows it.
+ */
+function opens(root: string, gpu: GpuDevice): boolean {
+	try {
+		fs.closeSync(fs.openSync(path.join(root, gpu.renderNode), "r+"));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The render node of the card a headless: true launch on Linux names with
+ * `selector` (or CAMOUFOX_GPU). One this user cannot open is an error: the
+ * browser would draw in software instead.
+ */
+export function namedRenderNode(
+	selector?: string | number | null,
+	root = "/",
+): string {
+	const gpu = selectGpu(selector, enumerateGpus(root));
+	if (!opens(root, gpu)) {
+		throw new GpuSoftwareFallback(
+			`this user cannot open ${gpu.renderNode} for reading and writing, so a headless browser ` +
+				`would render in software instead of on ${describeGpu(gpu)}. Add the user to the group that owns the ` +
+				"node (usually render), or give the container the device.",
+		);
+	}
+	return gpu.renderNode;
+}
+
+/**
+ * The render node of the card for a headless: true launch on Linux that named
+ * none: the only GPU, else the boot card. Null without one that this user can
+ * open. Several GPUs and no boot card are a warning: a card is never guessed.
+ */
+export function automaticRenderNode(root = "/"): string | null {
+	const gpus = enumerateGpus(root);
+	const found = gpus.length === 1 ? gpus : gpus.filter((gpu) => gpu.bootVga);
+	if (found.length === 1)
+		return opens(root, found[0]) ? found[0].renderNode : null;
+	if (gpus.length) {
+		LeakWarning.warn("headless_gpu_not_named", undefined, {
+			count: gpus.length,
+			gpus: listing(gpus),
+		});
+	}
+	return null;
 }
 
 /**

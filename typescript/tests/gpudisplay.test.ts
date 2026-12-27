@@ -65,6 +65,7 @@ const NVIDIA: GpuDevice = {
 	deviceId: "0x2c02",
 	kernelDriver: "nvidia",
 	nvidiaNode: "/dev/nvidia0",
+	bootVga: false,
 };
 const AMD: GpuDevice = {
 	pciAddress: "0000:6f:00.0",
@@ -74,6 +75,7 @@ const AMD: GpuDevice = {
 	deviceId: "0x744c",
 	kernelDriver: "amdgpu",
 	nvidiaNode: null,
+	bootVga: false,
 };
 const AMD_IGPU: GpuDevice = {
 	pciAddress: "0000:70:00.0",
@@ -83,6 +85,7 @@ const AMD_IGPU: GpuDevice = {
 	deviceId: "0x13c0",
 	kernelDriver: "amdgpu",
 	nvidiaNode: null,
+	bootVga: false,
 };
 const HOST = [NVIDIA, AMD, AMD_IGPU];
 const NOT_WINDOWS = "Xorg is a Linux subject, and Windows has no getuid";

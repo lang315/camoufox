@@ -21,7 +21,8 @@ check)
     shift 3
     [ -d /tmp/.X11-unix ] || mkdir -m 1777 /tmp/.X11-unix # absent until a first X server
     mount -t tmpfs -o mode=1777 tmpfs /tmp/.X11-unix
-    exec {x0}< <(exec "${as_user[@]}" Xvfb :0 -ac -nolisten tcp -nolisten local -screen 0 111x111x24 -displayfd 1 2>/dev/null)
+    # -noreset: a client that connects while the last one's exit resets X0 is refused (#877).
+    exec {x0}< <(exec "${as_user[@]}" Xvfb :0 -ac -noreset -nolisten tcp -nolisten local -screen 0 111x111x24 -displayfd 1 2>/dev/null)
     x0_pid=$!
     trap 'kill "$x0_pid"' EXIT
     read -r -t 30 _ <&"$x0" || { echo "X0 did not start" >&2; exit 1; }

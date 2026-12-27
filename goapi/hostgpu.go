@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
+	"io"
 	"slices"
 	"strings"
 	"sync"
@@ -89,6 +89,35 @@ func probeHostGPU(ctx context.Context, lc *launchConfig) (*gpu, error) {
 	return host, nil
 }
 
+// failedCard is a browser and the render node its GPU probe failed on.
+type failedCard struct{ executablePath, renderNode string }
+
+// failedCards holds this process's failedCard values. A driver that hangs would
+// otherwise hold every launch for the probe's whole bound.
+var failedCards sync.Map
+
+// probeAutomaticCard is hostGPU on a card nobody named, which a failure drops
+// and does not fail the launch. It leaves the launch without the card half of
+// the time the caller has left.
+func probeAutomaticCard(ctx context.Context, lc *launchConfig, card failedCard, warn io.Writer) *gpu {
+	probeCtx := ctx
+	if end, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		probeCtx, cancel = context.WithTimeout(ctx, time.Until(end)/2)
+		defer cancel()
+	}
+	h, err := hostGPU(probeCtx, lc)
+	// A caller who gave up says nothing about the card.
+	if err != nil && ctx.Err() == nil {
+		failedCards.Store(card, true)
+		fmt.Fprintf(warn, "camoufox: probing the host's GPU on %s failed, launching without it: %v\n", card.renderNode, err)
+	}
+	if err != nil {
+		return nil
+	}
+	return h
+}
+
 func readHostGPU(ctx context.Context, opts []Option) (*gpu, error) {
 	b, err := launch(ctx, opts...)
 	if err != nil {
@@ -118,11 +147,7 @@ func readHostGPU(ctx context.Context, opts []Option) (*gpu, error) {
 // probeEnv is the browser's environment without the launcher's own variables,
 // with the virtual display the launch renders on.
 func probeEnv(lc *launchConfig) []string {
-	base := lc.env
-	if len(base) == 0 {
-		base = os.Environ()
-	}
-	env := slices.DeleteFunc(slices.Clone(base), func(e string) bool {
+	env := slices.DeleteFunc(baseEnv(lc), func(e string) bool {
 		return !strings.HasPrefix(e, renderNodeEnv) &&
 			slices.ContainsFunc(launcherEnv, func(p string) bool { return strings.HasPrefix(e, p) })
 	})

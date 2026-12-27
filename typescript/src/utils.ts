@@ -63,12 +63,22 @@ import {
 	warnAppleSiliconOverHost,
 } from "./fingerprints.js";
 import { getGeolocation } from "./geolocation.js";
-import { GPU_PREFS, GpuDisplay, proveGpu, selectGpu } from "./gpudisplay.js";
+import {
+	automaticRenderNode,
+	GPU_ENV_VAR,
+	GPU_PREFS,
+	GpuDisplay,
+	namedRenderNode,
+	proveGpu,
+	selectGpu,
+} from "./gpudisplay.js";
 import {
 	addCanvasPlaceholder,
 	type Gpu,
 	hasCanvasPlaceholder,
 	hostGpu,
+	RENDER_NODE_ENV,
+	rendersOnHardware,
 	setWebgpu,
 } from "./host_rendering.js";
 import { type HumanizeSetting, normalize } from "./humanize.js";
@@ -411,6 +421,8 @@ export const utilsDeps = {
 	setMediaDevicesDefaults,
 	hostGpu,
 	selectGpu,
+	namedRenderNode,
+	automaticRenderNode,
 	// The WebGL draws read fpgen's model, fetched on first use like Python's.
 	firefoxGpus: async (targetOs: string) => {
 		await ensureModel();
@@ -1450,6 +1462,10 @@ export function attachDesktopOnlyWarning<T>(target: T): T {
 /** The machine a browser's contexts must claim: its OS and, if hardware, its GPU. */
 export type HostIdentity = [TargetOS | null, Gpu | null];
 
+/** The render nodes, with the browser, whose GPU probe failed in this process. A
+ * driver that hangs would otherwise hold every launch for the probe's whole bound. */
+export const failedCards = new Set<string>();
+
 /**
  * Whether the canvas is covered, and the host GPU the identity claims.
  *
@@ -1708,11 +1724,12 @@ export function attachNoViewportDefault<T>(target: T): T {
 /** The headless modes NewBrowser and launchServer accept. */
 export type Headless = boolean | "virtual" | "virtual-gpu";
 
-/** The options of the display headless="virtual-gpu" starts. */
+/** The options of the GPU a launch draws on. */
 export interface GpuDisplayOptions {
-	/** The GPU for headless="virtual-gpu": an index, a render or card node, a
-	 * PCI address, vendor:device ids or a vendor name. Defaults to
-	 * $CAMOUFOX_GPU, or the host's only GPU. */
+	/** The GPU for headless="virtual-gpu", and for headless=true on Linux: an
+	 * index, a render or card node, a PCI address, vendor:device ids or a vendor
+	 * name. Defaults to $CAMOUFOX_GPU, or the host's only GPU; headless=true
+	 * then takes the boot card of several. */
 	gpu?: string | number;
 	/** Fail the launch (the default) when the browser on the GPU display does
 	 * not render on the GPU; false warns instead. */
@@ -1720,7 +1737,8 @@ export interface GpuDisplayOptions {
 }
 
 /**
- * Start the display headless="virtual" or "virtual-gpu" asks for.
+ * Start the display headless="virtual" or "virtual-gpu" asks for, or name the
+ * card `gpu` selects to a headless=true launch on Linux.
  *
  * Takes the display's own options out of `options` and points the launch at
  * the display. Returns the display, or null, and the headless value to launch
@@ -1730,6 +1748,7 @@ export async function startVirtualDisplay(
 	headless: Headless | undefined,
 	debug: boolean | undefined,
 	options: LaunchOptions & GpuDisplayOptions,
+	fromOptions?: Record<string, any>,
 ): Promise<[VirtualDisplay | null, boolean | undefined]> {
 	const { gpu, require_gpu } = options;
 	delete options.gpu;
@@ -1745,10 +1764,30 @@ export async function startVirtualDisplay(
 			...GPU_PREFS,
 			...options.firefox_user_prefs,
 		};
-	} else if (gpu !== undefined || require_gpu !== undefined) {
-		throw new ValueError(
-			"gpu and require_gpu apply to headless='virtual-gpu' only",
-		);
+	} else if (require_gpu !== undefined) {
+		throw new ValueError("require_gpu applies to headless='virtual-gpu' only");
+	} else if (gpu !== undefined) {
+		if (headless !== true || utilsDeps.hostOsKey() !== "lin") {
+			throw new ValueError(
+				"gpu applies to headless=true on Linux and headless='virtual-gpu' only",
+			);
+		}
+		if (fromOptions && Object.keys(fromOptions).length) {
+			throw new ValueError(
+				`gpu does nothing with from_options: set ${GPU_ENV_VAR} where launchOptions() builds them`,
+			);
+		}
+		const env = options.env ?? process.env;
+		const node = utilsDeps.namedRenderNode(gpu);
+		const set = env[RENDER_NODE_ENV];
+		if (set !== undefined && set !== node) {
+			throw new ValueError(
+				`gpu='${gpu}' is ${node}, but the environment has ${RENDER_NODE_ENV}='${set}'. ` +
+					"Pass one of them.",
+			);
+		}
+		options.env = { ...env, [RENDER_NODE_ENV]: node } as EnvVars;
+		return [null, headless];
 	} else if (headless === "virtual") {
 		display = new VirtualDisplay(debug ?? false);
 	} else {
@@ -2067,6 +2106,21 @@ export async function launchOptions({
 		env.GDK_BACKEND = "x11";
 		delete env.WAYLAND_DISPLAY;
 		env.MOZ_ENABLE_WAYLAND = "0";
+	}
+
+	// The card a headless browser on Linux draws on. An automatic choice waits
+	// for the rendering plan below, which can refuse it.
+	let automaticNode: string | null = null;
+	if (
+		headless &&
+		utilsDeps.hostOsKey() === "lin" &&
+		env[RENDER_NODE_ENV] === undefined
+	) {
+		if (process.env[GPU_ENV_VAR]?.trim()) {
+			env[RENDER_NODE_ENV] = utilsDeps.namedRenderNode();
+		} else {
+			automaticNode = utilsDeps.automaticRenderNode();
+		}
 	}
 
 	coherence.refuseEmptyIdentity(config);
@@ -2782,14 +2836,57 @@ export async function launchOptions({
 	const namedGpus = [device, claimed].filter(
 		(pair) => pyTruthy(pair[0]) && pyTruthy(pair[1]),
 	) as Gpu[];
-	const [coverCanvas, host] = await planRendering(
-		targetOs,
-		canvas_noise,
-		namedGpus,
-		webglOff,
-		() =>
-			utilsDeps.hostGpu(resolvedExecutable, headless, env, firefox_user_prefs),
-	);
+	let probed = false;
+	let read: Gpu | null = null;
+	const card = `${automaticNode} ${resolvedExecutable}`;
+	const plan = (planEnv: typeof env, automatic = false) =>
+		planRendering(targetOs, canvas_noise, namedGpus, webglOff, async () => {
+			probed = true;
+			read = null;
+			try {
+				read = await utilsDeps.hostGpu(
+					resolvedExecutable,
+					headless,
+					planEnv,
+					firefox_user_prefs,
+				);
+			} catch (error) {
+				if (!automatic) throw error;
+				failedCards.add(card);
+				FallbackWarning.warn(
+					`Probing the host's GPU on ${automaticNode}`,
+					"a launch that names no GPU",
+					error,
+				);
+			}
+			return read;
+		});
+	// A card nobody named never makes the claims worse than naming none does. It
+	// is kept when the probe on it reads a GPU the identity can claim, or,
+	// unprobed, when nothing claimed can contradict its pixels
+	// (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
+	let planned: [boolean, Gpu | null] | null = null;
+	if (automaticNode !== null && !failedCards.has(card)) {
+		planned = await plan({ ...env, [RENDER_NODE_ENV]: automaticNode }, true);
+		const [covered, gpu] = planned;
+		const kept = probed
+			? rendersOnHardware(gpu) &&
+				!coherence.cpuConflict(
+					{ ...config, "webGl:renderer": gpu[1] },
+					targetOs,
+				)
+			: covered || webglOff || !namedGpus.length;
+		if (kept) env[RENDER_NODE_ENV] = automaticNode;
+		else planned = null;
+	}
+	const [coverCanvas, host] = planned ?? (await plan(env));
+	const drew = read as Gpu | null;
+	if (env[RENDER_NODE_ENV] && drew && !rendersOnHardware(drew)) {
+		LeakWarning.warn("headless_gpu_draws_in_software", undefined, {
+			node: env[RENDER_NODE_ENV],
+			renderer: drew[1],
+		});
+	}
 	if (coverCanvas) {
 		addCanvasPlaceholder(firefox_user_prefs);
 		LeakWarning.warn("canvas_noise", i_know_what_im_doing);
