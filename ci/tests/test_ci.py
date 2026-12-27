@@ -3539,11 +3539,13 @@ def test_closing_a_pull_request_or_deleting_a_branch_deletes_the_caches_it_saved
     ccache instead (#500)."""
     workflow = _workflow("cleanup-pr-caches.yml")
     triggers = workflow.get("on") or workflow[True]
-    assert triggers == {"pull_request_target": {"types": ["closed"]}, "delete": None}
+    # GitHub blocks pull_request_target by default in a public repository, so it would start no job.
+    assert triggers == {"pull_request": {"types": ["closed"]}, "delete": None}
     assert workflow["permissions"] == {}
     (job,) = workflow["jobs"].values()
     assert job["permissions"] == {"actions": "write"}
-    assert "github.event.ref_type == 'branch'" in job["if"], "a deleted tag holds no caches"
+    assert job["if"] == "github.event_name == 'pull_request' || github.event.ref_type == 'branch'", (
+        "a closed pull request and a deleted branch; a deleted tag holds no caches")
     assert not any("uses" in step for step in job["steps"]), "must not check out or run pull request code"
     (step,) = job["steps"]
     assert "github.event" not in step["run"], "the event inputs are passed through env, never interpolated"
