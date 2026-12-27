@@ -1,8 +1,8 @@
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index 5b659113f3..82932d796e 100644
+index 2dfa081..e25b919 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
-@@ -22,6 +22,8 @@
+@@ -24,6 +24,8 @@
  #include "mozilla/StaticPrefs_gfx.h"
  #include "mozilla/Utf16.h"
  #include "mozilla/dom/Document.h"
@@ -11,7 +11,7 @@ index 5b659113f3..82932d796e 100644
  #include "mozilla/gfx/Logging.h"
  #include "mozilla/glean/GfxMetrics.h"
  #include "mozilla/intl/OSPreferences.h"
-@@ -2174,10 +2176,32 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
+@@ -2244,10 +2246,32 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
            : nsContentUtils::ShouldResistFingerprinting(
                  "aFontVisibilityProvider is not available",
                  RFPTarget::UseHardcodedFontSubstitutes);
@@ -44,7 +44,7 @@ index 5b659113f3..82932d796e 100644
        keyName = *subst;
      }
    } else {
-@@ -2188,6 +2212,9 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
+@@ -2258,6 +2282,9 @@ bool gfxDWriteFontList::FindAndAddFamiliesLocked(
                                 ? aFontVisibilityProvider->GetFontVisibility()
                                 : FontVisibility::User;
      if (ff && IsVisibleToCSS(*ff, level)) {
@@ -54,3 +54,93 @@ index 5b659113f3..82932d796e 100644
        aOutput->AppendElement(FamilyAndGeneric(ff, aGeneric));
        return true;
      }
+diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
+index 0683b41..867af01 100644
+--- a/gfx/thebes/gfxFcPlatformFontList.cpp
++++ b/gfx/thebes/gfxFcPlatformFontList.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include "gfxFcPlatformFontList.h"
+ 
++#include "FontAliasesLinux.hpp"
++#include "MaskConfig.hpp"
+ #include "SharedFontList-impl.h"
+ #include "gfxFT2Utils.h"
+ #include "gfxFont.h"
+@@ -12,6 +14,7 @@
+ #include "mozilla/FileUtils.h"
+ #include "mozilla/Logging.h"
+ #include "mozilla/dom/FontListManager.h"
++#include "mozilla/dom/NavigatorManager.h"
+ #include "mozilla/Preferences.h"
+ #include "mozilla/Sprintf.h"
+ #include "mozilla/StaticPrefs_gfx.h"
+@@ -2466,6 +2469,24 @@ static bool UseCustomFontconfigLookupsForLocale(const Locale& aLocale) {
+          aLocale.Script().EqualTo("Arab");
+ }
+ 
++// Camoufox (#790): the names a page may ask for although no font list holds
++// them, because the claimed OS answers them itself (docs/fonts-gating.md).
++static bool CamouIsUnlistedName(MaskConfig::SpoofedOS aOS,
++                                const nsACString& aKey) {
++  if (aOS == MaskConfig::SpoofedOS::Windows) {
++    return aKey.EqualsLiteral("ms shell dlg 2");
++  }
++  if (aOS == MaskConfig::SpoofedOS::Linux) {
++    for (const CamouFontAlias* alias = kCamouLinuxAliases; alias->name;
++         ++alias) {
++      if (alias->unlisted && aKey.Equals(alias->name)) {
++        return true;
++      }
++    }
++  }
++  return false;
++}
++
+ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+     FontVisibilityProvider* aFontVisibilityProvider,
+     StyleGenericFontFamily aGeneric, const nsACString& aFamily,
+@@ -2474,11 +2495,24 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+   nsAutoCString familyName(aFamily);
+   ToLowerCase(familyName);
+ 
++  const auto os =
++      aFontVisibilityProvider && aFontVisibilityProvider->IsChrome()
++          ? MaskConfig::SpoofedOS::None
++          : mozilla::dom::NavigatorManager::GetSpoofedOS(
++                mozilla::dom::FontListManager::ContextIdFor(
++                    aFontVisibilityProvider));
++
+   if (!(aFlags & FindFamiliesFlags::eQuotedFamilyName)) {
+     // deprecated generic names are explicitly converted to standard generics
++    // Camoufox (#790): only here. Windows and macOS have no such names, and a
++    // page's quotes do not reach this check ("sans" needs none).
++    const bool hasDeprecatedGenerics = os != MaskConfig::SpoofedOS::Windows &&
++                                       os != MaskConfig::SpoofedOS::MacOS;
+     bool isDeprecatedGeneric = false;
+-    if (familyName.EqualsLiteral("sans") ||
+-        familyName.EqualsLiteral("sans serif")) {
++    if (!hasDeprecatedGenerics) {
++      // an ordinary family name
++    } else if (familyName.EqualsLiteral("sans") ||
++               familyName.EqualsLiteral("sans serif")) {
+       familyName.AssignLiteral("sans-serif");
+       isDeprecatedGeneric = true;
+     } else if (familyName.EqualsLiteral("mono")) {
+@@ -2499,6 +2533,16 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+     }
+   }
+ 
++  // Camoufox (#790): ask the font list about the family the page named, because
++  // the gate in the base class only sees what fontconfig substitutes for it.
++  if (os != MaskConfig::SpoofedOS::None &&
++      !CamouIsUnlistedName(os, familyName) &&
++      !CamouIsFamilyAllowed(aFontVisibilityProvider, familyName)) {
++    LOG_FONTLIST(("CAMOU-FL fc-alias os=%d key=%s allowed=0",
++                  static_cast<int>(os), familyName.get()));
++    return false;
++  }
++
+   // fontconfig allows conditional substitutions in such a way that it's
+   // difficult to distinguish an explicit substitution from other suggested
+   // choices. To sniff out explicit substitutions, compare the substitutions

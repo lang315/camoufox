@@ -2,9 +2,9 @@
 """Verify the font bundle, the per-OS fontconfig and fonts.json agree.
 
 The invariant this guards: every family the Python launcher can REPORT for an
-OS (python/src/camoufox/fonts.json[os], plus the essential, Windows 11 and
-marker fonts in essential-fonts.json and launcher-constants.json beside it) is a
-family the packaged browser can RENDER under that OS's bundled fontconfig. A
+OS (python/src/camoufox/fonts.json[os], which holds every list of
+font-lists.json, plus the fonts in essential-fonts.json and the Windows 11 ones in
+launcher-constants.json beside it) is a family the packaged browser can RENDER under that OS's bundled fontconfig. A
 name that fails this is a reverse leak: the page is told the font exists and then measures the
 fallback.
 
@@ -18,10 +18,11 @@ For each OS it
      fc-match: the alias must resolve to its bundled target);
   3. checks the CSS generics resolve to a family in fonts.json[os];
   3b. checks an unknown family resolves to the default sans (also with --quick);
-  4. checks every essential / variant / marker name is in fonts.json[os], and
-     every OS version that reports an alias's target reports the alias;
-  5. draws _generate_random_font_subset a few times and checks each draw is inside fonts.json[os] and contains the
-     essentials and markers;
+  4. checks every essential / variant name is in fonts.json[os], and warns of an
+     alias fonts.conf rewrites to a reported family that nothing reports;
+  5. checks every list in font-lists.json and a few draws are inside
+     fonts.json[os] (ci/tests/test_font_data_matches_manifest.py checks each
+     list's aliases and generics);
   6. checks scripts/package.py's flattening is safe: no basename collides
      across the OS dirs that share a package, and no OS dir has subfolders;
   7. checks scripts/data/windows-font-table.tsv names exactly the files, with
@@ -44,14 +45,14 @@ import subprocess
 import sys
 import tempfile
 
-from _font_bundle import read_groups, require_bundle
+from _font_bundle import font_key, read_groups, require_bundle
 from package import ascii_name, font_table_problems
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PYTHON_SRC = os.path.join(os.path.dirname(REPO), 'python', 'src')
 PACKAGE = os.path.join(PYTHON_SRC, 'camoufox')
 sys.path.insert(0, PYTHON_SRC)
-from camoufox.fingerprints import _generate_random_font_subset, _load_font_bases, _load_font_groups  # noqa: E402
+from camoufox.fingerprints import _generate_random_font_subset, _load_font_lists  # noqa: E402
 
 OSDIRS = {'win': 'windows', 'mac': 'macos', 'lin': 'linux'}
 GENERICS = ['sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'system-ui']
@@ -234,65 +235,41 @@ def main():
 
             # 4. constants
             essential = essentials[os_key]
-            markers = constants['markerFonts'][os_key]
             # The Windows 11 families: part of the Windows base, and only
             # subtracted on a native host that lacks them.
             variant = constants['windows11MarkerFonts'] if os_key == 'win' else []
-            for label, lst in (('essential', essential), ('marker', markers), ('variant', variant)):
+            for label, lst in (('essential', essential), ('variant', variant)):
                 missing = sorted(set(lst) - rset)
                 if missing:
                     fail(f'{os_key}: {label} names not in fonts.json: {missing}')
                 else:
                     print(f'OK: {len(lst)} {label} names all in fonts.json[{os_key}] ({len(reportable)})')
-            # An unconditional pattern rewrite renders its alias wherever its
-            # TARGET is reported, so every OS version (font-bases.json, plus the
-            # essentials every identity reports) that reports the target must
-            # report the alias too. A target an optional group adds could be
-            # drawn without the alias. Rewrites to an unreported target are
-            # inert (the allowlist blocks the target).
+            # The browser renders an alias only for a list that claims it
+            # (font-hijacker.patch), so one that nothing reports is dead weight.
+            # Rewrites to an unreported target are inert (the allowlist blocks it).
+            # MS Shell Dlg 2 is the form controls' system font, which the browser
+            # lets through for a Windows claim.
             skip = {'MS Shell Dlg 2', 'MONO', 'mono', 'sans', 'sans serif', *GENERICS}
             live = {a: t for a, t in aliases.items() if a not in skip and t in rset}
-            inert = sorted(a for a, t in aliases.items() if a not in skip and t not in rset)
-            unreported = sorted({
-                f'{a} ({base["id"]})'
-                for base in _load_font_bases()[os_key] for a, t in live.items()
-                for reported in [set(base['fonts']) | set(essential)]
-                if t in reported and a not in reported
-            })
-            in_groups = sorted({a for unit in _load_font_groups()[os_key] for a, t in live.items() if t in unit['fonts']})
+            unreported = sorted(set(live) - rset)
             if unreported:
-                # Renderable-but-unreported is the safe direction of the invariant;
-                # it is a hard failure only where the real OS reports the name
-                # (Windows: every box resolves the GDI substitutes; macOS: the TTC
-                # weight names are real families there).
                 (fail if os_key in ('win', 'mac') else warn)(
-                    f'{os_key}: fonts.conf rewrites {unreported} to a target that OS version reports, '
-                    f'so they render there but are not reported (gen-fonts-json.py ALIASES)')
-            if in_groups:
-                fail(f'{os_key}: fonts.conf rewrites {in_groups} to a target a font group adds')
-            if live and not unreported and not in_groups:
-                print(f'OK: {len(live)} live alias rewrites are reported wherever their target is')
-            if inert:
-                print(f'note: {len(inert)} alias rewrites are inert for {os_key} (target not reportable): {inert[:4]}...')
+                    f'{os_key}: fonts.conf rewrites {unreported} to a reported family, but nothing reports '
+                    f'them (gen-fonts-json.py ALIASES)')
+            else:
+                print(f'OK: all {len(live)} live alias rewrites are reportable')
 
-            # 5. draws
+            # 5. the recorded lists, and draws from them
+            lists = _load_font_lists()[os_key]
+            outside = sorted({name for entry in lists for name in entry['fonts']} - rset)
+            if outside:
+                fail(f'{os_key}: font-lists.json reports names outside fonts.json: {outside[:5]}')
             target = {'win': 'windows', 'mac': 'macos', 'lin': 'linux'}[os_key]
-            sizes = []
-            for _ in range(args.draws):
-                draw = _generate_random_font_subset(target)
-                sizes.append(len(draw))
-                if len(set(draw)) != len(draw):
-                    fail(f'{os_key}: draw has duplicates')
-                extra = sorted(set(draw) - rset)
-                if extra:
-                    fail(f'{os_key}: draw reports names outside fonts.json: {extra[:5]}')
-                missing = sorted((set(essential) | set(markers)) - set(draw))
-                if missing:
-                    fail(f'{os_key}: draw lacks essential/marker names: {missing[:5]}')
-                vs = set(variant) & set(draw)
-                if vs and vs != set(variant):
-                    fail(f'{os_key}: variant drawn partially: {sorted(vs)}')
-            print(f'OK: {args.draws} draws inside fonts.json; sizes {min(sizes)}..{max(sizes)} of {len(reportable)} (base {len(essential)})')
+            draws = [_generate_random_font_subset(target) for _ in range(args.draws)]
+            if any(set(draw) - rset for draw in draws):
+                fail(f'{os_key}: a draw reports names outside fonts.json')
+            print(f'OK: {len(lists)} font lists and {args.draws} draws inside fonts.json; '
+                  f'sizes {min(map(len, draws))}..{max(map(len, draws))} of {len(reportable)}')
 
             # A family the bundle lacks (the desktop's UI font, which the
             # browser chrome asks for) falls back to the default sans, as on
@@ -316,7 +293,7 @@ def main():
                     fam = fam.strip()
                     if fam:
                         published.add(fam)
-            pub_lower = {f.lower() for f in published}
+            pub_lower = {font_key(f) for f in published}
             print(f'fc-list publishes {len(published)} families under the {os_key} conf')
 
             # 2b. the group gate: an OS must NOT reach faces outside its groups, or an
@@ -334,19 +311,23 @@ def main():
             else:
                 print(f'OK: {len(scanned)} faces reachable, all inside '
                       f'{"+".join(g for g in read_by[os_key] if g in names)}')
-            unrenderable = [f for f in reportable if f.lower() not in pub_lower]
+            unrenderable = [f for f in reportable if font_key(f) not in pub_lower]
             resolved = []
             for name in list(unrenderable):
                 if name in aliases:
                     got = fc(['fc-match', '--format', '%{family}\n', fc_pattern(name)], conf).split(',')[0].strip()
-                    if got.lower() == aliases[name].lower() and aliases[name] in rset:
+                    if font_key(got) == font_key(aliases[name]) and aliases[name] in rset:
                         resolved.append((name, got))
                         unrenderable.remove(name)
                     else:
                         fail(f'{os_key}: alias {name} resolves to {got!r}, expected {aliases[name]!r} (must be in fonts.json)')
                 elif name in alias_elems:
-                    got = fc(['fc-match', '--format', '%{family}\n', fc_pattern(name)], conf).split(',')[0].strip()
-                    if got.lower() != name.lower() and got in rset:
+                    # The browser walks the substitutes and draws the first the identity's list
+                    # admits, so a bundled face no list names (Arimo) is passed over.
+                    ranked = [line.split(',')[0].strip() for line in fc(
+                        ['fc-match', '-s', '--format', '%{family}\n', fc_pattern(name)], conf).splitlines()]
+                    got = next((f for f in ranked if f in rset), '')
+                    if font_key(got) in {font_key(c) for c in alias_elems[name]} - {font_key(name)}:
                         resolved.append((name, got))
                         unrenderable.remove(name)
                     else:
@@ -376,7 +357,7 @@ def main():
             # rejects and scan-time families in the windows conf
             if os_key == 'win':
                 for fam in ('Sitka Small', 'Segoe UI Variable Text'):
-                    if fam.lower() not in pub_lower:
+                    if font_key(fam) not in pub_lower:
                         fail(f'win: scan-time family {fam} not published (check the <match target="scan"> block)')
                     else:
                         print(f'OK: scan-time family {fam} published')

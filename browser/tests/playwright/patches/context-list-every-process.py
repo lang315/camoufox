@@ -57,11 +57,13 @@ family that renders measures the same under both.
 import asyncio
 import functools
 import http.server
+import json
 import os
 import re
 import sys
 import tempfile
 import threading
+from importlib.resources import files
 from pathlib import Path
 
 PROBE = "Georgia"
@@ -171,8 +173,7 @@ def flush_arm(logdir, ctx):
 
 async def main() -> int:
     from camoufox.async_api import AsyncCamoufox
-    from camoufox.fingerprints import (_load_os_fonts, generate_context_fingerprint,
-                                       get_random_preset)
+    from camoufox.fingerprints import generate_context_fingerprint, get_random_preset
 
     site = tempfile.mkdtemp(prefix="guard149-")
     for name in ("a.html", "b.html"):
@@ -186,7 +187,7 @@ async def main() -> int:
     os.environ["MOZ_LOG"] = "fontlist:4,ProcessIsolation:4,sync,append"
     os.environ["MOZ_LOG_FILE"] = str(logdir / "cfx%PID")
 
-    fonts = sorted(set(_load_os_fonts()["win"]) - {PROBE})
+    fonts = sorted(set(json.loads(files("camoufox").joinpath("fonts.json").read_text(encoding="utf-8"))["win"]) - {PROBE})
     for _ in range(15):
         preset = get_random_preset(os="windows")
         fp_a = generate_context_fingerprint(preset=preset, config_overrides={"fonts": fonts})

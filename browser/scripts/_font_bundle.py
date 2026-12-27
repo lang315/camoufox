@@ -28,8 +28,12 @@ def read_groups(fonts):
     """
     path = os.path.join(fonts, 'groups.json')
     if not os.path.exists(path):
-        sys.exit(f'{path} is missing: run `make fonts-extract`, or scripts/gen-font-groups.py '
-                 f'after changing the bundle')
+        sys.exit(f'{path} is missing: run `make fonts-extract`')
     with open(path, encoding='utf-8') as fh:
         data = json.load(fh)
     return data['groups'], data['readBy']
+
+
+def font_key(name):
+    """A family's key in Gecko's font list: only ASCII is lowercased, so a full-width letter keeps its case."""
+    return name.translate({c: c + 32 for c in range(ord('A'), ord('Z') + 1)})
