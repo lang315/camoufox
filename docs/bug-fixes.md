@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #877: a CI check could not open the X server it had just used
+
+- **Symptom**: `typescript (browser)` failed once (run 52094291774) in `tests/readonly-x11.test.ts`, after the browser had drawn: `xwininfo: error: unable to open display ":0"`.
+- **Cause**: `ci/readonly_x11.sh` started its own `Xvfb :0` without `-noreset`, so the server reset each time its last client left. `check` runs `xwininfo` right after `xdpyinfo`, and a client that connects during the reset is refused.
+- **Fix**: that Xvfb runs with `-noreset`. The launchers' own displays are not changed.
+- **Evidence**: `xdpyinfo` then `xwininfo` in a loop under the script, in `ubuntu:24.04` (Xvfb 21.1.12, arm64) on two CPUs with six busy loops, 60 s per arm. `xwininfo` was refused 154 times of 942 with the old script, 0 of 14773 with the new one, and 249 of 1044 with the old one again.
+- **What misled**: without the busy loops nothing was refused, in about 1000 loops, so an idle machine shows no fault. The only sign there is the speed: with resets the loop runs about 25 times slower.
+
 ## #873: a closed pull request's caches were no longer deleted
 
 - **Symptom**: each closed pull request left its caches behind. #872 left 1.9 GB, which took the repository to 10.3 GB of its 10 GB, where GitHub may evict `main`'s build caches first (#500).
