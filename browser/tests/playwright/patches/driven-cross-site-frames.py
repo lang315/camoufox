@@ -47,7 +47,10 @@ MIDDLE = """<!doctype html><title>middle</title><style>body{margin:0}</style>
 INNER = """<!doctype html><title>inner</title><body style="margin:0"><button id="b"
  onclick="window.clicked=true">in</button></body>"""
 PAGES = {"/": TOP, "/middle": MIDDLE, "/inner": INNER, "/next": "<!doctype html><title>next</title>next",
-         "/worker.js": "onmessage = e => postMessage(e.data * 2)"}
+         "/worker.js": "onmessage = e => postMessage(e.data * 2)",
+         "/beside-busy": "<!doctype html><title>beside busy</title><iframe src='http://localhost:%PORT%/busy'></iframe>",
+         "/busy": "<!doctype html><script>setInterval(() => { const start = performance.now();"
+                  "while (performance.now() - start < 300); }, 0)</script>"}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -259,7 +262,7 @@ def slow_frames(port):
     """When a navigation ends, the driver knows the page's frames, however slow their processes are (#869)."""
     from camoufox.sync_api import Camoufox
 
-    top, away = f"http://127.0.0.1:{port}/", f"http://127.0.0.1:{port}/next"
+    top = f"http://127.0.0.1:{port}/"
     marionette_port = free_port()
     with Camoufox(**launch_kwargs(os="linux", args=marionette_args(), env=marionette_env(), i_know_what_im_doing=True,
                                   firefox_user_prefs={"marionette.port": marionette_port})) as browser:
@@ -270,7 +273,11 @@ def slow_frames(port):
             marionette.js(SLOW_FRAMES)
             for step, go in (("goto()", lambda: page.goto(top)), ("reload()", page.reload), ("go_back()", page.go_back)):
                 if step == "go_back()":
-                    page.goto(away)
+                    page.evaluate("document.documentElement.dataset.left = true")
+                    # As a link does, or Firefox may drop the page (#867). The next page's frame
+                    # keeps the process that holds /middle too busy to say that it is back.
+                    with page.expect_navigation(url=top + "beside-busy"):
+                        page.evaluate("url => { setTimeout(() => { location.href = url }, 0) }", top + "beside-busy")
                 started = time.monotonic()
                 go()
                 took = (time.monotonic() - started) * 1000
@@ -278,6 +285,8 @@ def slow_frames(port):
                 yield f"{step} ends when the page's frames are known", known == {
                     "outer": f"http://localhost:{port}/middle", "inner": top + "inner"}, (known, f"{took:.0f} ms")
                 yield "and had to wait for them", took >= HOLD_MS, f"{took:.0f} ms"
+            yield "the page came back from the cache", page.evaluate(
+                "document.documentElement.dataset.left") == "true", None
 
 
 def main() -> int:
