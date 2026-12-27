@@ -1,5 +1,5 @@
-"""Journey 11: a click on an element in a frame that shows little of it, or that
-something around the frame cuts off (#795)."""
+"""Journey 11: a click on an element in a frame: an ordinary one, one that shows
+little of the element, and one that something around it cuts off (#795)."""
 
 from html import escape
 
@@ -18,7 +18,11 @@ def cases(site):
     """name -> (the page's body, the frames around #hit from the outside in)."""
     same, cross = (TALL.format(src=url("/framed.html")) for url in (site.url, site.url2))
     short = f'<body style="margin:0"><button id="hit" {COUNT} style="width:200px;height:120px;display:block">tall</button>'
+    small = f'<button id="hit" {COUNT} style="position:absolute;left:100px;top:60px;width:80px;height:20px">small</button>'
     return {
+        # Further from the page's corner than the element is wide or high: a press that is off by the frame's position misses it.
+        "an ordinary frame, 100 px from the page's corner": (
+            f'<iframe style="position:absolute;left:100px;top:100px;width:300px;height:200px;border:0" srcdoc="{escape(small)}"></iframe>', 1),
         "a frame shorter than the element": (
             f'<iframe style="position:absolute;left:40px;top:200px;width:300px;height:36px;border:0" srcdoc="{escape(short)}"></iframe>', 1),
         "a tall frame in a short scrolling box": (f'{BEHIND}<div style="{CUT}overflow:auto">{same}</div>', 1),

@@ -370,7 +370,7 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 	});
 
 	// #795; the Python launcher's twin is e2e/journeys/test_11_click_in_frames.py.
-	it("a humanized click reaches an element in a frame that is short or cut off", async () => {
+	it("a humanized click reaches an element in a frame", async () => {
 		const count =
 			'onclick="this.dataset.clicks = +(this.dataset.clicks || 0) + 1"';
 		const at = "position:absolute;left:40px;top:40px;width:300px;border:0";
@@ -378,6 +378,10 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 			`<iframe style="${style}" srcdoc="${`<body style=margin:0><button id=hit ${count} style='${button}'>in the frame</button>`.replaceAll('"', "&quot;")}"></iframe>`;
 		const behind = `<button id="behind" ${count} style="position:absolute;left:0;top:200px;width:500px;height:350px">behind</button>`;
 		const bodies = {
+			"100 px from the page's corner": frame(
+				"position:absolute;left:100px;top:100px;width:300px;height:200px;border:0",
+				"position:absolute;left:100px;top:60px;width:80px;height:20px",
+			),
 			short: frame(`${at};height:36px`, "width:200px;height:120px"),
 			"cut off": `${behind}<div style="${at};height:150px;overflow:auto">${frame("width:280px;height:800px;border:0", "position:absolute;left:20px;top:300px;width:200px;height:40px")}</div>`,
 		};
