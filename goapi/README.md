@@ -385,7 +385,8 @@ the host's OS claims the GPU the browser then draws on, with or without a displa
   this user cannot open the card, or an identity on the host's OS cannot claim its GPU (fpgen never recorded it, `WithCPU` or
   `WithWebGLConfig` contradicts it, or the card gives no hardware WebGL), no card is named, and headless WebGL is the
   display's, or llvmpipe without one. Finding out takes a second GPU probe, one more start of the browser per process.
-  A card whose probe fails is not tried again in that process. That probe takes at most half of the time left in `ctx`.
+  A card whose probe fails is not tried again in that process. That probe takes at most half of the time left in `ctx`,
+  and running out of it counts as a failure: a slow card under a short deadline is not used again in that process.
 - **An identity of another OS** claims nothing of the card, so `Launch` names the card without probing it. If its driver does
   not work headless, set `CAMOU_HEADLESS_RENDER_NODE` to an empty value, which restores software.
 - **A named card that draws in software**, whoever named it, is a warning where `Launch` probes the GPU.
