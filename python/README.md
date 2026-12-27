@@ -260,7 +260,12 @@ browser then draws on.
   (fpgen never recorded it, your `cpu` or `webgl_config` contradicts it, or it
   gives no hardware WebGL). Headless WebGL is then the display's, or llvmpipe
   without one. Finding out takes a second GPU probe, one more start of the
-  browser per process.
+  browser per process. A card whose probe fails is not tried again in that process.
+- **An identity of another OS** claims nothing of the card, so the launch names
+  the card without probing it. If its driver does not work headless, set
+  `CAMOU_HEADLESS_RENDER_NODE` to an empty value, which restores software.
+- **A named card that draws in software**, whoever named it, is a `LeakWarning`
+  where the launch probes the GPU.
 - **Several GPUs, none the boot card and none named:** the launch names no card
   either, and warns.
 - **`CAMOU_HEADLESS_RENDER_NODE` in the browser's environment** wins over
@@ -274,7 +279,9 @@ browser then draws on.
 before, now applies to `headless=True` on Linux too. A value that names no usable
 card fails a launch that used to ignore it, whatever OS the identity has
 (`os='windows'` too), and also where there is no `/dev/dri`, as in a container
-without the device. Unset it there.
+without the device. Unset it there. An
+identity on the host's OS now claims the real GPU, so `NewContext` refuses a preset
+that names llvmpipe there.
 
 #### The GPU display
 

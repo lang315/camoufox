@@ -746,45 +746,55 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
 		probed := false
-		plan := func() (err error) {
+		var read *gpu
+		card := failedCard{lc.executablePath, lc.automaticNode}
+		plan := func(automatic bool) (err error) {
 			lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
 				targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
 				func() (*gpu, error) {
 					probed = true
-					h, err := hostGPU(ctx, lc)
+					if automatic {
+						read = probeAutomaticCard(ctx, lc, card, warn)
+						return read, nil
+					}
+					read, err = hostGPU(ctx, lc)
 					// planRendering covers a named GPU the probe cannot confirm.
 					if err != nil && len(namedGPUs) > 0 {
 						fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
 					}
-					return h, err
+					return read, err
 				},
 			)
 			return err
 		}
-		// A card nobody named never makes a launch worse than one that names none:
-		// it is kept only when the claims do not depend on it, or when the identity
-		// can claim its GPU (`headless-linux-draws-on-the-boot-card` in
-		// ci/tribal-rules.yml).
+		// A card nobody named never makes the claims worse than naming none does. It
+		// is kept when the probe on it reads a GPU the identity can claim, or,
+		// unprobed, when nothing claimed can contradict its pixels
+		// (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
 		kept := false
-		if lc.automaticNode != "" {
+		if _, failed := failedCards.Load(card); lc.automaticNode != "" && !failed {
 			lc.renderNode = renderNodeEnv + lc.automaticNode
-			if err := plan(); err != nil {
-				fmt.Fprintf(warn, "camoufox: probing the host's GPU on %s failed, launching without it: %v\n", lc.automaticNode, err)
-			} else if h := lc.claimedHostGPU; !probed {
-				kept = true
+			if err := plan(true); err != nil {
+				return nil, err
+			}
+			if h := lc.claimedHostGPU; !probed {
+				kept = lc.canvasCovered || webglOff || len(namedGPUs) == 0
 			} else if h != nil && !fingerprint.SoftwareRenderer(h[1]) {
 				onCard := *cfg
 				onCard.WebGLRenderer = h[1]
 				kept = fingerprint.CheckCPU(&onCard, fingerprint.CPU{}, targetOS, "") == nil
 			}
-			if !kept {
-				lc.renderNode = ""
-			}
 		}
 		if !kept {
-			if err := plan(); err != nil {
+			if lc.automaticNode != "" {
+				lc.renderNode = ""
+			}
+			if err := plan(false); err != nil {
 				return nil, err
 			}
+		}
+		if read != nil && fingerprint.SoftwareRenderer(read[1]) {
+			warnGPUDrawsInSoftware(warn, lc, read[1])
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]

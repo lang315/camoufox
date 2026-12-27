@@ -279,7 +279,7 @@ rules:
       that renders, so the card must be the one the caller meant.
 
   - id: headless-linux-draws-on-the-boot-card
-    title: headless=True on Linux draws on the named GPU, else the only one or the boot card, and that automatic choice never makes a launch worse
+    title: headless=True on Linux draws on the named GPU, else the only one or the boot card, and that automatic choice never makes the claims worse
     check: manual   # python/tests/test_headless_gpu.py and its TypeScript and goapi twins
     evidence:
       - "issue #799: the browser draws headless on the GPU CAMOU_HEADLESS_RENDER_NODE names, and no launcher named one"
@@ -290,15 +290,19 @@ rules:
       (boot_vga in sysfs), so a headless one does too. gpu-selected-by-pci-address
       still holds for headless='virtual-gpu', where several GPUs and no name are an
       error: the caller asked for a GPU there. headless=True asked for none, so the
-      automatic choice never makes a launch fail, and never gives a covered canvas
-      or a drawn GPU to a launch that has neither without it. It is dropped, and no
-      node named, when this user cannot open the node, when the GPU probe on it
-      fails or reads no hardware GPU, when fpgen never recorded that GPU, and when
-      the caller's CPU or named GPU contradicts it. An identity of another OS claims
-      nothing of the card, so it keeps the node unprobed. Several GPUs and no boot
+      automatic choice never gives a covered canvas, a drawn GPU or a contradicted
+      claim to a launch that has none without it. It is dropped, and no node named,
+      when this user cannot open the node, when the GPU probe on it fails or reads
+      no hardware GPU, when fpgen never recorded that GPU, when the caller's CPU or
+      named GPU contradicts it, and, unprobed, when a GPU is named over an uncovered
+      canvas. A failure is caught only where the launch probes. An identity of
+      another OS claims nothing of the card and keeps it unprobed, because a probe
+      would cost the commonest use, a Windows identity on a Linux server, a second
+      start of the browser; an empty CAMOU_HEADLESS_RENDER_NODE restores software
+      where the driver does not work. Several GPUs and no boot
       card name none, with a warning. An explicit choice (gpu=, CAMOUFOX_GPU) is
-      kept whatever it costs the identity, and fails loudly when the card is not
-      there or does not open. The caller's own CAMOU_HEADLESS_RENDER_NODE is the
+      kept whatever it costs the identity, fails loudly when the card is not there
+      or does not open, and warns when the probe reads software on it. The caller's own CAMOU_HEADLESS_RENDER_NODE is the
       more specific, so it wins over CAMOUFOX_GPU, unchecked; beside a gpu= that is
       another card it is an error. The GPU probe runs with the same variable, so
       the claim follows the browser, an older build that ignores the name included.

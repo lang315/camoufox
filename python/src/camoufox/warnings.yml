@@ -78,6 +78,13 @@ headless_gpu_not_named: >-
 
     {gpus}
 
+headless_gpu_draws_in_software: >-
+    CAMOU_HEADLESS_RENDER_NODE names {node}, but this headless browser draws in
+    software ({renderer}), not on that GPU. An identity on this host's OS that names
+    no other GPU claims the software renderer. The driver may have no EGL device for
+    the node, or the browser may be older than v159.0-beta.35-fork.10, which ignores
+    the name.
+
 block_images: >-
     Blocking image requests has been reported to cause detection issues on major WAFs.
 

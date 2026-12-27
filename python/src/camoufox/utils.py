@@ -9,7 +9,7 @@ from os import environ, fspath
 from os.path import realpath
 from pathlib import Path
 from pprint import pprint
-from typing import AbstractSet, Any, Callable, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
+from typing import AbstractSet, Any, Callable, Dict, FrozenSet, List, Literal, Optional, Set, Tuple, Union
 
 import numpy as np
 import orjson
@@ -1265,6 +1265,11 @@ def attach_context_defaults(browser: Any, no_viewport_default: bool) -> None:
     driver_defaults.mark(browser)
 
 
+# The (browser, render node) pairs whose GPU probe failed in this process. A
+# driver that hangs would otherwise hold every launch for the probe's whole bound.
+_failed_cards: Set[Tuple[str, str]] = set()
+
+
 def plan_rendering(
     target_os: str,
     canvas_noise: Optional[bool],
@@ -2404,34 +2409,42 @@ def launch_options(
     claimed = (config.get('webGl:vendor', device[0]), config.get('webGl:renderer', device[1]))
     named_gpus = {pair for pair in (device, claimed) if all(pair)}
 
-    def plan(env: Dict[str, Any]) -> Tuple[bool, Optional[Gpu], bool]:
-        """plan_rendering in this environment, and whether it asked the probe."""
-        probed = []
+    def plan(env: Dict[str, Any], automatic: bool = False) -> Tuple[bool, Optional[Gpu], List[Optional[Gpu]]]:
+        """plan_rendering in this environment, and what the probe read if it was asked."""
+        probed: List[Optional[Gpu]] = []
 
         def probe() -> Optional[Gpu]:
-            probed.append(True)
-            return host_gpu(browser_binary, headless, env, firefox_user_prefs)
+            probed.append(None)
+            try:
+                probed[0] = host_gpu(browser_binary, headless, env, firefox_user_prefs)
+            except Exception as e:
+                if not automatic:
+                    raise
+                _failed_cards.add((browser_binary, automatic_node))
+                FallbackWarning.warn(f"Probing the host's GPU on {automatic_node}", 'a launch that names no GPU', e)
+            return probed[0]
 
-        return (*plan_rendering(target_os, canvas_noise, named_gpus, webgl_off, probe), bool(probed))
+        return (*plan_rendering(target_os, canvas_noise, named_gpus, webgl_off, probe), probed)
 
-    # A card nobody named never makes a launch worse than one that names none: it is
-    # kept only when the claims do not depend on it, or when the identity can claim
-    # its GPU (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
-    planned = None
-    if automatic_node:
-        try:
-            planned = plan({**env, RENDER_NODE_ENV: automatic_node})
-        except Exception as e:
-            FallbackWarning.warn(f"Probing the host's GPU on {automatic_node}", 'a launch that names no GPU', e)
-        else:
-            _, host, probed = planned
-            if not probed or renders_on_hardware(host) and not coherence.cpu_conflict(
+    # A card nobody named never makes the claims worse than naming none does. It is
+    # kept when the probe on it reads a GPU the identity can claim, or, unprobed,
+    # when nothing claimed can contradict its pixels
+    # (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
+    kept = False
+    if automatic_node and (browser_binary, automatic_node) not in _failed_cards:
+        cover_canvas, host, probed = plan({**env, RENDER_NODE_ENV: automatic_node}, automatic=True)
+        if probed:
+            kept = renders_on_hardware(host) and not coherence.cpu_conflict(
                 {**config, 'webGl:renderer': host[1]}, target_os
-            ):
-                env[RENDER_NODE_ENV] = automatic_node
-            else:
-                planned = None
-    cover_canvas, host, _ = planned or plan(env)
+            )
+        else:
+            kept = cover_canvas or webgl_off or not named_gpus
+    if kept:
+        env[RENDER_NODE_ENV] = automatic_node
+    else:
+        cover_canvas, host, probed = plan(env)
+    if env.get(RENDER_NODE_ENV) and probed and probed[0] and not renders_on_hardware(probed[0]):
+        LeakWarning.warn('headless_gpu_draws_in_software', node=env[RENDER_NODE_ENV], renderer=probed[0][1])
     if cover_canvas:
         add_canvas_placeholder(firefox_user_prefs)
         LeakWarning.warn('canvas_noise', i_know_what_im_doing)

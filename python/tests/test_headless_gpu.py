@@ -43,6 +43,7 @@ def host(monkeypatch, tmp_path):
     monkeypatch.setattr(utils, '_host_os_key', lambda: 'lin')
     monkeypatch.setattr(utils, 'installed_verstr', lambda: '150.0.2')
     monkeypatch.setattr(utils, 'launch_path', lambda **kw: '/nonexistent/camoufox')
+    monkeypatch.setattr(utils, '_failed_cards', set(), raising=False)
     for name in ('named_render_node', 'automatic_render_node'):
         real = getattr(gpudisplay, name)
         monkeypatch.setattr(utils, name, lambda *a, real=real: real(*a, root=tmp_path))
@@ -50,7 +51,7 @@ def host(monkeypatch, tmp_path):
     def run(cards, env, headless=True, closed=False, on_card=RADEON, without=LLVMPIPE, **options):
         """`closed`: this user cannot open the render nodes. `on_card` and
         `without` are what the probe reads with a render node named and with none."""
-        (tmp_path / 'dev/dri').mkdir(parents=True)
+        (tmp_path / 'dev/dri').mkdir(parents=True, exist_ok=True)
         for pci, vendor, driver, node, boot in cards:
             device = tmp_path / 'sys/devices/pci0000:00' / pci
             device.mkdir(parents=True)
@@ -158,6 +159,40 @@ def test_a_probe_that_fails_on_the_card_does_not_fail_the_launch(launch):
         assert launch([AMD], X11, on_card=TimeoutError('no answer')) == X11
 
 
+@pytest.mark.parametrize('options', [{}, {'webgl_config': RADEON}])
+def test_a_card_whose_probe_failed_is_not_probed_again(host, options):
+    failure = {'on_card': TimeoutError('no answer'), **options}
+    with pytest.warns(FallbackWarning, match='no answer') as caught:
+        _, first = host([AMD], X11, **failure)
+    # Of the launch as it is, not of a canvas placeholder it may not have.
+    texts = [str(w.message) for w in caught if w.category is FallbackWarning]
+    assert len(texts) == 1 and 'names no GPU' in texts[0]
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', FallbackWarning)
+        launched, second = host([], X11, **failure)
+    assert (first, second) == ([{**X11, NODE: '/dev/dri/renderD128'}, X11], [X11])
+    assert shown(launched['env']) == X11
+
+
+@pytest.mark.parametrize('by', ['gpu=', 'CAMOUFOX_GPU', NODE])
+@pytest.mark.parametrize('pinned', [{}, {'webgl_config': RADEON}])
+def test_a_named_card_that_draws_in_software_warns(launch, monkeypatch, by, pinned):
+    node = '/dev/dri/renderD128'
+    if by == 'CAMOUFOX_GPU':
+        monkeypatch.setenv(by, 'amd')
+    with pytest.warns(LeakWarning, match='renderD128.*llvmpipe') as caught:
+        assert launch([AMD], {NODE: node} if by == NODE else {}, on_card=LLVMPIPE,
+                      **({'gpu': 'amd'} if by == 'gpu=' else {}), **pinned) == {NODE: node}
+    assert len([w for w in caught if 'renderD128' in str(w.message)]) == 1
+
+
+@pytest.mark.parametrize('env, on_card', [({}, LLVMPIPE), ({NODE: ''}, LLVMPIPE), ({NODE: '/dev/dri/renderD128'}, RADEON)])
+def test_software_nobody_asked_a_card_for_does_not_warn(launch, env, on_card):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', LeakWarning)
+        launch([AMD], env, on_card=on_card)
+
+
 def test_the_claimed_gpu_is_the_cards(host):
     launched, probed = host([AMD], X11)
     assert probed == [{**X11, NODE: '/dev/dri/renderD128'}]
@@ -165,8 +200,19 @@ def test_the_claimed_gpu_is_the_cards(host):
     assert utils._launch_config(launched)['webGl:renderer'] == RADEON[1]
 
 
+@pytest.mark.parametrize('named', [LLVMPIPE, RADEON])
+@pytest.mark.parametrize('by', ['webgl_config', 'config'])
+def test_a_gpu_named_over_an_uncovered_canvas_does_not_get_the_card(host, named, by):
+    options = {'webgl_config': named} if by == 'webgl_config' else {
+        'config': {'webGl:vendor': named[0], 'webGl:renderer': named[1]}}
+    launched, probed = host([AMD], X11, canvas_noise=False, **options)
+    assert (shown(launched['env']), probed) == (X11, [])
+
+
 @pytest.mark.parametrize('options', [
-    {'os': 'windows'}, {'canvas_noise': True}, {'block_webgl': True},
+    {'os': 'windows'}, {'os': 'windows', 'canvas_noise': False}, {'canvas_noise': True}, {'block_webgl': True},
+    {'canvas_noise': True, 'webgl_config': LLVMPIPE},
+    {'canvas_noise': False, 'webgl_config': LLVMPIPE, 'block_webgl': True},
 ])
 def test_claims_that_do_not_depend_on_the_card_keep_it_unprobed(host, options):
     launched, probed = host([AMD], {}, **options)

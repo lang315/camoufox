@@ -147,6 +147,7 @@ describe.skipIf(process.platform === "win32")(
 			deps.hostOsKey = () => "lin";
 			deps.namedRenderNode = (gpu) => namedRenderNode(gpu, root);
 			deps.automaticRenderNode = () => automaticRenderNode(root);
+			utils.failedCards?.clear();
 		});
 		afterEach(() => {
 			restoreDeps();
@@ -253,6 +254,49 @@ describe.skipIf(process.platform === "win32")(
 			expect(warned.join()).toContain("renderD128");
 		});
 
+		it.each([
+			{},
+			{ webgl_config: RADEON },
+		])("does not probe a card again whose probe failed (%o)", async (options) => {
+			const failure = { onCard: new Error("no answer") };
+			const [, first, warned] = await host([AMD], X11, options, failure);
+			const [launched, second, later] = await host([], X11, options, failure);
+			expect(first).toEqual([{ ...X11, [NODE]: "/dev/dri/renderD128" }, X11]);
+			expect(second).toEqual([X11]);
+			expect(shown(launched.env)).toEqual(X11);
+			const failed = warned.filter((m) => m.includes("Probing the host's GPU"));
+			// Of the launch as it is, not of a canvas placeholder it may not have.
+			expect(failed).toHaveLength(1);
+			expect(failed[0]).toMatch(/names no GPU[\s\S]*no answer/);
+			expect(later.join()).not.toContain("no answer");
+		});
+
+		it.each<[string, Record<string, any>]>([
+			["gpu", {}],
+			["CAMOUFOX_GPU", {}],
+			[NODE, {}],
+			[NODE, { webgl_config: RADEON }],
+		])("warns when the card %s names draws in software (%o)", async (by, pinned) => {
+			const node = "/dev/dri/renderD128";
+			if (by === "CAMOUFOX_GPU") vi.stubEnv(by, "amd");
+			const [env, warned] = await launch(
+				[AMD],
+				by === NODE ? { [NODE]: node } : {},
+				{ ...(by === "gpu" && { gpu: "amd" }), ...pinned },
+				{ onCard: LLVMPIPE },
+			);
+			expect(env).toEqual({ [NODE]: node });
+			expect(
+				warned.filter((m) => /renderD128.*llvmpipe/s.test(m)),
+			).toHaveLength(1);
+		});
+
+		it("does not warn of software nobody named a card for", async () => {
+			const software = { onCard: LLVMPIPE };
+			expect((await launch([AMD], {}, {}, software))[1]).toEqual([]);
+			expect((await launch([], { [NODE]: "" }, {}, software))[1]).toEqual([]);
+		});
+
 		it("claims the card's GPU, uncovered, after one probe", async () => {
 			const [launched, probed] = await host([AMD], X11);
 			expect(probed).toHaveLength(1);
@@ -261,9 +305,25 @@ describe.skipIf(process.platform === "win32")(
 		});
 
 		it.each([
+			{ webgl_config: LLVMPIPE },
+			{ webgl_config: RADEON },
+			{
+				config: { "webGl:vendor": LLVMPIPE[0], "webGl:renderer": LLVMPIPE[1] },
+			},
+		])("does not give the card to a GPU named over an uncovered canvas (%o)", async (named) => {
+			const options = { canvas_noise: false, ...named };
+			const [launched, probed] = await host([AMD], X11, options);
+			expect(probed).toEqual([]);
+			expect(shown(launched.env)).toEqual(X11);
+		});
+
+		it.each([
 			{ os: "windows" },
+			{ os: "windows", canvas_noise: false },
 			{ canvas_noise: true },
 			{ block_webgl: true },
+			{ canvas_noise: true, webgl_config: LLVMPIPE },
+			{ canvas_noise: false, webgl_config: LLVMPIPE, block_webgl: true },
 		])("keeps the card unprobed with %o", async (options) => {
 			const [launched, probed] = await host([AMD], {}, options);
 			expect(probed).toEqual([]);

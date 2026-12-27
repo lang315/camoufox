@@ -1462,6 +1462,10 @@ export function attachDesktopOnlyWarning<T>(target: T): T {
 /** The machine a browser's contexts must claim: its OS and, if hardware, its GPU. */
 export type HostIdentity = [TargetOS | null, Gpu | null];
 
+/** The render nodes, with the browser, whose GPU probe failed in this process. A
+ * driver that hangs would otherwise hold every launch for the probe's whole bound. */
+export const failedCards = new Set<string>();
+
 /**
  * Whether the canvas is covered, and the host GPU the identity claims.
  *
@@ -2833,46 +2837,56 @@ export async function launchOptions({
 		(pair) => pyTruthy(pair[0]) && pyTruthy(pair[1]),
 	) as Gpu[];
 	let probed = false;
-	const plan = (planEnv: typeof env) =>
-		planRendering(targetOs, canvas_noise, namedGpus, webglOff, () => {
+	let read: Gpu | null = null;
+	const card = `${automaticNode} ${resolvedExecutable}`;
+	const plan = (planEnv: typeof env, automatic = false) =>
+		planRendering(targetOs, canvas_noise, namedGpus, webglOff, async () => {
 			probed = true;
-			return utilsDeps.hostGpu(
-				resolvedExecutable,
-				headless,
-				planEnv,
-				firefox_user_prefs,
-			);
-		});
-	// A card nobody named never makes a launch worse than one that names none:
-	// it is kept only when the claims do not depend on it, or when the identity
-	// can claim its GPU (`headless-linux-draws-on-the-boot-card` in
-	// ci/tribal-rules.yml).
-	let planned: [boolean, Gpu | null] | null = null;
-	if (automaticNode !== null) {
-		try {
-			planned = await plan({ ...env, [RENDER_NODE_ENV]: automaticNode });
-			const gpu = planned[1];
-			if (
-				!probed ||
-				(rendersOnHardware(gpu) &&
-					!coherence.cpuConflict(
-						{ ...config, "webGl:renderer": gpu[1] },
-						targetOs,
-					))
-			) {
-				env[RENDER_NODE_ENV] = automaticNode;
-			} else {
-				planned = null;
+			read = null;
+			try {
+				read = await utilsDeps.hostGpu(
+					resolvedExecutable,
+					headless,
+					planEnv,
+					firefox_user_prefs,
+				);
+			} catch (error) {
+				if (!automatic) throw error;
+				failedCards.add(card);
+				FallbackWarning.warn(
+					`Probing the host's GPU on ${automaticNode}`,
+					"a launch that names no GPU",
+					error,
+				);
 			}
-		} catch (error) {
-			FallbackWarning.warn(
-				`Probing the host's GPU on ${automaticNode}`,
-				"a launch that names no GPU",
-				error,
-			);
-		}
+			return read;
+		});
+	// A card nobody named never makes the claims worse than naming none does. It
+	// is kept when the probe on it reads a GPU the identity can claim, or,
+	// unprobed, when nothing claimed can contradict its pixels
+	// (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
+	let planned: [boolean, Gpu | null] | null = null;
+	if (automaticNode !== null && !failedCards.has(card)) {
+		planned = await plan({ ...env, [RENDER_NODE_ENV]: automaticNode }, true);
+		const [covered, gpu] = planned;
+		const kept = probed
+			? rendersOnHardware(gpu) &&
+				!coherence.cpuConflict(
+					{ ...config, "webGl:renderer": gpu[1] },
+					targetOs,
+				)
+			: covered || webglOff || !namedGpus.length;
+		if (kept) env[RENDER_NODE_ENV] = automaticNode;
+		else planned = null;
 	}
 	const [coverCanvas, host] = planned ?? (await plan(env));
+	const drew = read as Gpu | null;
+	if (env[RENDER_NODE_ENV] && drew && !rendersOnHardware(drew)) {
+		LeakWarning.warn("headless_gpu_draws_in_software", undefined, {
+			node: env[RENDER_NODE_ENV],
+			renderer: drew[1],
+		});
+	}
 	if (coverCanvas) {
 		addCanvasPlaceholder(firefox_user_prefs);
 		LeakWarning.warn("canvas_noise", i_know_what_im_doing);

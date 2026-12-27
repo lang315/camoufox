@@ -5,11 +5,14 @@ package camoufox
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/lang315/camoufox/goapi/pkg/config"
 	"github.com/lang315/camoufox/goapi/pkg/fingerprint"
 )
 
@@ -30,6 +33,7 @@ func TestHeadlessLaunchNamesTheHostCard(t *testing.T) {
 		opts            []Option
 		hostOS          string
 		onCard, without *gpu // what the probe reads with a render node named and with none
+		cardNoWebGL     bool
 		cardErr         error
 		want            string // the browser's entry, "" for none
 		probes          int
@@ -55,13 +59,25 @@ func TestHeadlessLaunchNamesTheHostCard(t *testing.T) {
 		// The automatic choice never makes a launch worse than one that names no card.
 		"an ARM CPU beside an x86 GPU": {devices: []vectorDevice{amdCard}, opts: []Option{WithCPU(fingerprint.CPU{Arch: "arm"})},
 			onCard: intel, probes: 2, claimed: llvmpipe},
+		"an AMD CPU beside an Intel GPU": {devices: []vectorDevice{amdCard}, opts: []Option{WithCPU(fingerprint.CPU{Manufacturer: "amd"}),
+			WithConfig(&config.Config{NavigatorHardwareConcurrency: config.Uint32(8)})}, onCard: intel, probes: 2, claimed: llvmpipe},
+		"no WebGL on the card": {devices: []vectorDevice{amdCard}, cardNoWebGL: true, probes: 2, claimed: llvmpipe},
+		"a GPU named over an uncovered canvas": {devices: []vectorDevice{amdCard},
+			opts: []Option{WithCanvasPlaceholder(false), WithWebGLConfig(llvmpipe[0], llvmpipe[1])}},
+		"a probe that fails on a card a pin names": {devices: []vectorDevice{amdCard}, opts: []Option{WithWebGLConfig(llvmpipe[0], llvmpipe[1])},
+			cardErr: errors.New("no answer"), probes: 2, claimed: llvmpipe, message: "launching without it: no answer"},
+		"canvas noise on":            {devices: []vectorDevice{amdCard}, opts: []Option{WithCanvasPlaceholder(true)}, want: amd, covered: true},
+		"WebGL blocked":              {devices: []vectorDevice{amdCard}, opts: []Option{WithBlockWebGL()}, want: amd},
 		"a GPU fpgen never recorded": {devices: []vectorDevice{amdCard}, onCard: unrecorded, probes: 2, claimed: llvmpipe},
 		"a pinned llvmpipe": {devices: []vectorDevice{amdCard}, opts: []Option{WithWebGLConfig(llvmpipe[0], llvmpipe[1])},
 			probes: 2, claimed: llvmpipe},
 		"a node EGL has no device for": {devices: []vectorDevice{amdCard}, opts: []Option{x11}, onCard: llvmpipe, without: radeon, probes: 2, claimed: radeon},
 		"a probe that fails on the card": {devices: []vectorDevice{amdCard}, cardErr: errors.New("no answer"), probes: 2, claimed: llvmpipe,
 			message: "renderD128 failed, launching without it: no answer"},
-		"a named card is kept":        {devices: []vectorDevice{amdCard}, gpuEnv: "amd", onCard: unrecorded, want: amd, probes: 1, covered: true},
+		"a named card is kept":     {devices: []vectorDevice{amdCard}, gpuEnv: "amd", onCard: unrecorded, want: amd, probes: 1, covered: true},
+		"a named card in software": {devices: []vectorDevice{amdCard}, opts: []Option{WithGPU("amd")}, onCard: llvmpipe, want: amd, probes: 1, claimed: llvmpipe, message: "/dev/dri/renderD128, but"},
+		"and with a GPU pinned": {devices: []vectorDevice{amdCard}, opts: []Option{WithEnv(amd), WithWebGLConfig(radeon[0], radeon[1])},
+			onCard: llvmpipe, want: amd, probes: 1, covered: true, message: "/dev/dri/renderD128, but"},
 		"an identity of another OS":   {devices: []vectorDevice{amdCard}, opts: []Option{WithOS("windows")}, want: amd, covered: true},
 		"no identity names none":      {devices: []vectorDevice{amdCard}, opts: []Option{WithNoFingerprint(), WithOS()}, covered: true},
 		"WithGPU with no identity":    {devices: []vectorDevice{amdCard}, opts: []Option{WithNoFingerprint(), WithOS(), WithGPU("amd")}, want: amd, covered: true},
@@ -94,7 +110,10 @@ func TestHeadlessLaunchNamesTheHostCard(t *testing.T) {
 				if len(node) == 0 {
 					return orGPU(tc.without, llvmpipe), nil
 				}
-				return orGPU(tc.onCard, radeon), tc.cardErr
+				if tc.cardNoWebGL || tc.cardErr != nil {
+					return nil, tc.cardErr
+				}
+				return orGPU(tc.onCard, radeon), nil
 			}
 			hostOS := "linux"
 			if tc.hostOS != "" {
@@ -118,8 +137,14 @@ func TestHeadlessLaunchNamesTheHostCard(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			if tc.message == "" && strings.Contains(warned.String(), "/dev/dri/") {
+				t.Errorf("warned %q of a card", warned.String())
+			}
 			if !strings.Contains(warned.String(), tc.message) {
 				t.Errorf("warned %q, want %q", warned.String(), tc.message)
+			}
+			if !tc.covered && strings.Contains(warned.String(), "using the canvas placeholder") {
+				t.Errorf("warned %q of a placeholder the launch does not have", warned.String())
 			}
 			var want []string
 			if tc.want != "" {
@@ -135,6 +160,79 @@ func TestHeadlessLaunchNamesTheHostCard(t *testing.T) {
 				t.Errorf("covered %v claiming %v, want %v claiming %v", lc.canvasCovered, lc.claimedHostGPU, tc.covered, tc.claimed)
 			}
 		})
+	}
+}
+
+// #799: a card whose probe failed is not probed again, unless the caller gave up on it.
+func TestHeadlessCardWhoseProbeFailed(t *testing.T) {
+	for name, cancelled := range map[string]bool{"failed": false, "cancelled": true} {
+		t.Run(name, func(t *testing.T) {
+			fakeGPUHost(t, amdCard)
+			exe, _ := fakeBundle(t)
+			writeFile(t, exe, "")
+			if err := os.Chmod(exe, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			old := hostGPU
+			t.Cleanup(func() { hostGPU = old })
+			onCard := 0
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			hostGPU = func(_ context.Context, lc *launchConfig) (*gpu, error) {
+				if lc.renderNode == "" {
+					return &gpu{"Mesa", "llvmpipe, or similar"}, nil
+				}
+				onCard++
+				if cancelled {
+					cancel()
+				}
+				return nil, errors.New("no answer")
+			}
+			for range 2 {
+				lc := newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"), WithHeadless(true), WithOS("linux"), WithEnv("HOME="+t.TempDir()))
+				if _, err := planLaunch(ctx, lc, "linux", io.Discard); err != nil {
+					t.Fatal(err)
+				}
+				ctx = context.Background()
+			}
+			if want := map[bool]int{false: 1, true: 2}[cancelled]; onCard != want {
+				t.Errorf("%d probes on the card, want %d", onCard, want)
+			}
+		})
+	}
+}
+
+// #799: the probe on an automatic card leaves the launch half of the caller's time.
+func TestHeadlessCardProbeLeavesTimeForTheLaunch(t *testing.T) {
+	fakeGPUHost(t, amdCard)
+	exe, _ := fakeBundle(t)
+	writeFile(t, exe, "")
+	if err := os.Chmod(exe, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := hostGPU
+	t.Cleanup(func() { hostGPU = old })
+	ctx, cancel := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel()
+	whole, _ := ctx.Deadline()
+	var onCard, after time.Time
+	hostGPU = func(ctx context.Context, lc *launchConfig) (*gpu, error) {
+		if lc.renderNode != "" {
+			onCard, _ = ctx.Deadline()
+			return nil, context.DeadlineExceeded
+		}
+		after, _ = ctx.Deadline()
+		return &gpu{"Mesa", "llvmpipe, or similar"}, nil
+	}
+	lc := newLaunchConfig(WithExecutablePath(exe), WithFirefoxVersion("159"), WithHeadless(true), WithOS("linux"), WithEnv("HOME="+t.TempDir()))
+	if _, err := planLaunch(ctx, lc, "linux", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if left := whole.Sub(onCard); left < 29*time.Minute { // half of what was left when it began
+		t.Errorf("the probe on the card leaves %v of an hour", left)
+	}
+	if !after.Equal(whole) {
+		t.Errorf("the second probe ends at %v, want the caller's %v", after, whole)
 	}
 }
 

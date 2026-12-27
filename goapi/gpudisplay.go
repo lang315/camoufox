@@ -312,6 +312,26 @@ func automaticRenderNode(root string, warn io.Writer) string {
 	return ""
 }
 
+// renderNodeOf is CAMOU_HEADLESS_RENDER_NODE in the browser's environment,
+// or nil when it is not set.
+func renderNodeOf(lc *launchConfig) (node *string) {
+	for _, e := range baseEnv(lc) {
+		if v, ok := strings.CutPrefix(e, renderNodeEnv); ok {
+			node = &v
+		}
+	}
+	return node
+}
+
+// warnGPUDrawsInSoftware warns when the browser's environment names a render
+// node, whoever set it, and the GPU probe read a software renderer.
+func warnGPUDrawsInSoftware(warn io.Writer, lc *launchConfig, renderer string) {
+	if node := renderNodeOf(lc); node != nil && *node != "" {
+		printLeak(warn, strings.NewReplacer("{node}", *node, "{renderer}", renderer).
+			Replace(leakWarning("headless_gpu_draws_in_software").text()))
+	}
+}
+
 // nameHeadlessGPU names the GPU a headless launch on Linux draws on, for the
 // browser's environment and the host GPU probe's (baseEnv). A value the caller
 // set there wins over CAMOUFOX_GPU, and contradicts another card in WithGPU. An
@@ -324,12 +344,7 @@ func nameHeadlessGPU(lc *launchConfig, hostOS string, warn io.Writer) error {
 		}
 		return nil
 	}
-	var set *string
-	for _, e := range baseEnv(lc) {
-		if v, ok := strings.CutPrefix(e, renderNodeEnv); ok {
-			set = &v
-		}
-	}
+	set := renderNodeOf(lc)
 	selector := ""
 	switch {
 	case lc.headlessGPU != nil:
