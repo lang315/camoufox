@@ -30,7 +30,7 @@ help:
 	@echo "  fonts-check         - Verify the font bundle against its pin"
 	@echo "  fonts-clean         - Remove the downloaded and extracted font bundle"
 	@echo "  stage-fonts         - Stage the font bundle into an unpackaged build"
-	@echo "  stage-ubo           - Bundle the newest uBlock Origin into an unpackaged build"
+	@echo "  stage-ubo           - Bundle the pinned uBlock Origin into an unpackaged build"
 	@echo "  package-linux       - Package Camoufox for Linux"
 	@echo "  package-macos       - Package Camoufox for macOS"
 	@echo "  package-windows     - Package Camoufox for Windows"
@@ -257,8 +257,8 @@ tests:
 stage-fonts: fonts-extract
 	bash scripts/stage-fonts.sh $(version) $(release)
 
-# The launchers load uBlock Origin from addons/UBO/ beside the binary, which only
-# scripts/package.py fills; this does the same for an unpackaged build.
+# With ublock=True the launchers load uBlock Origin from addons/UBO/ beside the
+# binary, which only scripts/package.py fills; this does the same for an unpackaged build.
 stage-ubo:
 	python3 scripts/fetch-ubo.py stage $(cf_source_dir)/obj-x86_64-pc-linux-gnu/dist/bin
 
