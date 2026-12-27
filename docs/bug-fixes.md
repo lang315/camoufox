@@ -14,11 +14,11 @@ later change should read first.
 
 ## #891: a test expected a 400 px window, and drew one 200 px high
 
-- **Symptom**: `test_drawn_window_fits_the_visible_frame` failed once (run 52151413914): `window.outerHeight` 200, expected 400.
-- **Cause**: the test asserted one height. `window.outerHeight` is in CSS pixels and the visible frame in monitor pixels, so a drawn identity at ratio 2 rightly gets 200, at 1.5 266. Its draw was unseeded. Why CI drew 200, on Windows runners only and again in run 52153677627, is still being looked into.
-- **Fix**: the test sets the drawn ratio (1, 1.5, 2) and checks that the window is the tallest one the frame holds at the claimed ratio. The launcher is not changed.
-- **Evidence**: before, 21 of 300 runs of the test body on a Mac drew under 400. After, it passes; with the frame fit left out all three ratios fail, and with the ratio ignored 1.5 and 2 fail.
-- **What misled**: no recorded Firefox window is under 400 px high, which made 200 look like a launcher fault. A rare unlucky draw does not explain it well either: 0 of 300 Linux draws on a Mac gave 200.
+- **Symptom**: `test_drawn_window_fits_the_visible_frame` failed in CI (runs 52151413914 and 52153677627), on Windows only: `window.outerHeight` 200, expected 400.
+- **Cause**: the test asserted one height for a draw it did not control. `window.outerHeight` is in CSS pixels and the visible frame in monitor pixels, so ratio 2 rightly gives 200, and 1.5 gives 266. The "unseeded" draw was not random in the suite: fpgen draws from the global `random`, and `test_claimed_screen.py`, `test_amd_igpu_cores.py` and `test_generate_os_list.py` call `random.seed()` without restoring the state. Every run of a commit drew the same identity, and new tests that take more draws moved it to ratio 2 with a 512x384 screen.
+- **Fix**: the test sets the drawn ratio (1, 1.5, 2) and checks that the window is the tallest one the frame holds at the claimed ratio. The launcher is not changed. The leaked `random` state is a separate issue.
+- **Evidence** (run 52155583059, windows-2025): the whole suite was red in both runs at 2d10c813 and green in both at 41dbf81b, and the saved Windows state gives the same 200 on a Mac. Alone in 50 fresh processes the old test failed 4 and 7 times, so it was flaky by itself too. The new one passes; with the frame fit left out all three ratios fail, and with the ratio ignored 1.5 and 2 fail.
+- **What misled**: a rate measured with the test alone (0 of 300 Linux draws at 200) did not describe CI, where the draw was fixed by earlier tests. That it failed only on Windows did not come from the host.
 
 ## #881: a caller's screen left a window larger than the screen
 
