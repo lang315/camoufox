@@ -87,6 +87,7 @@ const within = <R>(change: Partial<Scope>, fn: () => R): R =>
 const SETUP = Symbol.for("camoufox.humanize");
 const ACTIONS = Symbol.for("camoufox.humanize-actions");
 const ROUTED_FRAMES = Symbol.for("camoufox.humanize-routed");
+const FRAME_ELEMENT = Symbol.for("camoufox.humanize-frame-element");
 const DISPATCH_ISOLATED = Symbol.for("camoufox.humanize-dispatch");
 
 // Byte-identical to the Python constants (tests/package-parity.test.ts).
@@ -148,6 +149,30 @@ function host(page: any): Host<any> {
 			if (origin === null) return [0, 0];
 			const box = await target.boundingBox({ timeout: timeout() });
 			return box ? [box.x - origin[0], box.y - origin[1]] : null;
+		},
+		// The element of each frame around the target's window, innermost first.
+		// A page function sees only its own window, so myuri asks each of these
+		// what shows of the frame inside it, and whether a press there reaches it
+		// or lands on what is in front of or behind the frame.
+		frames: async (target) => {
+			const origin = await target.evaluate(
+				pageFunction(FRAME_ORIGIN),
+				undefined,
+				{ timeout: timeout() },
+			);
+			if (origin === null) return [];
+			const handle = await target.elementHandle({ timeout: timeout() });
+			let frame = await handle.ownerFrame();
+			await handle.dispose();
+			const frames = [];
+			for (; frame?.parentFrame(); frame = frame.parentFrame()) {
+				// A frame keeps its element for as long as it is attached, so one
+				// handle serves every read. An ElementHandle's evaluate ignores the
+				// timeout the host passes.
+				frame[FRAME_ELEMENT] ??= await frame.frameElement();
+				frames.push(frame[FRAME_ELEMENT]);
+			}
+			return frames;
 		},
 		viewport: () => page.evaluate(pageFunction(VIEWPORT)),
 		now: () => clock.now(),

@@ -140,6 +140,14 @@ function fakeBrowser() {
 		async isChecked() {
 			return this.owner.checked.has(this.selector);
 		}
+		async elementHandle() {
+			const page = this.owner;
+			return new FakeHandle(
+				page,
+				`handle of ${this.selector}`,
+				page.frameOf[this.selector] ?? page.mainFrame(),
+			);
+		}
 		async boundingBox() {
 			const box = this.box();
 			if (this.selector === "#framed") {
@@ -210,9 +218,48 @@ function fakeBrowser() {
 		}
 	}
 
+	/** An ElementHandle: of a locator's element, or of a frame's. */
+	class FakeHandle {
+		constructor(
+			readonly owner: FakePage,
+			readonly name: string,
+			readonly frame: FakeFrame | null = null,
+		) {}
+		async ownerFrame() {
+			return this.frame;
+		}
+		async dispose() {
+			this.owner.handles.push(["dispose", this.name]);
+		}
+		async evaluate(fn: any, arg?: any) {
+			this.owner.handles.push(["evaluate", this.name, fn, arg]);
+			if (fn === HIT_TEST_JS) return null;
+			// Anything else asks a frame element where its window is and what
+			// shows of it: all of it, at FRAME.
+			const view = {
+				x: FRAME[0],
+				y: FRAME[1],
+				width: SIZE[0] - FRAME[0],
+				height: SIZE[1] - FRAME[1],
+			};
+			return { box: { ...view }, clip: { ...view }, scrolls: true };
+		}
+	}
+
 	class FakeFrame extends SelectorMethods {
-		constructor(readonly owner: FakePage) {
+		constructor(
+			readonly owner: FakePage,
+			readonly parent: FakeFrame | null = null,
+			readonly name = "main",
+		) {
 			super();
+		}
+		parentFrame() {
+			return this.parent;
+		}
+		async frameElement() {
+			this.owner.handles.push(["frameElement", this.name]);
+			return new FakeHandle(this.owner, `element of ${this.name}`);
 		}
 		page() {
 			return this.owner;
@@ -235,6 +282,13 @@ function fakeBrowser() {
 		// Playwright's client keeps the default timeout here.
 		_timeoutSettings = { timeout: () => ({ timeout: this.timeout }) };
 		private readonly frame = new FakeFrame(this);
+		// The frame each selector's element is in, when not the main one, and
+		// what was asked of frames and handles.
+		readonly frameOf: Record<string, FakeFrame> = {
+			"#framed": new FakeFrame(this, this.frame, "child"),
+		};
+		readonly handles: any[][] = [];
+		readonly FakeFrame = FakeFrame;
 		readonly mouse = {
 			move: async (x: number, y: number) => log("mouse.move", x, y),
 			down: async (o: any = {}) =>
@@ -519,6 +573,51 @@ describe("myuri", () => {
 				y: framed.y + FRAME[1],
 			}),
 		).toBe(true);
+	});
+
+	it("names the frame elements around a locator, innermost first", async () => {
+		const { page } = await attachedPage({ mouse: myuri() });
+		const host = page[Symbol.for("camoufox.humanize-actions")].host;
+		const child = page.frameOf["#framed"];
+		page.frameOf["#framed"] = new page.FakeFrame(page, child, "grandchild");
+		const frames = await host.frames(page.locator("#framed"));
+		expect(frames.map((frame: any) => frame.name)).toEqual([
+			"element of grandchild",
+			"element of child",
+		]);
+		// The locator's own handle is let go of; a frame's element is asked for once.
+		expect(page.handles).toEqual([
+			["dispose", "handle of #framed"],
+			["frameElement", "grandchild"],
+			["frameElement", "child"],
+		]);
+		const again = await host.frames(page.locator("#framed"));
+		expect(again[0]).toBe(frames[0]);
+		expect(again[1]).toBe(frames[1]);
+		expect(
+			page.handles.filter((h: any[]) => h[0] === "frameElement"),
+		).toHaveLength(2);
+	});
+
+	it("names no frame around a locator in the page's own window", async () => {
+		const { page } = await attachedPage({ mouse: myuri() });
+		const host = page[Symbol.for("camoufox.humanize-actions")].host;
+		expect(await host.frames(page.locator("#near"))).toEqual([]);
+		expect(page.handles).toEqual([]);
+	});
+
+	it("hit-tests a click in a frame on the frame's element too", async () => {
+		const { browser, page } = await attachedPage({ mouse: myuri() });
+		await page.locator("#framed").click();
+		const [, x, y] = moves(browser).at(-1) as [string, number, number];
+		// In the window that holds the frame element, which is the page's.
+		expect(
+			page.handles.filter(
+				(h: any[]) => h[0] === "evaluate" && h[2] === HIT_TEST_JS,
+			),
+		).toEqual([
+			["evaluate", "element of child", HIT_TEST_JS, { x, y, pressing: false }],
+		]);
 	});
 
 	it("wheels an element into view in mouse notches", async () => {

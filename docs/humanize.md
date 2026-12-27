@@ -73,6 +73,13 @@ Playwright's retry schedule until the call's timeout. It then raises Playwright'
 as they do in Playwright: a trial click goes to Playwright alone, and a forced
 click skips the check.
 
+For an element in a frame, myuri asks the host for the frame elements around it
+(`frames()`): it wheels the window that can show the element, and the point must
+reach the frame on the page as well as the element in the frame. An element that no
+wheel can bring into view, such as one past the edge of a frame with
+`scrolling="no"`, is a `TimeoutError` with `humanize` on. Playwright's own click
+scrolls to it from script, which no person can do.
+
 ## Seeds
 
 `seed` (an integer in [0, 2^32)) seeds one stream for the browser, which every
@@ -82,7 +89,7 @@ myuri's `make_rng`, which draws the same numbers in Python and TypeScript;
 and both launchers are tested against it. Without a seed, each launch draws a
 random one.
 
-goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.0 by
+goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.6 by
 golden traces recorded from the JS library, and draws its seed's person with myuri's profile
 function from `Humanize.Settings`, a map with myuri's TypeScript names. `sequence.json` needs caller-replaced
 parts, `fill`, `position=` and `trial=`, which goapi has none of, so a second

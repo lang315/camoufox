@@ -12,6 +12,16 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #795: a humanized click on an element in a frame timed out, or pressed on the page behind the frame
+
+- **Symptom**: with `humanize` on, a click on an element in a frame of 40 px or less raised `TimeoutError` ("element is outside of the viewport or covered"). A click on an element in a frame that a scrolling box or another frame cuts off returned without an error, and the page behind got the click.
+- **Cause**: myuri 5.1.0 plans a scroll in the element's own window. Its scroll plan (`SCROLL_PLAN_JS`) kept 20 px free at the top and bottom of that window, which leaves nothing of a window 40 px high. For the second fault, the element was in view in its own window, and the hit test (`HIT_TEST_JS`) asks only that window too, so nothing knew that a box around the frame hid the point.
+- **Fix**: myuri 5.1.6 in Python, TypeScript and goapi's port. 5.1.1 keeps margins only from the page's edges. 5.1.5 asks the host for the frame elements around the element (`frames()`, now in both launchers' hosts), scrolls the window that shows it, and hit-tests the point on each frame element too. An element that no wheel can bring into view is now a `TimeoutError` that says so.
+- **goapi**: `goapi/pkg/myuri` has the same logic, pinned by `testdata/frames.json`. goapi has no handle on an element in a frame, so its launcher never had either fault.
+- **Evidence**: `e2e/journeys/test_11_click_in_frames.py` clicks in four frames, one of them cross-origin, through the package and through bare Playwright. With the browser of fork.12 and myuri 5.1.0 all four fail on Linux and Windows, and the same clicks without `humanize` pass (run 52089916928).
+- **What misled**: the click behind the frame raised nothing, because each check passed in the frame's own window.
+- **Not fixed**: #629. myuri 5.1.6 still takes a scroll as landed after two equal readings 50 ms apart.
+
 ## #869: a navigation ended before the driver knew the page's cross-site frames
 
 - **Symptom**: right after `page.goto()`, `page.frame(name=...)` was `None` for an iframe of another site, once in 100 runs on a loaded machine. After `page.go_back()` to a page from the bfcache it was `None` every time.

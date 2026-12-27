@@ -184,6 +184,8 @@ func (a *Actions) clickOnce(ctx context.Context, target Target, o ClickOptions, 
 	switch {
 	case o.Position != nil:
 		p = Point{plan.Box.X + plan.Borders[0] + o.Position.X, plan.Box.Y + plan.Borders[1] + o.Position.Y}
+	case plan.Region == nil && plan.cutOff:
+		return &Missed{cutOffReason}
 	case plan.Region == nil:
 		return &Missed{"element is outside of the viewport or covered"}
 	default:
@@ -221,6 +223,17 @@ func (a *Actions) reaches(ctx context.Context, target Target, p Point, pressing 
 	}
 	if !ok {
 		return "element is not visible", nil
+	}
+	// A press reaches the target's window through every frame around it: one
+	// that cuts the point off, or is covered there, leaves it to what is behind.
+	around, err := a.around(ctx, target, nil)
+	if err != nil {
+		return "", err
+	}
+	for _, f := range around {
+		if reason, err := f.HitTest(ctx, p.X-f.x, p.Y-f.y, false); err != nil || reason != "" {
+			return reason, err
+		}
 	}
 	return target.HitTest(ctx, p.X-dx, p.Y-dy, pressing)
 }
