@@ -288,9 +288,11 @@ export class PageHandler {
     }
   }
 
+  // A frame is not inside itself: its process would wait for its own answer.
   _isInside(frameId, ancestorId) {
-    while (frameId && frameId !== ancestorId)
+    do
       frameId = this._frames.get(frameId)?.parentFrameId;
+    while (frameId && frameId !== ancestorId);
     return !!frameId;
   }
 
