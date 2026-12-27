@@ -24,6 +24,15 @@ later change should read first.
 - **What misled**: the click behind the frame raised nothing, because each check passed in the frame's own window.
 - **Not fixed**: #629. myuri 5.1.6 still takes a scroll as landed after two equal readings 50 ms apart.
 
+## #873: a closed pull request's caches were no longer deleted
+
+- **Symptom**: each closed pull request left its caches behind. #872 left 1.9 GB, which took the repository to 10.3 GB of its 10 GB, where GitHub may evict `main`'s build caches first (#500).
+- **Cause**: `cleanup-pr-caches.yml` ran on `pull_request_target`, which GitHub [blocks by default in public repositories since 2026-12-02](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/). All 155 runs after that ended in `startup_failure` with no job.
+- **Fix**: it runs on `pull_request`, where a branch of this repository gets the `actions: write` the job asks for.
+- **Not covered**: a pull request from a fork or Dependabot (read-only token), and one closed with a merge conflict (GitHub starts no run). An Actions event policy that allows `pull_request_target` would cover forks, but it loosens a security default, and none of the 444 pull requests so far came from one.
+- **Evidence**: closing #874 started both versions at once. The one on `pull_request` deleted its 2 caches (run 52090631242), and the one on `main` ended in `startup_failure` (run 52090631437).
+- **What misled**: nothing turned red. The failed run belongs to a pull request that is already closed, the file had not changed since November, and the same workflow's runs for a deleted branch still succeeded.
+
 ## #869: a navigation ended before the driver knew the page's cross-site frames
 
 - **Symptom**: right after `page.goto()`, `page.frame(name=...)` was `None` for an iframe of another site, once in 100 runs on a loaded machine. After `page.go_back()` to a page from the bfcache it was `None` every time.
