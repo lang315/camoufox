@@ -369,6 +369,39 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 		};
 	});
 
+	// #795; the Python launcher's twin is e2e/journeys/test_11_click_in_frames.py.
+	it("a humanized click reaches an element in a frame that is short or cut off", async () => {
+		const count =
+			'onclick="this.dataset.clicks = +(this.dataset.clicks || 0) + 1"';
+		const at = "position:absolute;left:40px;top:40px;width:300px;border:0";
+		const frame = (style: string, button: string) =>
+			`<iframe style="${style}" srcdoc="${`<body style=margin:0><button id=hit ${count} style='${button}'>in the frame</button>`.replaceAll('"', "&quot;")}"></iframe>`;
+		const behind = `<button id="behind" ${count} style="position:absolute;left:0;top:200px;width:500px;height:350px">behind</button>`;
+		const bodies = {
+			short: frame(`${at};height:36px`, "width:200px;height:120px"),
+			"cut off": `${behind}<div style="${at};height:150px;overflow:auto">${frame("width:280px;height:800px;border:0", "position:absolute;left:20px;top:300px;width:200px;height:40px")}</div>`,
+		};
+		const browser: any = await quietly(() =>
+			mods.sync.Camoufox({ ...kwargsFor("fpgen_linux_de"), humanize: true }),
+		);
+		try {
+			const page = await browser.newPage();
+			for (const [name, body] of Object.entries(bodies)) {
+				await page.goto(url);
+				await page.setContent(body);
+				const hit = page.frameLocator("iframe").locator("#hit");
+				await hit.click({ timeout: 10_000 });
+				expect(await hit.getAttribute("data-clicks"), name).toBe("1");
+				expect(
+					await page.locator("#behind[data-clicks]").count(),
+					`${name}: the page behind`,
+				).toBe(0);
+			}
+		} finally {
+			await browser.close();
+		}
+	}, 120_000);
+
 	for (const identity of Object.keys(IDENTITIES)) {
 		describe(identity, () => {
 			it("builds the same CAMOU_CONFIG as Python", async () => {
