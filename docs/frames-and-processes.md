@@ -25,6 +25,14 @@ command to the process that has the execution context or the frame it names.
 - A `FrameHost` is bound only once the embedder has reported its frame. The
   iframe's process holds its messages until then, so the driver never hears of
   something in a frame it does not know.
+- A document's `load` reaches the driver after its frames' commits. Firefox tells
+  the document that its frames have loaded by a way of its own, while a frame's
+  process may still be waiting for its channel to open. `load` is therefore held
+  until each frame inside has answered once on its channel (`_onEventFired`,
+  `FrameHost.caughtUp`), is gone, or the document itself goes (`_releaseLoads`).
+  Everything else the document's process reports goes on meanwhile. A frame's
+  process that is busy, or shows a dialog, before it has answered delays `load`
+  until it does.
 - A frame that moves back into its embedder's process has no channel there. The
   embedder's commit for it is what ends its `FrameHost`.
 - When a frame commits its next document or is removed, the frames that were in it
@@ -44,6 +52,10 @@ the execution contexts (`freeze` in `content/main.js`). When the page returns
 they connect again with a new channel and report the page from the start: its
 frames, a committed navigation, its execution contexts and workers, and its
 load events (`thaw`).
+
+Each process does so when Firefox shows its part of the page, in no order. The
+browser side therefore binds the processes of the frames as soon as the page has
+reported them (`findFrameHost`), and the page's `load` waits for them as above.
 
 Playwright takes a navigation's response from its request, and a page from the
 bfcache makes none. `PageNetwork.replayDocument` tells the document's request and

@@ -102,6 +102,7 @@ export class PageHandler {
     this._hosts = new Map();
     this._contextToHost = new Map();
     this._frames = new Map();
+    this._heldLoads = new Set();
 
     this._pageTarget = target;
     this._pageNetwork = PageNetwork.forPageTarget(target);
@@ -196,7 +197,9 @@ export class PageHandler {
       channel.register('page', {
         pageBindingCalled: emitProtocolEvent('Page.bindingCalled'),
         pageDispatchMessageFromWorker: emitProtocolEvent('Page.dispatchMessageFromWorker'),
-        pageEventFired: emitFrameEvent('Page.eventFired'),
+        // Answered at once: the channel sends an event again that has no answer
+        // when the page's next document binds it.
+        pageEventFired: params => void this._onEventFired(emitFrameEvent('Page.eventFired'), params),
         pageFileChooserOpened: emitProtocolEvent('Page.fileChooserOpened'),
         pageFrameAttached: this._onFrameAttached.bind(this, host),
         pageFrameDetached: this._onFrameDetached.bind(this),
@@ -266,6 +269,43 @@ export class PageHandler {
     helper.removeListeners(host.listeners);
   }
 
+  // Firefox tells a document that its frames have loaded by a way of its own,
+  // which can be faster than a frame's process is to report the frame's commit
+  // (FrameHost.caughtUp). The driver hears of the load after it.
+  async _onEventFired(emit, params) {
+    const late = () => [...this._hosts.keys()].filter(frameHost =>
+        frameHost.caughtUp() && this._isInside(frameHost.frameId(), params.frameId));
+    if (params.name !== 'load' || !late().length) {
+      emit(params);
+      return;
+    }
+    const load = {frameId: params.frameId, emit: () => emit(params)};
+    this._heldLoads.add(load);
+    // One that has caught up may have reported another.
+    while (this._heldLoads.has(load) && late().length)
+      await Promise.all(late().map(frameHost => frameHost.caughtUp()));
+    if (this._heldLoads.delete(load))
+      load.emit();
+  }
+
+  // The document of a frame goes: its load, and those in it, wait no longer.
+  _releaseLoads(frameId) {
+    for (const load of [...this._heldLoads]) {
+      if (load.frameId === frameId || this._isInside(load.frameId, frameId)) {
+        this._heldLoads.delete(load);
+        load.emit();
+      }
+    }
+  }
+
+  // A frame is not inside itself.
+  _isInside(frameId, ancestorId) {
+    do
+      frameId = this._frames.get(frameId)?.parentFrameId;
+    while (frameId && frameId !== ancestorId);
+    return !!frameId;
+  }
+
   // The process the frame's document is in.
   _hostForFrame(frameId) {
     const frameHost = this._pageTarget.frameHost(frameId);
@@ -319,6 +359,7 @@ export class PageHandler {
 
   async dispose() {
     this._heldKey = null;
+    this._heldLoads.clear();
     for (const host of [this._pageHost, ...this._hosts.values()]) {
       host.page.dispose();
       helper.removeListeners(host.listeners);
@@ -390,7 +431,7 @@ export class PageHandler {
     }
   }
 
-  _onFrameAttached(host, {frameId, parentFrameId, name}) {
+  _onFrameAttached(host, {frameId, parentFrameId, name, isElsewhere}) {
     // An iframe's process starts from the iframe, which its parent's reported.
     if (host.frameHost?.frameId() === frameId)
       return;
@@ -400,12 +441,15 @@ export class PageHandler {
     this._networkEventsForUnreportedFrameIds.delete(frameId);
     for (const {eventName, eventDetails} of events)
       this._session.emitEvent(eventName, eventDetails);
+    if (isElsewhere)
+      this._pageTarget.findFrameHost(frameId);
     this._pageTarget.frameHost(frameId)?.setReported();
   }
 
   _onFrameDetached({frameId}) {
     if (!this._frames.has(frameId))
       return;
+    this._releaseLoads(frameId);
     this._forgetFramesIn(frameId);
     this._forgetFrame(frameId);
     this._session.emitEvent('Page.frameDetached', {frameId});
@@ -456,6 +500,7 @@ export class PageHandler {
       host.committed = true;
       params.name = this._frames.get(params.frameId)?.name ?? '';
     }
+    this._releaseLoads(params.frameId);
     this._forgetFramesIn(params.frameId);
     const { restoredFrom, ...committed } = params;
     if (restoredFrom)

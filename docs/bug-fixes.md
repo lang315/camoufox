@@ -12,6 +12,16 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #869: a navigation ended before the driver knew the page's cross-site frames
+
+- **Symptom**: right after `page.goto()`, `page.frame(name=...)` was `None` for an iframe of another site, once in 100 runs on a loaded machine. After `page.go_back()` to a page from the bfcache it was `None` every time.
+- **Cause**: each new document of an iframe with its own process opens its Juggler channel again, which takes a round trip to the browser side. The process holds the frame's commit until then, which gives the driver its URL and name. Firefox tells the page that the frame has loaded without that channel, so the page's `load` could reach the driver first. On a return from the bfcache every process reports for itself, in no order.
+- **Fix**: `PageHandler` holds a document's `load` until every frame inside has answered once on its channel (`FrameHost.caughtUp`), or the document goes. For a page from the bfcache the browser side binds the frames' processes as soon as the page names them (`findFrameHost`), because a busy process says late that it is back.
+- **Tried and failed**: the first version paused the process's whole channel at `load`. A frame's `load` then waited for an answer in its own paused channel, and a page left during the wait hung, because the commit that ends the wait was in the paused channel too. Without `findFrameHost`, a return while the frame's process was busy still missed the frame 8 times of 8.
+- **Evidence**: `driven-cross-site-frames.py` delays what the browser side sends to iframes by 300 ms. It fails 12 of 12 with the browser of fork.11 and passes 12 of 12 with the same browser and this Juggler (run 52052344789). In run 52052341491, with no delay, fork.11 missed the frame 8 of 8 times after `go_back()` and 1 of 8 after `reload()`; with one, 8 of 8 at every step. The fix missed none, and took about as long when nothing was delayed (`go_back()` 19 ms against 16). A return while the frame's process was busy took 102 ms against 17, because it now waits.
+- **Playwright's own Firefox**: 0 of 8 at each step without a delay. It keeps the sites of a page in one process and has no bfcache, so there is one channel and one order.
+- **What misled**: the issue blamed two unordered processes. A page cannot bring the fault about by keeping its iframe's process busy around its load (0 of 8), because by then the channel is open.
+
 ## #867: the bfcache guard failed once, and stock Firefox does the same
 
 - **Symptom**: `driven-bfcache.py` failed in one of 91 CI jobs. The first page it went back to was loaded again, instead of coming from the back/forward cache.
@@ -20,7 +30,7 @@ later change should read first.
 - **Evidence**: an observer of `document-on-opening-request` held the page's process between the two messages for 80 ms, with an answer after 40 ms. Stock Firefox 159 and Camoufox both reloaded the page 40 times of 40. Without the hold, or with the answer after it, neither did (0 of 40 each). With the hold the old guard failed 10 of 10 and the new one passed 10 of 10; with the cache turned off the new one fails.
 - **What misled**: the first failure was on the first page of a new browser, but later pages fail as often. A run of stock Firefox under Marionette also lost pages that left by themselves (19 of 1202). In a logged repeat each such loss was blocked by an `unload` listener, which Marionette's `ExecuteScript` adds to the page while a script runs.
 - **Not covered**: the guard no longer checks that a page left by `goto()` is cached, because Firefox does not promise it.
-- **Found on the way**: `page.goto()` can return before a cross-site iframe has its name (#869). The guard now waits for the frame.
+- **Found on the way**: `page.goto()` could return before a cross-site iframe had its name (#869). The guard waits for the frame.
 
 ## #862: a failed install deleted the browser another program had just installed
 
