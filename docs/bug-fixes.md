@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #855: a GPU display test left the fake X socket behind once
+
+- **Symptom**: `TestStartGPUDisplayFailures/switches_the_VT` failed once in CI with `.X11-unix/X99 is left behind`.
+- **Cause**: the test's fake Xorg, not the launcher. It switched the VT and then wrote its display number. `startX` checks the VT every 100 ms while it waits for that number, so a tick between the two killed the server before the number was known. `virtualDisplay.kill` cannot name the server's files then: it sends `SIGTERM` and the server removes them itself. The fake did not.
+- **Why a user cannot hit it**: a real Xorg takes the VT before it reports its display, so the launcher does kill it in that state, but it removes its own socket. In xserver 21.1.13 `CreateWellKnownSockets` installs `SIGTERM` to `GiveUp`, before `InitOutput` takes the VT, and the number is written last (`NotifyParentProcess`). The Python and TypeScript launchers kill the same way.
+- **Fix**: the fake removes its socket on `SIGTERM`. A second case switches the VT and never reports a display, so this path runs every time.
+- **Evidence**: with the old fake, the test failed 1 of 300 runs under load on a Mac, 10 of 10 with a 0.3 s pause before the number, and the new case failed 3 of 3. With the new fake it passed 1000 of 1000 under the same load. On a 4-core Linux runner (48 in parallel, 32 busy loops) the old test failed 66 of 6000 and the fixed one 0 of 6000 (run 52090418193).
+
 ## #877: a CI check could not open the X server it had just used
 
 - **Symptom**: `typescript (browser)` failed once (run 52094291774) in `tests/readonly-x11.test.ts`, after the browser had drawn: `xwininfo: error: unable to open display ":0"`.
