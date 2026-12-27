@@ -175,6 +175,13 @@ gives an Intel Mac, which exists with 4 and 6). A browser reached with
 `connect` (a `launch_server` one included), or launched with your own
 `launch(**launch_options())`, keeps the count each context drew.
 
+A context of the launch's own OS claims the launch's font list, because the
+browser loads no other family, and on Linux the voices that go with it. A list
+you gave the launch in `fonts` is included. A context of another OS draws its own
+list, and so does one from a preset: a family the launch left out does not
+render there. A browser reached with `connect` or launched with your own
+`launch(**launch_options())` keeps each context's draw.
+
 The browser's own OS also decides some things for all its contexts. A browser
 launched as Windows on a Linux or macOS host (`os="windows"`, or drawn so)
 computes `Math` as the Windows CRT does and uses Windows' keyboard shortcuts

@@ -1905,6 +1905,7 @@ export function generateContextFingerprint({
 	launch_window,
 	cpu_arch,
 	launch_cores,
+	launch_fonts,
 	hevc_host,
 }: {
 	preset?: Preset | null;
@@ -1925,6 +1926,9 @@ export function generateContextFingerprint({
 	/** The browser's navigator.hardwareConcurrency (utils.launchCoreCount). The
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
+	/** The browser's font list, OS and Linux voices (utils.launchFonts). A drawn
+	 * identity of that OS takes them, because the browser loads no other family. */
+	launch_fonts?: Config | null;
 	/** The host OS of a browser whose HEVC claim the launcher owns
 	 * (utils.launchHevcHost). The init script then tells the context to answer
 	 * HEVC as the host's decoder for that OS, and as its own OS does otherwise;
@@ -1967,6 +1971,12 @@ export function generateContextFingerprint({
 		const osName = targetOsFromPlatform(
 			pyStr(get(config, "navigator.platform", "")),
 		);
+
+		const launchPlatform = launch_fonts?.["navigator.platform"];
+		if (launchPlatform && targetOsFromPlatform(launchPlatform) === osName) {
+			const { "navigator.platform": _, ...taken } = launch_fonts as Config;
+			Object.assign(config, taken);
+		}
 
 		if (!("fonts" in config)) {
 			try {

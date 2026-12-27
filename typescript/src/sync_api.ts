@@ -28,6 +28,7 @@ import {
 	attachCpuIdentity,
 	attachDesktopOnlyWarning,
 	attachHevcHost,
+	attachLaunchFonts,
 	attachLaunchWindow,
 	attachNoViewportDefault,
 	attachSocks5Auth,
@@ -42,6 +43,7 @@ import {
 	type LaunchOptions,
 	launchCoreCount,
 	launchCpuArch,
+	launchFonts,
 	launchHevcHost,
 	launchOptions,
 	launchOs,
@@ -238,6 +240,7 @@ async function launchWith(
 	attachCanvasCover(browser, fromOptions);
 	attachCpuIdentity(browser, fromOptions);
 	attachHevcHost(browser, fromOptions);
+	attachLaunchFonts(browser, fromOptions);
 	attachLaunchWindow(browser, fromOptions);
 	return attachVirtualDisplay(browser, virtualDisplay);
 }
@@ -333,6 +336,7 @@ export async function NewContext(
 		launch_window: (browser as any)._camoufoxLaunchWindow,
 		cpu_arch: launchCpuArch(browser),
 		launch_cores: launchCoreCount(browser),
+		launch_fonts: launchFonts(browser),
 		hevc_host: launchHevcHost(browser),
 		// The caller's or the exit's zone, so the init script states it too (#803).
 		timezone: contextOptions.timezoneId,

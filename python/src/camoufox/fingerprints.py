@@ -1621,6 +1621,7 @@ def generate_context_fingerprint(
     launch_window: Optional[Dict[str, Any]] = None,
     cpu_arch: Optional[str] = None,
     launch_cores: Optional[int] = None,
+    launch_fonts: Optional[Dict[str, Any]] = None,
     hevc_host: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
@@ -1652,6 +1653,8 @@ def generate_context_fingerprint(
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
             identity claims it, or the next lower count its machine has; None keeps its own.
+        launch_fonts: The browser's font list, OS and Linux voices (utils.launch_fonts). A drawn
+            identity of that OS takes them, because the browser loads no other family; None draws.
         hevc_host: The host OS ('mac', 'win', 'lin') of a browser whose HEVC claim the launcher
             owns (utils.launch_hevc_host). The init script then tells the context to answer
             HEVC as the host's decoder for that OS, and as its own OS does otherwise; None
@@ -1691,6 +1694,10 @@ def generate_context_fingerprint(
         _salt = identity_salt()
 
         os_name = platform_to_os(config.get('navigator.platform', ''))
+
+        launch_platform = (launch_fonts or {}).get('navigator.platform')
+        if launch_platform and platform_to_os(launch_platform) == os_name:
+            config.update({k: v for k, v in launch_fonts.items() if k != 'navigator.platform'})
 
         # fpgen.yml maps neither fonts nor voices
         if 'fonts' not in config:

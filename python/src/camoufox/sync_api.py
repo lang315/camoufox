@@ -22,6 +22,7 @@ from .utils import (
     attach_launch_window,
     context_canvas_seed,
     launch_core_count,
+    launch_fonts,
     launch_cpu_arch,
     attach_socks5_auth,
     context_identity,
@@ -221,7 +222,8 @@ def NewContext(
     Creates a new browser context with a unique fingerprint identity.
 
     Each context gets its own identity (navigator, screen, WebGL, fonts, voices),
-    drawn by fpgen unless a preset is given. All values are applied
+    drawn by fpgen unless a preset is given. A drawn identity of the launch's OS takes
+    the launch's fonts (#790). All values are applied
     via addInitScript so they self-destruct before page scripts can detect them.
 
     Parameters:
@@ -255,6 +257,7 @@ def NewContext(
         launch_window=getattr(browser, '_camoufox_launch_window', None),
         cpu_arch=launch_cpu_arch(browser),
         launch_cores=launch_core_count(browser),
+        launch_fonts=launch_fonts(browser),
         hevc_host=launch_hevc_host(browser),
         # The caller's or the exit's zone, so the init script states it too (#803).
         timezone=context_kwargs.get('timezone_id'),

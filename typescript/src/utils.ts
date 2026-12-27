@@ -1608,6 +1608,27 @@ export function launchCoreCount(browser: any): number | null {
 	return browser._camoufoxLaunchCores ?? null;
 }
 
+/** Record the launch's font list, with the OS and the Linux voices that go with
+ * it: NewContext gives it to a context of that OS (#790). */
+export function attachLaunchFonts(
+	browser: any,
+	fromOptions: Record<string, any>,
+): void {
+	const cfg = JSON.parse(camouConfigBlob(fromOptions) || "{}");
+	if (!cfg.fonts?.length) return;
+	browser._camoufoxLaunchFonts = Object.fromEntries(
+		["navigator.platform", "fonts", "voices:speechd"]
+			.filter((k) => k in cfg)
+			.map((k) => [k, cfg[k]]),
+	);
+}
+
+/** attachLaunchFonts' record, or null: a browser the launcher did not start, or
+ * one launched with no font list. */
+export function launchFonts(browser: any): Record<string, any> | null {
+	return browser._camoufoxLaunchFonts ?? null;
+}
+
 /**
  * The CPU architecture `browser` computes as, from its launch's
  * general.cpu_identity, or null: a browser the launcher did not start, or one
