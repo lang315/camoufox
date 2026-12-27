@@ -2506,9 +2506,10 @@ rules:
       same weights. The voices follow the release the
       list shows.
 
-      A context of its launch's own OS, a preset's too, takes the launch's list and
-      Linux voices instead of a draw, because the launch's list decides which families
-      load for the whole browser (maintainer decision on #790). A preset's own `fonts`,
+      A context of its launch's own OS, a preset's too, takes the launch's list
+      instead of a draw, because the launch's list decides which families load for the
+      whole browser (maintainer decision on #790), and on Linux the voices of the
+      release that list shows. A preset's own `fonts`,
       used only where the draw fails, stay. A context of another OS and one of a
       browser reached with `connect` keep their draw.
 

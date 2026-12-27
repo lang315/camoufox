@@ -21,6 +21,11 @@ from test_context_core_count import APPLE_PRESET, ARM, browser_of, launch_on  # 
 from test_intel_mac_draw import stub_host  # noqa: E402,F401
 
 DRAWS = 8
+LINUX_PRESET = {
+    "navigator": {"platform": "Linux x86_64", "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0"},
+    "screen": {"width": 1920, "height": 1080},
+    "webgl": {"unmaskedVendor": "Intel", "unmaskedRenderer": "Intel(R) HD Graphics, or similar"},
+}
 
 
 def sent(script, setter):
@@ -46,14 +51,16 @@ def test_a_context_of_the_launchs_os_takes_its_fonts(stub_host, os_):
     assert contexts(browser_of(from_options), os=os_) == {fonts_of(from_options)}
 
 
-def test_a_linux_contexts_voices_follow_the_same_list(stub_host):
-    # The two Ubuntu releases a launch's list can name speak with different voices.
-    grids = json.dumps({"speechd": {"languages": [["Of the launch", "en"]], "variants": ["none"]}}, separators=(",", ":"))
-    from_options = launch_on(12, os="linux")
-    config = {**utils._launch_config(from_options), "voices:speechd": json.loads(grids)["speechd"]}
-    with mock.patch.object(utils, "_launch_config", lambda _: config):
-        browser = browser_of(from_options)
-    assert contexts(browser, "setSpeechVoices", os="linux") == {grids}
+@pytest.mark.parametrize("preset", [None, LINUX_PRESET], ids=["drawn", "preset"])
+def test_a_linux_contexts_voices_are_of_the_launch_lists_release(stub_host, preset):
+    # A launch whose caller set `voices` has no grid of its own to hand on, and the
+    # contexts' draws name the commoner release.
+    rare = next(e for e in fingerprints._load_font_lists()["lin"] if e["release"] != "ubuntu2404")
+    voice = {"lang": "en", "name": "A", "voiceUri": "urn:a", "isDefault": True, "isLocalService": True}
+    browser = browser_of(launch_on(12, os="linux", config={"fonts": [*rare["fonts"], "Mine"], "voices": [voice]}))
+    grid = fingerprints._load_voice_manifests()["lin"]["releases"][rare["release"]]["speechd"]
+    want = json.dumps({"speechd": grid}, separators=(",", ":"))
+    assert contexts(browser, "setSpeechVoices", **({"preset": preset} if preset else {"os": "linux"})) == {want}
 
 
 def test_the_callers_own_launch_fonts_reach_the_context(stub_host):

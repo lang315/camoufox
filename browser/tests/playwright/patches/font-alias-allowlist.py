@@ -32,7 +32,7 @@ Arms:
     and no other does; a Windows and a macOS claim draw none, nor sans, mono and sans serif
     without quotes, which only Linux has. A Linux context of a Windows launch reads that
     launch's fonts.conf, which gives monospace and cursive to Windows families, so those two
-    are not judged there (docs/fonts-gating.md).
+    are not judged there (docs/fonts-gating.md). A page's own web font of such a name still draws.
 
 local("MS Shell Dlg 2") is printed, not judged: what stock Windows answers is unmeasured.
 
@@ -122,6 +122,15 @@ BUTTON = """async () => {
     local: await local('MS Shell Dlg 2'),
     localTahoma: await local('Tahoma'),
   };
+}"""
+
+
+# The names a page's own web font, cut from Tahoma, does not draw, quoted or not.
+WEB_FONT = f"async (names) => {{{SIGNATURE}" + """
+  for (const n of names) document.fonts.add(await new FontFace(n, 'local("Tahoma")').load());
+  const tahoma = sig('72px Tahoma');
+  return names.flatMap(n => [`"${n}"`, n]).filter(f =>
+    ['serif', 'monospace'].some(g => sig(`72px ${f}, ${g}`) !== tahoma || sig(`72px ${g}`) === tahoma));
 }"""
 
 
@@ -220,7 +229,7 @@ async def linux_arms(failures):
 async def own_os_context(failures):
     from camoufox import async_api
 
-    lists = json.loads(files("camoufox").joinpath("font-lists.json").read_text())["lin"]
+    lists = json.loads(files("camoufox").joinpath("font-lists.json").read_text(encoding="utf-8"))["lin"]
     # The shortest list: nearly every other one names a family it lacks.
     launched = min((entry["fonts"] for entry in lists), key=len)
     claims = []
@@ -257,6 +266,8 @@ async def windows_arms(failures):
         check(failures, "Windows: Tahoma is not the default font", got["tahoma"] != got["missing"], True)
 
         await quoted_generics(failures, "a Windows launch", page, linux=False)
+        check(failures, "a Windows launch: Linux's names a page's web font of that name does not draw",
+              await page.evaluate(WEB_FONT, LINUX_NAMES), [])
         context = await AsyncNewContext(browser, os="macos")
         page = await context.new_page()
         await page.set_content("<!doctype html><body></body>")

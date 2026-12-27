@@ -1085,8 +1085,8 @@ def _launch_config(from_options: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 
 def attach_launch_fonts(target: Any, from_options: Optional[Dict[str, Any]]) -> Any:
     """
-    Record the launch-level font list on the browser, with the OS and the Linux
-    voices that go with it: NewContext gives it to a context of that OS (#790),
+    Record the launch-level font list on the browser, with the OS it is
+    of: NewContext gives it to a context of that OS (#790),
     and warns when another context asks for fonts it excluded.
 
     The launch font list becomes a process-wide whitelist: gfxPlatformFontList's
@@ -1098,9 +1098,7 @@ def attach_launch_fonts(target: Any, from_options: Optional[Dict[str, Any]]) -> 
     cfg = _launch_config(from_options)
     if cfg.get('fonts'):
         try:
-            target._camoufox_launch_fonts = {
-                k: cfg[k] for k in ('navigator.platform', 'fonts', 'voices:speechd') if k in cfg
-            }
+            target._camoufox_launch_fonts = {k: cfg.get(k) for k in ('navigator.platform', 'fonts')}
         except AttributeError:
             pass  # a Playwright object that does not accept attributes
     return target

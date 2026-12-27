@@ -243,6 +243,23 @@ func SpeechdGrid(seed uint64) (config.SpeechdGrid, error) {
 	return r.Speechd, nil
 }
 
+// SpeechdGridBeside is _speechd_grid for a list that is not the seed's draw: the
+// grid of the longest recorded list fonts holds; false when it holds none.
+func SpeechdGridBeside(fonts []string) (config.SpeechdGrid, bool) {
+	own := make(map[string]bool, len(fonts))
+	for _, f := range fonts {
+		own[f] = true
+	}
+	var held fontList
+	for _, l := range fontLists["lin"] {
+		if len(l.Fonts) > len(held.Fonts) && !slices.ContainsFunc(l.Fonts, func(f string) bool { return !own[f] }) {
+			held = l
+		}
+	}
+	r, ok := voiceManifests["lin"].Releases[held.Release]
+	return r.Speechd, ok
+}
+
 // ExpandSpeechdGrid is _speechd_voices over _generate_random_voice_subset's
 // Linux branch: each language alone, then with every variant. SpeechDispatcher
 // registers voices as local only when one is named "default"; espeak-ng has none.

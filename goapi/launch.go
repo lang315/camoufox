@@ -73,9 +73,8 @@ type Browser struct {
 	canvasCovered  bool
 	window         launchWindow
 	launchFonts    []string
-	launchPlatform string              // navigator.platform of the launch, whose OS launchFonts belongs to
-	launchSpeechd  *config.SpeechdGrid // the Linux voices that go with launchFonts
-	launchCores    uint32              // navigator.hardwareConcurrency of the launch; 0 is not recorded
+	launchPlatform string // navigator.platform of the launch, whose OS launchFonts belongs to
+	launchCores    uint32 // navigator.hardwareConcurrency of the launch; 0 is not recorded
 	// The host OS against which each context is told its HEVC answer; "" when the
 	// caller set the launch's codec keys, which then answer for every context.
 	hevcHost string
@@ -323,7 +322,6 @@ func (b *Browser) recordLaunch(plan *launchPlan) {
 	b.window = newLaunchWindow(plan.cfg)
 	b.launchFonts = plan.cfg.Fonts
 	b.launchPlatform = plan.cfg.NavigatorPlatform
-	b.launchSpeechd = plan.cfg.VoicesSpeechd
 	b.launchCores = orZeroU(plan.cfg.NavigatorHardwareConcurrency)
 	b.hevcHost = plan.hevcHost
 }

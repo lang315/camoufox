@@ -393,11 +393,14 @@ def _resolve_display_pack(packs: Dict[str, Any], fallback: str, locale: Optional
     return fallback if fallback in packs else next(iter(packs))
 
 
-def _speechd_grid(seed: Optional[int]) -> Dict[str, Any]:
+def _speechd_grid(seed: Optional[int], fonts: Optional[List[str]] = None) -> Dict[str, Any]:
     """The speech-dispatcher voice grid of the Ubuntu release the identity runs
     (voice-manifests.json, measured per release): its espeak-ng languages and
-    the variants each comes in."""
-    return _load_voice_manifests()['lin']['releases'][_pick_font_list('lin', seed)['release']]['speechd']
+    the variants each comes in. The release is that of the recorded list `fonts`
+    holds, else of the one drawn for `seed`."""
+    held = [e for e in _load_font_lists()['lin'] if set(e['fonts']) <= set(fonts or ())]
+    entry = max(held, key=lambda e: len(e['fonts'])) if held else _pick_font_list('lin', seed)
+    return _load_voice_manifests()['lin']['releases'][entry['release']]['speechd']
 
 
 def _speechd_voices(grid: Dict[str, Any]) -> List[Tuple[str, str]]:
@@ -412,12 +415,14 @@ def _speechd_voices(grid: Dict[str, Any]) -> List[Tuple[str, str]]:
 
 
 def draw_voice_config(
-    target_os: str, locale: Optional[str] = None, seed: Optional[int] = None) -> Dict[str, Any]:
+    target_os: str, locale: Optional[str] = None, seed: Optional[int] = None,
+    fonts: Optional[List[str]] = None) -> Dict[str, Any]:
     """The identity's voices as the config keys the browser reads: `voices`
     on macOS and Windows, `voices:speechd` on Linux, whose ~15000 voices only
-    fit in the environment as their language x variant grid."""
+    fit in the environment as their language x variant grid. `fonts` is the
+    list a Linux identity claims, where it is not the one drawn for `seed`."""
     if OS_KEYS.get(target_os) == 'lin':
-        return {'voices:speechd': _speechd_grid(seed)}
+        return {'voices:speechd': _speechd_grid(seed, fonts)}
     return {'voices': _generate_random_voice_subset(target_os, locale, seed)}
 
 
@@ -1423,12 +1428,16 @@ def present_ubuntu_firefox(config: Dict[str, Any]) -> None:
         _set_app_version(config)
 
 
-def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None) -> Dict[str, Any]:
+def from_preset(
+    preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None,
+    launch_fonts: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
     Convert a real fingerprint preset to CAMOU_CONFIG format.
 
     `salt` (identity_salt) keys the font/voice draws; None draws a fresh one, so
     two users of the same recorded device do not also share its font list.
+    `launch_fonts` is generate_context_fingerprint's.
     """
     if salt is None:
         salt = identity_salt()
@@ -1484,11 +1493,13 @@ def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[i
     )
     if fonts is not None:
         config['fonts'] = fonts
+        _take_launch_fonts(config, launch_fonts)
     elif preset.get('fonts'):
         config['fonts'] = list(preset['fonts'])
     voices = _draw_voices(
         target_os, identity_seed(config, salt),
         "the preset's recorded voices" if preset.get('speechVoices') else "the browser's own voices", preset_key,
+        config.get('fonts'),
     )
     if voices is not None:
         config.update(voices)
@@ -1507,11 +1518,13 @@ def _draw_fonts(target_os: str, seed: int, instead: str, identity: Optional[str]
         return None
 
 
-def _draw_voices(target_os: str, seed: int, instead: str, identity: Optional[str]) -> Optional[Dict[str, Any]]:
+def _draw_voices(
+    target_os: str, seed: int, instead: str, identity: Optional[str], fonts: Optional[List[str]],
+) -> Optional[Dict[str, Any]]:
     """The identity's voice config (draw_voice_config), or None after a
     FallbackWarning naming `instead`."""
     try:
-        return draw_voice_config(target_os, seed=seed)
+        return draw_voice_config(target_os, seed=seed, fonts=fonts)
     except (OSError, ValueError, KeyError) as e:
         FallbackWarning.warn('Drawing the speech voices', instead, e, identity)
         return None
@@ -1609,10 +1622,10 @@ def _build_init_script(values: Dict[str, Any]) -> str:
 
 
 def _take_launch_fonts(config: Dict[str, Any], launch_fonts: Optional[Dict[str, Any]]) -> None:
-    """Give a context of the launch's OS the launch's fonts and Linux voices (#790)."""
+    """Give a context of the launch's OS the launch's fonts (#790)."""
     platform = (launch_fonts or {}).get('navigator.platform')
     if platform and platform_to_os(platform) == platform_to_os(config.get('navigator.platform', '')):
-        config.update({k: v for k, v in launch_fonts.items() if k != 'navigator.platform'})
+        config['fonts'] = launch_fonts['fonts']
 
 
 def generate_context_fingerprint(
@@ -1660,8 +1673,8 @@ def generate_context_fingerprint(
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
             identity claims it, or the next lower count its machine has; None keeps its own.
-        launch_fonts: The browser's font list, OS and Linux voices (utils.launch_fonts). An
-            identity of that OS takes them, because the browser loads no other family; None draws.
+        launch_fonts: The browser's font list and OS (utils.launch_fonts). An
+            identity of that OS takes the list, because the browser loads no other family; None draws.
         hevc_host: The host OS ('mac', 'win', 'lin') of a browser whose HEVC claim the launcher
             owns (utils.launch_hevc_host). The init script then tells the context to answer
             HEVC as the host's decoder for that OS, and as its own OS does otherwise; None
@@ -1677,10 +1690,7 @@ def generate_context_fingerprint(
         launch_window = None
     if preset is not None:
         # Use real fingerprint preset
-        config = from_preset(preset, ff_version)
-        # A preset's own fonts, used where the draw failed, are the caller's.
-        if config.get('fonts') != preset.get('fonts'):
-            _take_launch_fonts(config, launch_fonts)
+        config = from_preset(preset, ff_version, launch_fonts=launch_fonts)
         nav = preset.get('navigator', {})
         screen = preset.get('screen', {})
         webgl = preset.get('webgl', {})
@@ -1718,7 +1728,7 @@ def generate_context_fingerprint(
         if 'voices' not in config and 'voices:speechd' not in config:
             voices = _draw_voices(
                 os_name, identity_seed(config, _salt), "the browser's launch-time voices",
-                config.get('navigator.userAgent'),
+                config.get('navigator.userAgent'), config.get('fonts'),
             )
             if voices is not None:
                 config.update(voices)

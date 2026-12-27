@@ -1,7 +1,9 @@
 package camoufox
 
 import (
+	"encoding/json"
 	"math/rand/v2"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +17,6 @@ import (
 func TestAContextOfTheLaunchsOSTakesItsFonts(t *testing.T) {
 	seedContexts(t)
 	list := []string{"Of The Launch", "Arial"}
-	grid := &config.SpeechdGrid{Languages: [][]string{{"Of the launch", "en"}}, Variants: []string{"none"}}
 	win := fingerprint.Preset{}
 	win.Navigator.Platform = "Win32"
 	win.Screen.Width, win.Screen.Height = 1920, 1080
@@ -35,32 +36,56 @@ func TestAContextOfTheLaunchsOSTakesItsFonts(t *testing.T) {
 	} {
 		b := cpuBrowser("")
 		if c.platform != "" {
-			cfg := &config.Config{NavigatorPlatform: c.platform, Fonts: list}
-			if c.name == "linux" {
-				cfg.VoicesSpeechd = grid
-			}
-			b.recordLaunch(&launchPlan{cfg: cfg})
+			b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: c.platform, Fonts: list}})
 		}
 		for i := range uint64(8) {
 			contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(i, 790)) }
-			plan := planOf(t, b, c.opt)
-			if slices.Equal(plan.fonts, list) != c.takes {
+			if plan := planOf(t, b, c.opt); slices.Equal(plan.fonts, list) != c.takes {
 				t.Fatalf("%s: a context claims %d fonts, launch's list taken: %v, want %v", c.name, len(plan.fonts), !c.takes, c.takes)
-			}
-			want := buildInitScript(initValues{Speechd: grid})
-			if c.name == "linux" && voiceLine(plan.initScript) != voiceLine(want) {
-				t.Fatalf("a Linux context's voices are not the launch's: %s", voiceLine(plan.initScript))
 			}
 		}
 	}
 }
 
-// voiceLine is the init script's setSpeechVoices call.
-func voiceLine(script string) string {
-	for line := range strings.Lines(script) {
-		if strings.Contains(line, "setSpeechVoices") {
-			return strings.TrimSpace(line)
+// A Linux context's voices are those of the Ubuntu release its launch's list
+// shows, also where the launch's caller set voices and so has no grid.
+func TestALinuxContextsVoicesAreOfTheLaunchListsRelease(t *testing.T) {
+	seedContexts(t)
+	var lists struct {
+		Lin []struct {
+			Release string
+			Fonts   []string
 		}
 	}
-	return ""
+	var voices struct {
+		Lin struct {
+			Releases map[string]struct{ Speechd config.SpeechdGrid }
+		}
+	}
+	for name, into := range map[string]any{"font-lists.json": &lists, "voice-manifests.json": &voices} {
+		raw, err := os.ReadFile("pkg/fingerprint/data/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(raw, into); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, e := range lists.Lin {
+		if e.Release == "ubuntu2404" { // the commoner release, which most draws name
+			continue
+		}
+		grid := voices.Lin.Releases[e.Release].Speechd
+		want := "w.setSpeechVoices(" + pyJSONString(speechdJSON(grid)) + ")"
+		b := cpuBrowser("")
+		b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: "Linux x86_64", Fonts: append(slices.Clone(e.Fonts), "Mine")}})
+		for i := range uint64(8) {
+			contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(i, 790)) }
+			if plan := planOf(t, b, WithContextOS("linux")); !strings.Contains(plan.initScript, want) {
+				t.Fatalf("draw %d: the voices are not %s's", i, e.Release)
+			}
+		}
+		return
+	}
+	t.Fatal("every Linux list is of the common release")
 }

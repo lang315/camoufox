@@ -583,10 +583,20 @@ export interface SpeechdGrid {
 
 /**
  * The speech-dispatcher voice grid of the Ubuntu release the identity runs
- * (`_speechd_grid`).
+ * (`_speechd_grid`): that of the recorded list `fonts` holds, else of the one
+ * drawn for `seed`.
  */
-function speechdGrid(seed?: number | bigint | null): SpeechdGrid {
-	const { release } = pickFontList("lin", seed);
+function speechdGrid(
+	seed?: number | bigint | null,
+	fonts?: string[] | null,
+): SpeechdGrid {
+	const own = new Set(fonts);
+	const held = loadFontLists().lin.filter((e) =>
+		e.fonts.every((f) => own.has(f)),
+	);
+	const { release } = held.length
+		? held.reduce((a, b) => (b.fonts.length > a.fonts.length ? b : a))
+		: pickFontList("lin", seed);
 	return loadVoiceManifests().lin.releases[release as string].speechd;
 }
 
@@ -610,9 +620,11 @@ export function drawVoiceConfig(
 	targetOs: string,
 	locale?: string | null,
 	seed?: number | bigint | null,
+	/** The list a Linux identity claims, where it is not the one drawn for `seed`. */
+	fonts?: string[] | null,
 ): Record<string, any> {
 	if (osKeyOf(targetOs) === "lin")
-		return { "voices:speechd": speechdGrid(seed) };
+		return { "voices:speechd": speechdGrid(seed, fonts) };
 	return { voices: generateRandomVoiceSubset(targetOs, locale, seed) };
 }
 
@@ -1610,6 +1622,7 @@ export function fromPreset(
 	preset: Preset,
 	ffVersion?: string | number | null,
 	salt?: number | bigint | null,
+	launchFonts?: Config | null,
 ): Config {
 	const s = isNone(salt) ? identitySalt() : (salt as number | bigint);
 	const config: Config = {};
@@ -1667,6 +1680,7 @@ export function fromPreset(
 	const presetKey = `${pyStr(config["navigator.userAgent"])} / ${pyStr(config["webGl:renderer"])}`;
 	try {
 		config.fonts = generateRandomFontSubset(targetOs, identitySeed(config, s));
+		takeLaunchFonts(config, launchFonts);
 	} catch (e) {
 		if (!isPyError(e, "OSError", "ValueError")) throw e;
 		FallbackWarning.warn(
@@ -1684,7 +1698,7 @@ export function fromPreset(
 	try {
 		Object.assign(
 			config,
-			drawVoiceConfig(targetOs, null, identitySeed(config, s)),
+			drawVoiceConfig(targetOs, null, identitySeed(config, s), config.fonts),
 		);
 	} catch (e) {
 		if (!isPyError(e, "OSError", "ValueError", "KeyError")) throw e;
@@ -1892,13 +1906,15 @@ function isLaunchWindow(v: unknown): v is LaunchWindow {
 	);
 }
 
-/** Give a context of the launch's OS the launch's fonts and Linux voices (#790). */
+/** Give a context of the launch's OS the launch's fonts (#790). */
 function takeLaunchFonts(config: Config, launchFonts?: Config | null): void {
 	if (!launchFonts?.["navigator.platform"]) return;
-	const { "navigator.platform": platform, ...taken } = launchFonts;
 	const own = pyStr(get(config, "navigator.platform", ""));
-	if (targetOsFromPlatform(platform) === targetOsFromPlatform(own))
-		Object.assign(config, taken);
+	if (
+		targetOsFromPlatform(launchFonts["navigator.platform"]) ===
+		targetOsFromPlatform(own)
+	)
+		config.fonts = launchFonts.fonts;
 }
 
 export function generateContextFingerprint({
@@ -1935,8 +1951,8 @@ export function generateContextFingerprint({
 	/** The browser's navigator.hardwareConcurrency (utils.launchCoreCount). The
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
-	/** The browser's font list, OS and Linux voices (utils.launchFonts). An
-	 * identity of that OS takes them, because the browser loads no other family. */
+	/** The browser's font list and OS (utils.launchFonts). An
+	 * identity of that OS takes the list, because the browser loads no other family. */
 	launch_fonts?: Config | null;
 	/** The host OS of a browser whose HEVC claim the launcher owns
 	 * (utils.launchHevcHost). The init script then tells the context to answer
@@ -1955,10 +1971,7 @@ export function generateContextFingerprint({
 
 	if (!isNone(preset)) {
 		const p = preset as Preset;
-		config = fromPreset(p, ff_version);
-		// A preset's own fonts, used where the draw failed, are the caller's.
-		if (JSON.stringify(config.fonts) !== JSON.stringify(p.fonts))
-			takeLaunchFonts(config, launch_fonts);
+		config = fromPreset(p, ff_version, null, launch_fonts);
 		nav = p.navigator ?? {};
 		screen = p.screen ?? {};
 		webgl = p.webgl ?? {};
@@ -2006,7 +2019,12 @@ export function generateContextFingerprint({
 			try {
 				Object.assign(
 					config,
-					drawVoiceConfig(osName, null, identitySeed(config, salt)),
+					drawVoiceConfig(
+						osName,
+						null,
+						identitySeed(config, salt),
+						config.fonts,
+					),
 				);
 			} catch (e) {
 				if (!isPyError(e, "OSError", "ValueError", "KeyError")) throw e;
