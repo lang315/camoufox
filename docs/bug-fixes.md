@@ -19,7 +19,7 @@ later change should read first.
 - **Fix**: the default context starts with the launch's credentials. `withProxyAuth` still adds them only to a SOCKS5 proxy at their host and port that has none. It covers every caller, also `launch_persistent_context(**launch_options(...))`. A `newContext` proxy is not sent them. goapi never had the fault: it sends only `Browser.setBrowserProxy`, with the credentials in it.
 - **Release**: this is a browser change, so it takes a browser release after `v159.0-beta.35-fork.12`; a new launcher alone does not fix it.
 - **Alternative not taken**: the launchers could send the credentials init script after `launch_persistent_context()`. That leaves a bare Playwright caller broken and gives the credentials a second path.
-- **Evidence**: RED_GREEN
+- **Evidence**: the new arms of `patches/socks5-proxy-auth.py` and two tests in `typescript/tests/e2e.test.ts`, run before the fix. The persistent context loaded nothing (`NS_ERROR_CONNECTION_REFUSED`, async, sync and bare Playwright) on Linux (run 52132756202) and on `v159.0-beta.35-fork.12`'s Windows build (run 52132785675); both TypeScript tests failed on Linux. With the fix, the guard passes and both tests pass on Linux (run 52132848067). Not run: the fixed guard on Windows, which the patch guards on the release build do.
 
 ## #855: a GPU display test left the fake X socket behind once
 
