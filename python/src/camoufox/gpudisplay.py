@@ -103,6 +103,8 @@ class GpuDevice:
     kernel_driver: str
     # /dev/nvidia<minor> for the NVIDIA driver, which renders through it.
     nvidia_node: Optional[str] = None
+    # The card the firmware booted on, which a desktop on this machine draws with.
+    boot_vga: bool = False
 
     @property
     def drm_nodes(self) -> List[str]:
@@ -197,6 +199,7 @@ def enumerate_gpus(root: Union[str, Path] = '/') -> List[GpuDevice]:
                 device_id=_read(device / 'device').lower(),
                 kernel_driver=driver,
                 nvidia_node=_nvidia_minor(root, real.name) if driver == 'nvidia' else None,
+                boot_vga=_read(device / 'boot_vga') == '1',
             )
         )
     return sorted(gpus, key=lambda gpu: gpu.pci_address)
@@ -227,7 +230,7 @@ def select_gpu(selector: Optional[Union[str, int]] = None, gpus: Optional[List[G
         gpus = enumerate_gpus()
     if not gpus:
         raise NoGpuFound(
-            'virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver '
+            'no GPU render node with a PCI address. Is a GPU present, is its driver '
             'loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?'
         )
     if selector is None:
@@ -237,17 +240,38 @@ def select_gpu(selector: Optional[Union[str, int]] = None, gpus: Optional[List[G
         if len(gpus) == 1:
             return gpus[0]
         raise AmbiguousGpuSelection(
-            f'virtual-gpu: {len(gpus)} GPUs found. Name one with gpu= or {GPU_ENV_VAR}, '
+            f'{len(gpus)} GPUs found. Name one with gpu= or {GPU_ENV_VAR}, '
             f'preferably by PCI address:\n{_listing(gpus)}'
         )
     matched = [gpu for i, gpu in enumerate(gpus) if _matches(i, gpu, selector)]
     if not matched:
-        raise GpuNotFound(f'virtual-gpu: no GPU matches {selector!r}. Available:\n{_listing(gpus)}')
+        raise GpuNotFound(f'no GPU matches {selector!r}. Available:\n{_listing(gpus)}')
     if len(matched) > 1:
         raise AmbiguousGpuSelection(
-            f'virtual-gpu: {selector!r} matches {len(matched)} GPUs:\n{_listing(gpus, matched)}'
+            f'{selector!r} matches {len(matched)} GPUs:\n{_listing(gpus, matched)}'
         )
     return matched[0]
+
+
+def headless_render_node(gpus: Optional[List[GpuDevice]] = None) -> Optional[str]:
+    """The render node a headless=True launch on Linux draws on when the caller
+    named none: '' for software, None on a host with no GPU.
+
+    The card CAMOUFOX_GPU names, else the only GPU, else the boot card. Several
+    GPUs and no boot card draw in software with a warning: a card is never
+    guessed, and a server nobody configured still launches.
+    """
+    if gpus is None:
+        gpus = enumerate_gpus()
+    if os.environ.get(GPU_ENV_VAR, '').strip():
+        return select_gpu(None, gpus).render_node
+    if not gpus:
+        return None
+    boot = gpus if len(gpus) == 1 else [gpu for gpu in gpus if gpu.boot_vga]
+    if len(boot) == 1:
+        return boot[0].render_node
+    LeakWarning.warn('headless_gpu_not_named', count=len(gpus), gpus=_listing(gpus))
+    return ''
 
 
 def xorg_config(gpu: GpuDevice, screen: str = GPU_SCREEN) -> str:

@@ -69,6 +69,15 @@ gpu_software_rendering: >-
     renders canvas and WebGL in software, which a page can tell from the GPU the
     identity claims. Pass `require_gpu=True` (the default) to fail the launch instead.
 
+headless_gpu_not_named: >-
+    This host has {count} GPUs and none is the one it booted on, so this headless
+    browser renders canvas and WebGL in software, as on a machine with no GPU.
+    Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address,
+    or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering.
+    The GPUs:
+
+    {gpus}
+
 block_images: >-
     Blocking image requests has been reported to cause detection issues on major WAFs.
 

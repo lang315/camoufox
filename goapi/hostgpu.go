@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -118,11 +117,7 @@ func readHostGPU(ctx context.Context, opts []Option) (*gpu, error) {
 // probeEnv is the browser's environment without the launcher's own variables,
 // with the virtual display the launch renders on.
 func probeEnv(lc *launchConfig) []string {
-	base := lc.env
-	if len(base) == 0 {
-		base = os.Environ()
-	}
-	env := slices.DeleteFunc(slices.Clone(base), func(e string) bool {
+	env := slices.DeleteFunc(baseEnv(lc), func(e string) bool {
 		return !strings.HasPrefix(e, renderNodeEnv) &&
 			slices.ContainsFunc(launcherEnv, func(p string) bool { return strings.HasPrefix(e, p) })
 	})

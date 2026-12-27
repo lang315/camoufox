@@ -373,9 +373,13 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
 `WithRequireGPU` applies to it only.
 
-`WithHeadless(true)` draws on the host's GPU on Windows and macOS, and in software on Linux. There,
-`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` has it draw on the GPU of that render node, with
-or without a display; an empty value is software.
+`WithHeadless(true)` draws on the host's GPU. On Linux that is the card `WithGPU(gpu)` (Python's `gpu=`, with the
+selectors above) or `CAMOUFOX_GPU` names, else the only GPU, else the one the host booted on, with or without a display.
+`Launch` names its render node to the browser in `CAMOU_HEADLESS_RENDER_NODE`, and an identity on the host's OS claims the GPU the
+browser then draws on. Several GPUs, none the boot card and none named, draw in software with a warning. The caller's own
+`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` wins, and an empty value is software. Where this user may not
+open the render node, the browser falls back to llvmpipe and the identity claims that. A browser older than
+v159.0-beta.35-fork.10 ignores the name, and the identity claims what it draws on.
 
 ## One browser, many identities
 

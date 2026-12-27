@@ -124,6 +124,8 @@ export interface GpuDevice {
 	kernelDriver: string;
 	/** /dev/nvidia<minor> for the NVIDIA driver, which renders through it. */
 	nvidiaNode: string | null;
+	/** The card the firmware booted on, which a desktop on this machine draws with. */
+	bootVga: boolean;
 }
 
 export function gpuVendor(gpu: GpuDevice): string {
@@ -246,6 +248,7 @@ export function enumerateGpus(root = "/"): GpuDevice[] {
 			kernelDriver,
 			nvidiaNode:
 				kernelDriver === "nvidia" ? nvidiaNode(root, pciAddress) : null,
+			bootVga: read(path.join(device, "boot_vga")) === "1",
 		});
 	}
 	return gpus.sort((a, b) =>
@@ -290,7 +293,7 @@ export function selectGpu(
 ): GpuDevice {
 	if (!gpus.length) {
 		throw new NoGpuFound(
-			"virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver " +
+			"no GPU render node with a PCI address. Is a GPU present, is its driver " +
 				"loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
 		);
 	}
@@ -300,22 +303,44 @@ export function selectGpu(
 	if (!wanted) {
 		if (gpus.length === 1) return gpus[0];
 		throw new AmbiguousGpuSelection(
-			`virtual-gpu: ${gpus.length} GPUs found. Name one with gpu= or ${GPU_ENV_VAR}, ` +
+			`${gpus.length} GPUs found. Name one with gpu= or ${GPU_ENV_VAR}, ` +
 				`preferably by PCI address:\n${listing(gpus)}`,
 		);
 	}
 	const matched = gpus.filter((gpu, i) => matches(i, gpu, wanted));
 	if (!matched.length) {
 		throw new GpuNotFound(
-			`virtual-gpu: no GPU matches '${wanted}'. Available:\n${listing(gpus)}`,
+			`no GPU matches '${wanted}'. Available:\n${listing(gpus)}`,
 		);
 	}
 	if (matched.length > 1) {
 		throw new AmbiguousGpuSelection(
-			`virtual-gpu: '${wanted}' matches ${matched.length} GPUs:\n${listing(gpus, matched)}`,
+			`'${wanted}' matches ${matched.length} GPUs:\n${listing(gpus, matched)}`,
 		);
 	}
 	return matched[0];
+}
+
+/**
+ * The render node a headless: true launch on Linux draws on when the caller
+ * named none: "" for software, null on a host with no GPU.
+ *
+ * The card CAMOUFOX_GPU names, else the only GPU, else the boot card. Several
+ * GPUs and no boot card draw in software with a warning: a card is never
+ * guessed, and a server nobody configured still launches.
+ */
+export function headlessRenderNode(
+	gpus: GpuDevice[] = enumerateGpus(),
+): string | null {
+	if (process.env[GPU_ENV_VAR]?.trim()) return selectGpu(null, gpus).renderNode;
+	if (!gpus.length) return null;
+	const boot = gpus.length === 1 ? gpus : gpus.filter((gpu) => gpu.bootVga);
+	if (boot.length === 1) return boot[0].renderNode;
+	LeakWarning.warn("headless_gpu_not_named", undefined, {
+		count: gpus.length,
+		gpus: listing(gpus),
+	});
+	return "";
 }
 
 /**

@@ -28,6 +28,8 @@ type launchConfig struct {
 	virtualGPU          bool
 	gpu                 string
 	requireGPU          *bool
+	headlessGPU         *string
+	renderNode          string // the environment entry nameHeadlessGPU adds, if any
 	display             *Display
 	screen              *Screen
 	window              *[2]uint32
@@ -378,6 +380,14 @@ func WithManagedDisplay() Option {
 // WithManagedDisplay and WithVirtualDisplay.
 func WithVirtualGPU(gpu string) Option {
 	return func(c *launchConfig) { c.virtualGPU, c.gpu = true, gpu }
+}
+
+// WithGPU is Python's gpu= for WithHeadless(true) on Linux: the card the browser
+// draws on, named as for WithVirtualGPU. Without it that is CAMOUFOX_GPU's, the
+// host's only GPU, or the one it booted on. CAMOU_HEADLESS_RENDER_NODE in the
+// browser's environment wins over it.
+func WithGPU(gpu string) Option {
+	return func(c *launchConfig) { c.headlessGPU = &gpu }
 }
 
 // WithRequireGPU is Python's require_gpu, for WithVirtualGPU: with true, the

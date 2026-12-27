@@ -155,210 +155,240 @@
   {
    "devices": [],
    "gpus": [],
+   "headless": [
+    {
+     "env": null,
+     "node": null,
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": null,
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    }
+   ],
    "name": "no GPU",
    "selections": [
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": ""
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "  "
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "1"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "2"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "3"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "007"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "99999999999999999999"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "renderD128"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "RENDERD129"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "/dev/dri/renderD130"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "card0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "/dev/dri/card2"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "nvidia"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "NVIDIA"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "amd"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "10de"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "10de:2204"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0x10de:0x2204"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "1002:744c"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0000:01:00.0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "01:00"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "00"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0000:"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "gpu 0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "amd",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "1",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     }
    ]
@@ -366,6 +396,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card0",
      "device": "0x1050",
      "driver": "virtio-pci",
@@ -376,210 +407,240 @@
     }
    ],
    "gpus": [],
+   "headless": [
+    {
+     "env": null,
+     "node": null,
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": null,
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "NoGpuFound",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "warnings": []
+    }
+   ],
    "name": "no PCI address",
    "selections": [
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": ""
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "  "
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "1"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "2"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "3"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "007"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "99999999999999999999"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "renderD128"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "RENDERD129"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "/dev/dri/renderD130"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "card0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "/dev/dri/card2"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "nvidia"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "NVIDIA"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "amd"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "10de"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "10de:2204"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0x10de:0x2204"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "1002:744c"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0000:01:00.0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "01:00"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "00"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0000:"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": "gpu 0"
     },
     {
      "env": null,
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "amd",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "1",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "NoGpuFound",
-     "message": "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
      "selector": null
     }
    ]
@@ -587,6 +648,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card1",
      "device": "0x744c",
      "driver": "amdgpu",
@@ -598,6 +660,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": false,
      "bus_id": "PCI:3:0:0",
      "card_node": "/dev/dri/card1",
      "device_id": "0x744c",
@@ -613,6 +676,35 @@
      "vendor": "AMD",
      "vendor_id": "0x1002",
      "xorg_driver": "modesetting"
+    }
+   ],
+   "headless": [
+    {
+     "env": null,
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "GpuNotFound",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "warnings": []
     }
    ],
    "name": "one AMD",
@@ -640,31 +732,31 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "1"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '2'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '2'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "99999999999999999999"
     },
     {
@@ -675,37 +767,37 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'renderd129'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'renderd129'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "RENDERD129"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "/dev/dri/renderD130"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'card0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'card0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "card0"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "/dev/dri/card2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "nvidia"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "NVIDIA"
     },
     {
@@ -716,25 +808,25 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'intel'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'intel'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "10de"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de:2204'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '10de:2204'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "10de:2204"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x10de:0x2204'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '0x10de:0x2204'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "0x10de:0x2204"
     },
     {
@@ -745,13 +837,13 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0000:01:00.0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '0000:01:00.0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "0000:01:00.0"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '01:00'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '01:00'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "01:00"
     },
     {
@@ -767,19 +859,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "gpu 0"
     },
     {
@@ -800,13 +892,13 @@
     {
      "env": "1",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     }
    ]
@@ -814,6 +906,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card0",
      "device": "0x2204",
      "driver": "nvidia",
@@ -825,6 +918,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": false,
      "bus_id": "PCI:1:0:0",
      "card_node": "/dev/dri/card0",
      "device_id": "0x2204",
@@ -840,6 +934,36 @@
      "vendor": "NVIDIA",
      "vendor_id": "0x10de",
      "xorg_driver": "nvidia"
+    }
+   ],
+   "headless": [
+    {
+     "env": null,
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "GpuNotFound",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
     }
    ],
    "name": "one NVIDIA",
@@ -867,31 +991,31 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "1"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "99999999999999999999"
     },
     {
@@ -902,13 +1026,13 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'renderd129'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'renderd129'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "RENDERD129"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "/dev/dri/renderD130"
     },
     {
@@ -919,7 +1043,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "/dev/dri/card2"
     },
     {
@@ -935,19 +1059,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "amd"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "10de"
     },
     {
@@ -963,7 +1087,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "1002:744c"
     },
     {
@@ -989,19 +1113,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "gpu 0"
     },
     {
@@ -1017,19 +1141,19 @@
     {
      "env": "amd",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "1",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     }
    ]
@@ -1037,6 +1161,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card0",
      "device": "0x2204",
      "driver": "nvidia",
@@ -1048,6 +1173,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": false,
      "bus_id": "PCI:1:0:0",
      "card_node": "/dev/dri/card0",
      "device_id": "0x2204",
@@ -1063,6 +1189,36 @@
      "vendor": "NVIDIA",
      "vendor_id": "0x10de",
      "xorg_driver": "nvidia"
+    }
+   ],
+   "headless": [
+    {
+     "env": null,
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "GpuNotFound",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "warnings": []
     }
    ],
    "name": "NVIDIA without a minor",
@@ -1090,31 +1246,31 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "1"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "99999999999999999999"
     },
     {
@@ -1125,13 +1281,13 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'renderd129'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'renderd129'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "RENDERD129"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "/dev/dri/renderD130"
     },
     {
@@ -1142,7 +1298,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "/dev/dri/card2"
     },
     {
@@ -1158,19 +1314,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "amd"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "10de"
     },
     {
@@ -1186,7 +1342,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "1002:744c"
     },
     {
@@ -1212,19 +1368,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": "gpu 0"
     },
     {
@@ -1240,19 +1396,19 @@
     {
      "env": "amd",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "1",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
      "selector": null
     }
    ]
@@ -1260,6 +1416,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": null,
      "device": "0x9a49",
      "driver": "i915",
@@ -1271,6 +1428,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": false,
      "bus_id": "PCI:0:2:0",
      "card_node": null,
      "device_id": "0x9a49",
@@ -1285,6 +1443,36 @@
      "vendor": "Intel",
      "vendor_id": "0x8086",
      "xorg_driver": "modesetting"
+    }
+   ],
+   "headless": [
+    {
+     "env": null,
+     "node": "/dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": "/dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "error": "GpuNotFound",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "warnings": []
     }
    ],
    "name": "render node only",
@@ -1312,37 +1500,37 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "1"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '2'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '2'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "99999999999999999999"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'renderd128'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'renderd128'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "renderD128"
     },
     {
@@ -1353,37 +1541,37 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "/dev/dri/renderD130"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'card0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'card0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "card0"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "/dev/dri/card2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nvidia'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'nvidia'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "nvidia"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nvidia'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'nvidia'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "NVIDIA"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "amd"
     },
     {
@@ -1394,37 +1582,37 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "10de"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de:2204'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '10de:2204'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "10de:2204"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x10de:0x2204'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '0x10de:0x2204'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "0x10de:0x2204"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1002:744c'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '1002:744c'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "1002:744c"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0000:01:00.0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '0000:01:00.0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "0000:01:00.0"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '01:00'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '01:00'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "01:00"
     },
     {
@@ -1440,19 +1628,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": "gpu 0"
     },
     {
@@ -1468,19 +1656,19 @@
     {
      "env": "amd",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": null
     },
     {
      "env": "1",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": null
     },
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
      "selector": null
     }
    ]
@@ -1488,6 +1676,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card1",
      "device": "0x744c",
      "driver": "amdgpu",
@@ -1497,6 +1686,7 @@
      "vendor": "0x1002"
     },
     {
+     "boot_vga": "0",
      "card": "card0",
      "device": "0x2204",
      "driver": "nvidia",
@@ -1506,6 +1696,7 @@
      "vendor": "0x10de"
     },
     {
+     "boot_vga": "1",
      "card": "card2",
      "device": "0x9a49",
      "driver": "i915",
@@ -1517,6 +1708,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": true,
      "bus_id": "PCI:0:2:0",
      "card_node": "/dev/dri/card2",
      "device_id": "0x9a49",
@@ -1534,6 +1726,7 @@
      "xorg_driver": "modesetting"
     },
     {
+     "boot_vga": false,
      "bus_id": "PCI:1:0:0",
      "card_node": "/dev/dri/card0",
      "device_id": "0x2204",
@@ -1551,6 +1744,7 @@
      "xorg_driver": "nvidia"
     },
     {
+     "boot_vga": false,
      "bus_id": "PCI:3:0:0",
      "card_node": "/dev/dri/card1",
      "device_id": "0x744c",
@@ -1568,24 +1762,52 @@
      "xorg_driver": "modesetting"
     }
    ],
+   "headless": [
+    {
+     "env": null,
+     "node": "/dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "",
+     "node": "/dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "amd",
+     "node": "/dev/dri/renderD128",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "node": "/dev/dri/renderD130",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "warnings": []
+    }
+   ],
    "name": "three",
    "selections": [
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": ""
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "  "
     },
     {
@@ -1606,19 +1828,19 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "99999999999999999999"
     },
     {
@@ -1669,7 +1891,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "10de"
     },
     {
@@ -1705,37 +1927,37 @@
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: '0000:' matches 3 GPUs:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "'0000:' matches 3 GPUs:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "0000:"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": "gpu 0"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     },
     {
      "env": "",
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     },
     {
@@ -1751,7 +1973,7 @@
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
      "selector": null
     }
    ]
@@ -1759,6 +1981,7 @@
   {
    "devices": [
     {
+     "boot_vga": null,
      "card": "card0",
      "device": "0x2204",
      "driver": "nvidia",
@@ -1768,6 +1991,7 @@
      "vendor": "0x10de"
     },
     {
+     "boot_vga": null,
      "card": "card1",
      "device": "0x2204",
      "driver": "nvidia",
@@ -1779,6 +2003,7 @@
    ],
    "gpus": [
     {
+     "boot_vga": false,
      "bus_id": "PCI:1:0:0",
      "card_node": "/dev/dri/card0",
      "device_id": "0x2204",
@@ -1796,6 +2021,7 @@
      "xorg_driver": "nvidia"
     },
     {
+     "boot_vga": false,
      "bus_id": "PCI:2:0:0",
      "card_node": "/dev/dri/card1",
      "device_id": "0x2204",
@@ -1813,24 +2039,57 @@
      "xorg_driver": "nvidia"
     }
    ],
+   "headless": [
+    {
+     "env": null,
+     "node": "",
+     "warnings": [
+      "This host has 2 GPUs and none is the one it booted on, so this headless browser renders canvas and WebGL in software, as on a machine with no GPU. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+     ]
+    },
+    {
+     "env": "",
+     "node": "",
+     "warnings": [
+      "This host has 2 GPUs and none is the one it booted on, so this headless browser renders canvas and WebGL in software, as on a machine with no GPU. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+     ]
+    },
+    {
+     "env": "amd",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "1",
+     "node": "/dev/dri/renderD129",
+     "warnings": []
+    },
+    {
+     "env": "nonexistent",
+     "error": "GpuNotFound",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "warnings": []
+    }
+   ],
    "name": "two NVIDIA",
    "selections": [
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": null
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": ""
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "  "
     },
     {
@@ -1846,25 +2105,25 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "2"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '3'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "3"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '007'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "007"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '99999999999999999999'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "99999999999999999999"
     },
     {
@@ -1880,7 +2139,7 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '/dev/dri/renderd130'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "/dev/dri/renderD130"
     },
     {
@@ -1891,55 +2150,55 @@
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '/dev/dri/card2'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "/dev/dri/card2"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 'nvidia' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "'nvidia' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "nvidia"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 'nvidia' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "'nvidia' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "NVIDIA"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "amd"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'intel'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "Intel"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '10de'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "10de"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: '10de:2204' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "'10de:2204' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "10de:2204"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: '0x10de:0x2204' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "'0x10de:0x2204' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "0x10de:0x2204"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '1002:744c'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "1002:744c"
     },
     {
@@ -1960,43 +2219,43 @@
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: '0000:' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "'0000:' matches 2 GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "0000:"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches '0x1002'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "0x1002"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "nonexistent"
     },
     {
      "env": null,
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'gpu 0'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": "gpu 0"
     },
     {
      "env": null,
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": null
     },
     {
      "env": "",
      "error": "AmbiguousGpuSelection",
-     "message": "virtual-gpu: 2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": null
     },
     {
      "env": "amd",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": null
     },
     {
@@ -2007,7 +2266,7 @@
     {
      "env": "nonexistent",
      "error": "GpuNotFound",
-     "message": "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
      "selector": null
     }
    ]

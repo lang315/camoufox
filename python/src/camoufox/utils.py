@@ -52,10 +52,17 @@ from .pkgman import (
     selected_launch_path,
     warn_if_package_outdated,
 )
-from .gpudisplay import GPU_PREFS, GpuDisplay, async_prove_gpu, prove_gpu, select_gpu
+from .gpudisplay import GPU_PREFS, GpuDisplay, async_prove_gpu, headless_render_node, prove_gpu, select_gpu
 from .virtdisplay import VirtualDisplay
 from ._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
-from .host_rendering import Gpu, add_canvas_placeholder, has_canvas_placeholder, host_gpu, set_webgpu
+from .host_rendering import (
+    RENDER_NODE_ENV,
+    Gpu,
+    add_canvas_placeholder,
+    has_canvas_placeholder,
+    host_gpu,
+    set_webgpu,
+)
 from .webgl import firefox_gpus, sample_webgl_for_screen, webgl_for_gpu
 
 ListOrString: TypeAlias = Union[Tuple[str, ...], List[str], str]
@@ -1412,7 +1419,8 @@ def new_context_options(
 def start_virtual_display(
     headless: Any, debug: Optional[bool], kwargs: Dict[str, Any]
 ) -> Tuple[Optional[VirtualDisplay], Any]:
-    """Start the display headless='virtual' or 'virtual-gpu' asks for.
+    """Start the display headless='virtual' or 'virtual-gpu' asks for, or name
+    the card `gpu` selects to a headless=True launch on Linux.
 
     Pops the display's own options from `kwargs` and points the launch at the
     display. Returns the display, or None, and the headless value to launch with.
@@ -1424,8 +1432,15 @@ def start_virtual_display(
             select_gpu(gpu), debug=bool(debug), require_gpu=require_gpu is not False
         )
         kwargs['firefox_user_prefs'] = {**GPU_PREFS, **(kwargs.get('firefox_user_prefs') or {})}
-    elif gpu is not None or require_gpu is not None:
-        raise ValueError("gpu and require_gpu apply to headless='virtual-gpu' only")
+    elif require_gpu is not None:
+        raise ValueError("require_gpu applies to headless='virtual-gpu' only")
+    elif gpu is not None:
+        if headless is not True or _host_os_key() != 'lin':
+            raise ValueError("gpu applies to headless=True on Linux and headless='virtual-gpu' only")
+        env = environ if kwargs.get('env') is None else kwargs['env']
+        if RENDER_NODE_ENV not in env:
+            kwargs['env'] = {**env, RENDER_NODE_ENV: select_gpu(gpu).render_node}
+        return None, headless
     elif headless == 'virtual':
         display = VirtualDisplay(debug=debug)
     else:
@@ -1744,6 +1759,12 @@ def launch_options(
         env['GDK_BACKEND'] = 'x11'
         env.pop('WAYLAND_DISPLAY', None)
         env["MOZ_ENABLE_WAYLAND"] = "0"
+
+    # Before the GPU probe, which has to draw where the browser will.
+    if headless and _host_os_key() == 'lin' and RENDER_NODE_ENV not in env:
+        node = headless_render_node()
+        if node is not None:
+            env[RENDER_NODE_ENV] = node
 
     coherence.refuse_empty_identity(config)
     # Warn the user for manual config settings

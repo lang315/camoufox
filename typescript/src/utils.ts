@@ -63,12 +63,19 @@ import {
 	warnAppleSiliconOverHost,
 } from "./fingerprints.js";
 import { getGeolocation } from "./geolocation.js";
-import { GPU_PREFS, GpuDisplay, proveGpu, selectGpu } from "./gpudisplay.js";
+import {
+	GPU_PREFS,
+	GpuDisplay,
+	headlessRenderNode,
+	proveGpu,
+	selectGpu,
+} from "./gpudisplay.js";
 import {
 	addCanvasPlaceholder,
 	type Gpu,
 	hasCanvasPlaceholder,
 	hostGpu,
+	RENDER_NODE_ENV,
 	setWebgpu,
 } from "./host_rendering.js";
 import { type HumanizeSetting, normalize } from "./humanize.js";
@@ -411,6 +418,7 @@ export const utilsDeps = {
 	setMediaDevicesDefaults,
 	hostGpu,
 	selectGpu,
+	headlessRenderNode,
 	// The WebGL draws read fpgen's model, fetched on first use like Python's.
 	firefoxGpus: async (targetOs: string) => {
 		await ensureModel();
@@ -1708,11 +1716,12 @@ export function attachNoViewportDefault<T>(target: T): T {
 /** The headless modes NewBrowser and launchServer accept. */
 export type Headless = boolean | "virtual" | "virtual-gpu";
 
-/** The options of the display headless="virtual-gpu" starts. */
+/** The options of the GPU a launch draws on. */
 export interface GpuDisplayOptions {
-	/** The GPU for headless="virtual-gpu": an index, a render or card node, a
-	 * PCI address, vendor:device ids or a vendor name. Defaults to
-	 * $CAMOUFOX_GPU, or the host's only GPU. */
+	/** The GPU for headless="virtual-gpu", and for headless=true on Linux: an
+	 * index, a render or card node, a PCI address, vendor:device ids or a vendor
+	 * name. Defaults to $CAMOUFOX_GPU, or the host's only GPU; headless=true
+	 * then takes the boot card of several. */
 	gpu?: string | number;
 	/** Fail the launch (the default) when the browser on the GPU display does
 	 * not render on the GPU; false warns instead. */
@@ -1720,7 +1729,8 @@ export interface GpuDisplayOptions {
 }
 
 /**
- * Start the display headless="virtual" or "virtual-gpu" asks for.
+ * Start the display headless="virtual" or "virtual-gpu" asks for, or name the
+ * card `gpu` selects to a headless=true launch on Linux.
  *
  * Takes the display's own options out of `options` and points the launch at
  * the display. Returns the display, or null, and the headless value to launch
@@ -1745,10 +1755,22 @@ export async function startVirtualDisplay(
 			...GPU_PREFS,
 			...options.firefox_user_prefs,
 		};
-	} else if (gpu !== undefined || require_gpu !== undefined) {
-		throw new ValueError(
-			"gpu and require_gpu apply to headless='virtual-gpu' only",
-		);
+	} else if (require_gpu !== undefined) {
+		throw new ValueError("require_gpu applies to headless='virtual-gpu' only");
+	} else if (gpu !== undefined) {
+		if (headless !== true || utilsDeps.hostOsKey() !== "lin") {
+			throw new ValueError(
+				"gpu applies to headless=true on Linux and headless='virtual-gpu' only",
+			);
+		}
+		const env = options.env ?? process.env;
+		if (env[RENDER_NODE_ENV] === undefined) {
+			options.env = {
+				...env,
+				[RENDER_NODE_ENV]: utilsDeps.selectGpu(gpu).renderNode,
+			} as EnvVars;
+		}
+		return [null, headless];
 	} else if (headless === "virtual") {
 		display = new VirtualDisplay(debug ?? false);
 	} else {
@@ -2067,6 +2089,16 @@ export async function launchOptions({
 		env.GDK_BACKEND = "x11";
 		delete env.WAYLAND_DISPLAY;
 		env.MOZ_ENABLE_WAYLAND = "0";
+	}
+
+	// Before the GPU probe, which has to draw where the browser will.
+	if (
+		headless &&
+		utilsDeps.hostOsKey() === "lin" &&
+		env[RENDER_NODE_ENV] === undefined
+	) {
+		const node = utilsDeps.headlessRenderNode();
+		if (node !== null) env[RENDER_NODE_ENV] = node;
 	}
 
 	coherence.refuseEmptyIdentity(config);

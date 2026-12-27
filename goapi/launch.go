@@ -453,6 +453,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
 
+	// Before the GPU probe, which has to draw where the browser will.
+	if err := nameHeadlessGPU(lc, hostOS, warn); err != nil {
+		return nil, err
+	}
+
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
 	if lc.iKnow {
 		quiet = io.Discard
@@ -1207,12 +1212,16 @@ func splitBypass(s string) []string {
 }
 
 // baseEnv is the environment the browser starts with: the caller's, or this
-// process's when the caller gave none.
+// process's when the caller gave none, and the GPU a headless browser draws on.
 func baseEnv(lc *launchConfig) []string {
-	if len(lc.env) == 0 {
-		return os.Environ()
+	env := slices.Clone(lc.env)
+	if len(env) == 0 {
+		env = os.Environ()
 	}
-	return append([]string(nil), lc.env...)
+	if lc.renderNode != "" {
+		env = append(env, lc.renderNode)
+	}
+	return env
 }
 
 // physicalScale is utils.py _physical_scale: monitor pixels per CSS pixel of

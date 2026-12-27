@@ -278,6 +278,25 @@ rules:
       with no selector is an error, not a guess: the identity claims the GPU
       that renders, so the card must be the one the caller meant.
 
+  - id: headless-linux-draws-on-the-boot-card
+    title: headless=True on Linux draws on the named GPU, the only one or the boot card, and never picks among others
+    check: manual   # python/tests/test_headless_gpu.py and its TypeScript and goapi twins
+    evidence:
+      - "issue #799: the browser draws headless on the GPU CAMOU_HEADLESS_RENDER_NODE names, and no launcher named one"
+      - "camoucore 62c48882 and 276a140e: the same choice of card, and a warning in place of an error for several GPUs with no boot card"
+      - "headless-software-webgl.patch: a named node that does not open falls back to llvmpipe, and GfxInfo::GetData then clears the name"
+    rationale: >-
+      A desktop Firefox on this machine draws on the card the firmware booted on
+      (boot_vga in sysfs), so a headless one does too. gpu-selected-by-pci-address
+      still holds for headless='virtual-gpu', where several GPUs and no name are an
+      error: the caller asked for a GPU there. headless=True asked for none, so a
+      host nobody configured still launches, in software and with a warning. Only
+      the render node is handed over, resolved at each launch, so its number may
+      change between boots. The GPU probe runs with the same variable, so the
+      claim follows the browser when a node does not open and when an older build
+      ignores the name; the launchers need no check of either. DISPLAY stays:
+      this browser uses the named node with a display too.
+
   - id: gpu-use-is-read-from-the-kernel
     title: The GPU display proves rendering by the GPU the kernel accounts, not the renderer string or an open render node
     check: automated

@@ -192,7 +192,7 @@ func TestGPUCommandsRefuseAnUnknownGPU(t *testing.T) {
 	for _, name := range []string{"gpu-setup", "gpu-xorg-config"} {
 		var stdout, stderr bytes.Buffer
 		code := run([]string{name, "no-such-gpu-9f3a"}, strings.NewReader(""), &stdout, &stderr)
-		if code != 1 || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "Error: camoufox: virtual-gpu: ") {
+		if code != 1 || stdout.Len() != 0 || !strings.HasPrefix(stderr.String(), "Error: camoufox: no GPU ") {
 			t.Errorf("%s: exit %d, stdout %q, stderr %q", name, code, stdout.String(), stderr.String())
 		}
 	}

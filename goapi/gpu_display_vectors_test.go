@@ -21,7 +21,8 @@ import (
 type vectorDevice struct {
 	PCI, Vendor, Device, Driver, Render string
 	Card                                *string
-	NvidiaMinor                         *int `json:"nvidia_minor"`
+	NvidiaMinor                         *int    `json:"nvidia_minor"`
+	BootVGA                             *string `json:"boot_vga"`
 }
 
 type gpuVectors struct {
@@ -36,6 +37,7 @@ type gpuVectors struct {
 			DeviceID     string   `json:"device_id"`
 			KernelDriver string   `json:"kernel_driver"`
 			NvidiaNode   *string  `json:"nvidia_node"`
+			BootVGA      bool     `json:"boot_vga"`
 			DrmNodes     []string `json:"drm_nodes"`
 			Vendor       string
 			BusID        string `json:"bus_id"`
@@ -48,6 +50,13 @@ type gpuVectors struct {
 			GPU      string
 			Error    string
 			Message  string
+		}
+		Headless []struct {
+			Env      *string
+			Node     *string
+			Error    string
+			Message  string
+			Warnings []string
 		}
 	}
 	Configs []struct {
@@ -107,6 +116,9 @@ func buildGPUHost(t *testing.T, devices []vectorDevice) string {
 		must(os.WriteFile(filepath.Join(pci, "vendor"), []byte(d.Vendor+"\n"), 0o644))
 		must(os.WriteFile(filepath.Join(pci, "device"), []byte(d.Device+"\n"), 0o644))
 		must(os.WriteFile(filepath.Join(pci, "uevent"), []byte("DRIVER="+d.Driver+"\nPCI_SLOT_NAME="+d.PCI+"\n"), 0o644))
+		if d.BootVGA != nil {
+			must(os.WriteFile(filepath.Join(pci, "boot_vga"), []byte(*d.BootVGA+"\n"), 0o644))
+		}
 		nodes := []string{d.Render}
 		if d.Card != nil {
 			nodes = append(nodes, *d.Card)
@@ -153,7 +165,7 @@ func TestGPUEnumerationMatchesPythonlib(t *testing.T) {
 			g := got[i]
 			if g.pciAddress != want.PCIAddress || g.renderNode != want.RenderNode || g.cardNode != orEmpty(want.CardNode) ||
 				g.vendorID != want.VendorID || g.deviceID != want.DeviceID || g.kernelDriver != want.KernelDriver ||
-				g.nvidiaNode != orEmpty(want.NvidiaNode) {
+				g.nvidiaNode != orEmpty(want.NvidiaNode) || g.bootVGA != want.BootVGA {
 				t.Errorf("%s [%d]: %+v, want %+v", host.Name, i, g, want)
 			}
 			if !reflect.DeepEqual(g.drmNodes(), want.DrmNodes) || g.vendor() != want.Vendor || g.busID() != want.BusID ||
@@ -186,6 +198,36 @@ func TestGPUSelectionMatchesPythonlib(t *testing.T) {
 			case c.Error != "" && (!errors.Is(err, exceptions[c.Error]) || !errors.Is(err, ErrGpuDisplayError) ||
 				!errors.Is(err, ErrVirtualDisplayError) || err.Error() != "camoufox: "+goapiGPUNames.Replace(c.Message)):
 				t.Errorf("%s: %v, want %s %q", what, err, c.Error, c.Message)
+			}
+		}
+	}
+}
+
+// #799: the card a headless launch draws on when the caller named none.
+func TestHeadlessRenderNodeMatchesPythonlib(t *testing.T) {
+	v := loadGPUVectors(t)
+	exceptions := map[string]error{
+		"NoGpuFound": ErrNoGpuFound, "GpuNotFound": ErrGpuNotFound, "AmbiguousGpuSelection": ErrAmbiguousGpuSelection,
+	}
+	for _, host := range v.Hosts {
+		gpus := enumerateGPUs(buildGPUHost(t, host.Devices))
+		for _, c := range host.Headless {
+			t.Setenv(v.EnvVar, orEmpty(c.Env))
+			var warn, want strings.Builder
+			node, named, err := headlessRenderNode(gpus, &warn)
+			for _, w := range c.Warnings {
+				printLeak(&want, goapiNames.Replace(w))
+			}
+			what := host.Name + " env " + orEmpty(c.Env)
+			if c.Error != "" {
+				if !errors.Is(err, exceptions[c.Error]) || err.Error() != "camoufox: "+goapiGPUNames.Replace(c.Message) {
+					t.Errorf("%s: %v, want %s %q", what, err, c.Error, c.Message)
+				}
+			} else if err != nil || named != (c.Node != nil) || node != orEmpty(c.Node) {
+				t.Errorf("%s: %q %v %v, want %v", what, node, named, err, c.Node)
+			}
+			if warn.String() != want.String() {
+				t.Errorf("%s: warned %q, want %q", what, warn.String(), want.String())
 			}
 		}
 	}
