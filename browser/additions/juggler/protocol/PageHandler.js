@@ -196,7 +196,7 @@ export class PageHandler {
       channel.register('page', {
         pageBindingCalled: emitProtocolEvent('Page.bindingCalled'),
         pageDispatchMessageFromWorker: emitProtocolEvent('Page.dispatchMessageFromWorker'),
-        pageEventFired: emitFrameEvent('Page.eventFired'),
+        pageEventFired: this._onEventFired.bind(this, host, emitFrameEvent('Page.eventFired')),
         pageFileChooserOpened: emitProtocolEvent('Page.fileChooserOpened'),
         pageFrameAttached: this._onFrameAttached.bind(this, host),
         pageFrameDetached: this._onFrameDetached.bind(this),
@@ -264,6 +264,34 @@ export class PageHandler {
     this._hosts.delete(frameHost);
     host.page.dispose();
     helper.removeListeners(host.listeners);
+  }
+
+  // Firefox tells a document that its frames have loaded by a way of its own,
+  // which can be faster than a frame's process is to report the frame's URL and
+  // name (FrameHost.caughtUp). The driver hears of the load after them, and
+  // after the load of what follows it in the document's process.
+  async _onEventFired(host, emit, params) {
+    const late = () => [...this._hosts.keys()].filter(frameHost =>
+        frameHost.caughtUp() && this._isInside(frameHost.frameId(), params.frameId));
+    if (params.name !== 'load' || !late().length) {
+      emit(params);
+      return;
+    }
+    host.channel.pause();
+    try {
+      // One that has caught up may have reported another.
+      while (late().length)
+        await Promise.all(late().map(frameHost => frameHost.caughtUp()));
+      emit(params);
+    } finally {
+      host.channel.resume();
+    }
+  }
+
+  _isInside(frameId, ancestorId) {
+    while (frameId && frameId !== ancestorId)
+      frameId = this._frames.get(frameId)?.parentFrameId;
+    return !!frameId;
   }
 
   // The process the frame's document is in.

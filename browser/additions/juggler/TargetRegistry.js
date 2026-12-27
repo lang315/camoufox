@@ -675,6 +675,7 @@ class FrameHost {
     this._gone = new Promise((_, reject) => this._reject = reject);
     this._gone.catch(() => {});
     this._actorLost = Promise.withResolvers();
+    this._caughtUp = null;
   }
 
   frameId() {
@@ -700,14 +701,32 @@ class FrameHost {
       return;
     this._reported = true;
     if (this._actor)
-      this._channel.bindToActor(this._actor);
+      this._bindToActor();
   }
 
   setActor(actor) {
     this._actor = actor;
     this._actorLost = Promise.withResolvers();
     if (this._reported)
-      this._channel.bindToActor(actor);
+      this._bindToActor();
+  }
+
+  // The channel opens after a round trip, and the process holds its messages
+  // until then. An answer comes behind all of them.
+  _bindToActor() {
+    this._channel.bindToActor(this._actor);
+    const answer = this.settled(this._channel.connect('').send('ensurePermissions')).catch(e => void e);
+    const caughtUp = Promise.race([answer, this.actorLost()]).then(() => {
+      if (this._caughtUp === caughtUp)
+        this._caughtUp = null;
+    });
+    this._caughtUp = caughtUp;
+  }
+
+  // While the process may have more to report than was heard: a promise of the
+  // rest. Null otherwise.
+  caughtUp() {
+    return this._caughtUp;
   }
 
   // Is the frame's document still in this process?
