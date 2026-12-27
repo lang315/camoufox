@@ -915,6 +915,16 @@ export class PageTarget {
     host.setActor(actor);
   }
 
+  // A page from the bfcache comes with frames whose documents are there
+  // already, and a process that is busy has not said so yet.
+  findFrameHost(frameId) {
+    const windowGlobal = this.frameIdToBrowsingContext(frameId)?.currentWindowGlobal;
+    // The agents leave out a WebExtension's frame (JugglerFrameChild).
+    if (this._frameHosts.has(frameId) || !windowGlobal || windowGlobal.documentURI?.schemeIs('moz-extension'))
+      return;
+    this.setFrameActor(windowGlobal.getActor('JugglerFrame'));
+  }
+
   frameHosts() {
     return [...this._frameHosts.values()];
   }

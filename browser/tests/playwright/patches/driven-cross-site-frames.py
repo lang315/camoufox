@@ -10,19 +10,23 @@ The guard opens a page with a frame of another site (127.0.0.1 and localhost),
 which itself holds a frame of the first site, checks that the frames are in
 processes of their own, and uses them the way a driver does: evaluating,
 locating, clicking, typing, uploading, dragging, touching, moving them between
-processes and taking them away.
+processes and taking them away. Last it makes the frames' processes slow to hear,
+and checks that a navigation still ends with its frames known.
 
     python browser/tests/playwright/patches/driven-cross-site-frames.py
 """
 
+import contextlib
 import http.server
 import itertools
 import sys
 import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import resolve_binary, wait_until  # noqa: E402
+from helpers import (  # noqa: E402
+    Marionette, free_port, launch_kwargs, marionette_args, marionette_env, resolve_binary, wait_until)
 
 TOP = """<!doctype html><title>top</title><style>body{margin:0}</style>
 <div style="height:120px">top</div><input id="own">
@@ -235,6 +239,47 @@ def settings(browser, port):
     context.close()
 
 
+# What the browser side sends to an iframe's process comes late, as in a process that is slow to
+# hear: until the first of it arrives, that process holds back what it has to report.
+HOLD_MS = 300
+SLOW_FRAMES = """
+const {JugglerFrameParent} = ChromeUtils.importESModule("resource://gre/modules/juggler/JugglerFrameParent.sys.mjs");
+const {setTimeout} = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+const proto = JugglerFrameParent.prototype;
+const send = Object.getPrototypeOf(proto).sendAsyncMessage;
+proto.sendAsyncMessage = function(...args) {
+  if (!this.browsingContext?.parent)
+    return send.apply(this, args);
+  setTimeout(() => { try { send.apply(this, args) } catch (e) { /* the frame is gone */ } }, %d);
+};
+""" % HOLD_MS
+
+
+def slow_frames(port):
+    """When a navigation ends, the driver knows the page's frames, however slow their processes are (#869)."""
+    from camoufox.sync_api import Camoufox
+
+    top, away = f"http://127.0.0.1:{port}/", f"http://127.0.0.1:{port}/next"
+    marionette_port = free_port()
+    with Camoufox(**launch_kwargs(os="linux", args=marionette_args(), env=marionette_env(), i_know_what_im_doing=True,
+                                  firefox_user_prefs={"marionette.port": marionette_port})) as browser:
+        page = browser.new_page()
+        page.set_default_timeout(15_000)
+        # Its functions live as long as its session.
+        with contextlib.closing(Marionette(marionette_port)) as marionette:
+            marionette.js(SLOW_FRAMES)
+            for step, go in (("goto()", lambda: page.goto(top)), ("reload()", page.reload), ("go_back()", page.go_back)):
+                if step == "go_back()":
+                    page.goto(away)
+                started = time.monotonic()
+                go()
+                took = (time.monotonic() - started) * 1000
+                known = {f.name: f.url for f in page.frames if f.parent_frame}
+                yield f"{step} ends when the page's frames are known", known == {
+                    "outer": f"http://localhost:{port}/middle", "inner": top + "inner"}, (known, f"{took:.0f} ms")
+                yield "and had to wait for them", took >= HOLD_MS, f"{took:.0f} ms"
+
+
 def main() -> int:
     from camoufox.sync_api import Camoufox
 
@@ -288,6 +333,10 @@ def main() -> int:
                   f"{len(page.frames)} left")
             if not left:
                 failed.append("no isolation")
+        for name, passed, detail in slow_frames(port):
+            print(f"{'ok' if passed else 'FAIL'}  {name}" + ("" if passed else f": {detail}"), flush=True)
+            if not passed:
+                failed.append(name)
     finally:
         server.shutdown()
     if failed:

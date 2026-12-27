@@ -420,7 +420,7 @@ export class PageHandler {
     }
   }
 
-  _onFrameAttached(host, {frameId, parentFrameId, name}) {
+  _onFrameAttached(host, {frameId, parentFrameId, name, isElsewhere}) {
     // An iframe's process starts from the iframe, which its parent's reported.
     if (host.frameHost?.frameId() === frameId)
       return;
@@ -430,6 +430,8 @@ export class PageHandler {
     this._networkEventsForUnreportedFrameIds.delete(frameId);
     for (const {eventName, eventDetails} of events)
       this._session.emitEvent(eventName, eventDetails);
+    if (isElsewhere)
+      this._pageTarget.findFrameHost(frameId);
     this._pageTarget.frameHost(frameId)?.setReported();
   }
 
