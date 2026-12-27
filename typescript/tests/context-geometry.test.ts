@@ -127,18 +127,22 @@ describe.skipIf(!MODEL.ok)("NewContext fits the launch window", () => {
 describe("attachLaunchWindow", () => {
 	it("reads the launch config and defaults the outer window", () => {
 		const cfg = {
+			"navigator.platform": "Win32",
 			"window.innerWidth": 1000,
 			"window.innerHeight": 600,
 			"screen.width": 1920,
 			"screen.height": 1080,
 		};
 		const b: Record<string, any> = {};
-		attachLaunchWindow(b, { env: { CAMOU_CONFIG_1: JSON.stringify(cfg) } });
+		attachLaunchWindow(b, {
+			headless: true,
+			env: { CAMOU_CONFIG_1: JSON.stringify(cfg) },
+		});
 		expect(b._camoufoxLaunchWindow).toEqual({
 			outer: [1280, 1040],
 			inner: [1000, 600],
 			screen: [1920, 1080],
-			frame: [52, 137],
+			frame: [16, 93],
 		});
 	});
 

@@ -47,10 +47,11 @@ def test_attach_launch_window_reads_the_launch_config_and_defaults_outer():
     class B:
         pass
 
-    cfg = {"window.innerWidth": 1000, "window.innerHeight": 600, "screen.width": 1920, "screen.height": 1080}
-    b = attach_launch_window(B(), {"env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}})
+    cfg = {"navigator.platform": "Win32", "window.innerWidth": 1000, "window.innerHeight": 600,
+           "screen.width": 1920, "screen.height": 1080}
+    b = attach_launch_window(B(), {"headless": True, "env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}})
     assert b._camoufox_launch_window == {
-        "outer": (1280, 1040), "inner": (1000, 600), "screen": (1920, 1080), "frame": (52, 137),
+        "outer": (1280, 1040), "inner": (1000, 600), "screen": (1920, 1080), "frame": (16, 93),
     }
 
 
