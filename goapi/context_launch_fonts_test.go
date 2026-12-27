@@ -29,7 +29,8 @@ func TestAContextOfTheLaunchsOSTakesItsFonts(t *testing.T) {
 		{"linux", "Linux x86_64", WithContextOS("linux"), true},
 		{"macos", "MacIntel", WithContextOS("macos"), true},
 		{"another OS", "Win32", WithContextOS("linux"), false},
-		{"a preset", "Win32", WithContextPreset(win), false},
+		{"a preset", "Win32", WithContextPreset(win), true},
+		{"a preset of another OS", "Linux x86_64", WithContextPreset(win), false},
 		{"no record of the launch", "", WithContextOS("windows"), false},
 	} {
 		b := cpuBrowser("")

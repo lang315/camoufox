@@ -426,12 +426,12 @@ mac, _ := b.NewContext(ctx,
 
 - `WithOS("windows", "linux")` keeps every Mac out of the launch's draw. A browser drawn as an Apple Silicon Mac has no Windows context.
 - `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead. Its
-  fonts and voices are still drawn fresh for each context, as Python's `NewContext` does.
+  fonts and voices are drawn fresh for each context, unless it is of the launch's OS (see the font list below), as Python's `NewContext` does.
 - `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.
 - A context claims the CPU architecture its browser computes as (`general.cpu_identity`, set by the launch's identity or `WithCPU`), as Python's `NewContext` does: it draws a GPU that sits beside that CPU, an OS that CPU runs when none is given (an x86 browser gives a macOS context an Intel Mac, an ARM one an Apple Silicon Mac), and `NewContext` fails, with Python's reason, when no recorded GPU fits or a preset or the host's GPU claims the other architecture. Launch a separate browser for an identity with another CPU.
 - A context claims the `navigator.hardwareConcurrency` its browser's launch reports, as every context runs on the same cores; a preset's count is replaced. A context whose machine does not have that count takes the next lower one it has (an Apple Silicon Mac claims 20 for 22, an Intel Mac with Intel graphics 16), and an Apple Silicon Mac claims 8 below 8. A `WithNoFingerprint` launch with no count of its own records none, so its contexts keep their draws.
-- The launch's font list is a whitelist for the whole process, so a context of the launch's own OS claims it, with the Linux voices that go with it. A context of another OS, and one from a preset, draws its own list: the fonts in it that the launch dropped cannot render, and `NewContext` prints a warning naming them.
+- The launch's font list is a whitelist for the whole process, so a context of the launch's own OS claims it, with the Linux voices that go with it. A context of another OS draws its own list: the fonts in it that the launch dropped cannot render, and `NewContext` prints a warning naming them.
 
 ## Pages a context opens
 

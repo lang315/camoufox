@@ -257,7 +257,7 @@ async def AsyncNewContext(
     Creates a new browser context with a unique fingerprint identity.
 
     Each context gets its own identity (navigator, screen, WebGL, fonts, voices),
-    drawn by fpgen unless a preset is given. A drawn identity of the launch's OS takes
+    drawn by fpgen unless a preset is given. An identity of the launch's OS takes
     the launch's fonts (#790). All values are applied
     via addInitScript so they self-destruct before page scripts can detect them.
 

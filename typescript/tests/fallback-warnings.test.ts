@@ -85,6 +85,18 @@ it("a failed preset font draw falls back to the preset's fonts", async () => {
 	expect(config.fonts).toContain("Arial");
 });
 
+it("a failed preset font draw keeps the preset's fonts beside a launch's", async () => {
+	const { fp, warnings } = await withData(missing("font-lists.json"));
+	const { result } = await report(warnings, () =>
+		fp.generateContextFingerprint({
+			preset: preset(fp),
+			ff_version: "152",
+			launch_fonts: { "navigator.platform": "Win32", fonts: ["Tahoma"] },
+		}),
+	);
+	expect(result.config.fonts).toEqual(["Arial"]);
+});
+
 it("a failed preset voice draw warns", async () => {
 	const { fp, warnings } = await withData(corrupt("voice-manifests.json"));
 	const { text } = await report(warnings, () =>

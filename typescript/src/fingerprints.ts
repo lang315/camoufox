@@ -1892,6 +1892,15 @@ function isLaunchWindow(v: unknown): v is LaunchWindow {
 	);
 }
 
+/** Give a context of the launch's OS the launch's fonts and Linux voices (#790). */
+function takeLaunchFonts(config: Config, launchFonts?: Config | null): void {
+	if (!launchFonts?.["navigator.platform"]) return;
+	const { "navigator.platform": platform, ...taken } = launchFonts;
+	const own = pyStr(get(config, "navigator.platform", ""));
+	if (targetOsFromPlatform(platform) === targetOsFromPlatform(own))
+		Object.assign(config, taken);
+}
+
 export function generateContextFingerprint({
 	preset,
 	os,
@@ -1926,7 +1935,7 @@ export function generateContextFingerprint({
 	/** The browser's navigator.hardwareConcurrency (utils.launchCoreCount). The
 	 * identity claims it, or the next lower count its machine has (#717). */
 	launch_cores?: number | null;
-	/** The browser's font list, OS and Linux voices (utils.launchFonts). A drawn
+	/** The browser's font list, OS and Linux voices (utils.launchFonts). An
 	 * identity of that OS takes them, because the browser loads no other family. */
 	launch_fonts?: Config | null;
 	/** The host OS of a browser whose HEVC claim the launcher owns
@@ -1947,6 +1956,9 @@ export function generateContextFingerprint({
 	if (!isNone(preset)) {
 		const p = preset as Preset;
 		config = fromPreset(p, ff_version);
+		// A preset's own fonts, used where the draw failed, are the caller's.
+		if (JSON.stringify(config.fonts) !== JSON.stringify(p.fonts))
+			takeLaunchFonts(config, launch_fonts);
 		nav = p.navigator ?? {};
 		screen = p.screen ?? {};
 		webgl = p.webgl ?? {};
@@ -1972,11 +1984,7 @@ export function generateContextFingerprint({
 			pyStr(get(config, "navigator.platform", "")),
 		);
 
-		const launchPlatform = launch_fonts?.["navigator.platform"];
-		if (launchPlatform && targetOsFromPlatform(launchPlatform) === osName) {
-			const { "navigator.platform": _, ...taken } = launch_fonts as Config;
-			Object.assign(config, taken);
-		}
+		takeLaunchFonts(config, launch_fonts);
 
 		if (!("fonts" in config)) {
 			try {

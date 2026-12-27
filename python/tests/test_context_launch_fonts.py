@@ -75,9 +75,22 @@ def test_the_callers_override_is_kept(stub_host):
     assert sent(fp["init_script"], "setFontList") == "Arial"
 
 
-def test_a_presets_draw_is_kept(stub_host):
+def test_a_preset_of_the_launchs_os_takes_its_fonts(stub_host):
+    # The launcher draws a preset's list, so it is no more the caller's than a drawn identity's.
     from_options = launch_on(12, os="macos")
+    assert contexts(browser_of(from_options, ARM), preset=APPLE_PRESET) == {fonts_of(from_options)}
+
+
+def test_a_preset_of_another_os_keeps_its_draw(stub_host):
+    from_options = launch_on(12, os="linux")
     assert len(contexts(browser_of(from_options, ARM), draws=30, preset=APPLE_PRESET)) > 1
+
+
+def test_a_presets_own_fonts_stay_when_the_draw_fails(stub_host):
+    from_options = launch_on(12, os="macos")
+    browser = browser_of(from_options, ARM)
+    with mock.patch.object(fingerprints, "_generate_random_font_subset", side_effect=OSError("no lists")):
+        assert contexts(browser, draws=1, preset={**APPLE_PRESET, "fonts": ["Menlo"]}) == {"Menlo"}
 
 
 def test_an_async_context_takes_the_launchs_fonts(stub_host):

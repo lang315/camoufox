@@ -1608,6 +1608,13 @@ def _build_init_script(values: Dict[str, Any]) -> str:
     return '\n'.join(lines)
 
 
+def _take_launch_fonts(config: Dict[str, Any], launch_fonts: Optional[Dict[str, Any]]) -> None:
+    """Give a context of the launch's OS the launch's fonts and Linux voices (#790)."""
+    platform = (launch_fonts or {}).get('navigator.platform')
+    if platform and platform_to_os(platform) == platform_to_os(config.get('navigator.platform', '')):
+        config.update({k: v for k, v in launch_fonts.items() if k != 'navigator.platform'})
+
+
 def generate_context_fingerprint(
     preset: Optional[Dict] = None,
     os: Optional[str] = None,
@@ -1653,7 +1660,7 @@ def generate_context_fingerprint(
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
             identity claims it, or the next lower count its machine has; None keeps its own.
-        launch_fonts: The browser's font list, OS and Linux voices (utils.launch_fonts). A drawn
+        launch_fonts: The browser's font list, OS and Linux voices (utils.launch_fonts). An
             identity of that OS takes them, because the browser loads no other family; None draws.
         hevc_host: The host OS ('mac', 'win', 'lin') of a browser whose HEVC claim the launcher
             owns (utils.launch_hevc_host). The init script then tells the context to answer
@@ -1671,6 +1678,9 @@ def generate_context_fingerprint(
     if preset is not None:
         # Use real fingerprint preset
         config = from_preset(preset, ff_version)
+        # A preset's own fonts, used where the draw failed, are the caller's.
+        if config.get('fonts') != preset.get('fonts'):
+            _take_launch_fonts(config, launch_fonts)
         nav = preset.get('navigator', {})
         screen = preset.get('screen', {})
         webgl = preset.get('webgl', {})
@@ -1695,9 +1705,7 @@ def generate_context_fingerprint(
 
         os_name = platform_to_os(config.get('navigator.platform', ''))
 
-        launch_platform = (launch_fonts or {}).get('navigator.platform')
-        if launch_platform and platform_to_os(launch_platform) == os_name:
-            config.update({k: v for k, v in launch_fonts.items() if k != 'navigator.platform'})
+        _take_launch_fonts(config, launch_fonts)
 
         # fpgen.yml maps neither fonts nor voices
         if 'fonts' not in config:

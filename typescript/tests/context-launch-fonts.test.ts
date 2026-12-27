@@ -140,8 +140,15 @@ describe.skipIf(!MODEL.ok)("a context's font list", () => {
 		expect(sent(fp.init_script)).toBe("Arial");
 	});
 
-	it("is the preset's own draw", async () => {
-		const { browser } = await launched({ os: "windows" });
+	it("is the launch's in a context from a preset of that OS", async () => {
+		const { browser, config } = await launched({ os: "windows" });
+		expect(await contexts(browser, { preset: PRESET })).toEqual([
+			config.fonts.join(","),
+		]);
+	});
+
+	it("is its own draw in a context from a preset of another OS", async () => {
+		const { browser } = await launched({ os: "linux" });
 		const seen = await contexts(browser, { preset: PRESET }, { draws: 30 });
 		expect(seen.length).toBeGreaterThan(1);
 	});

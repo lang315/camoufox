@@ -2506,10 +2506,11 @@ rules:
       same weights. The voices follow the release the
       list shows.
 
-      A context drawn for its launch's own OS takes the launch's list and Linux
-      voices instead of a draw, because the launch's list decides which families
-      load for the whole browser (maintainer decision on #790). A context of another
-      OS, a preset's and one of a browser reached with `connect` keep their draw.
+      A context of its launch's own OS, a preset's too, takes the launch's list and
+      Linux voices instead of a draw, because the launch's list decides which families
+      load for the whole browser (maintainer decision on #790). A preset's own `fonts`,
+      used only where the draw fails, stay. A context of another OS and one of a
+      browser reached with `connect` keep their draw.
 
       A native identity (the host's own macOS or Windows) is the exception: it
       claims essential-fonts.json, because the host draws its own fonts and a

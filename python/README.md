@@ -177,9 +177,9 @@ gives an Intel Mac, which exists with 4 and 6). A browser reached with
 
 A context of the launch's own OS claims the launch's font list, because the
 browser loads no other family, and on Linux the voices that go with it. A list
-you gave the launch in `fonts` is included. A context of another OS draws its own
-list, and so does one from a preset: a family the launch left out does not
-render there. A browser reached with `connect` or launched with your own
+you gave the launch in `fonts` is included. That holds for a context from a preset
+too. A context of another OS draws its own list: a family the launch left out does
+not render there. A browser reached with `connect` or launched with your own
 `launch(**launch_options())` keeps each context's draw.
 
 The browser's own OS also decides some things for all its contexts. A browser

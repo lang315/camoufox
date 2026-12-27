@@ -24,6 +24,8 @@ Arms:
     list is not asked) of a second launch, that list only the targets do not, but do
     render the ones no OS lists, unless the target is missing too;
   - the browser's own window, in that second launch, still follows the aliases;
+  - a context of a Linux launch, drawn for Linux too, draws every font it claims: it has
+    the launch's list, because the browser loads no other family;
   - a Windows launch draws a button in Tahoma, and not in the default font;
   - a Linux context of that launch, whose list holds Tahoma, is refused MS Shell Dlg 2;
   - quoted generics: the seven draw as the bare generic for a Linux launch and a short list,
@@ -46,6 +48,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from importlib.resources import files
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from helpers import (  # noqa: E402
@@ -214,6 +217,32 @@ async def linux_arms(failures):
             check(failures, "that launch's own window: at least 10 aliases render", len(seen) >= 10, True)
 
 
+async def own_os_context(failures):
+    from camoufox import async_api
+
+    lists = json.loads(files("camoufox").joinpath("font-lists.json").read_text())["lin"]
+    # The shortest list: nearly every other one names a family it lacks.
+    launched = min((entry["fonts"] for entry in lists), key=len)
+    claims = []
+    generate = async_api.generate_context_fingerprint
+
+    def recorded(**kwargs):
+        fp = generate(**kwargs)
+        claims.append(fp["config"]["fonts"])
+        return fp
+
+    with mock.patch.object(async_api, "generate_context_fingerprint", recorded):
+        async with async_api.AsyncCamoufox(**launch_kwargs(
+                os="linux", config={"fonts": launched}, i_know_what_im_doing=True)) as browser:
+            context = await async_api.AsyncNewContext(browser, os="linux")
+            page = await context.new_page()
+            await page.set_content("<!doctype html><body></body>")
+            drawn = await page.evaluate(PROBE, [*claims[0], "No Such Family"])
+    check(failures, "a Linux context of a Linux launch: the fonts it claims that do not draw",
+          sorted(set(claims[0]) - set(drawn)), [])
+    check(failures, "a font no one has draws there", "No Such Family" in drawn, False)
+
+
 async def windows_arms(failures):
     from camoufox.async_api import AsyncCamoufox, AsyncNewContext
 
@@ -248,6 +277,7 @@ async def windows_arms(failures):
 async def main() -> int:
     failures = []
     await linux_arms(failures)
+    await own_os_context(failures)
     await windows_arms(failures)
     if failures:
         print(f"FAIL: {len(failures)} checks: {failures}")
