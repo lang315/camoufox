@@ -75,11 +75,6 @@ class SimpleChannel {
     this._paused = true;
   }
 
-  resume() {
-    this._paused = false;
-    this._deliverBufferedIncomingMessages();
-  }
-
   resumeSoon() {
     if (!this._paused)
       return;

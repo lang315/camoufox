@@ -715,18 +715,21 @@ class FrameHost {
   // until then. An answer comes behind all of them.
   _bindToActor() {
     this._channel.bindToActor(this._actor);
+    // Who waits for the actor before looks again, and finds this one.
+    this._caughtUp?.resolve();
+    const caughtUp = this._caughtUp = Promise.withResolvers();
     const answer = this.settled(this._channel.connect('').send('ensurePermissions')).catch(e => void e);
-    const caughtUp = Promise.race([answer, this.actorLost()]).then(() => {
+    Promise.race([answer, this.actorLost()]).then(() => {
       if (this._caughtUp === caughtUp)
         this._caughtUp = null;
+      caughtUp.resolve();
     });
-    this._caughtUp = caughtUp;
   }
 
   // While the process may have more to report than was heard: a promise of the
-  // rest. Null otherwise.
+  // rest. Undefined otherwise.
   caughtUp() {
-    return this._caughtUp;
+    return this._caughtUp?.promise;
   }
 
   // Is the frame's document still in this process?

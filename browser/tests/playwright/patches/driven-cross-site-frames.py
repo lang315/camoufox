@@ -48,6 +48,10 @@ INNER = """<!doctype html><title>inner</title><body style="margin:0"><button id=
  onclick="window.clicked=true">in</button></body>"""
 PAGES = {"/": TOP, "/middle": MIDDLE, "/inner": INNER, "/next": "<!doctype html><title>next</title>next",
          "/worker.js": "onmessage = e => postMessage(e.data * 2)",
+         # Its frame moves on, then goes, while the page's load waits for it.
+         "/restless": "<!doctype html><title>restless</title><iframe src='http://localhost:%PORT%/next'></iframe>"
+                      "<script>const frame = document.querySelector('iframe'); onload = () => setTimeout(() => {"
+                      "frame.onload = () => frame.remove(); frame.src = 'http://localhost:%PORT%/inner' }, 0)</script>",
          "/beside-busy": "<!doctype html><title>beside busy</title><iframe src='http://localhost:%PORT%/busy'></iframe>",
          "/busy": "<!doctype html><script>setInterval(() => { const start = performance.now();"
                   "while (performance.now() - start < 300); }, 0)</script>"}
@@ -258,6 +262,14 @@ proto.sendAsyncMessage = function(...args) {
 """ % HOLD_MS
 
 
+def leave_busy(page, top):
+    """Leave for a page whose frame keeps the process that holds /middle too busy to say when it is back."""
+    page.evaluate("document.documentElement.dataset.left = true")
+    # As a link does, or Firefox may drop the page from its cache (#867).
+    with page.expect_navigation(url=top + "beside-busy"):
+        page.evaluate("url => { setTimeout(() => { location.href = url }, 0) }", top + "beside-busy")
+
+
 def slow_frames(port):
     """When a navigation ends, the driver knows the page's frames, however slow their processes are (#869)."""
     from camoufox.sync_api import Camoufox
@@ -273,11 +285,7 @@ def slow_frames(port):
             marionette.js(SLOW_FRAMES)
             for step, go in (("goto()", lambda: page.goto(top)), ("reload()", page.reload), ("go_back()", page.go_back)):
                 if step == "go_back()":
-                    page.evaluate("document.documentElement.dataset.left = true")
-                    # As a link does, or Firefox may drop the page (#867). The next page's frame
-                    # keeps the process that holds /middle too busy to say that it is back.
-                    with page.expect_navigation(url=top + "beside-busy"):
-                        page.evaluate("url => { setTimeout(() => { location.href = url }, 0) }", top + "beside-busy")
+                    leave_busy(page, top)
                 started = time.monotonic()
                 go()
                 took = (time.monotonic() - started) * 1000
@@ -287,6 +295,12 @@ def slow_frames(port):
                 yield "and had to wait for them", took >= HOLD_MS, f"{took:.0f} ms"
             yield "the page came back from the cache", page.evaluate(
                 "document.documentElement.dataset.left") == "true", None
+            leave_busy(page, top)
+            page.go_back(wait_until="commit")
+            page.goto(top + "next")
+            yield "a page that waits for its frames can be left", page.title() == "next", page.url
+            page.goto(top + "restless")
+            yield "nor does it wait for a frame that is gone", wait_until(page, lambda: len(page.frames) == 1), page.frames
 
 
 def main() -> int:

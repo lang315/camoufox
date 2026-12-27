@@ -27,10 +27,10 @@ command to the process that has the execution context or the frame it names.
   something in a frame it does not know.
 - A document's `load` reaches the driver after its frames' commits. Firefox tells
   the document that its frames have loaded by a way of its own, while a frame's
-  process may still be waiting for its channel to open. The embedder's channel is
-  therefore paused at `load` until each frame inside has answered once on its
-  channel (`_onEventFired`, `FrameHost.caughtUp`). A frame's process never waits
-  for a frame around it, so two cannot wait for each other.
+  process may still be waiting for its channel to open. `load` is therefore held
+  until each frame inside has answered once on its channel (`_onEventFired`,
+  `FrameHost.caughtUp`), is gone, or the document itself goes (`_releaseLoads`).
+  Everything else the document's process reports goes on meanwhile.
 - A frame that moves back into its embedder's process has no channel there. The
   embedder's commit for it is what ends its `FrameHost`.
 - When a frame commits its next document or is removed, the frames that were in it

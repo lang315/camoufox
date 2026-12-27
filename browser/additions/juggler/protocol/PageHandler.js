@@ -102,6 +102,7 @@ export class PageHandler {
     this._hosts = new Map();
     this._contextToHost = new Map();
     this._frames = new Map();
+    this._heldLoads = new Set();
 
     this._pageTarget = target;
     this._pageNetwork = PageNetwork.forPageTarget(target);
@@ -196,7 +197,7 @@ export class PageHandler {
       channel.register('page', {
         pageBindingCalled: emitProtocolEvent('Page.bindingCalled'),
         pageDispatchMessageFromWorker: emitProtocolEvent('Page.dispatchMessageFromWorker'),
-        pageEventFired: this._onEventFired.bind(this, host, emitFrameEvent('Page.eventFired')),
+        pageEventFired: this._onEventFired.bind(this, emitFrameEvent('Page.eventFired')),
         pageFileChooserOpened: emitProtocolEvent('Page.fileChooserOpened'),
         pageFrameAttached: this._onFrameAttached.bind(this, host),
         pageFrameDetached: this._onFrameDetached.bind(this),
@@ -267,24 +268,31 @@ export class PageHandler {
   }
 
   // Firefox tells a document that its frames have loaded by a way of its own,
-  // which can be faster than a frame's process is to report the frame's URL and
-  // name (FrameHost.caughtUp). The driver hears of the load after them, and
-  // after the load of what follows it in the document's process.
-  async _onEventFired(host, emit, params) {
+  // which can be faster than a frame's process is to report the frame's commit
+  // (FrameHost.caughtUp). The driver hears of the load after it.
+  async _onEventFired(emit, params) {
     const late = () => [...this._hosts.keys()].filter(frameHost =>
         frameHost.caughtUp() && this._isInside(frameHost.frameId(), params.frameId));
     if (params.name !== 'load' || !late().length) {
       emit(params);
       return;
     }
-    host.channel.pause();
-    try {
-      // One that has caught up may have reported another.
-      while (late().length)
-        await Promise.all(late().map(frameHost => frameHost.caughtUp()));
-      emit(params);
-    } finally {
-      host.channel.resume();
+    const load = {frameId: params.frameId, emit: () => emit(params)};
+    this._heldLoads.add(load);
+    // One that has caught up may have reported another.
+    while (this._heldLoads.has(load) && late().length)
+      await Promise.all(late().map(frameHost => frameHost.caughtUp()));
+    if (this._heldLoads.delete(load))
+      load.emit();
+  }
+
+  // The document of a frame goes: its load, and those in it, wait no longer.
+  _releaseLoads(frameId) {
+    for (const load of [...this._heldLoads]) {
+      if (load.frameId === frameId || this._isInside(load.frameId, frameId)) {
+        this._heldLoads.delete(load);
+        load.emit();
+      }
     }
   }
 
@@ -438,6 +446,7 @@ export class PageHandler {
   _onFrameDetached({frameId}) {
     if (!this._frames.has(frameId))
       return;
+    this._releaseLoads(frameId);
     this._forgetFramesIn(frameId);
     this._forgetFrame(frameId);
     this._session.emitEvent('Page.frameDetached', {frameId});
@@ -488,6 +497,7 @@ export class PageHandler {
       host.committed = true;
       params.name = this._frames.get(params.frameId)?.name ?? '';
     }
+    this._releaseLoads(params.frameId);
     this._forgetFramesIn(params.frameId);
     const { restoredFrom, ...committed } = params;
     if (restoredFrom)
