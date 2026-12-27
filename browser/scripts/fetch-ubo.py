@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Bundle uBlock Origin, the default addon, into a build.
+"""Bundle uBlock Origin, the opt-in addon, into a build.
 
 Every package carries the committed uBO release (data/ubo.json) as an
 extracted addon under addons/UBO/ (Contents/Resources/addons/UBO/ on macOS),
-which both launchers load from beside the binary. So the uBO a user runs, and
+which a launch with ublock=True loads. So the uBO a user turns on, and
 the filter lists it blocks with, is the one the release was tested with.
 
 The bundled copy keeps its packaged filter lists: its default for autoUpdate
