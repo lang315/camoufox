@@ -157,32 +157,82 @@
    "gpus": [],
    "headless": [
     {
-     "env": null,
-     "node": null,
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": null,
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "no GPU",
@@ -409,32 +459,82 @@
    "gpus": [],
    "headless": [
     {
-     "env": null,
-     "node": null,
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": null,
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "NoGpuFound",
-     "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "NoGpuFound",
+       "message": "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "no PCI address",
@@ -680,31 +780,79 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "/dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": "/dev/dri/renderD128",
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": "/dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "node": "/dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "GpuNotFound",
-     "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "one AMD",
@@ -938,32 +1086,80 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "/dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": "/dev/dri/renderD128",
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": "/dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "GpuNotFound",
-     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "one NVIDIA",
@@ -1193,32 +1389,80 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "/dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": "/dev/dri/renderD128",
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": "/dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "GpuNotFound",
-     "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "NVIDIA without a minor",
@@ -1447,32 +1691,80 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "/dev/dri/renderD129",
-     "warnings": []
+     "automatic": {
+      "node": "/dev/dri/renderD129",
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "node": "/dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "node": "/dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": "/dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "error": "GpuNotFound",
-     "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD129 for reading and writing, so a headless browser would render in software instead of on 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD129 for reading and writing, so a headless browser would render in software instead of on 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuNotFound",
+       "message": "no GPU matches '1'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "render node only",
@@ -1764,30 +2056,80 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "/dev/dri/renderD129",
-     "warnings": []
+     "automatic": {
+      "node": "/dev/dri/renderD129",
+      "warnings": []
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "error": "AmbiguousGpuSelection",
+       "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "AmbiguousGpuSelection",
+       "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "node": "/dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "node": "/dev/dri/renderD130",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     },
     {
-     "env": "",
-     "node": "/dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "amd",
-     "node": "/dev/dri/renderD128",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "node": "/dev/dri/renderD130",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
-     "warnings": []
+     "automatic": {
+      "node": null,
+      "warnings": []
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "AmbiguousGpuSelection",
+       "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "AmbiguousGpuSelection",
+       "message": "3 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD128 for reading and writing, so a headless browser would render in software instead of on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD130 for reading and writing, so a headless browser would render in software instead of on 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:00:02.0 Intel [0x8086:0x9a49] driver=i915 /dev/dri/renderD129\n  [1] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD130\n  [2] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128",
+       "warnings": []
+      }
+     ]
     }
    ],
    "name": "three",
@@ -2041,35 +2383,85 @@
    ],
    "headless": [
     {
-     "env": null,
-     "node": "",
-     "warnings": [
-      "This host has 2 GPUs and none is the one it booted on, so this headless browser renders canvas and WebGL in software, as on a machine with no GPU. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+     "automatic": {
+      "node": null,
+      "warnings": [
+       "This host has 2 GPUs and none is the one it booted on, so none was chosen for this headless browser: canvas and WebGL render with the display's GL, or in software when there is no display. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value for software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+      ]
+     },
+     "closed": false,
+     "named": [
+      {
+       "env": null,
+       "error": "AmbiguousGpuSelection",
+       "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "AmbiguousGpuSelection",
+       "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "node": "/dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      }
      ]
     },
     {
-     "env": "",
-     "node": "",
-     "warnings": [
-      "This host has 2 GPUs and none is the one it booted on, so this headless browser renders canvas and WebGL in software, as on a machine with no GPU. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+     "automatic": {
+      "node": null,
+      "warnings": [
+       "This host has 2 GPUs and none is the one it booted on, so none was chosen for this headless browser: canvas and WebGL render with the display's GL, or in software when there is no display. Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an empty value for software rendering. The GPUs:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129"
+      ]
+     },
+     "closed": true,
+     "named": [
+      {
+       "env": null,
+       "error": "AmbiguousGpuSelection",
+       "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "",
+       "error": "AmbiguousGpuSelection",
+       "message": "2 GPUs found. Name one with gpu= or CAMOUFOX_GPU, preferably by PCI address:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "amd",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      },
+      {
+       "env": "1",
+       "error": "GpuSoftwareFallback",
+       "message": "this user cannot open /dev/dri/renderD129 for reading and writing, so a headless browser would render in software instead of on 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129. Add the user to the group that owns the node (usually render), or give the container the device.",
+       "warnings": []
+      },
+      {
+       "env": "nonexistent",
+       "error": "GpuNotFound",
+       "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
+       "warnings": []
+      }
      ]
-    },
-    {
-     "env": "amd",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'amd'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "1",
-     "node": "/dev/dri/renderD129",
-     "warnings": []
-    },
-    {
-     "env": "nonexistent",
-     "error": "GpuNotFound",
-     "message": "no GPU matches 'nonexistent'. Available:\n  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD128\n  [1] 0000:02:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129",
-     "warnings": []
     }
    ],
    "name": "two NVIDIA",

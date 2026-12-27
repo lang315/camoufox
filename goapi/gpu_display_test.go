@@ -125,7 +125,7 @@ func TestLaunchVirtualGPURefusals(t *testing.T) {
 			want:    ErrGpuNotFound,
 			message: "no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
 		"two GPUs and none named": {devices: []vectorDevice{amdCard, nvidiaCard}, opts: []Option{WithVirtualGPU("")}, want: ErrAmbiguousGpuSelection,
-			message: "2 GPUs found. Name one with WithVirtualGPU or CAMOUFOX_GPU, preferably by PCI address:\n" +
+			message: "2 GPUs found. Name one with WithGPU (for WithHeadless), WithVirtualGPU or CAMOUFOX_GPU, preferably by PCI address:\n" +
 				"  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129\n" +
 				"  [1] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
 		"not Linux": {devices: []vectorDevice{amdCard}, host: "macos", opts: []Option{WithVirtualGPU("")},

@@ -322,25 +322,56 @@ export function selectGpu(
 }
 
 /**
- * The render node a headless: true launch on Linux draws on when the caller
- * named none: "" for software, null on a host with no GPU.
- *
- * The card CAMOUFOX_GPU names, else the only GPU, else the boot card. Several
- * GPUs and no boot card draw in software with a warning: a card is never
- * guessed, and a server nobody configured still launches.
+ * Whether this user can open the card's render node for reading and writing, as
+ * the browser has to. Opened, not asked: a container's device rules refuse a
+ * node whose file mode allows it.
  */
-export function headlessRenderNode(
-	gpus: GpuDevice[] = enumerateGpus(),
-): string | null {
-	if (process.env[GPU_ENV_VAR]?.trim()) return selectGpu(null, gpus).renderNode;
-	if (!gpus.length) return null;
-	const boot = gpus.length === 1 ? gpus : gpus.filter((gpu) => gpu.bootVga);
-	if (boot.length === 1) return boot[0].renderNode;
-	LeakWarning.warn("headless_gpu_not_named", undefined, {
-		count: gpus.length,
-		gpus: listing(gpus),
-	});
-	return "";
+function opens(root: string, gpu: GpuDevice): boolean {
+	try {
+		fs.closeSync(fs.openSync(path.join(root, gpu.renderNode), "r+"));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The render node of the card a headless: true launch on Linux names with
+ * `selector` (or CAMOUFOX_GPU). One this user cannot open is an error: the
+ * browser would draw in software instead.
+ */
+export function namedRenderNode(
+	selector?: string | number | null,
+	root = "/",
+): string {
+	const gpu = selectGpu(selector, enumerateGpus(root));
+	if (!opens(root, gpu)) {
+		throw new GpuSoftwareFallback(
+			`this user cannot open ${gpu.renderNode} for reading and writing, so a headless browser ` +
+				`would render in software instead of on ${describeGpu(gpu)}. Add the user to the group that owns the ` +
+				"node (usually render), or give the container the device.",
+		);
+	}
+	return gpu.renderNode;
+}
+
+/**
+ * The render node of the card for a headless: true launch on Linux that named
+ * none: the only GPU, else the boot card. Null without one that this user can
+ * open. Several GPUs and no boot card are a warning: a card is never guessed.
+ */
+export function automaticRenderNode(root = "/"): string | null {
+	const gpus = enumerateGpus(root);
+	const found = gpus.length === 1 ? gpus : gpus.filter((gpu) => gpu.bootVga);
+	if (found.length === 1)
+		return opens(root, found[0]) ? found[0].renderNode : null;
+	if (gpus.length) {
+		LeakWarning.warn("headless_gpu_not_named", undefined, {
+			count: gpus.length,
+			gpus: listing(gpus),
+		});
+	}
+	return null;
 }
 
 /**

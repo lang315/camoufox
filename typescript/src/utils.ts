@@ -64,9 +64,11 @@ import {
 } from "./fingerprints.js";
 import { getGeolocation } from "./geolocation.js";
 import {
+	automaticRenderNode,
+	GPU_ENV_VAR,
 	GPU_PREFS,
 	GpuDisplay,
-	headlessRenderNode,
+	namedRenderNode,
 	proveGpu,
 	selectGpu,
 } from "./gpudisplay.js";
@@ -76,6 +78,7 @@ import {
 	hasCanvasPlaceholder,
 	hostGpu,
 	RENDER_NODE_ENV,
+	rendersOnHardware,
 	setWebgpu,
 } from "./host_rendering.js";
 import { type HumanizeSetting, normalize } from "./humanize.js";
@@ -418,7 +421,8 @@ export const utilsDeps = {
 	setMediaDevicesDefaults,
 	hostGpu,
 	selectGpu,
-	headlessRenderNode,
+	namedRenderNode,
+	automaticRenderNode,
 	// The WebGL draws read fpgen's model, fetched on first use like Python's.
 	firefoxGpus: async (targetOs: string) => {
 		await ensureModel();
@@ -1740,6 +1744,7 @@ export async function startVirtualDisplay(
 	headless: Headless | undefined,
 	debug: boolean | undefined,
 	options: LaunchOptions & GpuDisplayOptions,
+	fromOptions?: Record<string, any>,
 ): Promise<[VirtualDisplay | null, boolean | undefined]> {
 	const { gpu, require_gpu } = options;
 	delete options.gpu;
@@ -1763,13 +1768,21 @@ export async function startVirtualDisplay(
 				"gpu applies to headless=true on Linux and headless='virtual-gpu' only",
 			);
 		}
-		const env = options.env ?? process.env;
-		if (env[RENDER_NODE_ENV] === undefined) {
-			options.env = {
-				...env,
-				[RENDER_NODE_ENV]: utilsDeps.selectGpu(gpu).renderNode,
-			} as EnvVars;
+		if (fromOptions && Object.keys(fromOptions).length) {
+			throw new ValueError(
+				`gpu does nothing with from_options: set ${GPU_ENV_VAR} where launchOptions() builds them`,
+			);
 		}
+		const env = options.env ?? process.env;
+		const node = utilsDeps.namedRenderNode(gpu);
+		const set = env[RENDER_NODE_ENV];
+		if (set !== undefined && set !== node) {
+			throw new ValueError(
+				`gpu='${gpu}' is ${node}, but the environment has ${RENDER_NODE_ENV}='${set}'. ` +
+					"Pass one of them.",
+			);
+		}
+		options.env = { ...env, [RENDER_NODE_ENV]: node } as EnvVars;
 		return [null, headless];
 	} else if (headless === "virtual") {
 		display = new VirtualDisplay(debug ?? false);
@@ -2091,14 +2104,19 @@ export async function launchOptions({
 		env.MOZ_ENABLE_WAYLAND = "0";
 	}
 
-	// Before the GPU probe, which has to draw where the browser will.
+	// The card a headless browser on Linux draws on. An automatic choice waits
+	// for the rendering plan below, which can refuse it.
+	let automaticNode: string | null = null;
 	if (
 		headless &&
 		utilsDeps.hostOsKey() === "lin" &&
 		env[RENDER_NODE_ENV] === undefined
 	) {
-		const node = utilsDeps.headlessRenderNode();
-		if (node !== null) env[RENDER_NODE_ENV] = node;
+		if (process.env[GPU_ENV_VAR]?.trim()) {
+			env[RENDER_NODE_ENV] = utilsDeps.namedRenderNode();
+		} else {
+			automaticNode = utilsDeps.automaticRenderNode();
+		}
 	}
 
 	coherence.refuseEmptyIdentity(config);
@@ -2814,14 +2832,47 @@ export async function launchOptions({
 	const namedGpus = [device, claimed].filter(
 		(pair) => pyTruthy(pair[0]) && pyTruthy(pair[1]),
 	) as Gpu[];
-	const [coverCanvas, host] = await planRendering(
-		targetOs,
-		canvas_noise,
-		namedGpus,
-		webglOff,
-		() =>
-			utilsDeps.hostGpu(resolvedExecutable, headless, env, firefox_user_prefs),
-	);
+	let probed = false;
+	const plan = (planEnv: typeof env) =>
+		planRendering(targetOs, canvas_noise, namedGpus, webglOff, () => {
+			probed = true;
+			return utilsDeps.hostGpu(
+				resolvedExecutable,
+				headless,
+				planEnv,
+				firefox_user_prefs,
+			);
+		});
+	// A card nobody named never makes a launch worse than one that names none:
+	// it is kept only when the claims do not depend on it, or when the identity
+	// can claim its GPU (`headless-linux-draws-on-the-boot-card` in
+	// ci/tribal-rules.yml).
+	let planned: [boolean, Gpu | null] | null = null;
+	if (automaticNode !== null) {
+		try {
+			planned = await plan({ ...env, [RENDER_NODE_ENV]: automaticNode });
+			const gpu = planned[1];
+			if (
+				!probed ||
+				(rendersOnHardware(gpu) &&
+					!coherence.cpuConflict(
+						{ ...config, "webGl:renderer": gpu[1] },
+						targetOs,
+					))
+			) {
+				env[RENDER_NODE_ENV] = automaticNode;
+			} else {
+				planned = null;
+			}
+		} catch (error) {
+			FallbackWarning.warn(
+				`Probing the host's GPU on ${automaticNode}`,
+				"a launch that names no GPU",
+				error,
+			);
+		}
+	}
+	const [coverCanvas, host] = planned ?? (await plan(env));
 	if (coverCanvas) {
 		addCanvasPlaceholder(firefox_user_prefs);
 		LeakWarning.warn("canvas_noise", i_know_what_im_doing);

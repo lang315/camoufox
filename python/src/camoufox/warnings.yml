@@ -70,11 +70,11 @@ gpu_software_rendering: >-
     identity claims. Pass `require_gpu=True` (the default) to fail the launch instead.
 
 headless_gpu_not_named: >-
-    This host has {count} GPUs and none is the one it booted on, so this headless
-    browser renders canvas and WebGL in software, as on a machine with no GPU.
-    Name the GPU to draw on with `gpu` or CAMOUFOX_GPU, preferably by PCI address,
-    or set CAMOU_HEADLESS_RENDER_NODE to an empty value to keep software rendering.
-    The GPUs:
+    This host has {count} GPUs and none is the one it booted on, so none was chosen
+    for this headless browser: canvas and WebGL render with the display's GL, or in
+    software when there is no display. Name the GPU to draw on with `gpu` or
+    CAMOUFOX_GPU, preferably by PCI address, or set CAMOU_HEADLESS_RENDER_NODE to an
+    empty value for software rendering. The GPUs:
 
     {gpus}
 

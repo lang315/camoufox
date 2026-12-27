@@ -523,7 +523,7 @@ claims the host's OS. Details are in
 | Driver calls define no interfaces on the page's window | `isolated-world-global-order` patch |
 | A SOCKS5 proxy with a username and password works, for the launch and per context: the launcher hands the credentials to Juggler, which Playwright alone refuses | Launcher, Juggler |
 | Headless reports a fine pointer, like a desktop | `force-default-pointer` patch |
-| On Windows and macOS headless composites on the host's GPU, so canvas pixels and paint timing are a window's; on Linux it draws on the GPU `CAMOU_HEADLESS_RENDER_NODE` names, which the launchers set to the host's | `headless-gpu-webrender` patch |
+| On Windows and macOS headless composites on the host's GPU, so canvas pixels and paint timing are a window's; on Linux it draws on the GPU `CAMOU_HEADLESS_RENDER_NODE` names, which the launchers set to the host's where the identity can claim it | `headless-gpu-webrender` patch |
 | With software rendering, a window that drew nothing for 10 seconds frees its render targets, which its next frame allocates again: about 20 MB for each idle window | `idle-window-trim` patch |
 | Headless windows have the desktop's frame: `outerWidth` and `outerHeight` are larger than the page | `window-frame-headless` patch |
 | `mouse.wheel()` turns notches, as a physical wheel does: 100 px is one notch, each its own event with a native tick | Juggler, `wheel-native-ticks` patch |

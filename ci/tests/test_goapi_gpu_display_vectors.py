@@ -57,8 +57,9 @@ ENV_SELECTORS = [None, "", "amd", "1", "nonexistent"]
 SCREENS = [None, "1280x720x24", "3840x2160x30"]
 
 
-def build_host(root: Path, devices: list) -> None:
-    """The sysfs, /dev and /proc tree of a host with `devices`, under root."""
+def build_host(root: Path, devices: list, closed: bool = False) -> None:
+    """The sysfs, /dev and /proc tree of a host with `devices`, under root. `closed`:
+    render nodes that cannot be opened for writing, by root neither (folders)."""
     (root / "sys/class/drm").mkdir(parents=True)
     (root / "dev/dri").mkdir(parents=True)
     for d in devices:
@@ -74,7 +75,8 @@ def build_host(root: Path, devices: list) -> None:
                 node_dir = root / "sys/class/drm" / node
                 node_dir.mkdir()
                 (node_dir / "device").symlink_to(pci)
-        (root / "dev/dri" / d["render"]).write_text("")
+        node = root / "dev/dri" / d["render"]
+        node.mkdir() if closed else node.write_text("")
         if d["nvidia_minor"] is not None:
             info = root / "proc/driver/nvidia/gpus" / d["pci"]
             info.mkdir(parents=True)
@@ -105,15 +107,14 @@ def _outcome(call) -> dict:
         return {"error": type(exc).__name__, "message": str(exc)}
 
 
-def _headless(gpus) -> dict:
-    """The render node of a headless launch that names no card, and its warning."""
-    from camoufox import gpudisplay
+def _headless(call) -> dict:
+    """The render node of a headless launch, and its warning."""
     from camoufox.exceptions import GpuDisplayError
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         try:
-            result = {"node": gpudisplay.headless_render_node(gpus)}
+            result = {"node": call()}
         except GpuDisplayError as exc:
             result = {"error": type(exc).__name__, "message": str(exc)}
     return {**result, "warnings": [str(w.message) for w in caught]}
@@ -154,9 +155,16 @@ def gpu_display_vectors() -> str:
                 selections.append({"selector": None, "env": env,
                                    **_outcome(lambda: gpudisplay.select_gpu(None, gpus))})
         headless = []
-        for env in ENV_SELECTORS:
-            with _environ(gpudisplay.GPU_ENV_VAR, env):
-                headless.append({"env": env, **_headless(gpus)})
+        for closed in (False, True):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                build_host(root, devices, closed)
+                named = []
+                for env in ENV_SELECTORS:
+                    with _environ(gpudisplay.GPU_ENV_VAR, env):
+                        named.append({"env": env, **_headless(lambda: gpudisplay.named_render_node(None, root))})
+                headless.append({"closed": closed, "named": named,
+                                 "automatic": _headless(lambda: gpudisplay.automatic_render_node(root))})
         hosts.append({"name": name, "devices": devices, "gpus": [_gpu_json(g) for g in gpus],
                       "selections": selections, "headless": headless})
 

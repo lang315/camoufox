@@ -118,6 +118,7 @@ export async function NewBrowser(
 		headless,
 		debug,
 		kwargs,
+		from_options,
 	);
 
 	let fromOptions = from_options;

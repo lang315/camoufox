@@ -453,7 +453,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
 
-	// Before the GPU probe, which has to draw where the browser will.
+	// The card a headless browser on Linux draws on.
 	if err := nameHeadlessGPU(lc, hostOS, warn); err != nil {
 		return nil, err
 	}
@@ -745,19 +745,46 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
-		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
-			targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
-			func() (*gpu, error) {
-				h, err := hostGPU(ctx, lc)
-				// planRendering covers a named GPU the probe cannot confirm.
-				if err != nil && len(namedGPUs) > 0 {
-					fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
-				}
-				return h, err
-			},
-		)
-		if err != nil {
-			return nil, err
+		probed := false
+		plan := func() (err error) {
+			lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
+				targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
+				func() (*gpu, error) {
+					probed = true
+					h, err := hostGPU(ctx, lc)
+					// planRendering covers a named GPU the probe cannot confirm.
+					if err != nil && len(namedGPUs) > 0 {
+						fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
+					}
+					return h, err
+				},
+			)
+			return err
+		}
+		// A card nobody named never makes a launch worse than one that names none:
+		// it is kept only when the claims do not depend on it, or when the identity
+		// can claim its GPU (`headless-linux-draws-on-the-boot-card` in
+		// ci/tribal-rules.yml).
+		kept := false
+		if lc.automaticNode != "" {
+			lc.renderNode = renderNodeEnv + lc.automaticNode
+			if err := plan(); err != nil {
+				fmt.Fprintf(warn, "camoufox: probing the host's GPU on %s failed, launching without it: %v\n", lc.automaticNode, err)
+			} else if h := lc.claimedHostGPU; !probed {
+				kept = true
+			} else if h != nil && !fingerprint.SoftwareRenderer(h[1]) {
+				onCard := *cfg
+				onCard.WebGLRenderer = h[1]
+				kept = fingerprint.CheckCPU(&onCard, fingerprint.CPU{}, targetOS, "") == nil
+			}
+			if !kept {
+				lc.renderNode = ""
+			}
+		}
+		if !kept {
+			if err := plan(); err != nil {
+				return nil, err
+			}
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]

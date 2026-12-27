@@ -52,7 +52,16 @@ from .pkgman import (
     selected_launch_path,
     warn_if_package_outdated,
 )
-from .gpudisplay import GPU_PREFS, GpuDisplay, async_prove_gpu, headless_render_node, prove_gpu, select_gpu
+from .gpudisplay import (
+    GPU_ENV_VAR,
+    GPU_PREFS,
+    GpuDisplay,
+    async_prove_gpu,
+    automatic_render_node,
+    named_render_node,
+    prove_gpu,
+    select_gpu,
+)
 from .virtdisplay import VirtualDisplay
 from ._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
 from .host_rendering import (
@@ -61,6 +70,7 @@ from .host_rendering import (
     add_canvas_placeholder,
     has_canvas_placeholder,
     host_gpu,
+    renders_on_hardware,
     set_webgpu,
 )
 from .webgl import firefox_gpus, sample_webgl_for_screen, webgl_for_gpu
@@ -1417,7 +1427,7 @@ def new_context_options(
 
 
 def start_virtual_display(
-    headless: Any, debug: Optional[bool], kwargs: Dict[str, Any]
+    headless: Any, debug: Optional[bool], kwargs: Dict[str, Any], from_options: Optional[Dict[str, Any]] = None
 ) -> Tuple[Optional[VirtualDisplay], Any]:
     """Start the display headless='virtual' or 'virtual-gpu' asks for, or name
     the card `gpu` selects to a headless=True launch on Linux.
@@ -1437,9 +1447,18 @@ def start_virtual_display(
     elif gpu is not None:
         if headless is not True or _host_os_key() != 'lin':
             raise ValueError("gpu applies to headless=True on Linux and headless='virtual-gpu' only")
+        if from_options:
+            raise ValueError(
+                f'gpu does nothing with from_options: set {GPU_ENV_VAR} where launch_options() builds them'
+            )
         env = environ if kwargs.get('env') is None else kwargs['env']
-        if RENDER_NODE_ENV not in env:
-            kwargs['env'] = {**env, RENDER_NODE_ENV: select_gpu(gpu).render_node}
+        node = named_render_node(gpu)
+        if env.get(RENDER_NODE_ENV, node) != node:
+            raise ValueError(
+                f'gpu={gpu!r} is {node}, but the environment has {RENDER_NODE_ENV}={env[RENDER_NODE_ENV]!r}. '
+                'Pass one of them.'
+            )
+        kwargs['env'] = {**env, RENDER_NODE_ENV: node}
         return None, headless
     elif headless == 'virtual':
         display = VirtualDisplay(debug=debug)
@@ -1760,11 +1779,14 @@ def launch_options(
         env.pop('WAYLAND_DISPLAY', None)
         env["MOZ_ENABLE_WAYLAND"] = "0"
 
-    # Before the GPU probe, which has to draw where the browser will.
+    # The card a headless browser on Linux draws on. An automatic choice waits for
+    # the rendering plan below, which can refuse it.
+    automatic_node = None
     if headless and _host_os_key() == 'lin' and RENDER_NODE_ENV not in env:
-        node = headless_render_node()
-        if node is not None:
-            env[RENDER_NODE_ENV] = node
+        if environ.get(GPU_ENV_VAR, '').strip():
+            env[RENDER_NODE_ENV] = named_render_node()
+        else:
+            automatic_node = automatic_render_node()
 
     coherence.refuse_empty_identity(config)
     # Warn the user for manual config settings
@@ -2381,13 +2403,35 @@ def launch_options(
     device = tuple(webgl_config) if webgl_config else (None, None)
     claimed = (config.get('webGl:vendor', device[0]), config.get('webGl:renderer', device[1]))
     named_gpus = {pair for pair in (device, claimed) if all(pair)}
-    cover_canvas, host = plan_rendering(
-        target_os,
-        canvas_noise,
-        named_gpus,
-        webgl_off,
-        lambda: host_gpu(browser_binary, headless, env, firefox_user_prefs),
-    )
+
+    def plan(env: Dict[str, Any]) -> Tuple[bool, Optional[Gpu], bool]:
+        """plan_rendering in this environment, and whether it asked the probe."""
+        probed = []
+
+        def probe() -> Optional[Gpu]:
+            probed.append(True)
+            return host_gpu(browser_binary, headless, env, firefox_user_prefs)
+
+        return (*plan_rendering(target_os, canvas_noise, named_gpus, webgl_off, probe), bool(probed))
+
+    # A card nobody named never makes a launch worse than one that names none: it is
+    # kept only when the claims do not depend on it, or when the identity can claim
+    # its GPU (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
+    planned = None
+    if automatic_node:
+        try:
+            planned = plan({**env, RENDER_NODE_ENV: automatic_node})
+        except Exception as e:
+            FallbackWarning.warn(f"Probing the host's GPU on {automatic_node}", 'a launch that names no GPU', e)
+        else:
+            _, host, probed = planned
+            if not probed or renders_on_hardware(host) and not coherence.cpu_conflict(
+                {**config, 'webGl:renderer': host[1]}, target_os
+            ):
+                env[RENDER_NODE_ENV] = automatic_node
+            else:
+                planned = None
+    cover_canvas, host, _ = planned or plan(env)
     if cover_canvas:
         add_canvas_placeholder(firefox_user_prefs)
         LeakWarning.warn('canvas_noise', i_know_what_im_doing)

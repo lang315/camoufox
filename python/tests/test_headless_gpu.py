@@ -6,6 +6,7 @@ The cards are read from fake /sys and /dev trees. Mirrors
 typescript/tests/headless-gpu.test.ts.
 """
 
+import asyncio
 import sys
 import warnings
 from unittest import mock
@@ -13,8 +14,11 @@ from unittest import mock
 import pytest
 
 from camoufox import gpudisplay, utils
-from camoufox._warnings import LeakWarning
-from camoufox.exceptions import AmbiguousGpuSelection, GpuNotFound, NoGpuFound
+from camoufox._warnings import FallbackWarning, LeakWarning
+from camoufox.async_api import AsyncNewBrowser
+from camoufox.exceptions import AmbiguousGpuSelection, GpuNotFound, GpuSoftwareFallback, NoGpuFound
+from camoufox.host_rendering import has_canvas_placeholder
+from camoufox.sync_api import NewBrowser
 
 pytestmark = pytest.mark.skipif(sys.platform == 'win32', reason='a PCI address is no Windows file name')
 
@@ -25,18 +29,27 @@ NVIDIA = ('0000:01:00.0', '0x10de', 'nvidia', 'renderD129', '0')
 AMD = ('0000:6f:00.0', '0x1002', 'amdgpu', 'renderD128', '1')
 COMPUTE = ('0000:81:00.0', '0x10de', 'nvidia', 'renderD130', None)
 
+# What the probe reads: GPUs fpgen recorded on Linux, and one it never did.
+RADEON = ('AMD', 'Radeon R9 200 Series, or similar')
+INTEL = ('Intel', 'Intel(R) HD Graphics, or similar')
+LLVMPIPE = ('Mesa', 'llvmpipe, or similar')
+UNRECORDED = ('Red Hat', 'virgl')
+
 
 @pytest.fixture
-def launch(monkeypatch, tmp_path):
-    """launch(cards, env, ...) is the environment the browser and the GPU probe get."""
+def host(monkeypatch, tmp_path):
+    """host(cards, env, ...) is the launch options and the environment of each GPU probe."""
     monkeypatch.delenv('CAMOUFOX_GPU', raising=False)
     monkeypatch.setattr(utils, '_host_os_key', lambda: 'lin')
     monkeypatch.setattr(utils, 'installed_verstr', lambda: '150.0.2')
     monkeypatch.setattr(utils, 'launch_path', lambda **kw: '/nonexistent/camoufox')
-    enumerate_gpus = gpudisplay.enumerate_gpus
-    monkeypatch.setattr(gpudisplay, 'enumerate_gpus', lambda: enumerate_gpus(tmp_path))
+    for name in ('named_render_node', 'automatic_render_node'):
+        real = getattr(gpudisplay, name)
+        monkeypatch.setattr(utils, name, lambda *a, real=real: real(*a, root=tmp_path))
 
-    def run(cards, env, headless=True, **options):
+    def run(cards, env, headless=True, closed=False, on_card=RADEON, without=LLVMPIPE, **options):
+        """`closed`: this user cannot open the render nodes. `on_card` and
+        `without` are what the probe reads with a render node named and with none."""
         (tmp_path / 'dev/dri').mkdir(parents=True)
         for pci, vendor, driver, node, boot in cards:
             device = tmp_path / 'sys/devices/pci0000:00' / pci
@@ -46,21 +59,39 @@ def launch(monkeypatch, tmp_path):
             (device / 'uevent').write_text(f'DRIVER={driver}\n')
             if boot is not None:
                 (device / 'boot_vga').write_text(boot + '\n')
-            (tmp_path / 'dev/dri' / node).touch()
+            # A folder cannot be opened for writing, by root neither.
+            (tmp_path / 'dev/dri' / node).mkdir() if closed else (tmp_path / 'dev/dri' / node).touch()
             (tmp_path / 'sys/class/drm' / node).mkdir(parents=True)
             (tmp_path / 'sys/class/drm' / node / 'device').symlink_to(device)
         probed = []
 
         def probe(executable_path, headless, env, prefs):
-            probed.append(dict(env))
+            probed.append(shown(env))
+            gpu = on_card if env.get(NODE) else without
+            if isinstance(gpu, Exception):
+                raise gpu
+            return gpu
 
-        kwargs = {'env': dict(env), **options}
+        kwargs = {'env': dict(env), 'os': 'linux', 'i_know_what_im_doing': True, **options}
         _, headless = utils.start_virtual_display(headless, False, kwargs)
         with mock.patch.object(utils, 'host_gpu', probe):
-            launched = utils.launch_options(headless=headless, os='linux', i_know_what_im_doing=True, **kwargs)['env']
-        shown = [{k: v for k, v in e.items() if k in (NODE, *X11)} for e in (launched, *probed)]
-        assert len(shown) == 2 and shown[0] == shown[1], 'the probe ran with another environment'
-        return shown[0]
+            return utils.launch_options(headless=headless, **kwargs), probed
+
+    return run
+
+
+def shown(env):
+    return {k: v for k, v in env.items() if k in (NODE, *X11)}
+
+
+@pytest.fixture
+def launch(host):
+    """launch(cards, env, ...) is the environment the browser and the last GPU probe get."""
+
+    def run(cards, env, **options):
+        launched, probed = host(cards, env, **options)
+        assert probed[-1] == shown(launched['env']), 'the probe ran with another environment'
+        return probed[-1]
 
     return run
 
@@ -85,9 +116,61 @@ def test_a_headless_launch_names_the_host_card(launch, cards, env, expected):
         assert launch(cards, env) == expected
 
 
-def test_several_gpus_and_no_boot_card_draw_in_software_with_a_warning(launch):
-    with pytest.warns(LeakWarning, match=r'(?s)2 GPUs.*CAMOUFOX_GPU.*0000:01:00\.0 NVIDIA.*0000:81:00\.0'):
-        assert launch([NVIDIA, COMPUTE], {}) == {NODE: ''}
+@pytest.mark.parametrize('env', [{}, X11])
+def test_several_gpus_and_no_boot_card_name_none_with_a_warning(launch, env):
+    with pytest.warns(LeakWarning, match=r'(?s)2 GPUs.*display.*CAMOUFOX_GPU.*0000:01:00\.0 NVIDIA.*0000:81:00\.0'):
+        assert launch([NVIDIA, COMPUTE], env) == env
+
+
+@pytest.mark.parametrize('env', [{}, X11])
+def test_a_card_this_user_cannot_open_is_not_chosen(launch, env):
+    assert launch([AMD], env, closed=True) == env
+
+
+# The automatic choice never makes a launch worse than one that names no card:
+# (what the probe reads on the card, what it reads without, the launch's options)
+WORSE = {
+    'an ARM CPU beside an x86 GPU': (INTEL, LLVMPIPE, {'cpu': {'arch': 'arm'}}),
+    'an AMD CPU beside an Intel GPU': (
+        INTEL, LLVMPIPE, {'cpu': {'manufacturer': 'amd'}, 'config': {'navigator.hardwareConcurrency': 8}},
+    ),
+    'a GPU fpgen never recorded': (UNRECORDED, LLVMPIPE, {}),
+    'one never recorded, canvas_noise=False': (UNRECORDED, LLVMPIPE, {'canvas_noise': False}),
+    'a pinned llvmpipe': (RADEON, LLVMPIPE, {'webgl_config': LLVMPIPE}),
+    'a node EGL has no device for': (LLVMPIPE, RADEON, {}),
+    'no WebGL on the card': (None, LLVMPIPE, {}),
+}
+
+
+@pytest.mark.parametrize('case', WORSE)
+def test_a_card_that_would_make_the_launch_worse_is_not_named(launch, host, case):
+    on_card, without, options = WORSE[case]
+    launched, probed = host([AMD], X11, on_card=on_card, without=without, **options)
+    assert probed == [{**X11, NODE: '/dev/dri/renderD128'}, X11]
+    assert shown(launched['env']) == X11
+    assert not has_canvas_placeholder(launched['firefox_user_prefs'])
+    config = utils._launch_config(launched)
+    assert (config['webGl:vendor'], config['webGl:renderer']) == without
+
+
+def test_a_probe_that_fails_on_the_card_does_not_fail_the_launch(launch):
+    with pytest.warns(FallbackWarning, match='renderD128'):
+        assert launch([AMD], X11, on_card=TimeoutError('no answer')) == X11
+
+
+def test_the_claimed_gpu_is_the_cards(host):
+    launched, probed = host([AMD], X11)
+    assert probed == [{**X11, NODE: '/dev/dri/renderD128'}]
+    assert not has_canvas_placeholder(launched['firefox_user_prefs'])
+    assert utils._launch_config(launched)['webGl:renderer'] == RADEON[1]
+
+
+@pytest.mark.parametrize('options', [
+    {'os': 'windows'}, {'canvas_noise': True}, {'block_webgl': True},
+])
+def test_claims_that_do_not_depend_on_the_card_keep_it_unprobed(host, options):
+    launched, probed = host([AMD], {}, **options)
+    assert (shown(launched['env']), probed) == ({NODE: '/dev/dri/renderD128'}, [])
 
 
 def test_the_gpu_option_and_the_environment_name_the_card(launch, monkeypatch):
@@ -100,8 +183,27 @@ def test_the_environment_names_the_card(launch, monkeypatch):
     assert launch([NVIDIA, AMD], {}) == {NODE: '/dev/dri/renderD129'}
 
 
-def test_the_callers_node_wins_over_the_gpu_option(launch):
-    assert launch([NVIDIA, AMD], {NODE: ''}, gpu='nvidia') == {NODE: ''}
+def test_a_named_card_is_kept_whatever_it_costs_the_identity(host, monkeypatch):
+    monkeypatch.setenv('CAMOUFOX_GPU', 'amd')
+    launched, probed = host([AMD], {}, on_card=UNRECORDED)
+    assert probed == [{NODE: '/dev/dri/renderD128'}] == [shown(launched['env'])]
+    assert has_canvas_placeholder(launched['firefox_user_prefs'])
+
+
+def test_the_callers_node_wins_over_the_environments_card(launch, monkeypatch):
+    monkeypatch.setenv('CAMOUFOX_GPU', 'nvidia')
+    assert launch([NVIDIA, AMD], {NODE: '/dev/dri/renderD128'}) == {NODE: '/dev/dri/renderD128'}
+
+
+def test_the_gpu_option_agrees_with_the_callers_node(launch):
+    env = {NODE: '/dev/dri/renderD129'}
+    assert launch([NVIDIA, AMD], env, gpu='nvidia') == env
+
+
+@pytest.mark.parametrize('node', ['', '/dev/dri/renderD128'])
+def test_the_gpu_option_against_another_node_of_the_callers_is_an_error(launch, node):
+    with pytest.raises(ValueError, match=f"gpu='nvidia'.*renderD129.*{NODE}={node!r}"):
+        launch([NVIDIA, AMD], {NODE: node}, gpu='nvidia')
 
 
 @pytest.mark.parametrize('cards, gpu, error', [
@@ -109,23 +211,45 @@ def test_the_callers_node_wins_over_the_gpu_option(launch):
     ([NVIDIA, COMPUTE], 'nvidia', AmbiguousGpuSelection),
     ([], '0', NoGpuFound),
 ])
-def test_a_named_card_that_is_not_there_fails_the_launch(launch, cards, gpu, error):
+@pytest.mark.parametrize('by', ['gpu=', 'CAMOUFOX_GPU'])
+def test_a_named_card_that_is_not_there_fails_the_launch(launch, monkeypatch, cards, gpu, error, by):
+    if by == 'CAMOUFOX_GPU':
+        monkeypatch.setenv(by, gpu)
     with pytest.raises(error):
-        launch(cards, {}, gpu=gpu)
+        launch(cards, {}, **({'gpu': gpu} if by == 'gpu=' else {}))
+
+
+@pytest.mark.parametrize('by', ['gpu=', 'CAMOUFOX_GPU'])
+def test_a_named_card_this_user_cannot_open_fails_the_launch(launch, monkeypatch, by):
+    if by == 'CAMOUFOX_GPU':
+        monkeypatch.setenv(by, 'amd')
+    with pytest.raises(GpuSoftwareFallback, match='cannot open /dev/dri/renderD128'):
+        launch([AMD], X11, closed=True, **({'gpu': 'amd'} if by == 'gpu=' else {}))
 
 
 def test_a_headful_launch_names_no_card(launch):
     assert launch([AMD], X11, headless=False) == X11
 
 
-@pytest.mark.parametrize('host, headless, option', [
+@pytest.mark.parametrize('host_os, headless, option', [
     ('mac', True, 'gpu'),
     ('win', True, 'gpu'),
     ('lin', False, 'gpu'),
     ('lin', 'virtual', 'gpu'),
     ('lin', True, 'require_gpu'),
 ])
-def test_the_gpu_options_are_refused_where_they_do_nothing(monkeypatch, host, headless, option):
-    monkeypatch.setattr(utils, '_host_os_key', lambda: host)
+def test_the_gpu_options_are_refused_where_they_do_nothing(monkeypatch, host_os, headless, option):
+    monkeypatch.setattr(utils, '_host_os_key', lambda: host_os)
     with pytest.raises(ValueError, match=f"^{option} applies to .*headless='virtual-gpu'"):
         utils.start_virtual_display(headless, False, {option: '0'})
+
+
+@pytest.mark.parametrize('is_async', [False, True])
+def test_the_gpu_option_is_refused_with_from_options(monkeypatch, is_async):
+    monkeypatch.setattr(utils, '_host_os_key', lambda: 'lin')
+    options = {'headless': True, 'gpu': '0', 'from_options': {'executable_path': '/nonexistent'}}
+    with pytest.raises(ValueError, match='gpu .*from_options'):
+        if is_async:
+            asyncio.run(AsyncNewBrowser(None, **options))
+        else:
+            NewBrowser(None, **options)

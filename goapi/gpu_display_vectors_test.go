@@ -5,6 +5,7 @@ package camoufox
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -23,6 +24,14 @@ type vectorDevice struct {
 	Card                                *string
 	NvidiaMinor                         *int    `json:"nvidia_minor"`
 	BootVGA                             *string `json:"boot_vga"`
+}
+
+// vectorNode is the render node of a headless launch, or its error.
+type vectorNode struct {
+	Env            *string
+	Node           *string
+	Error, Message string
+	Warnings       []string
 }
 
 type gpuVectors struct {
@@ -52,11 +61,9 @@ type gpuVectors struct {
 			Message  string
 		}
 		Headless []struct {
-			Env      *string
-			Node     *string
-			Error    string
-			Message  string
-			Warnings []string
+			Closed    bool
+			Named     []vectorNode
+			Automatic vectorNode
 		}
 	}
 	Configs []struct {
@@ -141,7 +148,7 @@ func buildGPUHost(t *testing.T, devices []vectorDevice) string {
 
 // goapiGPUNames is what the Python messages say in goapi's own words: its
 // option, and its own `camoufox gpu-setup` in place of the Python package's.
-var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithVirtualGPU",
+var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithGPU (for WithHeadless), WithVirtualGPU",
 	"python -m camoufox gpu-setup", "camoufox gpu-setup")
 
 // goapiSetupCommand is the setup command, and the script that names it, in goapi's words.
@@ -203,31 +210,49 @@ func TestGPUSelectionMatchesPythonlib(t *testing.T) {
 	}
 }
 
-// #799: the card a headless launch draws on when the caller named none.
+// closeNodes puts a folder in place of each render node: one nobody can open for
+// writing, root neither.
+func closeNodes(t *testing.T, root string, devices []vectorDevice) {
+	t.Helper()
+	for _, d := range devices {
+		node := filepath.Join(root, "dev/dri", d.Render)
+		if err := errors.Join(os.Remove(node), os.Mkdir(node, 0o755)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// #799: the card a headless launch draws on, named or not.
 func TestHeadlessRenderNodeMatchesPythonlib(t *testing.T) {
 	v := loadGPUVectors(t)
 	exceptions := map[string]error{
 		"NoGpuFound": ErrNoGpuFound, "GpuNotFound": ErrGpuNotFound, "AmbiguousGpuSelection": ErrAmbiguousGpuSelection,
+		"GpuSoftwareFallback": ErrGpuSoftwareFallback,
 	}
 	for _, host := range v.Hosts {
-		gpus := enumerateGPUs(buildGPUHost(t, host.Devices))
 		for _, c := range host.Headless {
-			t.Setenv(v.EnvVar, orEmpty(c.Env))
+			root := buildGPUHost(t, host.Devices)
+			if c.Closed {
+				closeNodes(t, root, host.Devices)
+			}
+			for _, named := range c.Named {
+				t.Setenv(v.EnvVar, orEmpty(named.Env))
+				node, err := namedRenderNode("", root)
+				what := fmt.Sprintf("%s, closed %v, env %s", host.Name, c.Closed, orEmpty(named.Env))
+				if named.Error != "" {
+					if !errors.Is(err, exceptions[named.Error]) || err.Error() != "camoufox: "+goapiGPUNames.Replace(named.Message) {
+						t.Errorf("%s: %v, want %s %q", what, err, named.Error, named.Message)
+					}
+				} else if err != nil || node != orEmpty(named.Node) {
+					t.Errorf("%s: %q %v, want %q", what, node, err, orEmpty(named.Node))
+				}
+			}
 			var warn, want strings.Builder
-			node, named, err := headlessRenderNode(gpus, &warn)
-			for _, w := range c.Warnings {
+			for _, w := range c.Automatic.Warnings {
 				printLeak(&want, goapiNames.Replace(w))
 			}
-			what := host.Name + " env " + orEmpty(c.Env)
-			if c.Error != "" {
-				if !errors.Is(err, exceptions[c.Error]) || err.Error() != "camoufox: "+goapiGPUNames.Replace(c.Message) {
-					t.Errorf("%s: %v, want %s %q", what, err, c.Error, c.Message)
-				}
-			} else if err != nil || named != (c.Node != nil) || node != orEmpty(c.Node) {
-				t.Errorf("%s: %q %v %v, want %v", what, node, named, err, c.Node)
-			}
-			if warn.String() != want.String() {
-				t.Errorf("%s: warned %q, want %q", what, warn.String(), want.String())
+			if node := automaticRenderNode(root, &warn); node != orEmpty(c.Automatic.Node) || warn.String() != want.String() {
+				t.Errorf("%s, closed %v: %q warning %q, want %q warning %q", host.Name, c.Closed, node, warn.String(), orEmpty(c.Automatic.Node), want.String())
 			}
 		}
 	}

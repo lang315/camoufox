@@ -253,25 +253,43 @@ def select_gpu(selector: Optional[Union[str, int]] = None, gpus: Optional[List[G
     return matched[0]
 
 
-def headless_render_node(gpus: Optional[List[GpuDevice]] = None) -> Optional[str]:
-    """The render node a headless=True launch on Linux draws on when the caller
-    named none: '' for software, None on a host with no GPU.
+def _opens(root: Union[str, Path], gpu: GpuDevice) -> bool:
+    """Whether this user can open the card's render node for reading and writing,
+    as the browser has to. Opened, not asked: a container's device rules refuse
+    a node whose file mode allows it."""
+    try:
+        os.close(os.open(Path(root) / gpu.render_node.lstrip('/'), os.O_RDWR))
+    except OSError:
+        return False
+    return True
 
-    The card CAMOUFOX_GPU names, else the only GPU, else the boot card. Several
-    GPUs and no boot card draw in software with a warning: a card is never
-    guessed, and a server nobody configured still launches.
+
+def named_render_node(selector: Optional[Union[str, int]] = None, root: Union[str, Path] = '/') -> str:
+    """The render node of the card a headless=True launch on Linux names with
+    `selector` (or CAMOUFOX_GPU). One this user cannot open is an error: the
+    browser would draw in software instead."""
+    gpu = select_gpu(selector, enumerate_gpus(root))
+    if not _opens(root, gpu):
+        raise GpuSoftwareFallback(
+            f'this user cannot open {gpu.render_node} for reading and writing, so a headless browser '
+            f'would render in software instead of on {gpu}. Add the user to the group that owns the '
+            'node (usually render), or give the container the device.'
+        )
+    return gpu.render_node
+
+
+def automatic_render_node(root: Union[str, Path] = '/') -> Optional[str]:
+    """The render node of the card for a headless=True launch on Linux that named
+    none: the only GPU, else the boot card. None without one that this user can
+    open. Several GPUs and no boot card are a warning: a card is never guessed.
     """
-    if gpus is None:
-        gpus = enumerate_gpus()
-    if os.environ.get(GPU_ENV_VAR, '').strip():
-        return select_gpu(None, gpus).render_node
-    if not gpus:
-        return None
-    boot = gpus if len(gpus) == 1 else [gpu for gpu in gpus if gpu.boot_vga]
-    if len(boot) == 1:
-        return boot[0].render_node
-    LeakWarning.warn('headless_gpu_not_named', count=len(gpus), gpus=_listing(gpus))
-    return ''
+    gpus = enumerate_gpus(root)
+    found = gpus if len(gpus) == 1 else [gpu for gpu in gpus if gpu.boot_vga]
+    if len(found) == 1:
+        return found[0].render_node if _opens(root, found[0]) else None
+    if gpus:
+        LeakWarning.warn('headless_gpu_not_named', count=len(gpus), gpus=_listing(gpus))
+    return None
 
 
 def xorg_config(gpu: GpuDevice, screen: str = GPU_SCREEN) -> str:
