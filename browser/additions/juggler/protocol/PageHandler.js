@@ -197,7 +197,9 @@ export class PageHandler {
       channel.register('page', {
         pageBindingCalled: emitProtocolEvent('Page.bindingCalled'),
         pageDispatchMessageFromWorker: emitProtocolEvent('Page.dispatchMessageFromWorker'),
-        pageEventFired: this._onEventFired.bind(this, emitFrameEvent('Page.eventFired')),
+        // Answered at once: the channel sends an event again that has no answer
+        // when the page's next document binds it.
+        pageEventFired: params => void this._onEventFired(emitFrameEvent('Page.eventFired'), params),
         pageFileChooserOpened: emitProtocolEvent('Page.fileChooserOpened'),
         pageFrameAttached: this._onFrameAttached.bind(this, host),
         pageFrameDetached: this._onFrameDetached.bind(this),
@@ -296,7 +298,7 @@ export class PageHandler {
     }
   }
 
-  // A frame is not inside itself: its process would wait for its own answer.
+  // A frame is not inside itself.
   _isInside(frameId, ancestorId) {
     do
       frameId = this._frames.get(frameId)?.parentFrameId;
@@ -357,6 +359,7 @@ export class PageHandler {
 
   async dispose() {
     this._heldKey = null;
+    this._heldLoads.clear();
     for (const host of [this._pageHost, ...this._hosts.values()]) {
       host.page.dispose();
       helper.removeListeners(host.listeners);

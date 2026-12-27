@@ -30,7 +30,9 @@ command to the process that has the execution context or the frame it names.
   process may still be waiting for its channel to open. `load` is therefore held
   until each frame inside has answered once on its channel (`_onEventFired`,
   `FrameHost.caughtUp`), is gone, or the document itself goes (`_releaseLoads`).
-  Everything else the document's process reports goes on meanwhile.
+  Everything else the document's process reports goes on meanwhile. A frame's
+  process that is busy, or shows a dialog, before it has answered delays `load`
+  until it does.
 - A frame that moves back into its embedder's process has no channel there. The
   embedder's commit for it is what ends its `FrameHost`.
 - When a frame commits its next document or is removed, the frames that were in it
