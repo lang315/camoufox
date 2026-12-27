@@ -152,9 +152,9 @@ static const CamouFontAlias kCamouLinuxAliases[] = {
     {"\uff2d\uff33 \uff30\u30b4\u30b7\u30c3\u30af", kCamouAliasTargets62, false},
     {nullptr, nullptr, false}};
 
-static const char* const kCamouLinuxSerifChain[] = {"noto serif", "dejavu serif", "nimbus roman", "liberation serif", nullptr};
-static const char* const kCamouLinuxSansSerifChain[] = {"noto sans", "dejavu sans", "nimbus sans", "liberation sans", nullptr};
-static const char* const kCamouLinuxMonospaceChain[] = {"dejavu sans mono", "noto mono", "noto sans mono", "liberation mono", nullptr};
+static const char* const kCamouLinuxSerifChain[] = {"noto serif", "dejavu serif", "nimbus roman", nullptr};
+static const char* const kCamouLinuxSansSerifChain[] = {"noto sans", "dejavu sans", "nimbus sans", nullptr};
+static const char* const kCamouLinuxMonospaceChain[] = {"dejavu sans mono", "noto mono", "noto sans mono", nullptr};
 static const char* const kCamouLinuxCursiveChain[] = {"z003", "noto sans", "dejavu sans", nullptr};
 
 static const char* const kCamouLinuxChain0[] = {"noto serif cjk jp", "noto serif", "dejavu serif", "nimbus roman", "standard symbols ps", "frank ruehl clm", "cascadia code", "freeserif", "freesans", "freemono", "opensymbol", "iosevka", nullptr};

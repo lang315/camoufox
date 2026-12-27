@@ -21,7 +21,7 @@ monospace, cursive) for a Latin page (#333). gfxFcPlatformFontList::FindGenericF
 asks FcFontSort for a pattern of [generic, scalable, lang] and keeps the first
 max_generic_substitutions families it can find (gfxFcPlatformFontList.cpp:2791-2896
 at FIREFOX_158_0_1_RELEASE), so a Linux claim on any host walks the same list. The Latin chains keep the first three
-faces, then the Liberation family of the generic, for a recorded font list with none of the three. For the lang groups in LANG_GROUPS (#389, #395) the header carries the faces in FcFontSort
+faces. For the lang groups in LANG_GROUPS (#389, #395) the header carries the faces in FcFontSort
 order, LANG_DEPTH of them, because the browser takes the first one an identity's list
 admits and a group's leading faces (Cascadia Code, Kozuka Mincho Pr6N) are not all in
 every list. The other lang groups keep the Latin chain.
@@ -54,9 +54,6 @@ GENERICS = ("serif", "sans-serif", "monospace", "cursive")
 # gfx.font_rendering.fontconfig.max_generic_substitutions in modules/libpref/init/StaticPrefList.yaml
 # at FIREFOX_158_0_1_RELEASE.
 GENERIC_LIMIT = 3
-# What a generic draws in for a recorded font list with none of its first faces: each of those lists has
-# all three Liberation families, which the browser still asks the list about.
-LIBERATION = {"serif": "liberation serif", "sans-serif": "liberation sans", "monospace": "liberation mono"}
 # The lang groups whose generics fontconfig answers differently from the Latin ones (#389, #395), each
 # with the `lang` the browser hands fontconfig for it: gfxFcPlatformFontList::GetSampleLangForGroup at
 # FIREFOX_158_0_1_RELEASE gives the MozLangGroups language for an x-* group and the group's own name for
@@ -126,10 +123,6 @@ def generic_chain(conf, generic, shipped):
     # FindGenericFamilies cuts the list to its first entry when no face in it carries the lang.
     if not any("en" in ranked[f] for f in chain):
         raise SystemExit(f"no {generic} face in {chain} covers en: Firefox would keep only the first")
-    if generic in LIBERATION:
-        if LIBERATION[generic] not in shipped:
-            raise SystemExit(f"{LIBERATION[generic]} is not shipped")
-        chain.append(LIBERATION[generic])
     return chain
 
 
