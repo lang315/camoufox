@@ -990,7 +990,7 @@ def follow_baseline_protection(config: Dict[str, Any], target_os: str) -> None:
     width, height = config.get('screen.width'), config.get('screen.height')
     if width and height:
         config['screen.availWidth'] = width
-        config['screen.availHeight'] = height - BASELINE_TASKBAR_HEIGHT[target_os]
+        config['screen.availHeight'] = max(1, height - BASELINE_TASKBAR_HEIGHT[target_os])
     if (config.get('navigator.maxTouchPoints') or 0) > 1:
         config['navigator.maxTouchPoints'] = BASELINE_MULTI_TOUCH_POINTS
 

@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #881: a caller's screen left a window larger than the screen
+
+- **Symptom**: `config={"screen.width": 1920, "screen.height": 1080}` launched with a Windows identity gave `screen.availHeight` 1080 and a `window.outer` of 2576x1416, in all three launchers. A caller's window left a drawn `screenY` of -1088.
+- **Cause**: any `screen.*` or `window.*` key in `config` skipped every fit (`utils.py`, `utils.ts`, goapi `Generate`), although only the named values were the caller's. The rest were drawn for another screen.
+- **Fix**: the launchers run the same fits and then put back every value the caller set, `window=` included. The screen is still not floored, resampled or shrunk to the monitor beside such a key, and the monitor still refuses, rather than shrinks, a window the identity carries (`filled-window-never-refuses`). The available screen is now clamped to at least 1 px, because a caller's screen shorter than the taskbar would otherwise give a negative one and fail the launch.
+- **Evidence**: the new tests failed 27 of 27 in Python and TypeScript, and in goapi, before the change and pass after it. A launch with no such key draws the same config as before: 1200 seeded identities in Python and 2400 in goapi compared equal. TypeScript was not compared seed by seed; its path for such a launch computes the same bounds as before.
+- **What misled**: two goapi tests failed with the first version, which also shrank the drawn window to the monitor. That would have turned a refused launch into a resized window, against a settled rule.
+
 ## #855: a GPU display test left the fake X socket behind once
 
 - **Symptom**: `TestStartGPUDisplayFailures/switches_the_VT` failed once in CI with `.X11-unix/X99 is left behind`.

@@ -2389,36 +2389,48 @@ export async function launchOptions({
 				!screen,
 			);
 		}
-		utilsDeps.followBaselineProtection(config, targetOs);
-		// The screen the clamp left can be larger than the monitor, so the window
-		// is fitted to the monitor itself.
-		// A monitor no taller than the taskbar is the bound itself, as in goapi
-		const taken = BASELINE_TASKBAR_HEIGHT[targetOs];
-		const belowTaskbar =
-			displayHeight &&
-			(displayHeight > taken ? displayHeight - taken : displayHeight);
-		utilsDeps.fillWindowSize(config, targetOs, displayWidth, belowTaskbar);
-		const outerHeights = [css(hostVisibleHeight), belowTaskbar].filter(
-			(h): h is number => Boolean(h),
-		);
-		utilsDeps.clampWindowDimensions(
-			config,
-			outerHeights.length ? Math.min(...outerHeights) : undefined,
-			displayWidth,
-		);
-		utilsDeps.clampWindowPosition(config, displayWidth, displayHeight);
-	} else {
-		const heights = [displayHeight, css(hostVisibleHeight)].filter(
-			(h) => h !== undefined,
-		);
-		utilsDeps.fillWindowSize(
-			config,
-			targetOs,
-			displayWidth,
-			heights.length ? Math.min(...heights) : undefined,
-			true,
-		);
 	}
+	// Beside a caller's screen or window the drawn values are fitted all the same,
+	// and every value the caller set, `window` included, is put back before the
+	// next step reads it.
+	const keys = [...callerKeys];
+	if (window && !usedPreset && !passedFingerprint)
+		keys.push("window.outerWidth", "window.outerHeight");
+	const kept = Object.fromEntries(
+		(userSetScreenWindow ? keys : [])
+			.filter((key) => key in config)
+			.map((key) => [key, config[key]]),
+	);
+	utilsDeps.followBaselineProtection(config, targetOs);
+	Object.assign(config, kept);
+	// The screen the clamp left can be larger than the monitor, so the window
+	// is fitted to the monitor itself.
+	// A monitor no taller than the taskbar is the bound itself, as in goapi.
+	// A caller's own geometry is bounded by the whole monitor.
+	const taken = BASELINE_TASKBAR_HEIGHT[targetOs];
+	const belowTaskbar =
+		displayHeight &&
+		(displayHeight > taken && !userSetScreenWindow
+			? displayHeight - taken
+			: displayHeight);
+	const outerHeights = [css(hostVisibleHeight), belowTaskbar].filter(
+		(h): h is number => Boolean(h),
+	);
+	const maxOuterHeight = outerHeights.length
+		? Math.min(...outerHeights)
+		: undefined;
+	utilsDeps.fillWindowSize(
+		config,
+		targetOs,
+		displayWidth,
+		userSetScreenWindow ? maxOuterHeight : belowTaskbar,
+		userSetScreenWindow,
+	);
+	// The monitor refuses, never shrinks, a size set beside a caller's (#671).
+	if (userSetScreenWindow) utilsDeps.clampWindowDimensions(config);
+	else utilsDeps.clampWindowDimensions(config, maxOuterHeight, displayWidth);
+	utilsDeps.clampWindowPosition(config, displayWidth, displayHeight);
+	Object.assign(config, kept);
 
 	// Deliberately NOT setting window.history.length: browser/settings/camoufox.cfg runs
 	// Firefox's stock max_entries, so the real value starts at 1 and grows with
