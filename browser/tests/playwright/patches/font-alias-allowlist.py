@@ -255,7 +255,12 @@ async def own_os_context(failures):
 async def windows_arms(failures):
     from camoufox.async_api import AsyncCamoufox, AsyncNewContext
 
-    async with AsyncCamoufox(**launch_kwargs(os="windows", canvas_noise=True, i_know_what_im_doing=True)) as browser:
+    # The commonest list of each OS, not a drawn one. A Linux context of a Windows launch draws a bare
+    # generic in Noto where both lists have it, but a quoted one in what Windows' fonts.conf says.
+    lists = json.loads(files("camoufox").joinpath("font-lists.json").read_text(encoding="utf-8"))
+    windows, linux = lists["win"][0]["fonts"], lists["lin"][0]["fonts"]
+    async with AsyncCamoufox(**launch_kwargs(os="windows", config={"fonts": windows}, canvas_noise=True,
+                                             i_know_what_im_doing=True)) as browser:
         page = await browser.new_page()
         await page.set_content("<!doctype html><body></body>")
         got = await page.evaluate(BUTTON)
@@ -273,8 +278,7 @@ async def windows_arms(failures):
         await page.set_content("<!doctype html><body></body>")
         await quoted_generics(failures, "a macOS context of it", page, linux=False)
 
-        context = await AsyncNewContext(browser, os="linux")
-        page = await context.new_page()
+        page = await linux_context(browser, linux)
         await page.set_content("<!doctype html><body></body>")
         await quoted_generics(failures, "a Linux context of it", page, linux=True, unjudged=("cursive", "monospace"))
 
