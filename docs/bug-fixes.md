@@ -12,6 +12,31 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #855: a GPU display test left the fake X socket behind once
+
+- **Symptom**: `TestStartGPUDisplayFailures/switches_the_VT` failed once in CI with `.X11-unix/X99 is left behind`.
+- **Cause**: the test's fake Xorg, not the launcher. It switched the VT and then wrote its display number. `startX` checks the VT every 100 ms while it waits for that number, so a tick between the two killed the server before the number was known. `virtualDisplay.kill` cannot name the server's files then: it sends `SIGTERM` and the server removes them itself. The fake did not.
+- **Why a user cannot hit it**: a real Xorg takes the VT before it reports its display, so the launcher does kill it in that state, but it removes its own socket. In xserver 21.1.13 `CreateWellKnownSockets` installs `SIGTERM` to `GiveUp`, before `InitOutput` takes the VT, and the number is written last (`NotifyParentProcess`). The Python and TypeScript launchers kill the same way.
+- **Fix**: the fake removes its socket on `SIGTERM`. A second case switches the VT and never reports a display, so this path runs every time.
+- **Evidence**: with the old fake, the test failed 1 of 300 runs under load on a Mac, 10 of 10 with a 0.3 s pause before the number, and the new case failed 3 of 3. With the new fake it passed 1000 of 1000 under the same load. On a 4-core Linux runner (48 in parallel, 32 busy loops) the old test failed 66 of 6000 and the fixed one 0 of 6000 (run 52090418193).
+
+## #877: a CI check could not open the X server it had just used
+
+- **Symptom**: `typescript (browser)` failed once (run 52094291774) in `tests/readonly-x11.test.ts`, after the browser had drawn: `xwininfo: error: unable to open display ":0"`.
+- **Cause**: `ci/readonly_x11.sh` started its own `Xvfb :0` without `-noreset`, so the server reset each time its last client left. `check` runs `xwininfo` right after `xdpyinfo`, and a client that connects during the reset is refused.
+- **Fix**: that Xvfb runs with `-noreset`. The launchers' own displays are not changed.
+- **Evidence**: `xdpyinfo` then `xwininfo` in a loop under the script, in `ubuntu:24.04` (Xvfb 21.1.12, arm64) on two CPUs with six busy loops, 60 s per arm. `xwininfo` was refused 154 times of 942 with the old script, 0 of 14773 with the new one, and 249 of 1044 with the old one again.
+- **What misled**: without the busy loops nothing was refused, in about 1000 loops, so an idle machine shows no fault. The only sign there is the speed: with resets the loop runs about 25 times slower.
+
+## #873: a closed pull request's caches were no longer deleted
+
+- **Symptom**: each closed pull request left its caches behind. #872 left 1.9 GB, which took the repository to 10.3 GB of its 10 GB, where GitHub may evict `main`'s build caches first (#500).
+- **Cause**: `cleanup-pr-caches.yml` ran on `pull_request_target`, which GitHub [blocks by default in public repositories since 2026-12-02](https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/). All 155 runs after that ended in `startup_failure` with no job.
+- **Fix**: it runs on `pull_request`, where a branch of this repository gets the `actions: write` the job asks for.
+- **Not covered**: a pull request from a fork or Dependabot (read-only token), and one closed with a merge conflict (GitHub starts no run). An Actions event policy that allows `pull_request_target` would cover forks, but it loosens a security default, and none of the 444 pull requests so far came from one.
+- **Evidence**: closing #874 started both versions at once. The one on `pull_request` deleted its 2 caches (run 52090631242), and the one on `main` ended in `startup_failure` (run 52090631437).
+- **What misled**: nothing turned red. The failed run belongs to a pull request that is already closed, the file had not changed since November, and the same workflow's runs for a deleted branch still succeeded.
+
 ## #869: a navigation ended before the driver knew the page's cross-site frames
 
 - **Symptom**: right after `page.goto()`, `page.frame(name=...)` was `None` for an iframe of another site, once in 100 runs on a loaded machine. After `page.go_back()` to a page from the bfcache it was `None` every time.

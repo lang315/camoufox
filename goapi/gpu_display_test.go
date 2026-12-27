@@ -276,6 +276,11 @@ func TestStartGPUDisplayAsRoot(t *testing.T) {
 
 // Every way Xorg fails once started is Python's error and leaves no Xorg.
 func TestStartGPUDisplayFailures(t *testing.T) {
+	// Xorg takes the VT before it reports its display, so kill can come before the
+	// number is known. Its files are then Xorg's to remove on SIGTERM, as here.
+	const vtSwitch = "#!/bin/sh\ntrap 'rm -f \"$FAKE_DIR/.X11-unix/X99\"; kill $!; exit' TERM\n" +
+		"echo $$ > \"$FAKE_DIR/pid\"\necho tty98 > \"$FAKE_DIR/vt\"\n"
+	const vtTaken = "Xorg on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128 switched the active VT away from tty99. Switch back with `sudo chvt 99`."
 	g := gpuDevice{pciAddress: "0000:03:00.0", renderNode: "/dev/dri/renderD128", vendorID: "0x1002", deviceID: "0x744c", kernelDriver: "amdgpu"}
 	for name, tc := range map[string]struct {
 		xorg string
@@ -285,8 +290,8 @@ func TestStartGPUDisplayFailures(t *testing.T) {
 		"exits early": {xorg: "#!/bin/sh\nexit 1\n", want: ErrCannotExecuteXorg, text: "Xorg did not report a display (got '', exit status 1)"},
 		"exits once started": {xorg: "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho 99 >&3\nexit 3\n", want: ErrCannotExecuteXorg,
 			text: "Xorg exited (3) right after starting. See /var/log/Xorg.99.log."},
-		"switches the VT": {xorg: "#!/bin/sh\necho $$ > \"$FAKE_DIR/pid\"\necho tty98 > \"$FAKE_DIR/vt\"\necho 99 >&3\nexec sleep 60\n",
-			want: ErrGpuVtTakeover, text: "Xorg on 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128 switched the active VT away from tty99. Switch back with `sudo chvt 99`."},
+		"switches the VT": {xorg: vtSwitch + "echo 99 >&3\nsleep 60 & wait\n", want: ErrGpuVtTakeover, text: vtTaken},
+		"switches the VT before it reports a display": {xorg: vtSwitch + "sleep 60 & wait\n", want: ErrGpuVtTakeover, text: vtTaken},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir, _, _ := fakeXorg(t, tc.xorg, g.pciAddress)
