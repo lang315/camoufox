@@ -47,8 +47,8 @@ func TestGoldenProfile(t *testing.T) {
 	if err := json.Unmarshal(raw, &g); err != nil {
 		t.Fatal(err)
 	}
-	if g.Versions["myuri"] != "5.1.0" || len(g.Cases) == 0 {
-		t.Fatalf("golden recorded from %v with %d cases, the port tracks myuri 5.1.0", g.Versions, len(g.Cases))
+	if g.Versions["myuri"] != "5.1.6" || len(g.Cases) == 0 {
+		t.Fatalf("golden recorded from %v with %d cases, the port tracks myuri 5.1.6", g.Versions, len(g.Cases))
 	}
 	for _, c := range g.Cases {
 		p, err := Profile(c.Seed, c.Settings, c.OS)

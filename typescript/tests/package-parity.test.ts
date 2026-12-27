@@ -6,7 +6,11 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { LIBRARY_VERSION } from "../src/__version__.js";
-import { FRAME_ORIGIN, VIEWPORT } from "../src/_humanize_playwright.js";
+import {
+	FRAME_JUDGED,
+	FRAME_ORIGIN,
+	VIEWPORT,
+} from "../src/_humanize_playwright.js";
 import { FILL_NEEDS_CLICK } from "../src/driver_defaults.js";
 import { DATA_FILES, LOCAL_DATA } from "../src/paths.js";
 
@@ -66,6 +70,7 @@ describe("the page scripts are the Python package's, byte for byte", () => {
 		["driver_defaults.py", "FILL_NEEDS_CLICK", FILL_NEEDS_CLICK],
 		["_humanize_playwright.py", "_VIEWPORT", VIEWPORT],
 		["_humanize_playwright.py", "_FRAME_ORIGIN", FRAME_ORIGIN],
+		["_humanize_playwright.py", "_FRAME_JUDGED", FRAME_JUDGED],
 	])("%s %s", (file, name, script) => {
 		expect(script).toBe(constant(file, name));
 	});
