@@ -117,15 +117,15 @@ func TestLaunchVirtualGPURefusals(t *testing.T) {
 		contains string
 	}{
 		"no GPU": {opts: []Option{WithVirtualGPU("")}, want: ErrNoGpuFound,
-			message: "virtual-gpu: no GPU render node with a PCI address. Is a GPU present, is its driver loaded, " +
+			message: "no GPU render node with a PCI address. Is a GPU present, is its driver loaded, " +
 				"and are /dev/dri and /sys visible (--device /dev/dri in a container)?"},
 		"a GPU that is not there": {devices: []vectorDevice{amdCard}, opts: []Option{WithVirtualGPU("nonexistent")}, want: ErrGpuNotFound,
-			message: "virtual-gpu: no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
+			message: "no GPU matches 'nonexistent'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
 		"one that CAMOUFOX_GPU does not name": {devices: []vectorDevice{amdCard}, env: "nvidia", opts: []Option{WithVirtualGPU("")},
 			want:    ErrGpuNotFound,
-			message: "virtual-gpu: no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
+			message: "no GPU matches 'nvidia'. Available:\n  [0] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
 		"two GPUs and none named": {devices: []vectorDevice{amdCard, nvidiaCard}, opts: []Option{WithVirtualGPU("")}, want: ErrAmbiguousGpuSelection,
-			message: "virtual-gpu: 2 GPUs found. Name one with WithVirtualGPU or CAMOUFOX_GPU, preferably by PCI address:\n" +
+			message: "2 GPUs found. Name one with WithGPU (for WithHeadless), WithVirtualGPU or CAMOUFOX_GPU, preferably by PCI address:\n" +
 				"  [0] 0000:01:00.0 NVIDIA [0x10de:0x2204] driver=nvidia /dev/dri/renderD129\n" +
 				"  [1] 0000:03:00.0 AMD [0x1002:0x744c] driver=amdgpu /dev/dri/renderD128"},
 		"not Linux": {devices: []vectorDevice{amdCard}, host: "macos", opts: []Option{WithVirtualGPU("")},

@@ -6,7 +6,9 @@ package camoufox
 // machine's setup are told. gpudisplay_xorg.go starts and proves the server.
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -63,6 +65,8 @@ type gpuDevice struct {
 	vendorID, deviceID, kernelDriver string
 	// nvidiaNode is /dev/nvidia<minor> for the NVIDIA driver, which renders through it.
 	nvidiaNode string
+	// bootVGA: the card the firmware booted on, which a desktop on this machine draws with.
+	bootVGA bool
 }
 
 // drmNodes are the card's render node and its primary node: Firefox's GPU work
@@ -166,6 +170,7 @@ func enumerateGPUs(root string) []gpuDevice {
 			vendorID:     strings.ToLower(readTrimmed(filepath.Join(device, "vendor"))),
 			deviceID:     strings.ToLower(readTrimmed(filepath.Join(device, "device"))),
 			kernelDriver: uevent(filepath.Join(device, "uevent"))["DRIVER"],
+			bootVGA:      readTrimmed(filepath.Join(device, "boot_vga")) == "1",
 		}
 		if g.kernelDriver == "nvidia" {
 			info := readTrimmed(filepath.Join(root, "proc/driver/nvidia/gpus", g.pciAddress, "information"))
@@ -222,7 +227,7 @@ func gpuError(kind *errs.Kind, format string, a ...any) error {
 // vendor name. Without one, the host must have exactly one GPU.
 func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 	if len(gpus) == 0 {
-		return gpuDevice{}, gpuError(errs.NoGpuFound, "virtual-gpu: no GPU render node with a PCI address. "+
+		return gpuDevice{}, gpuError(errs.NoGpuFound, "no GPU render node with a PCI address. "+
 			"Is a GPU present, is its driver loaded, and are /dev/dri and /sys visible (--device /dev/dri in a container)?")
 	}
 	if selector == "" {
@@ -234,7 +239,7 @@ func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 			return gpus[0], nil
 		}
 		return gpuDevice{}, gpuError(errs.AmbiguousGpuSelection,
-			"virtual-gpu: %d GPUs found. Name one with WithVirtualGPU or %s, preferably by PCI address:\n%s",
+			"%d GPUs found. Name one with WithGPU (for WithHeadless), WithVirtualGPU or %s, preferably by PCI address:\n%s",
 			len(gpus), gpuEnvVar, gpuListing(gpus, nil))
 	}
 	matched := make([]bool, len(gpus))
@@ -247,13 +252,121 @@ func selectGPU(selector string, gpus []gpuDevice) (gpuDevice, error) {
 	}
 	switch len(found) {
 	case 0:
-		return gpuDevice{}, gpuError(errs.GpuNotFound, "virtual-gpu: no GPU matches %s. Available:\n%s",
+		return gpuDevice{}, gpuError(errs.GpuNotFound, "no GPU matches %s. Available:\n%s",
 			pyRepr(selector), gpuListing(gpus, nil))
 	case 1:
 		return gpus[found[0]], nil
 	}
-	return gpuDevice{}, gpuError(errs.AmbiguousGpuSelection, "virtual-gpu: %s matches %d GPUs:\n%s",
+	return gpuDevice{}, gpuError(errs.AmbiguousGpuSelection, "%s matches %d GPUs:\n%s",
 		pyRepr(selector), len(found), gpuListing(gpus, matched))
+}
+
+// opensNode reports whether this user can open g's render node for reading and
+// writing, as the browser has to. Opened, not asked: a container's device rules
+// refuse a node whose file mode allows it.
+func opensNode(root string, g gpuDevice) bool {
+	f, err := os.OpenFile(filepath.Join(root, g.renderNode), os.O_RDWR, 0)
+	if err != nil {
+		return false
+	}
+	f.Close()
+	return true
+}
+
+// namedRenderNode is the render node of the card a WithHeadless(true) launch on
+// Linux names with selector (or CAMOUFOX_GPU). One this user cannot open is an
+// error: the browser would draw in software instead.
+func namedRenderNode(selector, root string) (string, error) {
+	g, err := selectGPU(selector, enumerateGPUs(root))
+	if err != nil {
+		return "", err
+	}
+	if !opensNode(root, g) {
+		return "", gpuError(errs.GpuSoftwareFallback, "this user cannot open %s for reading and writing, so a headless browser "+
+			"would render in software instead of on %s. Add the user to the group that owns the "+
+			"node (usually render), or give the container the device.", g.renderNode, g)
+	}
+	return g.renderNode, nil
+}
+
+// automaticRenderNode is the render node of the card for a WithHeadless(true)
+// launch on Linux that named none: the only GPU, else the boot card. "" without
+// one that this user can open. Several GPUs and no boot card are a warning: a
+// card is never guessed.
+func automaticRenderNode(root string, warn io.Writer) string {
+	gpus := enumerateGPUs(root)
+	found := gpus
+	if len(gpus) > 1 {
+		found = slices.DeleteFunc(slices.Clone(gpus), func(g gpuDevice) bool { return !g.bootVGA })
+	}
+	if len(found) == 1 {
+		if opensNode(root, found[0]) {
+			return found[0].renderNode
+		}
+		return ""
+	}
+	if len(gpus) > 0 {
+		printLeak(warn, strings.NewReplacer("{count}", strconv.Itoa(len(gpus)), "{gpus}", gpuListing(gpus, nil)).
+			Replace(leakWarning("headless_gpu_not_named").text()))
+	}
+	return ""
+}
+
+// renderNodeOf is CAMOU_HEADLESS_RENDER_NODE in the browser's environment,
+// or nil when it is not set.
+func renderNodeOf(lc *launchConfig) (node *string) {
+	for _, e := range baseEnv(lc) {
+		if v, ok := strings.CutPrefix(e, renderNodeEnv); ok {
+			node = &v
+		}
+	}
+	return node
+}
+
+// warnGPUDrawsInSoftware warns when the browser's environment names a render
+// node, whoever set it, and the GPU probe read a software renderer.
+func warnGPUDrawsInSoftware(warn io.Writer, lc *launchConfig, renderer string) {
+	if node := renderNodeOf(lc); node != nil && *node != "" {
+		printLeak(warn, strings.NewReplacer("{node}", *node, "{renderer}", renderer).
+			Replace(leakWarning("headless_gpu_draws_in_software").text()))
+	}
+}
+
+// nameHeadlessGPU names the GPU a headless launch on Linux draws on, for the
+// browser's environment and the host GPU probe's (baseEnv). A value the caller
+// set there wins over CAMOUFOX_GPU, and contradicts another card in WithGPU. An
+// automatic choice waits in lc.automaticNode for the rendering plan, which can
+// refuse it; a launch WithNoFingerprint plans nothing, and so gets none.
+func nameHeadlessGPU(lc *launchConfig, hostOS string, warn io.Writer) error {
+	if !lc.headless || hostOS != "linux" {
+		if lc.headlessGPU != nil {
+			return errors.New("camoufox: WithGPU applies to WithHeadless(true) on Linux only; WithVirtualGPU takes its own GPU")
+		}
+		return nil
+	}
+	set := renderNodeOf(lc)
+	selector := ""
+	switch {
+	case lc.headlessGPU != nil:
+		selector = *lc.headlessGPU
+	case set != nil:
+		return nil
+	case strings.TrimSpace(os.Getenv(gpuEnvVar)) == "":
+		if !lc.skipFingerprint {
+			lc.automaticNode = automaticRenderNode(gpuRoot, warn)
+		}
+		return nil
+	}
+	node, err := namedRenderNode(selector, gpuRoot)
+	if err != nil {
+		return err
+	}
+	if set == nil {
+		lc.renderNode = renderNodeEnv + node
+	} else if *set != node {
+		return fmt.Errorf("camoufox: WithGPU(%q) is %s, but the environment has %s%s. Pass one of them", selector, node, renderNodeEnv, pyRepr(*set))
+	}
+	return nil
 }
 
 // pyRepr quotes s as Python's repr does, which the messages quote a selector with.

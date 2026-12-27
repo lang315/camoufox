@@ -227,7 +227,7 @@ host's only when the identity claims the host's GPU. Otherwise
 | `headless:` | What runs | Notes |
 |---|---|---|
 | `false` (default) | A normal window | Needs a display. |
-| `true` | Firefox headless | Camoufox patches the headless tells it knows about. Pages are drawn on the host's GPU on Windows and macOS. On Linux they are drawn in software, or on the GPU whose render node `CAMOU_HEADLESS_RENDER_NODE` names in `env` (`/dev/dri/renderD128`); a display does not change that, and an empty value is software. |
+| `true` | Firefox headless | Camoufox patches the headless tells it knows about. Pages are drawn on the host's GPU. On Linux that is the card `gpu` or `CAMOUFOX_GPU` names, else the only GPU or the one the host booted on where the identity can claim it, with or without a display; see [Headless on a Linux GPU](#headless-on-a-linux-gpu). |
 | `"virtual"` | A headed browser on a private Xvfb display | Linux only, needs `Xvfb` and `setpriv` (util-linux). Handled by `Camoufox()`, `NewBrowser()` and `launchServer()`. The display is 1x1 unless `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` (e.g. `1920x1080x24`) says otherwise. Xvfb has no GPU: canvas and WebGL render in software. Where `/tmp/.X11-unix` is not writable (WSLg mounts it read-only), Xvfb listens on its abstract socket only, on a free number from :99 to :199. |
 | `"virtual-gpu"` | A headed browser on a private, headless Xorg server bound to one GPU | Linux only, needs Xorg and the card's driver. Canvas and WebGL render on the card. Handled like `"virtual"`. It cannot start where `/tmp/.X11-unix` is on a read-only mount (WSLg). |
 
@@ -249,6 +249,46 @@ npx camoufox gpu-setup 0000:01:00.0 | sudo sh
 The launch checks that the browser renders on the card, and the identity claims
 that card. The Python README explains the selectors, the checks and the
 errors: [The GPU display](https://github.com/daijro/camoufox/blob/main/python/README.md#the-gpu-display).
+
+#### Headless on a Linux GPU
+
+`headless: true` names the card's render node to the browser in
+`CAMOU_HEADLESS_RENDER_NODE`, and an identity on the host's OS claims the GPU the
+browser then draws on.
+
+- **A card you name** with `gpu` or `CAMOUFOX_GPU`, which take
+  the selectors the [Python README](https://github.com/daijro/camoufox/blob/main/python/README.md#the-gpu-display) lists, is used as it is.
+  The launch fails when no card or several match, and when this user cannot open
+  the card's render node (`GpuSoftwareFallback`; usually the `render` group is
+  missing).
+- **With none named** it is the only GPU, else the one the host booted on, and
+  only where that costs the launch nothing. No card is named when this user
+  cannot open it, or when an identity on the host's OS cannot claim its GPU
+  (fpgen never recorded it, your `cpu` or `webgl_config` contradicts it, or it
+  gives no hardware WebGL). Headless WebGL is then the display's, or llvmpipe
+  without one. Finding out takes a second GPU probe, one more start of the
+  browser per process. A card whose probe fails is not tried again in that process.
+- **An identity of another OS** claims nothing of the card, so the launch names
+  the card without probing it. If its driver does not work headless, set
+  `CAMOU_HEADLESS_RENDER_NODE` to an empty value, which restores software.
+- **A named card that draws in software**, whoever named it, is a `LeakWarning`
+  where the launch probes the GPU.
+- **Several GPUs, none the boot card and none named:** the launch names no card
+  either, and warns.
+- **`CAMOU_HEADLESS_RENDER_NODE` in the browser's environment** wins over
+  `CAMOUFOX_GPU` and the automatic choice, unchecked. An empty value is software.
+  Beside a `gpu` that is another card it raises `ValueError`.
+- **A GPU that is not on PCI** (a Raspberry Pi's) counts as none.
+- **A browser older than v159.0-beta.35-fork.10** ignores the name, and the
+  identity claims what that browser draws on.
+
+**What a user will notice:** `CAMOUFOX_GPU`, which only `"virtual-gpu"` read
+before, now applies to `headless: true` on Linux too. A value that names no usable
+card fails a launch that used to ignore it, whatever OS the identity has
+(`os: "windows"` too), and also where there is no `/dev/dri`, as in a container
+without the device. Unset it there. An
+identity on the host's OS now claims the real GPU, so `NewContext` refuses a preset
+that names llvmpipe there.
 
 ### Remote server
 
@@ -382,7 +422,7 @@ names. Any other key is passed to Playwright's `firefox.launch()` (or
 |---|---|---|---|
 | `os` | `string \| string[]` | fpgen's real-world mix | `"windows"`, `"macos"`, `"linux"`, or a list to pick from. |
 | `headless` | `boolean \| "virtual" \| "virtual-gpu"` | `false` | See [Headless modes](#headless-modes). |
-| `gpu` | `string \| number` | `CAMOUFOX_GPU`, or the only GPU | The card for `headless: "virtual-gpu"`. Not taken by `launchOptions()`. |
+| `gpu` | `string \| number` | `CAMOUFOX_GPU`, or the only GPU | The card for `headless: "virtual-gpu"`, and for `headless: true` on Linux (there, unset, also the one the host booted on). Not taken with `from_options`, nor by `launchOptions()`, which reads `CAMOUFOX_GPU`. |
 | `require_gpu` | `boolean` | `true` | With `headless: "virtual-gpu"`, fail the launch when the browser does not render on the card; `false` warns. Not taken by `launchOptions()`. |
 | `proxy` | `{ server, username?, password?, bypass? }` | none | Playwright proxy. A `socks5://` proxy can have a username and password too (RFC 1929), which Playwright alone refuses; the same holds for `NewContext()` and `newContext()`. |
 | `geoip` | `boolean \| string` | on with a proxy, else off | `true` finds the public IP (through `proxy` if set); a string uses that IP. Sets timezone, locale, geolocation and the WebRTC IP. The locale's language is drawn from the identity's seed, as its fonts and voices are, so a pinned identity behind one country claims the same language on every launch. A country the language-tags registry has no region for (Kosovo, `XK`) claims its language alone: `locale:language` and `navigator.language`, with no region. The draw keeps only languages Firefox ships a build for, so a country none of whose languages has one raises `UnknownTerritory` (`geoip-locale-draw-keeps-the-languages-firefox-ships`): pass `locale`, leave `geoip` unset and set `geolocation:latitude` and `geolocation:longitude` in `config`, or pass `geoip: false`. A `NewContext` at such an exit takes a `locale`. Without a proxy, also decides whether IPv6 stays on. Unset, it is `true` with a proxy whose server does not contain `localhost`, unless `config` sets `geolocation:latitude` and `geolocation:longitude`. |

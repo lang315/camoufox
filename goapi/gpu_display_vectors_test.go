@@ -5,6 +5,7 @@ package camoufox
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,7 +22,16 @@ import (
 type vectorDevice struct {
 	PCI, Vendor, Device, Driver, Render string
 	Card                                *string
-	NvidiaMinor                         *int `json:"nvidia_minor"`
+	NvidiaMinor                         *int    `json:"nvidia_minor"`
+	BootVGA                             *string `json:"boot_vga"`
+}
+
+// vectorNode is the render node of a headless launch, or its error.
+type vectorNode struct {
+	Env            *string
+	Node           *string
+	Error, Message string
+	Warnings       []string
 }
 
 type gpuVectors struct {
@@ -36,6 +46,7 @@ type gpuVectors struct {
 			DeviceID     string   `json:"device_id"`
 			KernelDriver string   `json:"kernel_driver"`
 			NvidiaNode   *string  `json:"nvidia_node"`
+			BootVGA      bool     `json:"boot_vga"`
 			DrmNodes     []string `json:"drm_nodes"`
 			Vendor       string
 			BusID        string `json:"bus_id"`
@@ -48,6 +59,11 @@ type gpuVectors struct {
 			GPU      string
 			Error    string
 			Message  string
+		}
+		Headless []struct {
+			Closed    bool
+			Named     []vectorNode
+			Automatic vectorNode
 		}
 	}
 	Configs []struct {
@@ -107,6 +123,9 @@ func buildGPUHost(t *testing.T, devices []vectorDevice) string {
 		must(os.WriteFile(filepath.Join(pci, "vendor"), []byte(d.Vendor+"\n"), 0o644))
 		must(os.WriteFile(filepath.Join(pci, "device"), []byte(d.Device+"\n"), 0o644))
 		must(os.WriteFile(filepath.Join(pci, "uevent"), []byte("DRIVER="+d.Driver+"\nPCI_SLOT_NAME="+d.PCI+"\n"), 0o644))
+		if d.BootVGA != nil {
+			must(os.WriteFile(filepath.Join(pci, "boot_vga"), []byte(*d.BootVGA+"\n"), 0o644))
+		}
 		nodes := []string{d.Render}
 		if d.Card != nil {
 			nodes = append(nodes, *d.Card)
@@ -129,7 +148,7 @@ func buildGPUHost(t *testing.T, devices []vectorDevice) string {
 
 // goapiGPUNames is what the Python messages say in goapi's own words: its
 // option, and its own `camoufox gpu-setup` in place of the Python package's.
-var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithVirtualGPU",
+var goapiGPUNames = strings.NewReplacer(`headless="virtual-gpu"`, "WithVirtualGPU", "gpu=", "WithGPU (for WithHeadless), WithVirtualGPU",
 	"python -m camoufox gpu-setup", "camoufox gpu-setup")
 
 // goapiSetupCommand is the setup command, and the script that names it, in goapi's words.
@@ -153,7 +172,7 @@ func TestGPUEnumerationMatchesPythonlib(t *testing.T) {
 			g := got[i]
 			if g.pciAddress != want.PCIAddress || g.renderNode != want.RenderNode || g.cardNode != orEmpty(want.CardNode) ||
 				g.vendorID != want.VendorID || g.deviceID != want.DeviceID || g.kernelDriver != want.KernelDriver ||
-				g.nvidiaNode != orEmpty(want.NvidiaNode) {
+				g.nvidiaNode != orEmpty(want.NvidiaNode) || g.bootVGA != want.BootVGA {
 				t.Errorf("%s [%d]: %+v, want %+v", host.Name, i, g, want)
 			}
 			if !reflect.DeepEqual(g.drmNodes(), want.DrmNodes) || g.vendor() != want.Vendor || g.busID() != want.BusID ||
@@ -186,6 +205,54 @@ func TestGPUSelectionMatchesPythonlib(t *testing.T) {
 			case c.Error != "" && (!errors.Is(err, exceptions[c.Error]) || !errors.Is(err, ErrGpuDisplayError) ||
 				!errors.Is(err, ErrVirtualDisplayError) || err.Error() != "camoufox: "+goapiGPUNames.Replace(c.Message)):
 				t.Errorf("%s: %v, want %s %q", what, err, c.Error, c.Message)
+			}
+		}
+	}
+}
+
+// closeNodes puts a folder in place of each render node: one nobody can open for
+// writing, root neither.
+func closeNodes(t *testing.T, root string, devices []vectorDevice) {
+	t.Helper()
+	for _, d := range devices {
+		node := filepath.Join(root, "dev/dri", d.Render)
+		if err := errors.Join(os.Remove(node), os.Mkdir(node, 0o755)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// #799: the card a headless launch draws on, named or not.
+func TestHeadlessRenderNodeMatchesPythonlib(t *testing.T) {
+	v := loadGPUVectors(t)
+	exceptions := map[string]error{
+		"NoGpuFound": ErrNoGpuFound, "GpuNotFound": ErrGpuNotFound, "AmbiguousGpuSelection": ErrAmbiguousGpuSelection,
+		"GpuSoftwareFallback": ErrGpuSoftwareFallback,
+	}
+	for _, host := range v.Hosts {
+		for _, c := range host.Headless {
+			root := buildGPUHost(t, host.Devices)
+			if c.Closed {
+				closeNodes(t, root, host.Devices)
+			}
+			for _, named := range c.Named {
+				t.Setenv(v.EnvVar, orEmpty(named.Env))
+				node, err := namedRenderNode("", root)
+				what := fmt.Sprintf("%s, closed %v, env %s", host.Name, c.Closed, orEmpty(named.Env))
+				if named.Error != "" {
+					if !errors.Is(err, exceptions[named.Error]) || err.Error() != "camoufox: "+goapiGPUNames.Replace(named.Message) {
+						t.Errorf("%s: %v, want %s %q", what, err, named.Error, named.Message)
+					}
+				} else if err != nil || node != orEmpty(named.Node) {
+					t.Errorf("%s: %q %v, want %q", what, node, err, orEmpty(named.Node))
+				}
+			}
+			var warn, want strings.Builder
+			for _, w := range c.Automatic.Warnings {
+				printLeak(&want, goapiNames.Replace(w))
+			}
+			if node := automaticRenderNode(root, &warn); node != orEmpty(c.Automatic.Node) || warn.String() != want.String() {
+				t.Errorf("%s, closed %v: %q warning %q, want %q warning %q", host.Name, c.Closed, node, warn.String(), orEmpty(c.Automatic.Node), want.String())
 			}
 		}
 	}

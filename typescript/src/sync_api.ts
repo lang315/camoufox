@@ -58,7 +58,8 @@ export type { Headless } from "./utils.js";
 export interface NewBrowserOptions
 	extends Omit<LaunchOptions, "headless">,
 		GpuDisplayOptions {
-	/** Whether to run the browser headless. On Linux, `"virtual"` runs a real
+	/** Whether to run the browser headless; `true` on Linux draws on the GPU
+	 * `gpu` names. On Linux, `"virtual"` runs a real
 	 * (non-headless) browser on an Xvfb display instead, and `"virtual-gpu"`
 	 * on a headless Xorg server bound to one GPU. */
 	headless?: Headless;
@@ -117,6 +118,7 @@ export async function NewBrowser(
 		headless,
 		debug,
 		kwargs,
+		from_options,
 	);
 
 	let fromOptions = from_options;

@@ -453,6 +453,11 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, fmt.Errorf("camoufox: %w", err)
 	}
 
+	// The card a headless browser on Linux draws on.
+	if err := nameHeadlessGPU(lc, hostOS, warn); err != nil {
+		return nil, err
+	}
+
 	quiet := warn // the warnings i_know_what_im_doing silences in Python
 	if lc.iKnow {
 		quiet = io.Discard
@@ -740,19 +745,56 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		}
 		webglOff, _ := lc.firefoxUserPrefs["webgl.disabled"].(bool)
 		webglOff = webglOff || lc.blockWebGL
-		lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
-			targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
-			func() (*gpu, error) {
-				h, err := hostGPU(ctx, lc)
-				// planRendering covers a named GPU the probe cannot confirm.
-				if err != nil && len(namedGPUs) > 0 {
-					fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
-				}
-				return h, err
-			},
-		)
-		if err != nil {
-			return nil, err
+		probed := false
+		var read *gpu
+		card := failedCard{lc.executablePath, lc.automaticNode}
+		plan := func(automatic bool) (err error) {
+			lc.canvasCovered, lc.claimedHostGPU, err = planRendering(
+				targetOS, hostOS, lc.canvasPlaceholder, namedGPUs, webglOff,
+				func() (*gpu, error) {
+					probed = true
+					if automatic {
+						read = probeAutomaticCard(ctx, lc, card, warn)
+						return read, nil
+					}
+					read, err = hostGPU(ctx, lc)
+					// planRendering covers a named GPU the probe cannot confirm.
+					if err != nil && len(namedGPUs) > 0 {
+						fmt.Fprintf(warn, "camoufox: probing the host's GPU failed, using the canvas placeholder: %v\n", err)
+					}
+					return read, err
+				},
+			)
+			return err
+		}
+		// A card nobody named never makes the claims worse than naming none does. It
+		// is kept when the probe on it reads a GPU the identity can claim, or,
+		// unprobed, when nothing claimed can contradict its pixels
+		// (`headless-linux-draws-on-the-boot-card` in ci/tribal-rules.yml).
+		kept := false
+		if _, failed := failedCards.Load(card); lc.automaticNode != "" && !failed {
+			lc.renderNode = renderNodeEnv + lc.automaticNode
+			if err := plan(true); err != nil {
+				return nil, err
+			}
+			if h := lc.claimedHostGPU; !probed {
+				kept = lc.canvasCovered || webglOff || len(namedGPUs) == 0
+			} else if h != nil && !fingerprint.SoftwareRenderer(h[1]) {
+				onCard := *cfg
+				onCard.WebGLRenderer = h[1]
+				kept = fingerprint.CheckCPU(&onCard, fingerprint.CPU{}, targetOS, "") == nil
+			}
+		}
+		if !kept {
+			if lc.automaticNode != "" {
+				lc.renderNode = ""
+			}
+			if err := plan(false); err != nil {
+				return nil, err
+			}
+		}
+		if read != nil && fingerprint.SoftwareRenderer(read[1]) {
+			warnGPUDrawsInSoftware(warn, lc, read[1])
 		}
 		if h := lc.claimedHostGPU; h != nil {
 			cfg.WebGLVendor, cfg.WebGLRenderer = h[0], h[1]
@@ -1207,12 +1249,16 @@ func splitBypass(s string) []string {
 }
 
 // baseEnv is the environment the browser starts with: the caller's, or this
-// process's when the caller gave none.
+// process's when the caller gave none, and the GPU a headless browser draws on.
 func baseEnv(lc *launchConfig) []string {
-	if len(lc.env) == 0 {
-		return os.Environ()
+	env := slices.Clone(lc.env)
+	if len(env) == 0 {
+		env = os.Environ()
 	}
-	return append([]string(nil), lc.env...)
+	if lc.renderNode != "" {
+		env = append(env, lc.renderNode)
+	}
+	return env
 }
 
 // physicalScale is utils.py _physical_scale: monitor pixels per CSS pixel of

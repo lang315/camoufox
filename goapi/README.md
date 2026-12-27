@@ -373,9 +373,34 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
 `WithRequireGPU` applies to it only.
 
-`WithHeadless(true)` draws on the host's GPU on Windows and macOS, and in software on Linux. There,
-`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")` has it draw on the GPU of that render node, with
-or without a display; an empty value is software.
+### Headless on a Linux GPU
+
+`WithHeadless(true)` on Linux names a card's render node to the browser in `CAMOU_HEADLESS_RENDER_NODE`, and an identity on
+the host's OS claims the GPU the browser then draws on, with or without a display.
+
+- **A card you name** with `WithGPU(gpu)` (Python's `gpu=`, with the selectors above) or `CAMOUFOX_GPU` is used as it is.
+  `Launch` fails when no card or several match, and with `ErrGpuSoftwareFallback` when this user cannot open its render node
+  (usually the `render` group is missing).
+- **With none named** it is the only GPU, else the one the host booted on, and only where that costs the launch nothing. When
+  this user cannot open the card, or an identity on the host's OS cannot claim its GPU (fpgen never recorded it, `WithCPU` or
+  `WithWebGLConfig` contradicts it, or the card gives no hardware WebGL), no card is named, and headless WebGL is the
+  display's, or llvmpipe without one. Finding out takes a second GPU probe, one more start of the browser per process.
+  A card whose probe fails is not tried again in that process. That probe takes at most half of the time left in `ctx`,
+  and running out of it counts as a failure: a slow card under a short deadline is not used again in that process.
+- **An identity of another OS** claims nothing of the card, so `Launch` names the card without probing it. If its driver does
+  not work headless, set `CAMOU_HEADLESS_RENDER_NODE` to an empty value, which restores software.
+- **A named card that draws in software**, whoever named it, is a warning where `Launch` probes the GPU.
+- **Several GPUs, none the boot card and none named:** `Launch` names no card either, and warns. A launch `WithNoFingerprint`
+  names only a card you name.
+- **`WithEnv("CAMOU_HEADLESS_RENDER_NODE=/dev/dri/renderD128")`** wins over `CAMOUFOX_GPU` and the automatic choice,
+  unchecked. An empty value is software. Beside a `WithGPU` that is another card it is an error.
+- **A GPU that is not on PCI** (a Raspberry Pi's) counts as none.
+- **A browser older than v159.0-beta.35-fork.10** ignores the name, and the identity claims what it draws on.
+
+**What a user will notice:** `CAMOUFOX_GPU`, which only `WithVirtualGPU` read before, now applies to `WithHeadless(true)` on
+Linux too. A value that names no usable card fails a launch that used to ignore it, whatever OS the identity has, and also
+where there is no `/dev/dri`, as in a container without the device. Unset it there.
+An identity on the host's OS now claims the real GPU, so `NewContext` refuses a preset that names llvmpipe there.
 
 ## One browser, many identities
 
