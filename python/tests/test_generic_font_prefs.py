@@ -10,14 +10,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from camoufox import utils  # noqa: E402
 from test_launch_geometry import host  # noqa: E402
 
-FONTS = orjson.loads(open(os.path.join(os.path.dirname(utils.__file__), "fonts.json"), "rb").read())
+LISTS = orjson.loads(open(os.path.join(os.path.dirname(utils.__file__), "font-lists.json"), "rb").read())
 
 
 @pytest.mark.parametrize("os_key", ["win", "mac"])
-def test_every_named_family_ships_in_that_os_list(os_key):
+def test_every_named_family_is_in_every_list_of_that_os(os_key):
     for pref, value in utils.generic_font_prefs(os_key).items():
         for fam in (f.strip() for f in value.split(",")):
-            assert fam in FONTS[os_key], f"{os_key} {pref} names {fam!r}, which {os_key}'s list lacks"
+            lacking = [entry["p"] for entry in LISTS[os_key] if fam not in entry["fonts"]]
+            assert not lacking, f"{os_key} {pref} names {fam!r}, which {len(lacking)} lists lack"
 
 
 @pytest.mark.parametrize("spoof,mono", [("windows", "Consolas, Courier New"), ("macos", "Menlo, Courier New")])

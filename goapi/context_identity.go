@@ -170,6 +170,17 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	if co.preset == nil {
 		fingerprint.PresentUbuntuFirefox(cfg)
 	}
+	// The launch's list decides which families load, so a context of its OS
+	// takes it, with the voices of the Ubuntu release it shows (#790).
+	if len(b.launchFonts) > 0 && b.launchPlatform != "" &&
+		fingerprint.OSFromPlatform(b.launchPlatform) == fingerprint.OSFromPlatform(cfg.NavigatorPlatform) {
+		cfg.Fonts = b.launchFonts
+		if cfg.VoicesSpeechd != nil {
+			if grid, ok := fingerprint.SpeechdGridBeside(cfg.Fonts); ok {
+				cfg.VoicesSpeechd = &grid
+			}
+		}
+	}
 
 	// One zone for the context options and the init script: the exit's, else the
 	// identity's (#803).

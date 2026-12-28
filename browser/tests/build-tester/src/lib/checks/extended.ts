@@ -1334,9 +1334,10 @@ export async function runExtendedChecks(): Promise<
     else if (plat.indexOf("linux") !== -1) claimedOS = "linux";
     else if (plat.indexOf("win") !== -1) claimedOS = "windows";
 
-    // CreepJS marker fonts by OS
+    // CreepJS marker fonts by OS; for Linux, two of which every font list the
+    // launchers draw has at least one
     const appleDetectionFonts = ["Helvetica Neue", "PingFang HK", "Geneva"];
-    const linuxDetectionFonts = ["Arimo", "Cousine"];
+    const linuxDetectionFonts = ["Liberation Sans", "Noto Sans"];
     const windowsDetectionFonts = [
       "Cambria Math",
       "Nirmala UI",

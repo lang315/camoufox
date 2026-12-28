@@ -86,7 +86,7 @@ def test_the_release_checks_the_table_before_there_is_a_firefox_tree(tmp_path, m
     # The launcher package, which only the draw checks after this one need.
     monkeypatch.setitem(sys.modules, "camoufox", types.ModuleType("camoufox"))
     monkeypatch.setitem(sys.modules, "camoufox.fingerprints", types.SimpleNamespace(
-        _generate_random_font_subset=None, _load_font_bases=None, _load_font_groups=None))
+        _generate_random_font_subset=None, _load_font_lists=None))
     monkeypatch.setattr(sys, "path", list(sys.path))
     spec = importlib.util.spec_from_file_location("verify_fonts", BROWSER_ROOT / "scripts" / "verify-fonts.py")
     verify = importlib.util.module_from_spec(spec)

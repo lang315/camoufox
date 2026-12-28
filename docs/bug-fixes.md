@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #790: a drawn font list matched no real machine, and an unlisted alias rendered
+
+- **Symptom**: 0 of 500 drawn identities per OS had a font list that BrowserForge records for a real machine. On a Linux host a page also saw fonts the identity did not claim: `Century` with only C059 listed.
+- **Cause**: the launchers put a list together from an OS base, independent additions and marker fonts, so the combination was new every time. The browser asked the font list about the family fontconfig substitutes for a name, never about the name (`gfxFcPlatformFontList::FindAndAddFamiliesLocked`).
+- **Fix**: an identity draws one whole recorded list (`font-lists.json`), by its weight. `font-substitutes-gate.patch` asks the list about the name first, for the launch's list and the context's, and `zzz-linux-font-aliases.patch` does so for a Linux claim on Windows and macOS.
+- **`MS Shell Dlg 2`**: no recorded list has the font of buttons and fields, so the new check alone would have changed every Windows identity's form controls on a Linux host. It is let through for a context that claims Windows. Adding it to the lists was rejected, because a list is reported whole.
+- **Quoted generics**: the check first refused `font-family: "monospace"` for a Linux identity, which stock Firefox on Ubuntu draws. Review found it by reading, and a stock run gave the seven names now let through ([fonts-gating.md](fonts-gating.md#the-name-a-page-asks-for-is-gated-before-fontconfigs-substitute-790)).
+- **Names nobody recorded**: the check also refused `ITC Bookman` and 27 more aliases, which stock Firefox on Ubuntu 22.04 and 24.04 draws. They are in no list of any OS, so a list cannot say a machine lacks them. The table the browser compiles in now marks them, by a rule in `gen-font-aliases.py`.
+- **A tell older than this change**: a Windows or macOS claim on a Linux host drew `font-family: "sans"`, `"mono"` and `"sans serif"`, which only Linux has. Firefox drops quotes a name does not need, and its Linux font list turns the bare names into generics before the check. For such a claim they are family names now.
+- **System font**: `font: caption` computes to `Ubuntu` for every Linux identity, and 21.7% of the draws had no `Ubuntu`. Only Linux lists with it are kept.
+- **Contexts**: a `NewContext` context drew a list of its own, although the launch's list decides which families load, so part of it could not render. A context of the launch's own OS, a preset's too, now takes the launch's list, and on Linux the voices of the release that list shows, in all three launchers. `test_context_launch_fonts.py` and its twins fail without it, and so does `font-alias-allowlist.py`, which measures every font such a context claims (run 52135904133).
+- **Full-width names**: Gecko lowercases only ASCII in a font key and Python lowercases `ＭＳ` too, so `gen-font-aliases.py` wrote keys the browser could never match. It now lowercases ASCII only.
+- **Evidence**: 500 seeded draws per OS, compared with BrowserForge's lists: 0 equal a recorded one before, all 500 after, on Windows, macOS and Linux. `test_font_distribution.py` and its siblings keep it so, and shared vectors hold Python and goapi to the same list for a seed. The guard for the browser half is `font-alias-allowlist.py`: on main's browser 47 of its 47 aliases render for a context that lists none of them (run 52107190559).
+- **Decision**: [`font-lists-are-recorded-whole`](../ci/tribal-rules.yml).
+- **What misled**: BrowserForge's overall weights hid that the bundle could not render the commonest Ubuntu list. It is 7% of Linux with its relatives, and a third of Ubuntu's user agents. The missing names were Ubuntu's own fontconfig aliases, not fonts. Later a guard compared a 16px line with a bare `monospace`, which Firefox sets at 13px, and seemed to show about 11 names per macOS list that draw nothing. Measured with characters each family has, every claimed name draws on main's browser except the 11 aliases this change adds (run 52114592665), and those draw too on the browser of this branch (run 52133057286).
+
 ## #880: a persistent context lost its SOCKS5 proxy's credentials
 
 - **Symptom**: with `persistent_context=True` and a `socks5://` proxy that needs a username and password, no page loaded. A plain launch with the same proxy worked. Found by reading the code.

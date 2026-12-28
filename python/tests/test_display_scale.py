@@ -4,7 +4,7 @@ import orjson
 import pytest
 
 from camoufox import utils
-from camoufox.fingerprints import Screen
+from camoufox.fingerprints import Screen, generate_fingerprint
 
 from test_launch_environment import isolated_launch_dependencies  # noqa: F401
 
@@ -51,13 +51,21 @@ def test_window_taller_than_the_visible_frame_raises(monkeypatch, isolated_launc
     launch(674)
 
 
-def test_drawn_window_fits_the_visible_frame(monkeypatch):
+# A drawn ratio no display reports is a browser zoom, and moves to the display's scale.
+@pytest.mark.parametrize("drawn,claimed", ((1, 1), (1.55, 1.5), (2.2, 2)))
+def test_drawn_window_fits_the_visible_frame(monkeypatch, drawn, claimed):
     monkeypatch.setattr(utils, "OS_NAME", "lin")
     monkeypatch.setattr(utils, "has_display", lambda env: True)
-    # Below any window drawn for a 1024x768 screen, so the clamp always applies.
     monkeypatch.setattr(utils, "visible_height", lambda: 400)
-    env = utils.launch_options(os="linux", headless=False, screen=Screen(max_width=1024, max_height=768),
-                               i_know_what_im_doing=True)["env"]
+    fingerprint = generate_fingerprint(os="linux")
+    fingerprint["screen"].update(width=1920, height=1080, availWidth=1920, availHeight=1080)
+    fingerprint["window"].update(outerWidth=1600, outerHeight=1000, devicePixelRatio=drawn)
+    env = utils.launch_options(fingerprint=fingerprint, headless=False,
+                               screen=Screen(max_width=1920, max_height=1080), i_know_what_im_doing=True)["env"]
     chunks = sorted((int(k.rsplit("_", 1)[1]), v) for k, v in env.items() if k.startswith("CAMOU_CONFIG_"))
     cfg = orjson.loads("".join(v for _, v in chunks))
-    assert cfg["window.outerHeight"] == 400
+
+    ratio = cfg.get("window.devicePixelRatio", 1)
+    assert ratio == claimed
+    # The tallest window of whole CSS pixels that the 400 monitor pixels hold
+    assert cfg["window.outerHeight"] * ratio <= 400 < (cfg["window.outerHeight"] + 1) * ratio

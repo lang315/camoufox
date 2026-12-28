@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/lang315/camoufox/goapi/internal/pyrandom"
@@ -38,6 +39,11 @@ type identityDrawVectors struct {
 		GPU    []string          `json:"gpu"`
 		Error  string            `json:"error"`
 	} `json:"gpu"`
+	Fonts []struct {
+		OS   string `json:"os"`
+		Seed uint64 `json:"seed"`
+		List int    `json:"list"`
+	} `json:"fonts"`
 }
 
 func readIdentityDrawVectors(t *testing.T) identityDrawVectors {
@@ -113,6 +119,23 @@ func TestDrawGPUMatchesPythonlib(t *testing.T) {
 			t.Errorf("seed %d: %v", c.Seed, err)
 		case vendor != c.GPU[0] || renderer != c.GPU[1]:
 			t.Errorf("seed %d (%s %vx%v cores %v cpu %v): %q / %q, want %q", c.Seed, c.OS, c.Width, c.Height, c.Cores, c.CPU, vendor, renderer, c.GPU)
+		}
+	}
+}
+
+// One seed draws the same recorded font list in Python and here (#790).
+func TestFontDrawMatchesPythonlib(t *testing.T) {
+	cases := readIdentityDrawVectors(t).Fonts
+	if len(cases) == 0 {
+		t.Fatal("no font vectors")
+	}
+	for _, c := range cases {
+		got, err := RandomFontSubset(c.OS, false, c.Seed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := fontLists[osKey(c.OS)][c.List].Fonts; !slices.Equal(got, want) {
+			t.Errorf("%s seed %d: drew %d fonts, Python draws list %d with %d", c.OS, c.Seed, len(got), c.List, len(want))
 		}
 	}
 }

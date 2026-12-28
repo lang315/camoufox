@@ -26,9 +26,6 @@ var rawPresetsV150 []byte
 
 const presetsV150MinFirefox = 149
 
-//go:embed data/fonts.json
-var rawFonts []byte
-
 // Preset is a real fingerprint sample bundled with the library.
 // Shape mirrors fingerprint-presets.json entries.
 type Preset struct {
@@ -89,8 +86,6 @@ type presetsFile struct {
 	Presets     map[string][]Preset `json:"presets"`
 }
 
-var cachedFonts map[string][]string
-
 func parsePresets(raw []byte) func() (*presetsFile, error) {
 	return sync.OnceValues(func() (*presetsFile, error) {
 		var p presetsFile
@@ -114,20 +109,8 @@ func loadPresets(ffVersion string) (*presetsFile, error) {
 	return originalPresets()
 }
 
-func loadFonts() (map[string][]string, error) {
-	if cachedFonts != nil {
-		return cachedFonts, nil
-	}
-	var f map[string][]string
-	if err := json.Unmarshal(rawFonts, &f); err != nil {
-		return nil, fmt.Errorf("fingerprint: parse fonts: %w", err)
-	}
-	cachedFonts = f
-	return cachedFonts, nil
-}
-
-// osKey converts long OS names to the short keys used in fonts.json
-// and voices.json ("mac"/"win"/"lin").
+// osKey converts long OS names to the short keys used in the font
+// and voice data ("mac"/"win"/"lin").
 func osKey(targetOS string) string {
 	switch targetOS {
 	case "macos", "mac":
