@@ -2569,3 +2569,18 @@ rules:
       as in Firefox. A new tab still takes 2.5 to 3 times a Windows identity's
       time and a new site 1.5 to 1.8 times, which was accepted. Do not bring the
       pref back for speed.
+
+  - id: gnome-look-only-without-a-desktop
+    title: The launchers set Ubuntu GNOME's look only where the launch has no real desktop (#883)
+    check: manual   # python/tests/test_headless_gnome_look.py, typescript/tests/launch.test.ts, goapi/headless_gnome_look_test.go, headless-gnome-look.py
+    evidence:
+      - "issue #883; maintainer decision 2026-12-28: headless and virtual displays, on a Linux and a Windows host; a headful launch keeps the host's theme"
+      - "e2e run 52208193500: a ui.* color pref replaces the real theme on a headful launch too, on both hosts"
+      - "launcher-constants.json gnomeLook names the runs its values were measured in"
+    rationale: >-
+      A ui.* pref comes before the platform's own value, so set on a headful launch
+      it would repaint the user's desktop theme. Headless Firefox and a virtual
+      display have none to keep. A value goes in only when stock Firefox in a GNOME
+      session and this build were both measured: headless-gnome-look.py reads them
+      by CSS name and by real behaviour, because a misspelled pref is silent.
+
