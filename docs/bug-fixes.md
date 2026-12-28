@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #882: a context's window was larger than the screen it claimed
+
+- **Symptom**: on fork.12, `window.outerHeight` of a `NewContext` page was up to 141 px more than `screen.availHeight`, and `outerWidth` up to 52 more than `availWidth`, in all three claimed OSes. A browser with no launch record did it on every context.
+- **Cause**: `NewContext` left 28 px of the claimed screen for the window (`fingerprints.py`, `fingerprints.ts`, goapi `context_identity.go`), took no account of the taskbar, and gave a launch inner size or outer window as the viewport unchanged. The browser adds the window's frame around the viewport (`TargetRegistry.updateViewportSize`), which is 81 to 137 px.
+- **Fix**: the viewport is capped at the available screen less the frame, in each launcher. The frame is `windowFrame` in `launcher-constants.json`, picked when the launch window is recorded: it follows the launch's claimed OS and head mode, and the host for a headful window (`context-window-fits-available-screen`). A caller's viewport is not touched. Clamping in Juggler was not tried: it would also move a viewport the caller passed.
+- **Evidence**: the new tests fail before the change in all three launchers and pass after it. e2e run 52163810080 measured the frames.
+- **What misled**: the frame looked like a property of the context's OS. It is the launch window's: the widget is process-wide.
+
 ## #891: a test expected a 400 px window, and drew one 200 px high
 
 - **Symptom**: `test_drawn_window_fits_the_visible_frame` failed in CI (runs 52151413914 and 52153677627), on Windows only: `window.outerHeight` 200, expected 400.

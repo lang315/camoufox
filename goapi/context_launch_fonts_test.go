@@ -36,7 +36,7 @@ func TestAContextOfTheLaunchsOSTakesItsFonts(t *testing.T) {
 	} {
 		b := cpuBrowser("")
 		if c.platform != "" {
-			b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: c.platform, Fonts: list}})
+			b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: c.platform, Fonts: list}}, "linux", false, false)
 		}
 		for i := range uint64(8) {
 			contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(i, 790)) }
@@ -78,7 +78,7 @@ func TestALinuxContextsVoicesAreOfTheLaunchListsRelease(t *testing.T) {
 		grid := voices.Lin.Releases[e.Release].Speechd
 		want := "w.setSpeechVoices(" + pyJSONString(speechdJSON(grid)) + ")"
 		b := cpuBrowser("")
-		b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: "Linux x86_64", Fonts: append(slices.Clone(e.Fonts), "Mine")}})
+		b.recordLaunch(&launchPlan{cfg: &config.Config{NavigatorPlatform: "Linux x86_64", Fonts: append(slices.Clone(e.Fonts), "Mine")}}, "linux", false, false)
 		for i := range uint64(8) {
 			contextRand = func() *rand.Rand { return rand.New(rand.NewPCG(i, 790)) }
 			if plan := planOf(t, b, WithContextOS("linux")); !strings.Contains(plan.initScript, want) {

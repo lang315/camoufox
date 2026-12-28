@@ -191,7 +191,7 @@ def _launch(
         browser = playwright.firefox.launch(**from_options)
         attach_context_defaults(browser, no_viewport_default)
         attach_launch_fonts(browser, from_options)
-        attach_launch_window(browser, from_options)
+        attach_launch_window(browser, from_options, virtual_display is not None)
         browser._camoufox_host_identity = identity
         attach_canvas_cover(browser, from_options)
         attach_cpu_identity(browser, from_options)

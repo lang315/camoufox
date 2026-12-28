@@ -19,7 +19,7 @@ func hevcStateSent(t *testing.T, hostOS string, launch []Option, opts ...Context
 	b := bc.b
 	b.info.Version = "Firefox/152.0"
 	b.contexts = map[string]*BrowserContext{}
-	b.recordLaunch(hostHidingPlan(t, hostOS, launch...))
+	b.recordLaunch(hostHidingPlan(t, hostOS, launch...), hostOS, false, false)
 	b.cpuArch = "" // the CPU the launch drew would refuse some OSes, whatever HEVC says
 	if _, err := b.NewContext(context.Background(), opts...); err != nil {
 		t.Fatal(err)

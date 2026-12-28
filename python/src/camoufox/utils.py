@@ -4,6 +4,7 @@ import os
 import platform
 import re
 import shutil
+import sys
 from functools import lru_cache, wraps
 from os import environ, fspath
 from os.path import realpath
@@ -28,7 +29,7 @@ from .exceptions import (
     UnknownIPLocation,
     UnknownTerritory,
 )
-from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, present_ubuntu_firefox, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc
+from .fingerprints import Screen, platform_to_os, from_fpgen, from_preset, generate_fingerprint, get_random_preset, _generate_random_font_subset, draw_voice_config, fix_navigator_arch, fix_hardware_concurrency, core_count_note, reported_core_count, set_cpu_default, identity_salt, drop_audio_seed, identity_seed, locale_seed, follow_baseline_protection, present_ubuntu_firefox, fill_window_size, BASELINE_TASKBAR_HEIGHT, clamp_screen_to_display, clamp_window_dimensions, clamp_window_position, raise_screen_to_modern_floor, resample_screen_for_dpr1, set_media_devices_defaults, WINDOWS_11_MARKER_FONTS, OS_KEYS, OS_NAMES, warn_apple_silicon_over_host, claims_hevc, window_frame
 from . import coherence
 from .coherence import determine_ua_os
 from .geolocation import get_geolocation
@@ -41,6 +42,7 @@ from random import Random, randint
 from .pkgman import (
     INSTALL_DIR,
     LAUNCHER_CONSTANTS,
+    OS_MAP,
     OS_NAME,
     Version,
     build_file,
@@ -1104,13 +1106,29 @@ def attach_launch_fonts(target: Any, from_options: Optional[Dict[str, Any]]) -> 
     return target
 
 
+def starts_maximized(cfg: Dict[str, Any]) -> bool:
+    """CamoufoxWindow.sys.mjs's fillsClaimedScreen for a headless Linux claim, which
+    then has no shadow around it: change both."""
+    outer_w, outer_h = cfg.get('window.outerWidth') or 0, cfg.get('window.outerHeight') or 0
+    avail_w = cfg.get('screen.availWidth') or cfg.get('screen.width')
+    avail_h = cfg.get('screen.availHeight') or cfg.get('screen.height')
+    inner_w = cfg.get('window.innerWidth')
+    return bool(
+        avail_w and avail_h
+        and (not inner_w or inner_w == outer_w) and not cfg.get('window.innerHeight')
+        and outer_w >= avail_w and outer_h >= 0.9 * avail_h
+    )
+
+
 def launch_fonts(browser: Any) -> Optional[Dict[str, Any]]:
     """attach_launch_fonts' record, or None: a browser the launcher did not start,
     or one launched with no font list."""
     return vars(browser).get('_camoufox_launch_fonts')
 
 
-def attach_launch_window(target: Any, from_options: Optional[Dict[str, Any]]) -> Any:
+def attach_launch_window(
+    target: Any, from_options: Optional[Dict[str, Any]], virtual_display: bool = False
+) -> Any:
     """Record the launch window and screen on the browser for NewContext (#164).
 
     The launch window is process-wide (browser-init.patch resizes the real window
@@ -1119,8 +1137,14 @@ def attach_launch_window(target: Any, from_options: Optional[Dict[str, Any]]) ->
     the config sets no outer size.
     """
     cfg = _launch_config(from_options)
+    platform = cfg.get('navigator.platform')
+    claimed = OS_KEYS[platform_to_os(platform)] if platform else OS_MAP[sys.platform]
+    frame = window_frame(
+        claimed, bool((from_options or {}).get('headless')), virtual_display, starts_maximized(cfg)
+    )
     try:
         target._camoufox_launch_window = {
+            'frame': frame,
             'outer': (cfg.get('window.outerWidth') or 1280, cfg.get('window.outerHeight') or 1040),
             'inner': (cfg.get('window.innerWidth'), cfg.get('window.innerHeight')),
             'screen': (cfg.get('screen.width'), cfg.get('screen.height')),

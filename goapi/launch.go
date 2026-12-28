@@ -292,7 +292,7 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 		humanize:       hum,
 		canvasCovered:  lc.canvasCovered,
 	}
-	b.recordLaunch(plan)
+	b.recordLaunch(plan, hostOS, lc.headless, display != nil)
 	b.subscribeAttach()
 
 	if err := b.enable(ctx, plan.prefs); err != nil {
@@ -316,10 +316,10 @@ func launch(ctx context.Context, opts ...Option) (*Browser, error) {
 }
 
 // recordLaunch records what NewContext's identities need of the launch.
-func (b *Browser) recordLaunch(plan *launchPlan) {
+func (b *Browser) recordLaunch(plan *launchPlan, hostOS string, headless, virtualDisplay bool) {
 	b.contextHost = plan.contextHost
 	b.cpuArch = launchCPUArch(plan.prefs)
-	b.window = newLaunchWindow(plan.cfg)
+	b.window = newLaunchWindow(plan.cfg, hostOS, headless, virtualDisplay)
 	b.launchFonts = plan.cfg.Fonts
 	b.launchPlatform = plan.cfg.NavigatorPlatform
 	b.launchCores = orZeroU(plan.cfg.NavigatorHardwareConcurrency)

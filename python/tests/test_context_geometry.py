@@ -9,7 +9,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from camoufox.fingerprints import generate_context_fingerprint, get_random_preset  # noqa: E402
 
-LW = {"outer": (1366, 728), "inner": (1366, 643), "screen": (1366, 768)}
+LW = {"outer": (1366, 720), "inner": (1350, 627), "screen": (1366, 768), "frame": (16, 93)}
 
 
 def test_viewport_is_the_launch_inner_and_the_screen_holds_the_window():
@@ -47,10 +47,11 @@ def test_attach_launch_window_reads_the_launch_config_and_defaults_outer():
     class B:
         pass
 
-    cfg = {"window.innerWidth": 1000, "window.innerHeight": 600, "screen.width": 1920, "screen.height": 1080}
-    b = attach_launch_window(B(), {"env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}})
+    cfg = {"navigator.platform": "Win32", "window.innerWidth": 1000, "window.innerHeight": 600,
+           "screen.width": 1920, "screen.height": 1080}
+    b = attach_launch_window(B(), {"headless": True, "env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}})
     assert b._camoufox_launch_window == {
-        "outer": (1280, 1040), "inner": (1000, 600), "screen": (1920, 1080),
+        "outer": (1280, 1040), "inner": (1000, 600), "screen": (1920, 1080), "frame": (16, 93),
     }
 
 
@@ -128,3 +129,52 @@ def test_explicit_no_viewport_drops_the_generated_viewport_and_scale_factor():
     asyncio.run(AsyncNewContext(ab, os="windows", no_viewport=True))
     o = ab.new_context.call_args.kwargs
     assert o["no_viewport"] is True and "viewport" not in o and "device_scale_factor" not in o
+
+
+# #882: what a window adds around the viewport, (width, height), as measured (launcher-constants.json).
+LARGEST = (52, 137)
+TASKBAR = {"windows": 48, "macos": 76, "linux": 0}
+
+
+@pytest.mark.parametrize("os_name", ["windows", "macos", "linux"])
+@pytest.mark.parametrize("window, frame", [
+    (None, LARGEST),
+    ({"outer": (1920, 1040), "inner": (None, None), "screen": (1920, 1080), "frame": (16, 93)}, (16, 93)),
+    ({"outer": (1920, 1040), "inner": (1920, 1000), "screen": (1920, 1080), "frame": (0, 85)}, (0, 85)),
+])
+def test_a_contexts_window_fits_the_available_screen(os_name, window, frame):
+    capped = 0
+    for _ in range(100):
+        fp = generate_context_fingerprint(preset=get_random_preset(os_name), launch_window=window)
+        vp, config = fp["context_options"]["viewport"], fp["config"]
+        aw, ah = config["screen.width"], config["screen.height"] - TASKBAR[os_name]
+        assert vp["width"] + frame[0] <= aw and vp["height"] + frame[1] <= ah, (vp, frame, aw, ah)
+        capped += vp["width"] == aw - frame[0] or vp["height"] == ah - frame[1]
+    assert capped, "no draw reached the cap"
+
+
+@pytest.mark.parametrize("platform, headless, virtual, host, extra, frame", [
+    ("Win32", True, False, "linux", {}, (16, 93)),
+    ("MacIntel", True, False, "win32", {}, (0, 85)),
+    # A Linux launch as large as its screen starts maximized: no shadow around it.
+    ("Linux x86_64", True, False, "linux", {}, (0, 85)),
+    ("Linux x86_64", True, False, "linux", {"window.innerHeight": 700}, LARGEST),
+    ("Linux x86_64", True, False, "linux", {"window.outerWidth": 1280}, LARGEST),
+    ("Win32", False, True, "linux", {}, (0, 85)),
+    ("Win32", False, False, "win32", {}, (16, 81)),
+    ("Linux x86_64", False, False, "win32", {}, (16, 93)),
+    # A desktop's own window manager or a macOS host: not known, so the largest.
+    ("Win32", False, False, "linux", {}, LARGEST),
+    ("MacIntel", False, False, "darwin", {}, LARGEST),
+])
+def test_the_launch_window_records_its_frame(monkeypatch, platform, headless, virtual, host, extra, frame):
+    import orjson
+    from camoufox.utils import attach_launch_window
+
+    monkeypatch.setattr(sys, "platform", host)
+    cfg = {"navigator.platform": platform, "window.outerWidth": 1920, "window.outerHeight": 1080,
+           "screen.width": 1920, "screen.height": 1080, **extra}
+    browser = attach_launch_window(
+        SimpleNamespace(), {"headless": headless, "env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}}, virtual,
+    )
+    assert browser._camoufox_launch_window["frame"] == frame

@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import unicodedata
 from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
@@ -807,6 +808,24 @@ def follow_baseline_protection(config: Dict[str, Any], target_os: str) -> None:
         config['screen.availHeight'] = max(1, height - BASELINE_TASKBAR_HEIGHT[target_os])
     if (config.get('navigator.maxTouchPoints') or 0) > 1:
         config['navigator.maxTouchPoints'] = BASELINE_MULTI_TOUCH_POINTS
+
+
+def window_frame(
+    claimed_os: str, headless: bool, virtual_display: bool, maximized: bool
+) -> Tuple[int, int]:
+    """(width, height) a launch's windows add around the viewport. claimed_os is the
+    launch's: the widget is process-wide, so every context has it (#882)."""
+    table = LAUNCHER_CONSTANTS['windowFrame']
+    if headless:
+        frame = table['headless']['linMaximized' if claimed_os == 'lin' and maximized else claimed_os]
+    elif virtual_display:
+        frame = table['virtualDisplay']
+    elif sys.platform == 'win32':
+        frame = table['windowsHost'][claimed_os]
+    else:
+        # A desktop's window manager or a macOS host decides it: not known here.
+        frame = table['largest']
+    return frame[0], frame[1]
 
 
 def fill_window_size(
@@ -1900,6 +1919,13 @@ def generate_context_fingerprint(
             # ponytail: a browser NewBrowser did not launch carries no record, so the
             # old preset-sized viewport stays and #164 can still happen there.
             context_options['viewport'] = {'width': sw, 'height': max(sh - 28, 600)}
+        # The window is the viewport plus its frame, and no desktop shows one larger
+        # than the available screen, which the browser reports by the context's OS (#882).
+        frame = (launch_window or {}).get('frame') or LAUNCHER_CONSTANTS['windowFrame']['largest']
+        taskbar = BASELINE_TASKBAR_HEIGHT[OS_KEYS[platform_to_os(config.get('navigator.platform', ''))]]
+        viewport = context_options['viewport']
+        viewport['width'] = max(1, min(viewport['width'], sw - frame[0]))
+        viewport['height'] = max(1, min(viewport['height'], sh - taskbar - frame[1]))
     dpr = screen.get('devicePixelRatio')
     if dpr:
         context_options['device_scale_factor'] = dpr

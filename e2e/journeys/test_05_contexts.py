@@ -61,6 +61,18 @@ def test_new_context_gives_each_context_its_own_identity(drv, site, check):
     check.done()
 
 
+def test_a_new_contexts_window_fits_its_available_screen(drv, site, check):
+    # #882: a window larger than screen.avail* is one no desktop shows.
+    b = drv.launch(os="windows")
+    for i in range(CONTEXTS):
+        page = b.new_identity_context().new_page()
+        page.goto(site.url("/"))
+        got = page.eval("[outerWidth, outerHeight, screen.availWidth, screen.availHeight]")
+        check(got[0] <= got[2] and got[1] <= got[3], f"context {i}: the window fits the available screen ({got})")
+    b.close()
+    check.done()
+
+
 def test_two_browsers_at_once(drv, site, check):
     # Two OSes, so the user agents differ by construction.
     b1, b2 = drv.launch(os="windows"), drv.launch(os="macos")

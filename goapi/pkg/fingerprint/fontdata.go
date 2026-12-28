@@ -41,6 +41,7 @@ var (
 		Windows11MarkerFonts     []string                       `json:"windows11MarkerFonts"`
 		BaselineTaskbarHeight    map[string]uint32              `json:"baselineTaskbarHeight"`
 		BaselineMultiTouchPoints uint32                         `json:"baselineMultiTouchPoints"`
+		WindowFrame              windowFrames                   `json:"windowFrame"`
 		MacNoveltyVoices         []string                       `json:"macNoveltyVoices"`
 		MacEloquenceVoices       []string                       `json:"macEloquenceVoices"`
 		CachePrefs               map[string]any                 `json:"cachePrefs"`

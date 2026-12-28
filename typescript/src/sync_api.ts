@@ -241,7 +241,7 @@ async function launchWith(
 	attachCpuIdentity(browser, fromOptions);
 	attachHevcHost(browser, fromOptions);
 	attachLaunchFonts(browser, fromOptions);
-	attachLaunchWindow(browser, fromOptions);
+	attachLaunchWindow(browser, fromOptions, virtualDisplay !== null);
 	return attachVirtualDisplay(browser, virtualDisplay);
 }
 

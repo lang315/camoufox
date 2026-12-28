@@ -378,7 +378,7 @@ const OS_TO_KEY: Readonly<Record<string, TargetOS>> = {
 	linux: "lin",
 };
 
-function osKeyOf(targetOs: string): TargetOS {
+export function osKeyOf(targetOs: string): TargetOS {
 	return OS_TO_KEY[targetOs] ?? "mac";
 }
 
@@ -1891,11 +1891,34 @@ export function claimsHevc(osKey: TargetOS): boolean {
  *   (utils.launchCpuArch). A drawn GPU is one that sits beside it; an identity
  *   that claims another throws ValueError.
  */
+/**
+ * [width, height] a launch's windows add around the viewport. claimedOs is the
+ * launch's: the widget is process-wide, so every context has it (#882).
+ */
+export function windowFrame(
+	claimedOs: "win" | "mac" | "lin",
+	headless: boolean,
+	virtualDisplay: boolean,
+	maximized: boolean,
+): [number, number] {
+	const table = LAUNCHER_CONSTANTS.windowFrame;
+	if (headless)
+		return table.headless[
+			claimedOs === "lin" && maximized ? "linMaximized" : claimedOs
+		];
+	if (virtualDisplay) return table.virtualDisplay;
+	if (process.platform === "win32") return table.windowsHost[claimedOs];
+	// A desktop's window manager or a macOS host decides it: not known here.
+	return table.largest;
+}
+
 /** The launch window and screen NewBrowser records on a browser (#164). */
 export interface LaunchWindow {
 	outer: [number, number];
 	inner: [number | null, number | null];
 	screen: [number | null, number | null];
+	/** What a window adds around the viewport; absent, the largest measured. */
+	frame?: [number, number];
 }
 
 function isLaunchWindow(v: unknown): v is LaunchWindow {
@@ -2240,6 +2263,21 @@ export function generateContextFingerprint({
 			// preset-sized viewport stays and #164 can still happen there.
 			contextOptions.viewport = { width: sw, height: Math.max(sh - 28, 600) };
 		}
+		// The window is the viewport plus its frame, and no desktop shows one larger
+		// than the available screen, which the browser reports by the context's OS (#882).
+		const [fw, fh] = lw?.frame ?? LAUNCHER_CONSTANTS.windowFrame.largest;
+		const taskbar =
+			BASELINE_TASKBAR_HEIGHT[
+				osKeyOf(
+					targetOsFromPlatform(pyStr(get(config, "navigator.platform", ""))),
+				)
+			];
+		const viewport = contextOptions.viewport;
+		viewport.width = Math.max(1, Math.min(viewport.width, num(sw) - fw));
+		viewport.height = Math.max(
+			1,
+			Math.min(viewport.height, num(sh) - taskbar - fh),
+		);
 	}
 	const dpr = screen.devicePixelRatio;
 	if (pyTruthy(dpr)) contextOptions.deviceScaleFactor = dpr;
