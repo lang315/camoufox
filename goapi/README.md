@@ -114,8 +114,10 @@ maxima, whatever shape that leaves the screen (macOS's visible height still appl
 only. `WithWindow(1280, 720)` fixes the outer window of a drawn identity, as Python's
 `window=(1280, 720)`: it is centred vertically on the drawn screen and offset horizontally from the
 centre by the drawn `window.screenX`, then shrunk to fit the screen like any
-other window, and on a headful launch the monitor. A `screen.*` or `window.*` key in the Config turns
-that fitting off. A headful launch then fails a window size the identity carries (yours, or a drawn
+other window, and on a headful launch the monitor. With a `screen.*` or `window.*` key in the Config,
+the drawn window and available screen are still fitted to the screen claimed, yours or the drawn one,
+and no value of yours changes, a `WithWindow` size included; the screen is not shrunk to the monitor,
+nor is a window size the identity carries. A headful launch then fails a window size the identity carries (yours, or a drawn
 one) that the monitor cannot hold. A size a preset or `WithFingerprint` leaves out is still fitted to
 the monitor. An axis that could not hold a `window.inner*` of yours stays unset. A screen drawn at
 a browser zoom is moved to the display's own scale, and the window with it. A preset,

@@ -1004,8 +1004,10 @@ export function followBaselineProtection(
 	const height = config["screen.height"];
 	if (pyTruthy(width) && pyTruthy(height)) {
 		config["screen.availWidth"] = width;
-		config["screen.availHeight"] =
-			num(height) - BASELINE_TASKBAR_HEIGHT[targetOs];
+		config["screen.availHeight"] = Math.max(
+			1,
+			num(height) - BASELINE_TASKBAR_HEIGHT[targetOs],
+		);
 	}
 	if (num(config["navigator.maxTouchPoints"] ?? 0) > 1) {
 		config["navigator.maxTouchPoints"] = BASELINE_MULTI_TOUCH_POINTS;

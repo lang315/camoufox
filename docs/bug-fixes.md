@@ -12,6 +12,22 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #891: a test expected a 400 px window, and drew one 200 px high
+
+- **Symptom**: `test_drawn_window_fits_the_visible_frame` failed in CI (runs 52151413914 and 52153677627), on Windows only: `window.outerHeight` 200, expected 400.
+- **Cause**: the test asserted one height for a draw it did not control. `window.outerHeight` is in CSS pixels and the visible frame in monitor pixels, so ratio 2 rightly gives 200, and 1.5 gives 266. The "unseeded" draw was not random in the suite: fpgen draws from the global `random`, and `test_claimed_screen.py`, `test_amd_igpu_cores.py` and `test_generate_os_list.py` call `random.seed()` without restoring the state. Every run of a commit drew the same identity, and new tests that take more draws moved it to ratio 2 with a 512x384 screen.
+- **Fix**: the test sets the drawn ratio (1, 1.5, 2) and checks that the window is the tallest one the frame holds at the claimed ratio. The launcher is not changed. The leaked `random` state is a separate issue.
+- **Evidence** (run 52155583059, windows-2025): the whole suite was red in both runs at 2d10c813 and green in both at 41dbf81b, and the saved Windows state gives the same 200 on a Mac. Alone in 50 fresh processes the old test failed 4 and 7 times, so it was flaky by itself too. The new one passes; with the frame fit left out all three ratios fail, and with the ratio ignored 1.5 and 2 fail.
+- **What misled**: a rate measured with the test alone (0 of 300 Linux draws at 200) did not describe CI, where the draw was fixed by earlier tests. That it failed only on Windows did not come from the host.
+
+## #881: a caller's screen left a window larger than the screen
+
+- **Symptom**: `config={"screen.width": 1920, "screen.height": 1080}` launched with a Windows identity gave `screen.availHeight` 1080 and a `window.outer` of 2576x1416, in all three launchers. A caller's window left a drawn `screenY` of -1088.
+- **Cause**: any `screen.*` or `window.*` key in `config` skipped every fit (`utils.py`, `utils.ts`, goapi `Generate`), although only the named values were the caller's. The rest were drawn for another screen.
+- **Fix**: the launchers run the same fits and then put back every value the caller set, `window=` included. The screen is still not floored, resampled or shrunk to the monitor beside such a key, and the monitor still refuses, rather than shrinks, a window the identity carries (`filled-window-never-refuses`). The available screen is now clamped to at least 1 px, because a caller's screen shorter than the taskbar would otherwise give a negative one and fail the launch.
+- **Evidence**: the new tests failed 27 of 27 in Python and TypeScript, and in goapi, before the change and pass after it. A launch with no such key draws the same config as before: 1200 seeded identities in Python and 2400 in goapi compared equal. TypeScript was not compared seed by seed; its path for such a launch computes the same bounds as before.
+- **What misled**: two goapi tests failed with the first version, which also shrank the drawn window to the monitor. That would have turned a refused launch into a resized window, against a settled rule.
+
 ## #790: a drawn font list matched no real machine, and an unlisted alias rendered
 
 - **Symptom**: 0 of 500 drawn identities per OS had a font list that BrowserForge records for a real machine. On a Linux host a page also saw fonts the identity did not claim: `Century` with only C059 listed.

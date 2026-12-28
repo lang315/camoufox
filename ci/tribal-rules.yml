@@ -1106,11 +1106,15 @@ rules:
     evidence:
       - "issue #671: a preset records no window, so it opened at 1280x1040 on any screen"
       - "PR #703 review: filling without a bound refused launches that worked before"
+      - "issue #881: a caller's 1920x1080 screen left a drawn 2576x1416 window on it"
     rationale: >-
       An outer size the launcher fills is fitted to the monitor, so no launch
       fails over a size nobody set. One the caller or the identity sets still
       raises when the monitor cannot hold it. An axis that cannot hold a pinned
-      window.inner* plus the chrome stays unset.
+      window.inner* plus the chrome stays unset. Beside a caller's screen or
+      window key the drawn values are still fitted to the claimed screen, and no
+      value the caller set changes; the monitor keeps bounding only what is
+      filled (#881).
 
   - id: claimed-screen-keeps-a-desktop-size
     title: A portrait or square monitor shrinks no screen, and no monitor shrinks one below a desktop's size (#699, #700, #706)

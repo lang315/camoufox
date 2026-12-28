@@ -101,33 +101,48 @@ var rvVersionRE = regexp.MustCompile(`rv:\d+\.0`)
 // applyWindow mirrors follow_baseline_protection, fill_window_size and
 // clamp_window_dimensions (python/src/camoufox/fingerprints.py): claim the
 // available screen and touch points the browser will report, then fit a
-// maximised window inside that screen. Presets carry no window size, and without
+// maximised window inside that screen. kept is nil unless the caller set a
+// screen or window key, and puts their values back. Presets carry no window size, and without
 // this the browser keeps browser-init.patch's 1280x1040 on any screen (#166).
 // Inner is left to the browser, which lays it out inside the real window. d is
 // the headful monitor, nil for none.
-func applyWindow(cfg *config.Config, targetOS string, d *Display) {
+func applyWindow(cfg *config.Config, targetOS string, d *Display, kept func()) {
 	taken := launcher.BaselineTaskbarHeight[osKey(targetOS)]
 	whole := cfg.ScreenWidth != nil && cfg.ScreenHeight != nil
 	if whole {
 		// The browser's baseline protection (nsRFPService) reports the whole
 		// screen less a fixed taskbar for the claimed OS.
 		cfg.ScreenAvailWidth = config.Uint32(*cfg.ScreenWidth)
-		cfg.ScreenAvailHeight = config.Uint32(*cfg.ScreenHeight - taken)
+		cfg.ScreenAvailHeight = config.Uint32(max(*cfg.ScreenHeight, taken+1) - taken)
+	}
+	if p := cfg.NavigatorMaxTouchPoints; p != nil && *p > 1 {
+		cfg.NavigatorMaxTouchPoints = config.Uint32(launcher.BaselineMultiTouchPoints)
+	}
+	if kept != nil {
+		kept()
 	}
 	var maxW, maxH uint32
 	if d != nil {
 		maxW, maxH = d.WindowWidth, d.WindowHeight
-		if maxH > taken {
+		// A caller's own geometry is bounded by the whole monitor.
+		if maxH > taken && kept == nil {
 			maxH -= taken
 		}
+		if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
+			maxH = d.MaxOuterHeight
+		}
 	}
-	fillWindowSize(cfg, targetOS, maxW, maxH, false)
-	// The screen can be larger than the monitor, so the window is fitted to both.
-	if w := cfg.WindowOuterWidth; w != nil && maxW > 0 && *w > maxW {
-		cfg.WindowOuterWidth = config.Uint32(maxW)
-	}
-	if h := cfg.WindowOuterHeight; h != nil && maxH > 0 && *h > maxH {
-		cfg.WindowOuterHeight = config.Uint32(maxH)
+	fillWindowSize(cfg, targetOS, maxW, maxH, kept != nil)
+	// The screen can be larger than the monitor, so the window is fitted to
+	// both. Beside a caller's geometry the monitor refuses, never shrinks, a
+	// size already set (#671).
+	if kept == nil {
+		if w := cfg.WindowOuterWidth; w != nil && maxW > 0 && *w > maxW {
+			cfg.WindowOuterWidth = config.Uint32(maxW)
+		}
+		if h := cfg.WindowOuterHeight; h != nil && maxH > 0 && *h > maxH {
+			cfg.WindowOuterHeight = config.Uint32(maxH)
+		}
 	}
 	if whole {
 		if w := cfg.WindowOuterWidth; w != nil && *w > *cfg.ScreenAvailWidth {
@@ -137,9 +152,31 @@ func applyWindow(cfg *config.Config, targetOS string, d *Display) {
 			cfg.WindowOuterHeight = config.Uint32(*cfg.ScreenAvailHeight)
 		}
 	}
-	if p := cfg.NavigatorMaxTouchPoints; p != nil && *p > 1 {
-		cfg.NavigatorMaxTouchPoints = config.Uint32(launcher.BaselineMultiTouchPoints)
+}
+
+// keepGeometry returns a func that puts back every value applyWindow and
+// clampWindowPosition write that the caller set.
+func keepGeometry(cfg *config.Config) func() {
+	restore := []func(){
+		keep(&cfg.NavigatorMaxTouchPoints),
+		keep(&cfg.ScreenAvailWidth), keep(&cfg.ScreenAvailHeight),
+		keep(&cfg.WindowOuterWidth), keep(&cfg.WindowOuterHeight),
+		keep(&cfg.WindowScreenX), keep(&cfg.WindowScreenY),
 	}
+	return func() {
+		for _, r := range restore {
+			r()
+		}
+	}
+}
+
+// keep returns a func that writes back the value field holds now, if any.
+func keep[T any](field **T) func() {
+	if *field == nil {
+		return func() {}
+	}
+	v := **field
+	return func() { c := v; *field = &c }
 }
 
 // fillWindowSize is fingerprints.py fill_window_size: a missing outer size is
@@ -243,6 +280,11 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	// Before anything is drawn onto cfg, so it holds the caller's values alone.
+	var kept func()
+	if callerScreen {
+		kept = keepGeometry(cfg)
+	}
 	callerNavigator, err := DomainSet(cfg, "navigator.")
 	if err != nil {
 		return err
@@ -259,6 +301,7 @@ func Generate(cfg *config.Config, opts Options) error {
 	if err != nil {
 		return err
 	}
+	drawsWindow := false
 	if opts.Fingerprint == nil && opts.Preset == nil && !opts.RandomPreset {
 		// launch_options' default: a fingerprint generated from fpgen, bounded
 		// by the display, then taken as a caller's fingerprint is.
@@ -277,11 +320,17 @@ func Generate(cfg *config.Config, opts Options) error {
 		}
 		if opts.Window != nil {
 			setWindowSize(opts.Fingerprint, opts.Window[0], opts.Window[1])
+			drawsWindow = true
 		}
 	}
 	targetOS, sourceRatio, err := applySource(cfg, pf, opts, rng)
 	if err != nil {
 		return err
+	}
+	// A window the caller asked for is theirs beside a screen key, as utils.py's.
+	if drawsWindow && kept != nil {
+		width, height, rest := keep(&cfg.WindowOuterWidth), keep(&cfg.WindowOuterHeight), kept
+		kept = func() { rest(); width(); height() }
 	}
 	// Before the core count, which never is one only another maker's CPU reports.
 	if opts.CPU != nil {
@@ -319,28 +368,15 @@ func Generate(cfg *config.Config, opts Options) error {
 	if opts.Display != nil {
 		d = opts.Display(cfg.WindowDevicePixelRatio)
 	}
-	// A screen or window the caller set is theirs, as utils.py leaves it when
-	// _user_set_screen_window: nothing below resizes it, and the available screen
-	// and touch points stay the preset's. A missing outer size is still filled,
-	// inside the monitor, so no launch fails over a size nobody set.
-	if callerScreen {
-		var maxW, maxH uint32
-		if d != nil {
-			maxW, maxH = d.WindowWidth, d.WindowHeight
-			if d.MaxOuterHeight > 0 && (maxH == 0 || d.MaxOuterHeight < maxH) {
-				maxH = d.MaxOuterHeight
-			}
-		}
-		fillWindowSize(cfg, targetOS, maxW, maxH, true)
-	} else {
-		if d != nil {
-			clampScreenToDisplay(cfg, d)
-		}
-		applyWindow(cfg, targetOS, d)
-		if d != nil && d.MaxOuterHeight > 0 && cfg.WindowOuterHeight != nil && *cfg.WindowOuterHeight > d.MaxOuterHeight {
-			cfg.WindowOuterHeight = config.Uint32(d.MaxOuterHeight)
-		}
-		clampWindowPosition(cfg, d)
+	// A screen or window the caller set is theirs: the screen is not shrunk to
+	// the monitor, and the drawn values are fitted around theirs.
+	if d != nil && !callerScreen {
+		clampScreenToDisplay(cfg, d)
+	}
+	applyWindow(cfg, targetOS, d, kept)
+	clampWindowPosition(cfg, d)
+	if kept != nil {
+		kept()
 	}
 	// Mirrors python/src/camoufox/utils.py:1675: the block is pinned explicitly, so
 	// an empty voice list (linux ships none) cannot fall through to the host's

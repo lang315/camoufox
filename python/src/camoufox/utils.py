@@ -2001,20 +2001,35 @@ def launch_options(
             clamp_screen_to_display(config, screen_cons.max_width and int(screen_cons.max_width / fit),
                                     screen_cons.max_height and int(screen_cons.max_height / fit),
                                     measured=screen is None)
-        follow_baseline_protection(config, target_os)
-        # The screen the clamp left can be larger than the monitor, so the
-        # window is fitted to the monitor itself.
-        # A monitor no taller than the taskbar is the bound itself, as in goapi
-        taken = BASELINE_TASKBAR_HEIGHT[target_os]
-        below_taskbar = display_height and (display_height - taken if display_height > taken else display_height)
-        fill_window_size(config, target_os, display_width, below_taskbar)
-        clamp_window_dimensions(
-            config, min((h for h in (css(host_visible_height), below_taskbar) if h), default=None), display_width
-        )
-        clamp_window_position(config, display_width, display_height)
+    # Beside a caller's screen or window the drawn values are fitted all the same,
+    # and every value the caller set, window= included, is put back before the
+    # next step reads it.
+    keys = set(_caller_keys)
+    if window and not _used_preset and not _passed_fingerprint:
+        keys |= {'window.outerWidth', 'window.outerHeight'}
+    kept = {key: config[key] for key in keys if key in config} if _user_set_screen_window else {}
+    follow_baseline_protection(config, target_os)
+    config.update(kept)
+    # The screen the clamp left can be larger than the monitor, so the
+    # window is fitted to the monitor itself.
+    # A monitor no taller than the taskbar is the bound itself, as in goapi
+    taken = BASELINE_TASKBAR_HEIGHT[target_os]
+    # A caller's own geometry is bounded by the whole monitor.
+    below_taskbar = display_height and (
+        display_height - taken if display_height > taken and not _user_set_screen_window else display_height
+    )
+    max_outer_height = min((h for h in (css(host_visible_height), below_taskbar) if h), default=None)
+    fill_window_size(
+        config, target_os, display_width, max_outer_height if _user_set_screen_window else below_taskbar,
+        keep_viewport=_user_set_screen_window,
+    )
+    if _user_set_screen_window:
+        # The monitor refuses, never shrinks, a size set beside a caller's (#671).
+        clamp_window_dimensions(config)
     else:
-        heights = [h for h in (display_height, css(host_visible_height)) if h]
-        fill_window_size(config, target_os, display_width, min(heights, default=None), keep_viewport=True)
+        clamp_window_dimensions(config, max_outer_height, display_width)
+    clamp_window_position(config, display_width, display_height)
+    config.update(kept)
 
     # Deliberately NOT setting window.history.length. It used to be pinned to a
     # random 1-5 because browser.sessionhistory.max_entries=0 left the real
