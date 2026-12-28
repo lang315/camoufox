@@ -1,8 +1,8 @@
 diff --git a/gfx/thebes/gfxPlatformFontList.cpp b/gfx/thebes/gfxPlatformFontList.cpp
-index d642800d45..6ae9a39f90 100644
+index 0bd79581a0..873ba15c2a 100644
 --- a/gfx/thebes/gfxPlatformFontList.cpp
 +++ b/gfx/thebes/gfxPlatformFontList.cpp
-@@ -2167,7 +2167,12 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2168,7 +2168,12 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
                                : FontVisibility::User;
  
    // Camoufox: content only ever resolves families from the spoofed font list.
@@ -16,7 +16,7 @@ index d642800d45..6ae9a39f90 100644
      return false;
    }
  
-@@ -2175,7 +2180,7 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2176,7 +2181,7 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
    // for a context that installed a list of its own. The launch-level "fonts"
    // answer comes from MaskedFontListBlocks() above, which is the one place
    // the chrome exemption lives.
@@ -25,7 +25,7 @@ index d642800d45..6ae9a39f90 100644
      return false;
    }
  
-@@ -2672,9 +2677,56 @@ void gfxPlatformFontList::MaybeRemoveCmap(gfxCharacterMap* aCharMap,
+@@ -2696,9 +2701,74 @@ void gfxPlatformFontList::MaybeRemoveCmap(gfxCharacterMap* aCharMap,
    }
  }
  
@@ -60,6 +60,21 @@ index d642800d45..6ae9a39f90 100644
 +  }
 +}
 +
++/* static */
++const char* gfxPlatformFontList::CamouLinuxUIFamily(uint32_t aContextId) {
++  using mozilla::dom::FontListManager;
++  constexpr auto kUbuntuSans = "ubuntu sans"_ns;
++  const bool contextList =
++      aContextId != 0 && FontListManager::HasFontList(aContextId);
++  // A list has to name it: with no list at all the answer stays "Ubuntu".
++  const bool listed =
++      (contextList || MaskConfig::HasFontAllowlist()) &&
++      MaskConfig::IsFontAllowed("ubuntu sans") &&
++      (!contextList ||
++       FontListManager::IsFontAllowed(aContextId, kUbuntuSans));
++  return listed ? "Ubuntu Sans" : "Ubuntu";
++}
++
  static void GetSystemUIFontFamilies(
      FontVisibilityProvider* aFontVisibilityProvider,
      [[maybe_unused]] nsAtom* aLangGroup, nsTArray<nsCString>& aFamilies) {
@@ -73,7 +88,10 @@ index d642800d45..6ae9a39f90 100644
 +    case MaskConfig::SpoofedOS::Linux:
 +      // The GTK interface font of a stock Ubuntu desktop; see
 +      // font-system-fonts-css2.patch for the CSS2 keywords.
-+      *aFamilies.AppendElement() = "Ubuntu"_ns;
++      aFamilies.AppendElement()->Assign(
++          gfxPlatformFontList::CamouLinuxUIFamily(
++              mozilla::dom::FontListManager::ContextIdFor(
++                  aFontVisibilityProvider)));
 +      return;
 +    default:
 +      break;
@@ -82,22 +100,30 @@ index d642800d45..6ae9a39f90 100644
    // TODO: On macOS, use CTCreateUIFontForLanguage or such thing (though the
    // code below ends up using [NSFont systemFontOfSize: 0.0].
    nsFont systemFont;
-@@ -2816,17 +2868,112 @@ gfxPlatformFontList::GetPrefFontsLangGroupLocked(
+@@ -2840,17 +2910,120 @@ gfxPlatformFontList::GetPrefFontsLangGroupLocked(
    }
  
    auto index = static_cast<size_t>(aGenericType);
 -  PrefFontList* prefFonts = mLangGroupPrefFonts[aPrefLang][index].get();
 +  // Camoufox: system-ui follows the OS the document's context presents, so it
 +  // is cached once per OS rather than once per process.
-+  static_assert(size_t(MaskConfig::SpoofedOS::Other) + 1 ==
++  static_assert(size_t(MaskConfig::SpoofedOS::Other) + 2 ==
 +                std::tuple_size_v<decltype(mSpoofedSystemUIPrefFonts)>);
 +  const auto spoofedOS = aGenericType == StyleGenericFontFamily::SystemUi
 +                             ? SystemUISpoofedOS(aFontVisibilityProvider)
 +                             : MaskConfig::SpoofedOS::None;
++  // Two Linux contexts of one browser can differ in the interface font.
++  size_t osSlot = size_t(spoofedOS);
++  if (spoofedOS == MaskConfig::SpoofedOS::Linux &&
++      !strcmp(CamouLinuxUIFamily(mozilla::dom::FontListManager::ContextIdFor(
++                  aFontVisibilityProvider)),
++              "Ubuntu Sans")) {
++    osSlot = size_t(MaskConfig::SpoofedOS::Other) + 1;
++  }
 +  UniquePtr<PrefFontList>& cached =
 +      spoofedOS == MaskConfig::SpoofedOS::None
 +          ? mLangGroupPrefFonts[aPrefLang][index]
-+          : mSpoofedSystemUIPrefFonts[size_t(spoofedOS)][aPrefLang];
++          : mSpoofedSystemUIPrefFonts[osSlot][aPrefLang];
 +  PrefFontList* prefFonts = cached.get();
    if (MOZ_UNLIKELY(!prefFonts)) {
      prefFonts = new PrefFontList;
@@ -197,7 +223,7 @@ index d642800d45..6ae9a39f90 100644
  void gfxPlatformFontList::AddGenericFonts(
      FontVisibilityProvider* aFontVisibilityProvider,
      StyleGenericFontFamily aGenericType, nsAtom* aLanguage,
-@@ -2859,9 +3006,24 @@ void gfxPlatformFontList::AddGenericFonts(
+@@ -2883,9 +3056,24 @@ void gfxPlatformFontList::AddGenericFonts(
    // Placed AFTER the math remap above so the row asked for is the row the
    // caller ends up wanting. Falls through to the pref memo when the helper
    // declines or its key resolves empty.
@@ -223,7 +249,7 @@ index d642800d45..6ae9a39f90 100644
        nsAutoCString camouKey, camouStep;
        bool camouAnswered = false;
        if (CamouGenericCandidate(aFontVisibilityProvider, aGenericType, camouKey,
-@@ -2891,6 +3053,7 @@ void gfxPlatformFontList::AddGenericFonts(
+@@ -2915,6 +3103,7 @@ void gfxPlatformFontList::AddGenericFonts(
    PrefFontList* prefFonts = GetPrefFontsLangGroupLocked(aFontVisibilityProvider,
                                                          aGenericType, prefLang);
  
@@ -231,7 +257,7 @@ index d642800d45..6ae9a39f90 100644
    if (!prefFonts->IsEmpty()) {
      aFamilyList.SetCapacity(aFamilyList.Length() + prefFonts->Length());
      for (auto& f : *prefFonts) {
-@@ -2905,17 +3068,34 @@ void gfxPlatformFontList::AddGenericFonts(
+@@ -2929,17 +3118,34 @@ void gfxPlatformFontList::AddGenericFonts(
        } else if (f.mUnshared) {
          camouRaw = f.mUnshared->Name();
        }
@@ -269,7 +295,7 @@ index d642800d45..6ae9a39f90 100644
  }
  
  static nsAtom* PrefLangToLangGroups(uint32_t aIndex) {
-@@ -3540,6 +3720,11 @@ void gfxPlatformFontList::ClearLangGroupPrefFontsLocked() {
+@@ -3564,6 +3770,11 @@ void gfxPlatformFontList::ClearLangGroupPrefFontsLocked() {
        pref = nullptr;
      }
    }
@@ -282,10 +308,23 @@ index d642800d45..6ae9a39f90 100644
  
    // Create a new FontPrefs and replace the existing one.
 diff --git a/gfx/thebes/gfxPlatformFontList.h b/gfx/thebes/gfxPlatformFontList.h
-index 701750be08..0cc37a1d71 100644
+index 5f1826ea02..275cfbbbe4 100644
 --- a/gfx/thebes/gfxPlatformFontList.h
 +++ b/gfx/thebes/gfxPlatformFontList.h
-@@ -721,6 +721,19 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -695,6 +695,12 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+       FontVisibilityProvider* aFontVisibilityProvider,
+       const nsACString& aFamilyName, nsACString* aLowerKeyOut = nullptr);
+ 
++  // Camoufox (#896): the interface font of a context that claims Linux.
++  // "Ubuntu Sans" (Ubuntu 23.10 and later) where the font list that governs
++  // it names that family and lets it load, else "Ubuntu". Asked by system-ui
++  // and by the CSS2 system fonts (nsLayoutUtils::ComputeSystemFont).
++  static const char* CamouLinuxUIFamily(uint32_t aContextId);
++
+   // Camoufox (#92/#88): a per-context generic -> family answer.
+   //
+   // Returns false -- and the caller keeps upstream behaviour untouched -- when
+@@ -726,6 +732,19 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
                               nsACString& aKeyOut, nsACString& aStepOut)
        MOZ_REQUIRES(mLock);
  
@@ -305,15 +344,16 @@ index 701750be08..0cc37a1d71 100644
    static void FontWhitelistPrefChanged(const char* aPref, void* aClosure);
  
    bool AddWithLegacyFamilyName(const nsACString& aLegacyName,
-@@ -1198,6 +1211,12 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
+@@ -1203,6 +1222,13 @@ class gfxPlatformFontList : public gfxFontInfoLoader {
                         eFontPrefLang_Count>
        mLangGroupPrefFonts MOZ_GUARDED_BY(mLock);
    mozilla::UniquePtr<PrefFontList> mEmojiPrefFont MOZ_GUARDED_BY(mLock);
 +  // Camoufox: system-ui as each OS an identity presents resolves it, indexed by
-+  // MaskConfig::SpoofedOS (GetPrefFontsLangGroupLocked).
++  // MaskConfig::SpoofedOS, plus one cell for a Linux context whose interface
++  // font is Ubuntu Sans (GetPrefFontsLangGroupLocked).
 +  std::array<mozilla::RangedArray<mozilla::UniquePtr<PrefFontList>,
 +                                  eFontPrefLang_First, eFontPrefLang_Count>,
-+             5>
++             6>
 +      mSpoofedSystemUIPrefFonts MOZ_GUARDED_BY(mLock);
  
    // When system-wide font lookup fails for a character, cache it to skip future

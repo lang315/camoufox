@@ -14,6 +14,12 @@ next to the launch OS's interface font:
 Each context here is probed for its platform, the family `font: caption`
 computes to, and whether `system-ui` measures as that OS's interface family.
 
+Two Linux contexts of one browser are then read the same way, one whose font
+list names "Ubuntu Sans" (Ubuntu 23.10 and later, what stock Firefox on 24.04
+answers) and one whose list does not (#896): the keywords, the form controls,
+canvas and a frame name their list's interface font, and system-ui measures as
+it, in the page and in a worker.
+
     python browser/tests/playwright/patches/context-os-system-font.py
 """
 
@@ -22,7 +28,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from helpers import resolve_binary  # noqa: E402
+from helpers import (linux_list_context, resolve_binary, ubuntu_font_lists,  # noqa: E402
+                     ubuntu_launch_options)
 
 # navigator.platform -> (the family `font: caption` computes to, the family
 # system-ui resolves to), as the patches spoof them. A macOS context on a Mac is
@@ -68,9 +75,86 @@ async def run(binary):
     return results
 
 
-def main() -> int:
-    results = asyncio.run(run(resolve_binary()))
+LINUX_PROBE = r"""async () => {
+  const text = 'mmmmmmmmmmlli10OQ@#';
+  const family = (doc, font, tag = 'div') => {
+    const el = doc.body.appendChild(doc.createElement(tag));
+    if (font) el.style.font = font;
+    const name = getComputedStyle(el).fontFamily.replace(/"/g, '');
+    el.remove();
+    return name;
+  };
+  const named = {};
+  for (const k of ['caption', 'icon', 'menu', 'message-box', 'small-caption', 'status-bar'])
+    named[k] = family(document, k);
+  for (const tag of ['button', 'input', 'select'])
+    named[tag] = family(document, '', tag);
+  const canvas = document.createElement('canvas').getContext('2d');
+  canvas.font = 'caption';
+  named.canvas = canvas.font.replace(/^[\d.]+px /, '').replace(/"/g, '');
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  named.iframe = family(frame.contentDocument, 'caption');
+  frame.remove();
+
+  const measure = `(text) => {
+    const ctx = new OffscreenCanvas(9, 9).getContext('2d');
+    const width = font => { ctx.font = '40px ' + font; return ctx.measureText(text).width; };
+    return {systemUi: width('system-ui, monospace'), ubuntu: width('"Ubuntu", monospace'),
+            ubuntuSans: width('"Ubuntu Sans", monospace'), monospace: width('monospace')};
+  }`;
+  const source = `onmessage = e => postMessage((${measure})(e.data));`;
+  const worker = new Worker(URL.createObjectURL(new Blob([source], {type: 'text/javascript'})));
+  const inWorker = await new Promise(resolve => {
+    worker.onmessage = e => resolve(e.data);
+    worker.postMessage(text);
+  });
+  worker.terminate();
+  return {platform: navigator.platform, named, page: eval(measure)(text), worker: inWorker};
+}"""
+
+
+async def run_linux(binary):
+    from camoufox.async_api import AsyncCamoufox
+
+    results = []
+    async with AsyncCamoufox(**ubuntu_launch_options(binary)) as browser:
+        for expected, fonts in zip(("Ubuntu Sans", "Ubuntu"), ubuntu_font_lists()):
+            page = await (await linux_list_context(browser, fonts)).new_page()
+            await page.goto("data:text/html,<body></body>")
+            results.append((expected, await page.evaluate(LINUX_PROBE)))
+    return results
+
+
+def check_linux(results):
     failures = []
+    for expected, got in results:
+        print(expected, got)
+        where = f"Linux list for {expected!r}"
+        if got["platform"] != "Linux x86_64":
+            failures.append(f"{where}: navigator.platform is {got['platform']!r}")
+        wrong = {k: v for k, v in got["named"].items() if v != expected}
+        if wrong:
+            failures.append(f"{where}: system fonts name another family: {wrong}")
+        for scope in ("page", "worker"):
+            w = got[scope]
+            if expected == "Ubuntu Sans":
+                # The two families must measure apart, or the name is all that differs.
+                if len({w["ubuntuSans"], w["ubuntu"], w["monospace"]}) != 3:
+                    failures.append(f"{where}, {scope}: Ubuntu Sans does not draw its own metrics: {w}")
+                drawn = w["ubuntuSans"]
+            else:
+                if w["ubuntuSans"] != w["monospace"] or w["ubuntu"] == w["monospace"]:
+                    failures.append(f"{where}, {scope}: the list does not govern the families: {w}")
+                drawn = w["ubuntu"]
+            if w["systemUi"] != drawn:
+                failures.append(f"{where}, {scope}: system-ui does not measure as {expected}: {w}")
+    return failures
+
+
+def main() -> int:
+    binary = resolve_binary()
+    results = asyncio.run(run(binary))
+    failures = check_linux(asyncio.run(run_linux(binary)))
     for got in results:
         print(got)
         if got["platform"] not in EXPECTED:
@@ -90,7 +174,7 @@ def main() -> int:
         print(f"FAIL: {failure}")
     if failures:
         return 1
-    print("PASS: each context's system fonts follow its own OS")
+    print("PASS: each context's system fonts follow its own OS and font list")
     return 0
 
 
