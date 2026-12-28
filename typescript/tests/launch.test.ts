@@ -830,6 +830,54 @@ describe("test_launch_environment: prefs", () => {
 		});
 	});
 
+	// test_headless_gnome_look.py (#883)
+	describe("Ubuntu GNOME's look on a launch with no real desktop", () => {
+		const SPOT = {
+			"ui.accentcolor": "rgb(233, 84, 32)",
+			"ui.-moz_menuhover": "rgb(221, 221, 221)",
+			"ui.-moz-dialog.dark": "rgb(44, 44, 44)",
+			"ui.dragThresholdX": 8,
+			"ui.scrollToClick": 1,
+			"ui.scrollbarFadeBeginDelay": 1000,
+			"widget.non-native-theme.use-theme-accent": true,
+		};
+		const MODES = {
+			headless: { headless: true },
+			virtual: { headless: false, virtual_display: ":99" },
+			headful: { headless: false },
+		};
+		it("follows the claim and the display, on either host", async () => {
+			for (const host of ["lin", "win"] as const) {
+				deps.hostOsKey = () => host;
+				for (const [mode, options] of Object.entries(MODES)) {
+					for (const u of [LINUX_UA, WIN_UA, MAC_UA]) {
+						const prefs = await prefsFor({ ...ua(u), ...options });
+						const set = Object.fromEntries(
+							Object.keys(SPOT)
+								// By value: a Windows claim sets ui.scrollToClick itself, to 0.
+								.filter((k) => prefs[k] === SPOT[k as keyof typeof SPOT])
+								.map((k) => [k, prefs[k]]),
+						);
+						expect([host, mode, u, set]).toEqual([
+							host,
+							mode,
+							u,
+							u === LINUX_UA && mode !== "headful" ? SPOT : {},
+						]);
+					}
+				}
+			}
+		});
+		it("a caller pref wins", async () => {
+			const prefs = await prefsFor({
+				...ua(LINUX_UA),
+				headless: true,
+				firefox_user_prefs: { "ui.accentcolor": "#000000" },
+			});
+			expect(prefs["ui.accentcolor"]).toBe("#000000");
+		});
+	});
+
 	// test_windows_identity.py
 	describe("a Windows identity on another host behaves as Windows", () => {
 		const STYLE = "widget.non-native-theme.scrollbar.style";

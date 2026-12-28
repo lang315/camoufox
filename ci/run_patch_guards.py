@@ -61,6 +61,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "legacy-family-names-first-measure",
         "local-font-source",
         "headless-claimed-screen",
+        "headless-gnome-look",
         "ipv4-only-network",
         "locale-explicit-names",
         "media-devices-coherence",
@@ -243,6 +244,7 @@ NOT_ON = {
         "driven-wheel-notches-macos": _NO_MACOS_ON["darwin"],
         "ubo-seeded-start": _NO_SEED,
         "extension-startup-gc": _NO_SEED,
+        "headless-gnome-look": "macOS is not measured (#883)",
     },
     "win32": {
         "windows-keyboard": "a Windows host has the Windows keyboard natively, so there is nothing to compare",

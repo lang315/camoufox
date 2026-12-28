@@ -991,6 +991,12 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setDisplayScale(prefs, cfg.WindowDevicePixelRatio)
 	setLookAndFeel(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
+	// Only where the launch has no real desktop: a ui.* pref would replace one's theme.
+	if fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS) == "linux" && (lc.headless || lc.virtualDisplay != "") {
+		for k, v := range fingerprint.GnomeLookPrefs() {
+			setDefault(prefs, k, v)
+		}
+	}
 	setRequestedLocale(prefs, cfg.LocaleLanguage, cfg.LocaleScript, cfg.LocaleRegion)
 	if lc.blockWebGL {
 		prefs["webgl.disabled"] = true // over a caller's pref, as utils.py assigns it

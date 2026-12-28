@@ -46,6 +46,7 @@ var (
 		MacEloquenceVoices       []string                       `json:"macEloquenceVoices"`
 		CachePrefs               map[string]any                 `json:"cachePrefs"`
 		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
+		GnomeLook                gnomeLook                      `json:"gnomeLook"`
 		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
 		MinDesktopScreenWidth    uint32                         `json:"minDesktopScreenWidth"`
 		AppleSiliconCores        []float64                      `json:"appleSiliconCores"`
@@ -76,6 +77,14 @@ func CachePrefs() map[string]any { return maps.Clone(launcher.CachePrefs) }
 // WindowsBehaviourPrefs is launcher-constants.json's windowsBehaviourPrefs: what
 // stock Windows Firefox answers where another host's build answers its own way.
 func WindowsBehaviourPrefs() map[string]any { return maps.Clone(launcher.WindowsBehaviourPrefs) }
+
+type gnomeLook struct {
+	Prefs map[string]any `json:"prefs"`
+}
+
+// GnomeLookPrefs is launcher-constants.json's gnomeLook: what stock Firefox reads
+// on Ubuntu GNOME where headless Firefox answers from stand-ins.
+func GnomeLookPrefs() map[string]any { return maps.Clone(launcher.GnomeLook.Prefs) }
 
 func mustParse[T any](raw []byte) T {
 	var v T

@@ -98,6 +98,9 @@ CACHE_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['cachePrefs']
 # behind EME, which a Linux build cannot supply.
 WINDOWS_BEHAVIOUR_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['windowsBehaviourPrefs']
 
+# Ubuntu GNOME's look, for a Linux identity on a launch with no real desktop.
+GNOME_LOOK_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['gnomeLook']['prefs']
+
 
 def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = None) -> float:
     """Monitor pixels per CSS pixel of the window at the scale it renders at.
@@ -2135,6 +2138,13 @@ def launch_options(
         firefox_user_prefs.setdefault('ui.useOverlayScrollbars', 1 if windows_11 else 0)
     else:
         firefox_user_prefs.setdefault('ui.useOverlayScrollbars', 1)
+
+    # Headless Firefox answers system colors from stand-ins, and a virtual display
+    # has no desktop theme. A ui.* pref comes before both, so it would also replace
+    # a real desktop's own theme: only where the launch has none.
+    if target_os == 'lin' and (headless or virtual_display):
+        for pref, value in GNOME_LOOK_PREFS.items():
+            firefox_user_prefs.setdefault(pref, value)
 
     # Stock doubles a wheel's lines on Windows and Linux and never on macOS, and
     # a page reads the result in deltaY (docs/input-dispatch.md).
