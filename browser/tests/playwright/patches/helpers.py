@@ -397,7 +397,7 @@ def ubuntu_launch_options(binary):
     """A Linux launch that loads the families of both lists."""
     newer, older = ubuntu_font_lists()
     return dict(os="linux", headless=True, fonts=sorted(set(newer) | set(older)),
-                custom_fonts_only=True, i_know_what_im_doing=True, executable_path=str(binary))
+                i_know_what_im_doing=True, executable_path=str(binary))
 
 
 async def linux_list_context(browser, fonts):
