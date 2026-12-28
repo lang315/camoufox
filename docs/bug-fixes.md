@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #880: a persistent context lost its SOCKS5 proxy's credentials
+
+- **Symptom**: with `persistent_context=True` and a `socks5://` proxy that needs a username and password, no page loaded. A plain launch with the same proxy worked. Found by reading the code.
+- **Cause**: for a persistent context Playwright sends the proxy twice, `Browser.setBrowserProxy` and `Browser.setContextProxy` on Juggler's default context. The launch's credentials (`CAMOU_PROXY_AUTH`) were added to the first only, and `getProxyInfo` prefers the context's proxy (`TargetRegistry.js`).
+- **Fix**: the default context starts with the launch's credentials. `withProxyAuth` still adds them only to a SOCKS5 proxy at their host and port that has none. It covers every caller, also `launch_persistent_context(**launch_options(...))`. A `newContext` proxy is not sent them. goapi never had the fault: it sends only `Browser.setBrowserProxy`, with the credentials in it.
+- **Release**: this is a browser change, so it takes a browser release after `v159.0-beta.35-fork.12`; a new launcher alone does not fix it.
+- **Alternative not taken**: the launchers could send the credentials init script after `launch_persistent_context()`. That leaves a bare Playwright caller broken and gives the credentials a second path.
+- **Evidence**: the new arms of `patches/socks5-proxy-auth.py` and two tests in `typescript/tests/e2e.test.ts`, run before the fix. The persistent context loaded nothing (`NS_ERROR_CONNECTION_REFUSED`, async, sync and bare Playwright) on Linux (run 52132756202) and on `v159.0-beta.35-fork.12`'s Windows build (run 52132785675); both TypeScript tests failed on Linux. With the fix, the guard passes and both tests pass on Linux (run 52132848067). Not run: the fixed guard on Windows, which the patch guards on the release build do.
+
 ## #795: a humanized click on an element in a frame pressed beside it, pressed on the page behind the frame, or timed out
 
 - **Symptom**: with `humanize` on, a click on an element in an ordinary frame of the page's origin landed off by the frame's position in the page, and raised nothing. A click on an element in a frame less than 46 px high raised `TimeoutError` ("element is outside of the viewport or covered"). A click on an element in a frame that a scrolling box or another frame cuts off returned without an error, and the page behind got the click.

@@ -58,7 +58,7 @@ function minimizeMemoryEveryTenthPage() {
 // without one and hand the credentials to Juggler apart from it:
 //   * launch-level: the CAMOU_PROXY_AUTH environment variable, read once when
 //     Juggler starts and then cleared, so processes started later do not
-//     inherit it;
+//     inherit it. It serves the browser-level proxy and the default context's;
 //   * per context: an init script whose body is
 //     `camoufoxProxyAuth: ({"host": ..., "port": ..., "username": ..., "password": ...});`.
 //     setInitScripts() takes it out, so it never reaches a content process.
@@ -1628,8 +1628,10 @@ class BrowserContext {
     this._registry._browserContextIdToBrowserContext.set(this.browserContextId, this);
     this._registry._userContextIdToBrowserContext.set(this.userContextId, this);
     this._proxy = null;
-    // Camoufox: credentials for this context's SOCKS5 proxy (takeProxyAuth).
-    this._proxyAuth = null;
+    // Camoufox: credentials for this context's SOCKS5 proxy (takeProxyAuth). A
+    // persistent context's proxy is the launch's, set again on the default
+    // context, so that one starts with the launch's credentials (#880).
+    this._proxyAuth = browserContextId === undefined ? registry._launchProxyAuth : null;
     this.removeOnDetach = removeOnDetach;
     this.extraHTTPHeaders = undefined;
     this.httpCredentials = undefined;
