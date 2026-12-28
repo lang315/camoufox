@@ -18,7 +18,7 @@ later change should read first.
 - **Cause**: two constants, `GetSpoofedSystemFontForRFP` (`font-system-fonts-css2.patch`) and `GetSystemUIFontFamilies` (`system-ui-font-spoofing.patch`).
 - **Fix**: both ask `gfxPlatformFontList::CamouLinuxUIFamily`, which answers `Ubuntu Sans` where the list that governs the context names it and lets it load, else `Ubuntu`. `system-ui`'s cache has a second Linux cell, because one process can hold both kinds of context.
 - **Not used**: the list's `release` label. The second commonest list (43.9%) is labelled `ubuntu2404` and has no `Ubuntu Sans`; `ubuntu_release` gives that label to any list without the families the next release added.
-- **Evidence**: RED_GREEN
+- **Evidence**: the two Linux arms added to `context-os-system-font.py` and `system-ui-font-spoofing.py`, on the browser of fork.12, fail for the list with `Ubuntu Sans` only: keywords, form controls, canvas, frame, and `system-ui` in the page, in a worker and in both creation orders, on a Linux host (run 52214419081) and a Windows host (run 52214423383). Both lists' families measure apart on both hosts. On the fixed build the keywords, form controls and frame name `Ubuntu Sans` (run 52212344477, Linux). The Windows compile passed (run 52212473311); the fixed guards have not run on a Windows host, which the patch guards on the release build do.
 - **Decision**: [`linux-interface-font-follows-the-list`](../ci/tribal-rules.yml).
 
 ## #882: a context's window was larger than the screen it claimed
