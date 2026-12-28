@@ -41,6 +41,12 @@ The package implements the launch path and Juggler RPC core:
 - `pkg/fingerprint` — the identity: fpgen draws, presets, fonts, voices, media devices and coherence
 - `camoufox` — top-level public API: `Launch`, `Browser`, `BrowserContext`, `Page`
 
+An identity claims one whole font list recorded from a real machine of its OS, and a Linux
+identity's voices are the ones of the Ubuntu release that list shows. An identity pinned with an
+older version, which put its list together from parts, therefore gets another font list, and on
+Linux other voices, than it had there
+([`font-lists-are-recorded-whole`](../ci/tribal-rules.yml)).
+
 An identity's fonts, voices and media devices are drawn from its seed, as the Python launcher draws them, with
 CPython's own generator: an identity pinned with `WithFingerprint`, `WithPreset` or a `WithConfig`
 that names a user agent presents the same lists on every launch and in both launchers. An identity
@@ -75,8 +81,8 @@ On Linux, `Launch` points the browser at a runtime fontconfig (`FONTCONFIG_FILE`
 `fontconfig/<os>/fonts.conf` beside the binary, so it renders only the bundled fonts of the
 identity's OS rather than the host's. The file is written to `$XDG_CACHE_HOME/camoufox/fontconfig/`
 (`~/.cache` by default). A `FONTCONFIG_FILE` passed through `WithEnv` takes precedence. A bundle
-without `fonts.conf` fails the launch. `pkg/fingerprint/data/fonts.json` must match
-`python/src/camoufox/fonts.json`; a test enforces it.
+without `fonts.conf` fails the launch. `pkg/fingerprint/data/font-lists.json` must match
+`python/src/camoufox/font-lists.json`; a test enforces it.
 
 A page reads the canvas and WebGL pixels the host renders, whatever the identity claims, so
 `Launch` plans the rendering as the Python launcher does (#196, #581). An identity on the host's OS
@@ -190,9 +196,8 @@ after the drawn list, or after `Config.Fonts` when that is set (those skip the d
 `WithFonts` claims the identity's list as well; pass `WithCustomFontsOnly()` to claim only yours. With
 `WithNoFingerprint()` no draw runs, so the list is `Config.Fonts` plus yours. No names is no option. For a Windows
 identity the scrollbars follow the list: one with a Windows 11 font gets overlay scrollbars and one without gets
-Windows 10's classic ones, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`. A drawn list keeps
-its Windows 11 fonts, so only `Config.Fonts` or `WithCustomFontsOnly()` can bring the classic ones to a Windows 11
-draw. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
+Windows 10's classic ones, unless `ui.useOverlayScrollbars` is set with `WithFirefoxUserPref`. A drawn list
+is one or the other: about one in six has no Windows 11 font. `WithCustomFontsOnly()`, Python's `custom_fonts_only`, claims the `WithFonts` families alone, sets
 `gfx.bundled-fonts.activate` to 0 (over a caller's value), prints a leak warning, and fails the launch without
 `WithFonts`.
 
@@ -423,12 +428,12 @@ mac, _ := b.NewContext(ctx,
 
 - `WithOS("windows", "linux")` keeps every Mac out of the launch's draw. A browser drawn as an Apple Silicon Mac has no Windows context.
 - `WithContextOS("")` draws any OS; `WithContextPreset` takes a recorded device instead. Its
-  fonts and voices are still drawn fresh for each context, as Python's `NewContext` does.
+  fonts and voices are drawn fresh for each context, unless it is of the launch's OS (see the font list below), as Python's `NewContext` does.
 - `WithContextProxy` routes the context through the proxy and places it where the proxy exits: the exit IP's timezone, a locale of its country, its address for WebRTC and its position, looked up through the proxy. The lookup runs for every proxied context, and `NewContext` fails when it fails; `WithContextWebRTCIP` and `WithContextGeolocation` replace the last two of its answers.
 - A browser launched on its host's OS with the canvas mode left to the launcher renders its canvas as the host, so its contexts claim the host's OS and GPU, and `NewContext` fails for another. Launch with `WithCanvasPlaceholder(true)` to mix OSes.
 - A context claims the CPU architecture its browser computes as (`general.cpu_identity`, set by the launch's identity or `WithCPU`), as Python's `NewContext` does: it draws a GPU that sits beside that CPU, an OS that CPU runs when none is given (an x86 browser gives a macOS context an Intel Mac, an ARM one an Apple Silicon Mac), and `NewContext` fails, with Python's reason, when no recorded GPU fits or a preset or the host's GPU claims the other architecture. Launch a separate browser for an identity with another CPU.
 - A context claims the `navigator.hardwareConcurrency` its browser's launch reports, as every context runs on the same cores; a preset's count is replaced. A context whose machine does not have that count takes the next lower one it has (an Apple Silicon Mac claims 20 for 22, an Intel Mac with Intel graphics 16), and an Apple Silicon Mac claims 8 below 8. A `WithNoFingerprint` launch with no count of its own records none, so its contexts keep their draws.
-- The launch's font list is a whitelist for the whole process: a context's fonts that the launch dropped cannot render, and `NewContext` prints a warning naming them.
+- The launch's font list is a whitelist for the whole process, so a context of the launch's own OS claims it, with the Linux voices that go with it. A context of another OS draws its own list: the fonts in it that the launch dropped cannot render, and `NewContext` prints a warning naming them.
 
 ## Pages a context opens
 
@@ -555,7 +560,7 @@ of the browser, so two pages never replay the same draws; each page has its own 
 humanized call at a time. A humanized call that fails or is cancelled midway releases the keys and
 buttons it pressed.
 
-The port's planners are pinned to myuri 5.1.0 by golden traces recorded from the JS library, and
+The port's planners are pinned to myuri 5.1.6 by golden traces recorded from the JS library, and
 the whole humanized scenario of `browser/tests/humanize/sequence-default.json` (myuri's own parts,
 seed 1234) is pinned against the Python and TypeScript launchers. Their other shared scenario,
 `sequence.json`, is not, because it needs caller-replaced parts, `fill`, `position=` and `trial=`,

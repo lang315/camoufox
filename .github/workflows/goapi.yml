@@ -8,7 +8,8 @@ on:
       - 'browser/additions/**'
       - 'browser/settings/properties.json'
       - 'browser/bundle/fontconfig/**'
-      - 'python/src/camoufox/fonts.json'
+      - 'python/src/camoufox/font-lists.json'
+      - 'python/src/camoufox/essential-fonts.json'
       - 'browser/tests/humanize/sequence-default.json'
       - '.github/workflows/goapi.yml'
   pull_request:
@@ -19,7 +20,8 @@ on:
       - 'browser/additions/**'
       - 'browser/settings/properties.json'
       - 'browser/bundle/fontconfig/**'
-      - 'python/src/camoufox/fonts.json'
+      - 'python/src/camoufox/font-lists.json'
+      - 'python/src/camoufox/essential-fonts.json'
       # humanize_sequence_test.go plays the scenario the launchers recorded here.
       - 'browser/tests/humanize/sequence-default.json'
       - '.github/workflows/goapi.yml'

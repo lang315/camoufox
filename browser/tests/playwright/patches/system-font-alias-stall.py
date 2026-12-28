@@ -1,7 +1,7 @@
 """
-Verify no macOS font base makes font fallback pay for one face many times.
+Verify no macOS font list makes font fallback pay for one face many times.
 
-A base in font-bases.json is a list of family names the browser claims. Several
+A list in font-lists.json is the family names the browser claims. Several
 names can name the same physical face -- macOS exposes its UI font under a
 localized name per language, and all of them live in that font's `name` table --
 and the masked font list hands each one to the browser as a family of its own.
@@ -25,9 +25,9 @@ reports then. The verdict is a ratio against a control launch that claims the
 system face exactly once, so it reads how many times a base pays for that face
 and not how fast the runner is.
 
-What PASS means: no macOS base blocks the page MAX_RATIO times as long as a
-list that claims the system face once does, and every base claims it exactly
-once. The second half is the cause itself, counted: a name claims the system
+What PASS means: no macOS list blocks the page MAX_RATIO times as long as a
+list that claims the system face once does, and none claims it more than once
+(the recorded lists do not name it at all). The second half is the cause itself, counted: a name claims the system
 face when it sets three strings to the same widths as "System Font" and not as
 monospace. On this fork's builds, which resolve fallback while they lay the page
 out, the stall alone separates the sonoma base of #832 from a healthy one by only
@@ -62,7 +62,7 @@ PAGE = """<!doctype html><meta charset="utf-8"><body>
 <span id="sentinel">&#x1E900;&#x1E901;</span>
 <span id="adlam" style="font-family: 'Noto Sans Adlam', monospace">&#x1E900;&#x1E901;</span>
 <span id="system" style="font-family: 'System Font', monospace">mmmmmmmmmmlli10OQ@#</span>
-<span id="mono" style="font-family: monospace">mmmmmmmmmmlli10OQ@#</span>
+<span id="mono" style="font-family: 'No Such Family', monospace">mmmmmmmmmmlli10OQ@#</span>
 <script>
 const width = id => document.getElementById(id).getBoundingClientRect().width;
 const resolved = () => width('sentinel') === width('adlam');
@@ -82,22 +82,27 @@ let last = start, longest = start - first;
 </script>"""
 
 
+# Two names of 42__SFNS.ttf, which the count must tell from one.
+SYSTEM_FACE = ["System Font", "Systemschrift"]
+
+
 def lists():
-    """The control, then each macOS base's claimed list as a launch builds it.
+    """The control, then each macOS list a launch can draw.
 
     The control claims the system face once, next to the essential Noto
     families: enough families that fallback waits for their cmaps, as it does
-    for a base, and none that names the system face again.
+    for a drawn list, and none that names the system face again.
     """
-    bases = json.loads((CAMOUFOX / "font-bases.json").read_text(encoding="utf-8"))["mac"]
+    recorded = json.loads((CAMOUFOX / "font-lists.json").read_text(encoding="utf-8"))["mac"]
     essential = json.loads((CAMOUFOX / "essential-fonts.json").read_text(encoding="utf-8"))["mac"]
-    control = ["System Font"] + [f for f in essential if f.startswith("Noto ")]
-    return [("control", control)] + [(b["id"], sorted(set(b["fonts"]) | set(essential))) for b in bases]
+    control = SYSTEM_FACE[:1] + [f for f in essential if f.startswith("Noto ")]
+    return [("control", control)] + [(f"list {i}", entry["fonts"]) for i, entry in enumerate(recorded)]
 
 
 # Names whose rendering of three strings equals the system face's, and is not the
-# monospace fallback's. A name nothing resolves falls to monospace, so it never counts.
-ALIASES = """(names) => {
+# monospace fallback's. The face is measured in the control launch, because a list that
+# does not claim "System Font" cannot measure it. A name nothing resolves falls to monospace, so it never counts.
+ALIASES = """([names, controlWidths]) => {
   const probes = ["mmmmmmmmmmlli10OQ@#", "WWWW iiii 0123456789 gjpqy", "The quick brown fox"];
   const span = document.createElement("span");
   span.style.whiteSpace = "pre";
@@ -108,16 +113,19 @@ ALIASES = """(names) => {
     return span.getBoundingClientRect().width;
   });
   const same = (a, b) => a.every((x, i) => x === b[i]);
-  const system = widths("'System Font', monospace"), mono = widths("monospace");
-  return names.filter(n => {
+  const system = controlWidths || widths("'System Font', monospace");
+  // Not a bare monospace: Firefox sets that at 13px, not 16px.
+  const mono = widths("'No Such Family', monospace");
+  const count = names.filter(n => {
     const w = widths(`"${n}", monospace`);
     return same(w, system) && !same(w, mono);
   }).length;
+  return {count, system};
 }"""
 
 
-async def measure(fonts):
-    """The page's longest unresponsive interval while fallback resolves, in ms."""
+async def measure(fonts, system=None):
+    """The page's longest unresponsive interval while fallback resolves, in ms, and the names of the system face."""
     from camoufox.async_api import AsyncCamoufox
 
     async with AsyncCamoufox(**launch_kwargs(os="macos", config={"fonts": fonts}, i_know_what_im_doing=True)) as browser:
@@ -128,38 +136,44 @@ async def measure(fonts):
             "() => document.documentElement.dataset.result", timeout=DEADLINE_MS, polling=250
         )
         result = json.loads(await handle.json_value())
-        result["aliases"] = await page.evaluate(ALIASES, fonts)
-    if not result["systemFont"]:
-        raise SystemExit("FAIL: 'System Font' is not installed, so nothing here pays for the "
-                         "system face (is the font bundle staged?)")
+        counted = await page.evaluate(ALIASES, [fonts, system])
+        result["aliases"], result["system"] = counted["count"], counted["system"]
     return result
 
 
 async def main():
     failures = []
-    control = None
+    control = system = None
     for name, fonts in lists():
-        result = await measure(fonts)
+        result = await measure(fonts, system)
         if control is None:
-            control = result["longest"]
+            if not result["systemFont"]:
+                print("  FAIL: 'System Font' is not installed, so the control does not pay for the "
+                      "system face (is the font bundle staged?)")
+                return 1
+            control, system = result["longest"], result["system"]
             print(f"  control: longest block {control:.0f}ms ({len(fonts)} fonts claimed, "
                   f"resolved at {result['resolvedAt']:.0f}ms, {result['aliases']} name for the system face)")
             if result["aliases"] != 1:
                 print("  FAIL: the control must claim the system face once; the alias count reads "
                       f"{result['aliases']}, so it counts nothing")
                 return 1
+            twice = await measure(SYSTEM_FACE + fonts[1:], system)
+            if twice["aliases"] != 2:
+                print(f"  FAIL: a list with two names of the system face counts {twice['aliases']}, not 2")
+                return 1
             continue
         ratio = result["longest"] / control
-        bad = ratio >= MAX_RATIO or result["aliases"] != 1
+        bad = ratio >= MAX_RATIO or result["aliases"] > 1
         print(f"  {'FAIL' if bad else 'ok'} {name}: longest block {result['longest']:.0f}ms, {ratio:.1f}x the control "
               f"({len(fonts)} fonts claimed, resolved at {result['resolvedAt']:.0f}ms), "
               f"{result['aliases']} name(s) for the system face")
         if bad:
             failures.append(name)
     if failures:
-        print(f"  FAIL: {', '.join(failures)} stalled the page {MAX_RATIO:.0f}x as long as the control or did not claim the system face exactly once")
+        print(f"  FAIL: {', '.join(failures)} stalled the page {MAX_RATIO:.0f}x as long as the control or claimed the system face more than once")
         return 1
-    print(f"  PASS: no macOS base blocked the page {MAX_RATIO:.0f}x as long as the control, and each claims the system face once")
+    print(f"  PASS: no macOS list blocked the page {MAX_RATIO:.0f}x as long as the control, and none claims the system face more than once")
     return 0
 
 

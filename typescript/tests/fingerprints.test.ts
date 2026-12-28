@@ -36,7 +36,6 @@ import {
 	setMediaDevicesDefaults,
 	speechdVoices,
 	versionlessUa,
-	WINDOWS_11_MARKER_FONTS,
 } from "../src/fingerprints.js";
 import { parsePyJson } from "../src/index.js";
 import { LOCAL_DATA } from "../src/paths.js";
@@ -524,7 +523,7 @@ describe("voices (test_voices.py)", () => {
 		});
 	}
 
-	it("draws Linux voices for the font release (test_linux_voices_follow_the_font_release)", () => {
+	it("draws Linux voices of one Ubuntu release (test_voices.py)", () => {
 		for (let seed = 0; seed < 20; seed++) {
 			const count = generateRandomVoiceSubset("linux", null, seed).length;
 			expect([13362, 14805]).toContain(count);
@@ -596,167 +595,78 @@ describe("voices (test_voices.py)", () => {
 	});
 });
 
-describe("font distribution (test_font_distribution.py)", () => {
-	const OS_KEYS: Record<string, string> = {
-		windows: "win",
-		macos: "mac",
-		linux: "lin",
-	};
+describe("a drawn font list is one recorded list (test_font_distribution.py)", () => {
 	const N = 1500;
-	const BASES = data("font-bases.json");
-	const GROUPS = data("font-groups.json");
-	const REPORTABLE = data("fonts.json");
-	const samples: Record<string, Set<string>[]> = {};
-	for (const os of Object.keys(OS_KEYS)) {
-		samples[os] = Array.from(
-			{ length: N },
-			(_, i) => new Set(generateRandomFontSubset(os, i)),
-		);
-	}
-	const tolerance = (p: number, n = N, sigmas = 5.0, floor = 0.03) =>
-		Math.max(floor, sigmas * Math.sqrt(Math.max(p * (1 - p), 1e-6) / n));
-	const union = (sets: Iterable<string>[]) => {
-		const out = new Set<string>();
-		for (const s of sets) for (const x of s) out.add(x);
-		return out;
-	};
-	it("a Linux draw claims Calibri and Cambria only with their metric targets (#318)", () => {
-		for (const [alias, target] of [
-			["Calibri", "Carlito"],
-			["Cambria", "Caladea"],
-		]) {
-			expect(
-				samples.linux.some((f) => f.has(alias)),
-				`${alias} is never claimed (else VACUOUS)`,
-			).toBe(true);
-			const stray = samples.linux.filter(
-				(f) => f.has(alias) && !f.has(target),
-			).length;
-			expect(stray, `${alias} without ${target}`).toBe(0);
-		}
-	});
-	const unitExclusive = (osKey: string, unit: any) => {
-		const others = union(
-			GROUPS[osKey]
-				.filter((u: any) => u.id !== unit.id)
-				.map((u: any) => u.fonts),
-		);
-		const inBase = union(BASES[osKey].map((b: any) => b.fonts));
-		return new Set<string>(
-			unit.fonts.filter((f: string) => !others.has(f) && !inBase.has(f)),
-		);
-	};
-
-	for (const os of Object.keys(OS_KEYS)) {
-		const key = OS_KEYS[os];
-		it(`${os}: every draw contains one complete base`, () => {
-			const bases = BASES[key].map((b: any) => new Set<string>(b.fonts));
-			samples[os].forEach((fonts, i) => {
-				const ok = bases.some((b: Set<string>) =>
-					[...b].every((f) => fonts.has(f)),
-				);
-				expect(ok, `draw #${i}`).toBe(true);
-			});
-		});
-
-		it(`${os}: base weights and unit probabilities match the manifest`, () => {
-			const bases = BASES[key];
-			if (bases.length >= 2) {
-				for (const b of bases) {
-					const others = union(
-						bases.filter((o: any) => o.id !== b.id).map((o: any) => o.fonts),
-					);
-					const ex = b.fonts.filter((f: string) => !others.has(f));
-					if (!ex.length) continue;
-					const seen =
-						samples[os].filter((fonts) => ex.every((f: string) => fonts.has(f)))
-							.length / N;
-					expect(Math.abs(seen - b.weight), `base ${b.id}`).toBeLessThanOrEqual(
-						tolerance(b.weight),
-					);
-				}
+	const LISTS = data("font-lists.json");
+	const key = (fonts: string[]) => fonts.join("\n");
+	for (const [os, osKey] of [
+		["windows", "win"],
+		["macos", "mac"],
+		["linux", "lin"],
+	]) {
+		it(`${os}: every draw is a recorded list, at its weight`, () => {
+			const seen = new Map<string, number>(
+				LISTS[osKey].map((entry: any) => [key(entry.fonts), 0]),
+			);
+			for (let i = 0; i < N; i++) {
+				const drawn = key(generateRandomFontSubset(os, i));
+				expect(seen.has(drawn), `seed ${i}`).toBe(true);
+				seen.set(drawn, (seen.get(drawn) as number) + 1);
 			}
-			let checked = 0;
-			for (const unit of GROUPS[key]) {
-				if (unit.requiresLocale) continue;
-				const ex = unitExclusive(key, unit);
-				if (!ex.size) continue;
-				const hits = samples[os].filter((fonts) =>
-					[...ex].some((f) => fonts.has(f)),
-				).length;
-				checked++;
-				expect(
-					Math.abs(hits / N - unit.prob),
-					`unit ${unit.id}`,
-				).toBeLessThanOrEqual(tolerance(unit.prob));
-			}
-			expect(checked).toBeGreaterThan(0);
-		});
-
-		it(`${os}: bundles are all-or-nothing, a-la-carte units piecemeal`, () => {
-			let alacarte = 0;
-			for (const unit of GROUPS[key]) {
-				const ex = unitExclusive(key, unit);
-				if (unit.kind === "bundle" && ex.size >= 2) {
-					for (const fonts of samples[os]) {
-						const present = [...ex].filter((f) => fonts.has(f)).length;
-						expect(
-							present === 0 || present === ex.size,
-							`bundle ${unit.id}`,
-						).toBe(true);
-					}
-				}
-				if (unit.kind === "alacarte" && ex.size >= 4) {
-					alacarte++;
-					const counts = new Set(
-						samples[os].map(
-							(fonts) => [...ex].filter((f) => fonts.has(f)).length,
-						),
-					);
-					expect(
-						[...counts].some((c) => c > 0 && c < ex.size),
-						`alacarte ${unit.id}`,
-					).toBe(true);
-				}
-			}
-			expect(alacarte).toBeGreaterThan(0);
-		});
-
-		it(`${os}: draws vary, stay renderable, repeat per seed, never duplicate`, () => {
-			const lists = samples[os].map((s) => [...s].sort().join("\n"));
-			const counts = new Map<string, number>();
-			for (const l of lists) counts.set(l, (counts.get(l) ?? 0) + 1);
-			expect(counts.size).toBeGreaterThanOrEqual(50);
-			expect(Math.max(...counts.values()) / N).toBeLessThanOrEqual(0.5);
-			expect(
-				new Set(samples[os].map((s) => s.size)).size,
-			).toBeGreaterThanOrEqual(5);
-			const pool = new Set<string>(REPORTABLE[key]);
-			for (const fonts of samples[os]) {
-				for (const f of fonts) expect(pool.has(f), f).toBe(true);
-			}
-			for (const seed of [1, 7, 99]) {
-				expect(generateRandomFontSubset(os, seed)).toEqual(
-					generateRandomFontSubset(os, seed),
-				);
-			}
-			for (let i = 0; i < 200; i++) {
-				const list = generateRandomFontSubset(os, i);
-				expect(new Set(list).size).toBe(list.length);
+			for (const { p, fonts } of LISTS[osKey]) {
+				const slack = 5 * Math.sqrt((p * (1 - p)) / N) + 1 / N;
+				const share = (seen.get(key(fonts)) as number) / N;
+				expect(Math.abs(share - p), `p=${p}`).toBeLessThanOrEqual(slack);
 			}
 		});
 	}
 
-	it("every Windows identity presents Windows 11", () => {
-		for (let i = 0; i < 50; i++) {
-			const fonts = new Set(generateRandomFontSubset("windows", i));
-			for (const f of WINDOWS_11_MARKER_FONTS) expect(fonts.has(f)).toBe(true);
+	it("Linux voices are the release the drawn list shows", () => {
+		const releaseOf = new Map<string, string>(
+			LISTS.lin.map((entry: any) => [key(entry.fonts), entry.release]),
+		);
+		const { releases } = data("voice-manifests.json").lin;
+		const drawn = new Set<string>();
+		for (let i = 0; i < N; i++) {
+			const release = releaseOf.get(
+				key(generateRandomFontSubset("linux", i)),
+			) as string;
+			drawn.add(release);
+			expect(drawVoiceConfig("linux", null, i)["voices:speechd"]).toEqual(
+				releases[release].speechd,
+			);
 		}
+		expect(drawn).toEqual(new Set(Object.keys(releases)));
 	});
 
-	it("a native identity claims only the OS base", () => {
-		const native = generateRandomFontSubset("linux", 0, true);
-		expect(native).toEqual(generateRandomFontSubset("linux", 99, true));
+	it("a caller cannot change the recorded list", () => {
+		generateRandomFontSubset("windows", 1).push("My Font");
+		expect(generateRandomFontSubset("windows", 1)).not.toContain("My Font");
+	});
+
+	it("an identity draws the same list every time", () => {
+		const draws = () =>
+			["windows", "macos", "linux"].map((os) =>
+				Array.from({ length: 50 }, (_, i) => generateRandomFontSubset(os, i)),
+			);
+		expect(draws()).toEqual(draws());
+	});
+
+	it("a native identity claims its OS's essential fonts", () => {
+		const essential = data("essential-fonts.json");
+		const windows11 = data("launcher-constants.json").windows11MarkerFonts;
+		const native = (os: string) => generateRandomFontSubset(os, 0, true);
+		expect(native("macos").sort()).toEqual([...essential.mac].sort());
+		// A Windows host without Windows 11's fonts leaves those out.
+		expect([...new Set([...native("windows"), ...windows11])].sort()).toEqual(
+			[...new Set([...essential.win, ...windows11])].sort(),
+		);
+	});
+
+	it("a native identity does not depend on the seed", () => {
+		expect(generateRandomFontSubset("macos", 0, true)).toEqual(
+			generateRandomFontSubset("macos", 99, true),
+		);
 	});
 });
 

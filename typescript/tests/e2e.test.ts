@@ -30,6 +30,7 @@ import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
+import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -369,6 +370,78 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 		};
 	});
 
+	// #795; the Python launcher's twin is e2e/journeys/test_11_click_in_frames.py.
+	it("a humanized click reaches an element in a frame", async () => {
+		const count =
+			'onclick="this.dataset.clicks = +(this.dataset.clicks || 0) + 1"';
+		const at = "position:absolute;left:40px;top:40px;width:300px;border:0";
+		const frame = (style: string, button: string) =>
+			`<iframe style="${style}" srcdoc="${`<body style=margin:0><button id=hit ${count} style='${button}'>in the frame</button>`.replaceAll('"', "&quot;")}"></iframe>`;
+		const behind = `<button id="behind" ${count} style="position:absolute;left:0;top:200px;width:500px;height:350px">behind</button>`;
+		const bodies = {
+			"100 px from the page's corner": frame(
+				"position:absolute;left:100px;top:100px;width:300px;height:200px;border:0",
+				"position:absolute;left:100px;top:60px;width:80px;height:20px",
+			),
+			short: frame(`${at};height:36px`, "width:200px;height:120px"),
+			"cut off": `${behind}<div style="${at};height:150px;overflow:auto">${frame("width:280px;height:800px;border:0", "position:absolute;left:20px;top:300px;width:200px;height:40px")}</div>`,
+		};
+		const browser: any = await quietly(() =>
+			mods.sync.Camoufox({ ...kwargsFor("fpgen_linux_de"), humanize: true }),
+		);
+		try {
+			const page = await browser.newPage();
+			for (const [name, body] of Object.entries(bodies)) {
+				await page.goto(url);
+				await page.setContent(body);
+				const hit = page.frameLocator("iframe").locator("#hit");
+				await hit.click({ timeout: 10_000 });
+				expect(await hit.getAttribute("data-clicks"), name).toBe("1");
+				expect(
+					await page.locator("#behind[data-clicks]").count(),
+					`${name}: the page behind`,
+				).toBe(0);
+			}
+		} finally {
+			await browser.close();
+		}
+	}, 120_000);
+
+	it("a humanized click and fill work in a frame that myuri cannot judge", async () => {
+		const count =
+			'onclick="this.dataset.clicks = +(this.dataset.clicks || 0) + 1"';
+		const at = "position:absolute;left:200px;width:80px";
+		const inner = `<input id=field ${count} style='${at};top:100px'><button id=hit ${count} style='${at};top:150px;height:40px'>whole</button>`;
+		const frame = (style = "") =>
+			`<iframe style="width:300px;height:200px;border:0;${style}" srcdoc="${inner.replaceAll('"', "&quot;")}"></iframe>`;
+		const bodies = {
+			"in a closed shadow root": `<div><template shadowrootmode="closed">${frame()}</template></div>`,
+			"scaled up": frame("transform:scale(2);transform-origin:0 0"),
+			"in an inline span with overflow": `<span style="overflow:hidden">${frame()}</span>`,
+			"in display:contents with overflow": `<div style="display:contents;overflow:hidden">${frame()}</div>`,
+		};
+		const browser: any = await quietly(() =>
+			mods.sync.Camoufox({ ...kwargsFor("fpgen_linux_de"), humanize: true }),
+		);
+		try {
+			const page = await browser.newPage();
+			for (const [name, body] of Object.entries(bodies)) {
+				await page.goto(url);
+				await page.setContent(body);
+				const root = page.frames()[1];
+				await root.locator("#hit").click({ timeout: 10_000 });
+				await root.locator("#field").fill("hi", { timeout: 10_000 });
+				for (const id of ["#hit", "#field"])
+					expect(
+						await root.locator(id).getAttribute("data-clicks"),
+						`${name}: ${id}`,
+					).toBe("1");
+			}
+		} finally {
+			await browser.close();
+		}
+	}, 120_000);
+
 	for (const identity of Object.keys(IDENTITIES)) {
 		describe(identity, () => {
 			it("builds the same CAMOU_CONFIG as Python", async () => {
@@ -680,3 +753,97 @@ describe.runIf(ENABLED)("e2e: the TS launcher drives a real Camoufox", () => {
 		});
 	}
 });
+
+/** A SOCKS5 proxy that wants `user`/`password` and answers CONNECT with a page. */
+async function authSocks5(user: string, password: string) {
+	const rejected: string[] = [];
+	const server = net.createServer((socket) => {
+		let buffer = Buffer.alloc(0);
+		let step = 0;
+		socket.on("error", () => {});
+		socket.on("data", (chunk) => {
+			buffer = Buffer.concat([buffer, chunk]);
+			if (step === 0 && buffer.length >= 2 + buffer[1]) {
+				buffer = buffer.subarray(2 + buffer[1]);
+				step = 1;
+				socket.write(Buffer.from([5, 2]));
+			} else if (step === 1 && buffer.length >= 3) {
+				const u = buffer[1];
+				const p = buffer[2 + u];
+				if (p === undefined || buffer.length < 3 + u + p) return;
+				const sent = [
+					buffer.subarray(2, 2 + u),
+					buffer.subarray(3 + u, 3 + u + p),
+				];
+				const ok = sent.join() === [user, password].join();
+				buffer = buffer.subarray(3 + u + p);
+				step = 2;
+				if (!ok) rejected.push(String(sent[0]));
+				socket.write(Buffer.from([1, ok ? 0 : 1]));
+				if (!ok) socket.end();
+			} else if (step === 2 && buffer.length >= 5) {
+				buffer = Buffer.alloc(0);
+				step = 3;
+				socket.write(Buffer.from([5, 0, 0, 1, 0, 0, 0, 0, 0, 0]));
+			} else if (step === 3 && buffer.includes("\r\n\r\n")) {
+				step = 4;
+				socket.end(
+					"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nConnection: close\r\n" +
+						`Content-Length: 24\r\n\r\n<title>proxied</title>\r\n`,
+				);
+			}
+		});
+	});
+	await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+	const { port } = server.address() as AddressInfo;
+	return { server, rejected, url: `socks5://127.0.0.1:${port}` };
+}
+
+describe.runIf(ENABLED)(
+	"e2e: a persistent context behind SOCKS5 with credentials",
+	() => {
+		it.each([
+			["right", "pw", true],
+			["wrong", "nope", false],
+		])(
+			"with the %s password (#880)",
+			async (_, password, loads) => {
+				const { Camoufox } = await import("../src/sync_api.js");
+				const proxy = await authSocks5("user", "pw");
+				const profile = fs.mkdtempSync(
+					path.join(os.tmpdir(), "camoufox-e2e-proxy-"),
+				);
+				try {
+					const context: any = await quietly(() =>
+						Camoufox({
+							executable_path: EXECUTABLE,
+							headless: true,
+							geoip: false,
+							i_know_what_im_doing: true,
+							persistent_context: true,
+							user_data_dir: profile,
+							proxy: { server: proxy.url, username: "user", password },
+						}),
+					);
+					try {
+						const page = await context.newPage();
+						const load = page.goto("http://auth.test/", { timeout: 15000 });
+						if (loads) {
+							await load;
+							expect(await page.title()).toBe("proxied");
+						} else {
+							await expect(load).rejects.toThrow();
+							expect(proxy.rejected).toContain("user");
+						}
+					} finally {
+						await context.close();
+					}
+				} finally {
+					proxy.server.close();
+					fs.rmSync(profile, { recursive: true, force: true });
+				}
+			},
+			120_000,
+		);
+	},
+);

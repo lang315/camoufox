@@ -7,7 +7,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, is_dataclass
 from pathlib import Path
 from random import Random, choice, randint, randrange
-from typing import AbstractSet, Any, Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import AbstractSet, Any, Dict, FrozenSet, List, Optional, Tuple
 
 from camoufox._warnings import WARNINGS_DATA, FallbackWarning, LeakWarning, _warn_from_caller
 from camoufox.coherence import BROWSER_CHROME_HEIGHT, MIN_DESKTOP_SCREEN_WIDTH, cores_fit_cpu, cores_fit_os, fit_core_count, hardware_cpu, intel_mac_conditions, platform_to_os, refuse_empty_identity
@@ -93,56 +93,15 @@ PRESETS_V150_FILE = Path(__file__).parent / 'fingerprint-presets-v150.json'
 PRESETS_V150_MIN_FF = 149
 _PRESETS_CACHE: Dict[Path, Dict] = {}
 
-# CreepJS OS marker fonts used for OS detection, always added back after the
-# draw. Every name must be in fonts.json for its OS (browser/scripts/verify-fonts.py
-# checks): a marker the bundle cannot render would be a reverse leak. On Linux
-# the first three are also the families browser/bundle/fontconfig/linux/fonts.conf
-# resolves sans-serif / serif / monospace to, so an identity without them would
-# have no face behind any CSS generic; Arimo / Cousine / Tinos stay because a
-# real Ubuntu answers "present" for them via its metric aliases.
-_MACOS_MARKER_FONTS: List[str] = LAUNCHER_CONSTANTS['markerFonts']['mac']
-_LINUX_MARKER_FONTS: List[str] = LAUNCHER_CONSTANTS['markerFonts']['lin']
-_WINDOWS_MARKER_FONTS: List[str] = LAUNCHER_CONSTANTS['markerFonts']['win']
-
-
-def _ensure_marker_fonts(fonts: List[str], markers: List[str]) -> None:
-    """Add any missing marker fonts to the font list (in-place)."""
-    existing = set(fonts)
-    for m in markers:
-        if m not in existing:
-            fonts.append(m)
-
-
-# OS font lists loaded from fonts.json
-_OS_FONTS_CACHE: Optional[Dict[str, List[str]]] = None
-
-def _load_os_fonts() -> Dict[str, List[str]]:
-    """Load the full OS font lists from fonts.json."""
-    global _OS_FONTS_CACHE
-    if _OS_FONTS_CACHE is not None:
-        return _OS_FONTS_CACHE
-    fonts_path = os.path.join(os.path.dirname(__file__), 'fonts.json')
-    with open(fonts_path, 'rb') as f:
-        import orjson
-        _OS_FONTS_CACHE = orjson.loads(f.read())
-    return _OS_FONTS_CACHE
-
-
-# Each OS's base font set: every family a stock install ships, intersected with
-# the bundle, so it is always reported in full and never subsetted. Regenerate
-# essential-fonts.json with fonts.json (`browser/scripts/gen-fonts-json.py
-# --print-bases`). On Windows it includes the GDI-substitution and Light /
-# Semilight names fonts.conf rewrites unconditionally: they render, so they
-# must be reported.
+# What an identity on its host's own macOS or Windows claims: the families every
+# version of that OS ships (browser/scripts/gen-fonts-json.py). On Windows it
+# includes the GDI-substitution and Light / Semilight names, which render there.
 with open(os.path.join(os.path.dirname(__file__), 'essential-fonts.json'), 'rb') as _f:
-    _ESSENTIAL = json.loads(_f.read())
-_ESSENTIAL_FONTS_WINDOWS: List[str] = _ESSENTIAL['win']
-_ESSENTIAL_FONTS_MACOS: List[str] = _ESSENTIAL['mac']
-_ESSENTIAL_FONTS_LINUX: List[str] = _ESSENTIAL['lin']
+    _ESSENTIAL: Dict[str, List[str]] = json.loads(_f.read())
 
-# Fonts only a Windows 11 base has (verified on a stock Windows 11, build
-# 26200.9457). Every drawn Windows identity is Windows 11 and has them; the rest
-# of the identity (overlay scrollbars in utils.launch_options) must agree.
+# Fonts that present Windows 11 (verified on a stock Windows 11, build
+# 26200.9457): a list with one of them gets its overlay scrollbars
+# (utils.launch_options), and a native identity on Windows 10 claims none.
 WINDOWS_11_MARKER_FONTS = frozenset(LAUNCHER_CONSTANTS['windows11MarkerFonts'])
 
 
@@ -242,113 +201,31 @@ def _rng(seed: Optional[int]) -> Random:
     return Random(seed) if seed is not None else Random()
 
 
-_FONT_GROUPS_CACHE: Optional[Dict[str, List[Dict[str, Any]]]] = None
+_FONT_LISTS_CACHE: Optional[Dict[str, List[Dict[str, Any]]]] = None
 
 
-def _load_font_groups() -> Dict[str, List[Dict[str, Any]]]:
-    """The addition units per OS (font-groups.json, generated from the manifest
-    by browser/scripts/gen-font-groups.py). Each entry is
-
-        {"id", "kind", "prob", "fonts", ["requiresLocale"], ["sizes"]}
-
-    and carries its OWN real-world probability, because that is what makes a
-    drawn machine plausible: Office is on ~60% of Windows boxes and the
-    Pan-European supplemental pack on ~2.8%, and a draw that treated them alike
-    would put a font nobody has on a third of its identities."""
-    global _FONT_GROUPS_CACHE
-    if _FONT_GROUPS_CACHE is None:
-        path = os.path.join(os.path.dirname(__file__), 'font-groups.json')
-        try:
-            with open(path, 'rb') as f:
-                _FONT_GROUPS_CACHE = json.loads(f.read())
-        except (OSError, ValueError) as e:
-            FallbackWarning.warn(
-                'Reading font-groups.json', 'an OS-version base with no font additions', e
-            )
-            _FONT_GROUPS_CACHE = {}
-    return _FONT_GROUPS_CACHE
+def _load_font_lists() -> Dict[str, List[Dict[str, Any]]]:
+    """The recorded Firefox font lists per OS (font-lists.json, written by
+    browser/scripts/gen-fonts-json.py): `p`, `fonts`, and on Linux the Ubuntu
+    `release` whose voices go with the list."""
+    global _FONT_LISTS_CACHE
+    if _FONT_LISTS_CACHE is None:
+        with open(os.path.join(os.path.dirname(__file__), 'font-lists.json'), 'rb') as f:
+            _FONT_LISTS_CACHE = json.loads(f.read())
+    return _FONT_LISTS_CACHE
 
 
-_FONT_BASES_CACHE: Optional[Dict[str, List[Dict[str, Any]]]] = None
-
-
-def _load_font_bases() -> Dict[str, List[Dict[str, Any]]]:
-    """The OS-VERSION bases per OS (font-bases.json, same generator).
-
-    One machine runs one OS version and has that version's whole default font
-    set, so a base is drawn entire, by weight, and never subsetted. Windows 11's
-    base happens to be Windows 10's plus a few families, but macOS 26's is not a
-    superset of Sonoma's -- Apple renamed Kefa to "Kefa III", added PingFang MO
-    and respelled several Noto families (measured on macOS 26.6.2, build 25G83)
-    -- so they are alternatives, not a core plus extras."""
-    global _FONT_BASES_CACHE
-    if _FONT_BASES_CACHE is None:
-        path = os.path.join(os.path.dirname(__file__), 'font-bases.json')
-        try:
-            with open(path, 'rb') as f:
-                _FONT_BASES_CACHE = json.loads(f.read())
-        except (OSError, ValueError) as e:
-            FallbackWarning.warn(
-                'Reading font-bases.json', 'only the always-present core fonts as its OS base', e
-            )
-            _FONT_BASES_CACHE = {}
-    return _FONT_BASES_CACHE
-
-
-def _pick_release(os_key: str, rng: Any) -> Optional[Dict[str, Any]]:
-    """Draw the OS version a machine runs (a font-bases.json entry) by its
-    real-world weight. It is the identity's first draw, so the font list and
-    the voice list -- both drawn from the same seed -- land on the same
-    version."""
-    bases = _load_font_bases().get(os_key) or []
-    if not bases:
-        return None
-    roll = rng.random()
+def _pick_font_list(os_key: str, seed: Optional[int]) -> Dict[str, Any]:
+    """The recorded list an identity has, drawn by its weight. The fonts and the
+    Linux voices both call it with the identity's seed, so they are one machine's."""
+    lists = _load_font_lists()[os_key]
+    roll = _rng(seed).random()
     cumulative = 0.0
-    for base in bases:
-        cumulative += base.get('weight', 0.0)
+    for entry in lists:
+        cumulative += entry['p']
         if roll < cumulative:
-            return base
-    return bases[-1]
-
-
-def _draw_units(os_key: str, rng: Any, exclude: Set[str],
-                locale: Optional[str] = None) -> List[str]:
-    """The additions this machine has, each unit judged on its own probability.
-
-    A "bundle" unit is all-or-nothing: the software either installed its fonts
-    or it did not. An "alacarte" unit is a category people install piecemeal, so
-    it first has to be present at all and then contributes `sizes` of its
-    members -- which is what stops a draw from reporting all 32 web fonts or
-    none, neither of which is what a real machine looks like.
-    """
-    out: List[str] = []
-    for unit in _load_font_groups().get(os_key, []):
-        required = unit.get('requiresLocale')
-        if required and not (locale or '').lower().startswith(required.lower()):
-            # e.g. the Traditional-Chinese supplemental pack is on ~90% of zh-TW
-            # machines and essentially no others; claiming it on an en-US
-            # identity is the kind of mismatch a WAF checks for.
-            continue
-        if rng.random() >= unit.get('prob', 0.0):
-            continue
-        members = [f for f in unit['fonts'] if f not in exclude]
-        if not members:
-            continue
-        if unit['kind'] == 'alacarte':
-            sizes = unit.get('sizes') or [{'n': len(members), 'w': 1.0}]
-            roll = rng.random() * sum(s['w'] for s in sizes)
-            cumulative = 0.0
-            count = sizes[-1]['n']
-            for size in sizes:
-                cumulative += size['w']
-                if roll < cumulative:
-                    count = size['n']
-                    break
-            count = max(1, min(count, len(members)))
-            members = rng.sample(members, count)
-        out.extend(members)
-    return out
+            return entry
+    return lists[-1]
 
 
 def _host_has_variant_fonts(target_os: str) -> bool:
@@ -365,87 +242,22 @@ def _generate_random_font_subset(
     target_os: str,
     seed: Optional[int] = None,
     native: bool = False,
-    locale: Optional[str] = None,
 ) -> List[str]:
     """
-    Generate the font list of one plausible machine of the given OS.
-
-    A real machine is one OS-version base plus whatever software the owner
-    installed, so that is how this draws: one base by weight, in full and never
-    subsetted, then each addition unit independently at its own measured
-    probability (font-groups.json). The marker fonts are ensured last.
-
-    `locale` gates the units a manifest marks `requiresLocale` -- the
-    Traditional-Chinese supplemental pack is on ~90% of zh-TW machines and
-    almost no others, so claiming it on an en-US identity is a mismatch a WAF
-    can check.
+    The font list of one real machine of the given OS: a whole list recorded from
+    Firefox there, never changed (ci/tribal-rules.yml, font-lists-are-recorded-whole).
 
     `native`: the identity is the host's own OS (macOS / Windows), where the
-    browser uses the real system fonts and not the bundle. Only the OS base
-    is claimed then: an "addition" the host does not have would be listed but
-    fall back when measured, which a page can see (measured 2026-09-14 on a
-    stock Mac mini: Fira Code / Lato claimed, rendered as Menlo).
+    browser uses the real system fonts and not the bundle. Only what every
+    version of the OS ships is claimed then: a recorded list names families the
+    host may lack, which would be listed but fall back when measured.
     """
-    rng = _rng(seed)
-    os_fonts_data = _load_os_fonts()
     os_key = OS_KEYS.get(target_os, 'mac')
-    full_list = os_fonts_data.get(os_key, os_fonts_data.get('mac', []))
-
-    if target_os == 'windows':
-        essential = set(_ESSENTIAL_FONTS_WINDOWS)
-        markers = _WINDOWS_MARKER_FONTS
-    elif target_os == 'linux':
-        essential = set(_ESSENTIAL_FONTS_LINUX)
-        markers = _LINUX_MARKER_FONTS
-    else:
-        essential = set(_ESSENTIAL_FONTS_MACOS)
-        markers = _MACOS_MARKER_FONTS
-
     if native:
-        result = [f for f in full_list if f in essential]
-        result.extend(sorted(f for f in essential if f not in set(full_list)))
-        # A native identity may run on a Windows 10 host, which cannot render
-        # the Windows 11 families the base carries.
-        if target_os == 'windows' and not _host_has_variant_fonts(target_os):
-            result = [f for f in result if f not in WINDOWS_11_MARKER_FONTS]
-        return result
-
-    # One machine runs one OS version, and has that version's default font set
-    # in full -- so the base is drawn whole, by weight, and never subsetted.
-    release = _pick_release(os_key, rng)
-    base = list(release['fonts']) if release else []
-    if not base:
-        # No generated base data: fall back to the always-present core so a
-        # draw is still coherent rather than empty.
-        base = [f for f in full_list if f in essential]
-    result = list(base)
-    chosen = set(result)
-
-    # _ESSENTIAL_FONTS_* is the guaranteed floor underneath whichever base was
-    # drawn: the GDI-substitution names on Windows and the alias names fonts.conf
-    # rewrites unconditionally have no file of their own, so they render for
-    # every identity and must be reported by every identity.
-    for font in full_list:
-        if font in essential and font not in chosen:
-            result.append(font)
-            chosen.add(font)
-
-    # Everything else is an addition, and each unit is judged on its own
-    # real-world probability rather than by a flat sample: Office lands on ~60%
-    # of Windows machines, the Pan-European pack on ~2.8%, msttcorefonts on
-    # ~13.9% of Linux ones (all measured against the fpgen corpus). Units are
-    # atomic, so a draw never produces a partial group -- a partial group is a
-    # synthetic artifact no real machine shows (sundial "co-shipped families
-    # not split").
-    for font in _draw_units(os_key, rng, exclude=chosen, locale=locale):
-        if font not in chosen:
-            result.append(font)
-            chosen.add(font)
-
-    # Ensure marker fonts are present
-    _ensure_marker_fonts(result, markers)
-
-    return result
+        # A Windows 10 host cannot render the Windows 11 families.
+        absent = WINDOWS_11_MARKER_FONTS if os_key == 'win' and not _host_has_variant_fonts(target_os) else ()
+        return [f for f in _ESSENTIAL[os_key] if f not in absent]
+    return list(_pick_font_list(os_key, seed)['fonts'])
 
 
 # Real Firefox speechSynthesis URI prefixes per backend.
@@ -581,13 +393,14 @@ def _resolve_display_pack(packs: Dict[str, Any], fallback: str, locale: Optional
     return fallback if fallback in packs else next(iter(packs))
 
 
-def _speechd_grid(seed: Optional[int]) -> Dict[str, Any]:
+def _speechd_grid(seed: Optional[int], fonts: Optional[List[str]] = None) -> Dict[str, Any]:
     """The speech-dispatcher voice grid of the Ubuntu release the identity runs
     (voice-manifests.json, measured per release): its espeak-ng languages and
-    the variants each comes in."""
-    release = _pick_release('lin', _rng(seed))
-    releases = _load_voice_manifests()['lin']['releases']
-    return releases[release['id']]['speechd'] if release else next(iter(releases.values()))['speechd']
+    the variants each comes in. The release is that of the recorded list `fonts`
+    holds, else of the one drawn for `seed`."""
+    held = [e for e in _load_font_lists()['lin'] if set(e['fonts']) <= set(fonts or ())]
+    entry = max(held, key=lambda e: len(e['fonts'])) if held else _pick_font_list('lin', seed)
+    return _load_voice_manifests()['lin']['releases'][entry['release']]['speechd']
 
 
 def _speechd_voices(grid: Dict[str, Any]) -> List[Tuple[str, str]]:
@@ -602,12 +415,14 @@ def _speechd_voices(grid: Dict[str, Any]) -> List[Tuple[str, str]]:
 
 
 def draw_voice_config(
-    target_os: str, locale: Optional[str] = None, seed: Optional[int] = None) -> Dict[str, Any]:
+    target_os: str, locale: Optional[str] = None, seed: Optional[int] = None,
+    fonts: Optional[List[str]] = None) -> Dict[str, Any]:
     """The identity's voices as the config keys the browser reads: `voices`
     on macOS and Windows, `voices:speechd` on Linux, whose ~15000 voices only
-    fit in the environment as their language x variant grid."""
+    fit in the environment as their language x variant grid. `fonts` is the
+    list a Linux identity claims, where it is not the one drawn for `seed`."""
     if OS_KEYS.get(target_os) == 'lin':
-        return {'voices:speechd': _speechd_grid(seed)}
+        return {'voices:speechd': _speechd_grid(seed, fonts)}
     return {'voices': _generate_random_voice_subset(target_os, locale, seed)}
 
 
@@ -627,8 +442,7 @@ def _generate_random_voice_subset(
                its legacy "Desktop" tokens, and occasionally extra packs;
       macOS:   the compact + Eloquence base (184 voices) plus rare downloads;
       Linux:   speech-dispatcher's espeak-ng grid for the identity's Ubuntu
-               release (13362 or 14805 voices), the same release its fonts
-               are drawn for.
+               release (13362 or 14805 voices), the one its font list shows.
     Seeded by the identity so the same identity always reports the same list.
     """
     rng = _rng(seed)
@@ -1614,12 +1428,16 @@ def present_ubuntu_firefox(config: Dict[str, Any]) -> None:
         _set_app_version(config)
 
 
-def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None) -> Dict[str, Any]:
+def from_preset(
+    preset: Dict, ff_version: Optional[str] = None, salt: Optional[int] = None,
+    launch_fonts: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
     Convert a real fingerprint preset to CAMOU_CONFIG format.
 
     `salt` (identity_salt) keys the font/voice draws; None draws a fresh one, so
     two users of the same recorded device do not also share its font list.
+    `launch_fonts` is generate_context_fingerprint's.
     """
     if salt is None:
         salt = identity_salt()
@@ -1675,17 +1493,13 @@ def from_preset(preset: Dict, ff_version: Optional[str] = None, salt: Optional[i
     )
     if fonts is not None:
         config['fonts'] = fonts
+        _take_launch_fonts(config, launch_fonts)
     elif preset.get('fonts'):
-        fonts = list(preset['fonts'])
-        _ensure_marker_fonts(fonts, {
-            'macos': _MACOS_MARKER_FONTS,
-            'windows': _WINDOWS_MARKER_FONTS,
-            'linux': _LINUX_MARKER_FONTS,
-        }[target_os])
-        config['fonts'] = fonts
+        config['fonts'] = list(preset['fonts'])
     voices = _draw_voices(
         target_os, identity_seed(config, salt),
         "the preset's recorded voices" if preset.get('speechVoices') else "the browser's own voices", preset_key,
+        config.get('fonts'),
     )
     if voices is not None:
         config.update(voices)
@@ -1704,11 +1518,13 @@ def _draw_fonts(target_os: str, seed: int, instead: str, identity: Optional[str]
         return None
 
 
-def _draw_voices(target_os: str, seed: int, instead: str, identity: Optional[str]) -> Optional[Dict[str, Any]]:
+def _draw_voices(
+    target_os: str, seed: int, instead: str, identity: Optional[str], fonts: Optional[List[str]],
+) -> Optional[Dict[str, Any]]:
     """The identity's voice config (draw_voice_config), or None after a
     FallbackWarning naming `instead`."""
     try:
-        return draw_voice_config(target_os, seed=seed)
+        return draw_voice_config(target_os, seed=seed, fonts=fonts)
     except (OSError, ValueError, KeyError) as e:
         FallbackWarning.warn('Drawing the speech voices', instead, e, identity)
         return None
@@ -1805,6 +1621,13 @@ def _build_init_script(values: Dict[str, Any]) -> str:
     return '\n'.join(lines)
 
 
+def _take_launch_fonts(config: Dict[str, Any], launch_fonts: Optional[Dict[str, Any]]) -> None:
+    """Give a context of the launch's OS the launch's fonts (#790)."""
+    platform = (launch_fonts or {}).get('navigator.platform')
+    if platform and platform_to_os(platform) == platform_to_os(config.get('navigator.platform', '')):
+        config['fonts'] = launch_fonts['fonts']
+
+
 def generate_context_fingerprint(
     preset: Optional[Dict] = None,
     os: Optional[str] = None,
@@ -1818,6 +1641,7 @@ def generate_context_fingerprint(
     launch_window: Optional[Dict[str, Any]] = None,
     cpu_arch: Optional[str] = None,
     launch_cores: Optional[int] = None,
+    launch_fonts: Optional[Dict[str, Any]] = None,
     hevc_host: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
@@ -1849,6 +1673,8 @@ def generate_context_fingerprint(
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
             identity claims it, or the next lower count its machine has; None keeps its own.
+        launch_fonts: The browser's font list and OS (utils.launch_fonts). An
+            identity of that OS takes the list, because the browser loads no other family; None draws.
         hevc_host: The host OS ('mac', 'win', 'lin') of a browser whose HEVC claim the launcher
             owns (utils.launch_hevc_host). The init script then tells the context to answer
             HEVC as the host's decoder for that OS, and as its own OS does otherwise; None
@@ -1864,7 +1690,7 @@ def generate_context_fingerprint(
         launch_window = None
     if preset is not None:
         # Use real fingerprint preset
-        config = from_preset(preset, ff_version)
+        config = from_preset(preset, ff_version, launch_fonts=launch_fonts)
         nav = preset.get('navigator', {})
         screen = preset.get('screen', {})
         webgl = preset.get('webgl', {})
@@ -1889,6 +1715,8 @@ def generate_context_fingerprint(
 
         os_name = platform_to_os(config.get('navigator.platform', ''))
 
+        _take_launch_fonts(config, launch_fonts)
+
         # fpgen.yml maps neither fonts nor voices
         if 'fonts' not in config:
             fonts = _draw_fonts(
@@ -1900,7 +1728,7 @@ def generate_context_fingerprint(
         if 'voices' not in config and 'voices:speechd' not in config:
             voices = _draw_voices(
                 os_name, identity_seed(config, _salt), "the browser's launch-time voices",
-                config.get('navigator.userAgent'),
+                config.get('navigator.userAgent'), config.get('fonts'),
             )
             if voices is not None:
                 config.update(voices)

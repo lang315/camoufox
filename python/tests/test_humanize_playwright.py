@@ -189,6 +189,11 @@ def make_locator_class():
         def is_checked(self, *, timeout=None):
             return self._page.rec.ret(self.selector in self._page.checked)
 
+        def element_handle(self, *, timeout=None):
+            page = self._page
+            frame = page.frame_of.get(self.selector, page.main_frame)
+            return page.rec.ret(FakeHandle(page, f"handle of {self.selector}", owner=frame))
+
         def bounding_box(self, *, timeout=None):
             box = self._box()
             if self.selector == "#framed":
@@ -255,9 +260,39 @@ class SelectorMethods:
         return self._selector_call("press", selector, key)
 
 
+class FakeHandle:
+    """An ElementHandle: of a locator's element, or of a frame's."""
+
+    def __init__(self, page, name, owner=None):
+        self.page, self.name, self.owner = page, name, owner
+
+    def owner_frame(self):
+        return self.page.rec.ret(self.owner)
+
+    def dispose(self):
+        self.page.handles.append(["dispose", self.name])
+        return self.page.rec.ret()
+
+    def evaluate(self, expression, arg=None):
+        # No timeout: Playwright's ElementHandle.evaluate takes none.
+        self.page.handles.append(["evaluate", self.name, expression, arg])
+        if expression == HIT_TEST_JS:
+            return self.page.rec.ret(self.page.frame_cover)
+        if expression == hp._FRAME_JUDGED:
+            return self.page.rec.ret(self.name not in self.page.unjudged)
+        # Anything else asks a frame element where its window is and what
+        # shows of it: all of it, at FRAME.
+        view = {"x": FRAME[0], "y": FRAME[1], "width": VIEWPORT[0] - FRAME[0], "height": VIEWPORT[1] - FRAME[1]}
+        return self.page.rec.ret({"box": dict(view), "clip": dict(view), "scrolls": True})
+
+
 class FakeFrame(SelectorMethods):
-    def __init__(self, page):
-        self.page = page
+    def __init__(self, page, parent=None, name="main"):
+        self.page, self.parent_frame, self.name = page, parent, name
+
+    def frame_element(self):
+        self.page.handles.append(["frame_element", self.name])
+        return self.page.rec.ret(FakeHandle(self.page, f"element of {self.name}"))
 
     def locator(self, selector):
         return self.page.locator(selector)
@@ -270,6 +305,14 @@ class FakePage(SelectorMethods):
     def __init__(self, rec, locator_class):
         self.rec = rec
         self.main_frame = FakeFrame(self)
+        # The frame each selector's element is in, when not the main one, and
+        # what was asked of frames and handles.
+        self.frame_of = {"#framed": FakeFrame(self, self.main_frame, "child")}
+        self.handles = []
+        # What covers the frames, as the hit test on a frame's element says it.
+        self.frame_cover = None
+        # The frame elements myuri's page functions cannot judge.
+        self.unjudged = set()
         self.mouse = FakeMouse(self)
         self.keyboard = FakeKeyboard(rec)
         self._locator_class = locator_class
@@ -537,6 +580,57 @@ def test_myuri_reaches_into_an_iframe_at_its_offset():
     assert in_box(*moves[-1][1:], {**framed, "x": framed["x"] + FRAME[0], "y": framed["y"] + FRAME[1]})
 
 
+@pytest.mark.parametrize("is_async", [False, True], ids=["sync", "async"])
+def test_the_host_names_the_frame_elements_around_a_locator_innermost_first(is_async):
+    browser, page = attached_page({"mouse": myuri()}, is_async)
+    host = getattr(page, hp._ACTIONS).host
+    child = page.frame_of["#framed"]
+    page.frame_of["#framed"] = FakeFrame(page, child, "grandchild")
+    frames = run(browser.rec, host.frames(page.locator("#framed")))
+    assert [frame.handle.name for frame in frames] == ["element of grandchild", "element of child"]
+    # The locator's own handle is let go of; a frame's element is asked for once.
+    assert [h[:2] for h in page.handles if h[0] != "evaluate"] == [
+        ["dispose", "handle of #framed"], ["frame_element", "grandchild"], ["frame_element", "child"]]
+    again = run(browser.rec, host.frames(page.locator("#framed")))
+    assert all(a is b for a, b in zip(again, frames, strict=True))
+    assert [h[0] for h in page.handles].count("frame_element") == 2
+    # myuri's page reads run on a frame's element as on a locator, timeout and all.
+    token = hp._TIMEOUT.set(500)
+    try:
+        assert run(browser.rec, host.evaluate(frames[0], HIT_TEST_JS, {"x": 1, "y": 2, "pressing": False})) is None
+    finally:
+        hp._TIMEOUT.reset(token)
+    assert page.handles[-1] == ["evaluate", "element of grandchild", HIT_TEST_JS, {"x": 1, "y": 2, "pressing": False}]
+
+
+@pytest.mark.parametrize("act", [lambda hit: hit.click(timeout=3000), lambda hit: hit.fill("text", timeout=3000)], ids=["click", "fill"])
+@pytest.mark.parametrize("unjudged", ["child", "grandchild"])
+def test_the_host_names_no_frame_when_myuri_cannot_judge_one_of_them(unjudged, act):
+    browser, page = attached_page({"mouse": myuri()})
+    page.frame_of["#framed"] = FakeFrame(page, page.frame_of["#framed"], "grandchild")
+    page.unjudged = {f"element of {unjudged}"}
+    page.frame_cover = "<div> intercepts pointer events"
+    assert getattr(page, hp._ACTIONS).host.frames(page.locator("#framed")) == []
+    # So the click, and the one before a fill, go by the element's own window.
+    act(page.locator("#framed"))
+    assert names(browser).count("mouse.down") == 1
+
+
+def test_the_host_names_no_frame_around_a_locator_in_the_pages_own_window():
+    browser, page = attached_page({"mouse": myuri()})
+    assert getattr(page, hp._ACTIONS).host.frames(page.locator("#near")) == []
+    assert page.handles == []
+
+
+def test_a_click_in_a_frame_is_hit_tested_on_the_frames_element_too():
+    browser, page = attached_page({"mouse": myuri()})
+    page.locator("#framed").click()
+    asked = [h for h in page.handles if h[0] == "evaluate" and h[2] == HIT_TEST_JS]
+    # In the window that holds the frame element, which is the page's: the point of the press.
+    assert [[h[1], h[3]["x"], h[3]["y"]] for h in asked] == [
+        ["element of child", *[e for e in browser.rec.events if e[0] == "mouse.move"][-1][1:]]]
+
+
 def test_myuri_wheels_an_element_into_view_in_mouse_notches():
     browser, page = attached_page({"mouse": myuri(), "scroll": myuri()})
     page.locator("#far").click()
@@ -589,6 +683,15 @@ def test_the_click_before_a_fill_is_myuris():
     page.fill("#name", "text")
     kinds = names(browser)
     assert "mouse.move" in kinds and kinds[-2:] == ["mouse.up", "locator.fill"]
+
+
+def test_a_field_in_a_covered_frame_is_filled_without_the_click():
+    # As one covered in the page's own window: the click is for the focus, and the fill needs none.
+    browser, page = attached_page({"mouse": myuri()})
+    page.frame_cover = "<div> intercepts pointer events"
+    page.locator("#framed").fill("text", timeout=3000)
+    kinds = names(browser)
+    assert "mouse.down" not in kinds and kinds[-1] == "locator.fill"
 
 
 def test_myuri_types_into_the_field_it_selected():

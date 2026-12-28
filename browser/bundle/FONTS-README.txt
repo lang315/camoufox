@@ -77,20 +77,13 @@ in the same change, because reporting a family the bundle cannot render is a
 reverse leak.
 
 The per-OS list of families the launcher may REPORT is generated from these
-files, in this order, and checked by scripts/verify-fonts.py:
+files, and checked by scripts/verify-fonts.py:
 
-    scripts/gen-fonts-json.py     bundle + font-manifests.json -> fonts.json
-                                  (--print-bases also prints the
-                                  _ESSENTIAL_FONTS_* literals for
-                                  python/src/camoufox/fingerprints.py, which are
-                                  the INTERSECTION of that OS's version bases)
-    scripts/gen-font-groups.py    fonts.json + font-manifests.json ->
-                                  font-groups.json (the addition units, each
-                                  with its own real-world probability) and
-                                  font-bases.json (the OS-version bases with
-                                  their weights)
+    scripts/gen-fonts-json.py     bundle + font-manifests.json + the font lists
+                                  BrowserForge records -> font-lists.json,
+                                  fonts.json and essential-fonts.json
 
-Run both after the bundle or the manifest changes, in that order.
+docs/FONTS.md says when to run it and what else to refresh.
 
 
 Disclaimer:

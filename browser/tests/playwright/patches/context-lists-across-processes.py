@@ -104,8 +104,7 @@ async def main() -> int:
     if len(launch["voices"]) < 2:
         print(f"  FAIL: the launch level has {len(launch['voices'])} voices; narrowing needs two")
         return 1
-    # The first page is the reference: it is where the lists were set, and a
-    # listed font's aliases (Helvetica for Arial) show there as on Windows.
+    # The first page is the reference: it is where the lists were set.
     passed = True
     first = seen[HOSTS[0]]
     for kind in ("fonts", "voices"):

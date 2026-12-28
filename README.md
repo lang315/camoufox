@@ -863,6 +863,7 @@ flowchart TD
 | The browser (`browser/`: patches, additions, settings, build system) | [MPL-2.0](LICENSE), the licence of the Firefox source it modifies |
 | Python package | MIT ([`python/LICENSE`](python/LICENSE)) |
 | TypeScript package | MIT ([`typescript/LICENSE`](typescript/LICENSE)); includes a port of NumPy's pairwise summation ([notice](typescript/THIRD_PARTY_NOTICES.md)) and depends on [`fpgen-js`](https://www.npmjs.com/package/fpgen-js) (Apache-2.0) and [`python-random`](https://www.npmjs.com/package/python-random) |
+| Recorded font lists (`font-lists.json` in the launchers) | From [BrowserForge](https://github.com/daijro/browserforge) 2.0.1, Apache-2.0 ([notice](python/src/camoufox/THIRD_PARTY_NOTICES.md), shipped in each package); lists the bundle cannot render are left out |
 
 ## Thanks
 

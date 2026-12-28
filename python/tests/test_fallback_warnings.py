@@ -64,19 +64,8 @@ def test_context_draws(monkeypatch, target, error, key):
     assert key not in context["config"]
 
 
-@pytest.mark.parametrize(
-    "loader, cache", [("_load_font_groups", "_FONT_GROUPS_CACHE"), ("_load_font_bases", "_FONT_BASES_CACHE")]
-)
-def test_font_data_loaders(monkeypatch, tmp_path, loader, cache):
-    monkeypatch.setattr(fp, cache, None)
-    monkeypatch.setattr(fp, "__file__", str(tmp_path / "fingerprints.py"))
-    with pytest.warns(FallbackWarning, match=REPORT) as record:
-        assert getattr(fp, loader)() == {}
-    assert "FileNotFoundError" in _report(record)
-
-
 def test_launch_font_draw(monkeypatch):
-    monkeypatch.setattr(utils, "_generate_random_font_subset", _fail(OSError("font-bases.json missing")))
+    monkeypatch.setattr(utils, "_generate_random_font_subset", _fail(OSError("font-lists.json missing")))
     with pytest.warns(FallbackWarning, match=REPORT):
         config = launch()
     assert config["fonts"]
