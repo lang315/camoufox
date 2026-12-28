@@ -12,6 +12,13 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #901: a goapi test demanded that two drawn identities differ
+
+- **Symptom**: `TestIdentityAndCookiesFollowTheProfile/without_one` failed once on Linux with `the same identity twice` (run 52244297045), on a commit that had passed before.
+- **Cause**: the test launched twice without a profile and demanded two identities, on the premise that two Linux draws never share their fonts. Since #790 a drawn identity takes one whole recorded font list, so two draws of one OS can agree on the fonts, the screen, the GPU and all else the probe reads. The launcher is right.
+- **Fix**: the test checks what each launch has of its own, the canvas seed. It pins the host's OS, so that the canvas is seeded, and demands two canvases; a covered canvas is random on every launch and is not compared.
+- **Evidence**: run 52253080127, Linux: `without_one` passes with the launcher as it is, and fails with `one canvas seed twice` when `seedUncoveredCanvas` is changed to send one constant seed.
+
 ## #896: an Ubuntu 24.04 identity named `Ubuntu` as its system font
 
 - **Symptom**: `font: caption`, the form controls and `system-ui` were `Ubuntu` for every Linux identity, also one whose font list holds `Ubuntu Sans`. Stock Firefox 159 in an Ubuntu 24.04 GNOME session answers `Ubuntu Sans` for all of them (run 52208239487). Found while working on #790.
