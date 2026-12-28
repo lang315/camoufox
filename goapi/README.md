@@ -380,6 +380,10 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
 `WithRequireGPU` applies to it only.
 
+On a launch with no real desktop (`WithHeadless(true)`, `WithManagedDisplay`, `WithVirtualDisplay` or `WithVirtualGPU`), a Linux identity gets Ubuntu GNOME's system colours, drag
+threshold and scrollbar-track click, through `ui.*` prefs; a pref you set wins. A headful launch keeps the
+host's theme. The look belongs to the launch, so a context of another OS on it reads the same colours.
+
 ### Headless on a Linux GPU
 
 `WithHeadless(true)` on Linux names a card's render node to the browser in `CAMOU_HEADLESS_RENDER_NODE`, and an identity on

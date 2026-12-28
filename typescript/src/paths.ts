@@ -129,6 +129,7 @@ export interface LauncherConstants {
 	minDesktopScreenWidth: number;
 	cachePrefs: Record<string, any>;
 	windowsBehaviourPrefs: Record<string, any>;
+	gnomeLook: { measured: string; prefs: Record<string, any> };
 }
 export const LAUNCHER_CONSTANTS: Readonly<LauncherConstants> = loadDataFile(
 	"launcher-constants.json",

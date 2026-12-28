@@ -257,6 +257,10 @@ The launch checks that the browser renders on the card, and the identity claims
 that card. The Python README explains the selectors, the checks and the
 errors: [The GPU display](https://github.com/daijro/camoufox/blob/main/python/README.md#the-gpu-display).
 
+On a launch with no real desktop (`headless: true`, `"virtual"` or `"virtual-gpu"`), a Linux identity gets Ubuntu GNOME's system colours, drag
+threshold and scrollbar-track click, through `ui.*` prefs; a pref you set wins. A headful launch keeps the
+host's theme. The look belongs to the launch, so a context of another OS on it reads the same colours.
+
 #### Headless on a Linux GPU
 
 `headless: true` names the card's render node to the browser in
