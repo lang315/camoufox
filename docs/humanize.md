@@ -73,6 +73,23 @@ Playwright's retry schedule until the call's timeout. It then raises Playwright'
 as they do in Playwright: a trial click goes to Playwright alone, and a forced
 click skips the check.
 
+For an element in a frame, myuri asks the host for the frame elements around it
+(`frames()`): it wheels the window that can show the element, and the point must
+reach the frame on the page as well as the element in the frame. So a click is a
+`TimeoutError` when something of the page lies over the frame at that point, such as
+a sticky header, and when no wheel can bring the element into view, such as one past
+the edge of a frame with `scrolling="no"`. Playwright's own scroll (`raw()`, or
+`humanize` off) reaches the second one from script, which no person can do. The
+click before a `fill` is left out when the field's middle is covered or cut off, in
+a frame as in the page, and the field is filled without it.
+
+myuri's page functions take some frames for covered or cut off that show whole: one
+in a closed shadow root, one that a transform or `zoom` resizes, and one in a box
+whose `overflow` does not clip it. For these the host names no frames, and the click
+goes by the element's own window alone. If such a frame really is covered or cut off,
+the click can press what lies there instead. If it is outside the page's viewport,
+scroll the page to it first: the click does not, and is a `TimeoutError`.
+
 ## Seeds
 
 `seed` (an integer in [0, 2^32)) seeds one stream for the browser, which every
@@ -82,7 +99,7 @@ myuri's `make_rng`, which draws the same numbers in Python and TypeScript;
 and both launchers are tested against it. Without a seed, each launch draws a
 random one.
 
-goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.0 by
+goapi's Go port of myuri (`goapi/pkg/myuri`) pins its planners to myuri 5.1.6 by
 golden traces recorded from the JS library, and draws its seed's person with myuri's profile
 function from `Humanize.Settings`, a map with myuri's TypeScript names. `sequence.json` needs caller-replaced
 parts, `fill`, `position=` and `trial=`, which goapi has none of, so a second

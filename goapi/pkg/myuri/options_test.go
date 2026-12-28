@@ -32,6 +32,7 @@ func TestRawMoveIsOneEvent(t *testing.T) {
 type unmeasurable struct{}
 
 func (unmeasurable) Offset(context.Context) (float64, float64, bool, error) { return 0, 0, true, nil }
+func (unmeasurable) Frames(context.Context) ([]Frame, error)                { return nil, nil }
 func (unmeasurable) Plan(context.Context, PlanArgs) (*ScrollPlan, error) {
 	return nil, errors.New("the wheel scroll measured the page")
 }

@@ -491,6 +491,9 @@ type elementTarget struct{ e *ElementHandle }
 // refuses other documents), whose viewport is the page's.
 func (elementTarget) Offset(context.Context) (float64, float64, bool, error) { return 0, 0, true, nil }
 
+// Frames is none, for the reason Offset is (0, 0).
+func (elementTarget) Frames(context.Context) ([]myuri.Frame, error) { return nil, nil }
+
 func (t elementTarget) Plan(ctx context.Context, args myuri.PlanArgs) (*myuri.ScrollPlan, error) {
 	raw, err := t.e.run(ctx, myuri.ScrollPlanJS, args)
 	if err != nil {
