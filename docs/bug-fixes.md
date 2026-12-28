@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #896: an Ubuntu 24.04 identity named `Ubuntu` as its system font
+
+- **Symptom**: `font: caption`, the form controls and `system-ui` were `Ubuntu` for every Linux identity, also one whose font list holds `Ubuntu Sans`. Stock Firefox 159 in an Ubuntu 24.04 GNOME session answers `Ubuntu Sans` for all of them (run 52208239487). Found while working on #790.
+- **Cause**: two constants, `GetSpoofedSystemFontForRFP` (`font-system-fonts-css2.patch`) and `GetSystemUIFontFamilies` (`system-ui-font-spoofing.patch`).
+- **Fix**: both ask `gfxPlatformFontList::CamouLinuxUIFamily`, which answers `Ubuntu Sans` where the list that governs the context names it and lets it load, else `Ubuntu`. `system-ui`'s cache has a second Linux cell, because one process can hold both kinds of context.
+- **Not used**: the list's `release` label. The second commonest list (43.9%) is labelled `ubuntu2404` and has no `Ubuntu Sans`; `ubuntu_release` gives that label to any list without the families the next release added.
+- **Evidence**: RED_GREEN
+- **Decision**: [`linux-interface-font-follows-the-list`](../ci/tribal-rules.yml).
+
 ## #882: a context's window was larger than the screen it claimed
 
 - **Symptom**: on fork.12, `window.outerHeight` of a `NewContext` page was up to 141 px more than `screen.availHeight`, and `outerWidth` up to 52 more than `availWidth`, in all three claimed OSes. A browser with no launch record did it on every context.
