@@ -89,9 +89,12 @@ LINUX_PROBE = r"""async () => {
     named[k] = family(document, k);
   for (const tag of ['button', 'input', 'select'])
     named[tag] = family(document, '', tag);
+  // canvas reads a system font back as its keyword, so it is measured: caption
+  // must draw as the named family at caption's size.
   const canvas = document.createElement('canvas').getContext('2d');
-  canvas.font = 'caption';
-  named.canvas = canvas.font.replace(/^[\d.]+px /, '').replace(/"/g, '');
+  const drawn = font => { canvas.font = font; return canvas.measureText(text).width; };
+  const canvasWidths = {caption: drawn('caption'), ubuntu: drawn('14.6667px "Ubuntu"'),
+                        ubuntuSans: drawn('14.6667px "Ubuntu Sans"')};
   const frame = document.body.appendChild(document.createElement('iframe'));
   named.iframe = family(frame.contentDocument, 'caption');
   frame.remove();
@@ -109,7 +112,7 @@ LINUX_PROBE = r"""async () => {
     worker.postMessage(text);
   });
   worker.terminate();
-  return {platform: navigator.platform, named, page: eval(measure)(text), worker: inWorker};
+  return {platform: navigator.platform, named, canvas: canvasWidths, page: eval(measure)(text), worker: inWorker};
 }"""
 
 
@@ -135,6 +138,10 @@ def check_linux(results):
         wrong = {k: v for k, v in got["named"].items() if v != expected}
         if wrong:
             failures.append(f"{where}: system fonts name another family: {wrong}")
+        canvas = got["canvas"]
+        family = "ubuntuSans" if expected == "Ubuntu Sans" else "ubuntu"
+        if canvas["caption"] != canvas[family]:
+            failures.append(f"{where}: canvas caption does not measure as {expected}: {canvas}")
         for scope in ("page", "worker"):
             w = got[scope]
             if expected == "Ubuntu Sans":
