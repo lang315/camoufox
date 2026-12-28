@@ -175,6 +175,13 @@ gives an Intel Mac, which exists with 4 and 6). A browser reached with
 `connect` (a `launch_server` one included), or launched with your own
 `launch(**launch_options())`, keeps the count each context drew.
 
+A context of the launch's own OS claims the launch's font list, because the
+browser loads no other family, and on Linux the voices that go with it. A list
+you gave the launch in `fonts` is included. That holds for a context from a preset
+too. A context of another OS draws its own list: a family the launch left out does
+not render there. A browser reached with `connect` or launched with your own
+`launch(**launch_options())` keeps each context's draw.
+
 The browser's own OS also decides some things for all its contexts. A browser
 launched as Windows on a Linux or macOS host (`os="windows"`, or drawn so)
 computes `Math` as the Windows CRT does and uses Windows' keyboard shortcuts
@@ -425,6 +432,12 @@ passed to Playwright's `firefox.launch()` (or `launch_persistent_context()`).
 
 `NewBrowser` and `AsyncNewBrowser` also take `persistent_context` and
 `from_options` (a dict from `launch_options()` to use as is).
+
+**Fonts of an identity.** An identity claims one whole font list recorded from a real machine of its OS, and a Linux
+identity's voices are the ones of the Ubuntu release that list shows. An identity pinned with an
+older version, which put its list together from parts, therefore gets another font list, and on
+Linux other voices, than it had there
+([`font-lists-are-recorded-whole`](../ci/tribal-rules.yml)).
 
 **Saving a pinned identity.** An identity pinned with `fingerprint`, `fingerprint_preset` or a `config`
 naming `navigator.userAgent` draws the same fonts, voices, GPU and media devices on every launch, because

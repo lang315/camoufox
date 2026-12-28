@@ -55,6 +55,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "display-scale-resolution",
         "emoji-fallback-font-faces",
         "fingerprint-setter-seal",
+        "font-alias-allowlist",
         "generic-monospace-launch-mask",
         "fallback-miss-while-cmaps-load",
         "legacy-family-names-first-measure",
@@ -197,7 +198,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
 # counts the mapped font files in /proc/<pid>/maps, headless-claimed-screen runs half
 # its arms on the virtual display, home-directory-hidden is about ~/.mozilla, the
 # legacy home Firefox looks for on Linux, and gnome-window-frame-headless is the GTK
-# build's headless widget.
+# build's headless widget; font-alias-allowlist reads what fontconfig substitutes.
 # A guard that needs Xvfb only for a display is not here: it runs on the host's
 # display elsewhere. On any other platform the runner does not run a Linux-only
 # guard and counts it apart from the passes; on Linux a missing prerequisite
@@ -209,7 +210,7 @@ LINUX_ONLY = frozenset({
     "virtual-display-window-visible", "driven-drag-gtk", "headless-software-webgl",
     "css-device-size-fractional", "startup-size-frame-extents",
     "emoji-fallback-font-faces", "headless-claimed-screen", "home-directory-hidden",
-    "gnome-window-frame-headless",
+    "gnome-window-frame-headless", "font-alias-allowlist",
 })
 
 # Guards that do not run on one platform for a reason of that platform, counted

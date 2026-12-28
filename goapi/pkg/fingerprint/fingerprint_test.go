@@ -29,39 +29,6 @@ func TestGenerateWindowsPreset(t *testing.T) {
 	if len(cfg.Fonts) < 12 {
 		t.Fatalf("expected at least 12 fonts (essentials), got %d", len(cfg.Fonts))
 	}
-	// Marker fonts must always be present.
-	for _, m := range launcher.MarkerFonts["win"] {
-		var found bool
-		for _, f := range cfg.Fonts {
-			if f == m {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("marker font %q missing from windows subset", m)
-		}
-	}
-}
-
-func TestFontSubsetMacOS(t *testing.T) {
-	rng := rand.New(rand.NewPCG(42, 0))
-	fonts, err := RandomFontSubset("macos", false, rng.Uint64())
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range launcher.MarkerFonts["mac"] {
-		var found bool
-		for _, f := range fonts {
-			if f == m {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Fatalf("macos marker %q missing", m)
-		}
-	}
 }
 
 // TestMediaCodecProfile guards #6: HEVC must be supported+coherent on

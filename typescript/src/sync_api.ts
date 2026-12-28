@@ -28,6 +28,7 @@ import {
 	attachCpuIdentity,
 	attachDesktopOnlyWarning,
 	attachHevcHost,
+	attachLaunchFonts,
 	attachLaunchWindow,
 	attachNoViewportDefault,
 	attachSocks5Auth,
@@ -42,6 +43,7 @@ import {
 	type LaunchOptions,
 	launchCoreCount,
 	launchCpuArch,
+	launchFonts,
 	launchHevcHost,
 	launchOptions,
 	launchOs,
@@ -238,6 +240,7 @@ async function launchWith(
 	attachCanvasCover(browser, fromOptions);
 	attachCpuIdentity(browser, fromOptions);
 	attachHevcHost(browser, fromOptions);
+	attachLaunchFonts(browser, fromOptions);
 	attachLaunchWindow(browser, fromOptions, virtualDisplay !== null);
 	return attachVirtualDisplay(browser, virtualDisplay);
 }
@@ -276,8 +279,9 @@ export function camelCase(snake: string): string {
  *
  * Each context gets its own identity (navigator, screen, WebGL, fonts,
  * voices), drawn by fpgen unless a preset is given, with its own audio noise
- * seed. All values are applied via addInitScript so they self-destruct before
- * page scripts can detect them.
+ * seed. An identity of the launch's OS takes the launch's fonts (#790). All
+ * values are applied via addInitScript so they self-destruct before page
+ * scripts can detect them.
  */
 export async function NewContext(
 	browser: Browser,
@@ -333,6 +337,7 @@ export async function NewContext(
 		launch_window: (browser as any)._camoufoxLaunchWindow,
 		cpu_arch: launchCpuArch(browser),
 		launch_cores: launchCoreCount(browser),
+		launch_fonts: launchFonts(browser),
 		hevc_host: launchHevcHost(browser),
 		// The caller's or the exit's zone, so the init script states it too (#803).
 		timezone: contextOptions.timezoneId,

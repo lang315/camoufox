@@ -94,12 +94,6 @@ describe("constants", () => {
 	const c = load("constants.json");
 	it("match the Python module", () => {
 		expect(fp.FPGEN_DATA).toEqual(c.fpgenData);
-		expect(fp.ESSENTIAL_FONTS_MACOS).toEqual(c.essentialMacos);
-		expect(fp.ESSENTIAL_FONTS_WINDOWS).toEqual(c.essentialWindows);
-		expect(fp.ESSENTIAL_FONTS_LINUX).toEqual(c.essentialLinux);
-		expect(fp.MACOS_MARKER_FONTS).toEqual(c.markers.macos);
-		expect(fp.WINDOWS_MARKER_FONTS).toEqual(c.markers.windows);
-		expect(fp.LINUX_MARKER_FONTS).toEqual(c.markers.linux);
 		expect([...fp.WINDOWS_11_MARKER_FONTS].sort()).toEqual(c.windows11Markers);
 		expect(fp.PLAUSIBLE_CORE_COUNTS).toEqual(c.plausibleCoreCounts);
 		expect(fp.MODERN_SCREEN_FLOOR).toEqual(c.modernScreenFloor);
@@ -219,9 +213,8 @@ describe("font draws", () => {
 				c.os,
 				big(c.seed),
 				c.native ?? false,
-				c.locale,
 			);
-			const label = `${c.os} seed ${c.seed} ${c.locale} native=${c.native}`;
+			const label = `${c.os} seed ${c.seed} native=${c.native}`;
 			if (c.fonts) expect(fonts, label).toEqual(c.fonts);
 			expect(fonts.length, label).toBe(c.len);
 			expect(h(fonts), label).toBe(c.hash);

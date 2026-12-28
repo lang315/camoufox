@@ -30,14 +30,14 @@ func TestAUserAgentOfAnotherOSThanThePresets(t *testing.T) {
 	}
 	for _, tc := range []struct {
 		preset                         fingerprint.Preset
-		ua, font, platform, appVersion string
+		ua, font, lacks, platform, appVersion string
 		warns                          bool
 	}{
-		{windows, macUA, "Helvetica Neue", "Win32", "5.0 (Windows)", true},
-		{mac, winUA, "Segoe UI", "MacIntel", "5.0 (Macintosh)", true},
+		{windows, macUA, "Helvetica Neue", "Segoe UI", "Win32", "5.0 (Windows)", true},
+		{mac, winUA, "Segoe UI", "Helvetica Neue", "MacIntel", "5.0 (Macintosh)", true},
 		// A Linux user agent rewrites platform and oscpu, so they agree.
-		{windows, linUA, "Arimo", "Linux x86_64", "5.0 (Windows)", false},
-		{windows, winUA, "Segoe UI", "Win32", "5.0 (Windows)", false},
+		{windows, linUA, "Ubuntu", "Segoe UI", "Linux x86_64", "5.0 (Windows)", false},
+		{windows, winUA, "Segoe UI", "Helvetica Neue", "Win32", "5.0 (Windows)", false},
 	} {
 		defer SetHostGPU("", "")()
 		lc := newLaunchConfig(
@@ -50,8 +50,8 @@ func TestAUserAgentOfAnotherOSThanThePresets(t *testing.T) {
 			t.Fatal(err)
 		}
 		c := p.cfg
-		if !slices.Contains(c.Fonts, tc.font) {
-			t.Errorf("%s on %s preset: fonts lack %q", tc.ua, tc.platform, tc.font)
+		if !slices.Contains(c.Fonts, tc.font) || slices.Contains(c.Fonts, tc.lacks) {
+			t.Errorf("%s on %s preset: want fonts with %q and without %q, got %d", tc.ua, tc.platform, tc.font, tc.lacks, len(c.Fonts))
 		}
 		if c.NavigatorPlatform != tc.platform || c.NavigatorAppVersion != tc.appVersion {
 			t.Errorf("%s: platform %q appVersion %q, want %q %q", tc.ua, c.NavigatorPlatform, c.NavigatorAppVersion, tc.platform, tc.appVersion)

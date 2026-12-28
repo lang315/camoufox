@@ -281,8 +281,8 @@ def _generate_fontconfig(
     # claiming Linux).
     #
     # The bundle stores each face ONCE, in a directory named for the set of
-    # OSes that use it (L, M, W, LM, LW, MW, LMW) -- see browser/bundle/fonts/groups.json
-    # and browser/scripts/gen-font-groups.py. Storing per-OS instead meant 41% of the
+    # OSes that use it (L, M, W, LM, LW, MW, LMW) -- see
+    # browser/bundle/fonts/groups.json. Storing per-OS instead meant 41% of the
     # bundle was byte-identical copies. An OS reads the four groups its letter
     # appears in, so nothing has to be hidden after the fact: a face Windows
     # must not see is simply not in a group Windows reads.
@@ -1087,8 +1087,9 @@ def _launch_config(from_options: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 
 def attach_launch_fonts(target: Any, from_options: Optional[Dict[str, Any]]) -> Any:
     """
-    Record the launch-level font list on the browser so NewContext can warn when
-    a context asks for fonts the launch config already excluded.
+    Record the launch-level font list on the browser, with the OS it is
+    of: NewContext gives it to a context of that OS (#790),
+    and warns when another context asks for fonts it excluded.
 
     The launch font list becomes a process-wide whitelist: gfxPlatformFontList's
     constructor writes it to font.system.whitelist, and ApplyWhitelist() then
@@ -1097,10 +1098,9 @@ def attach_launch_fonts(target: Any, from_options: Optional[Dict[str, Any]]) -> 
     never be added back by a context (#44).
     """
     cfg = _launch_config(from_options)
-    fonts = cfg.get('fonts')
-    if fonts:
+    if cfg.get('fonts'):
         try:
-            target._camoufox_launch_fonts = frozenset(fonts)
+            target._camoufox_launch_fonts = {k: cfg.get(k) for k in ('navigator.platform', 'fonts')}
         except AttributeError:
             pass  # a Playwright object that does not accept attributes
     return target
@@ -1118,6 +1118,12 @@ def starts_maximized(cfg: Dict[str, Any]) -> bool:
         and (not inner_w or inner_w == outer_w) and not cfg.get('window.innerHeight')
         and outer_w >= avail_w and outer_h >= 0.9 * avail_h
     )
+
+
+def launch_fonts(browser: Any) -> Optional[Dict[str, Any]]:
+    """attach_launch_fonts' record, or None: a browser the launcher did not start,
+    or one launched with no font list."""
+    return vars(browser).get('_camoufox_launch_fonts')
 
 
 def attach_launch_window(
@@ -1150,10 +1156,10 @@ def attach_launch_window(
 
 def warn_fonts_excluded_by_launch(browser: Any, context_fonts: Optional[List[str]]) -> None:
     """Warn when a context's fonts cannot appear because the launch whitelist dropped them."""
-    launch_fonts = getattr(browser, '_camoufox_launch_fonts', None)
-    if not launch_fonts or not context_fonts:
+    record = launch_fonts(browser)
+    if not record or not context_fonts:
         return
-    missing = sorted(set(context_fonts) - launch_fonts)
+    missing = sorted(set(context_fonts) - set(record['fonts']))
     if not missing:
         return
     shown = ', '.join(missing[:5]) + (f", and {len(missing) - 5} more" if len(missing) > 5 else '')
@@ -2082,7 +2088,7 @@ def launch_options(
                 seed=identity_seed(config, _identity_salt),
                 # host's own OS on macOS/Windows: the real system fonts are used
                 # (font-hijacker.patch keeps the bundle inactive), so only the
-                # OS base is claimed
+                # families every version of the OS ships are claimed
                 native=(target_os in ('mac', 'win') and _host_os_key() == target_os),
             )
         except (OSError, ValueError) as e:
@@ -2206,7 +2212,7 @@ def launch_options(
     # `gfx.bundled-fonts.activate` cannot do it from here (a `once` pref the
     # font list reads before profile prefs apply), so font-hijacker.patch
     # skips the activation itself whenever navigator.platform is the host's;
-    # the font draw above claims only the OS base in that case (`native`).
+    # the font draw above claims only what the OS ships in that case (`native`).
 
     # navigator.doNotTrack and navigator.globalPrivacyControl are pref-backed: the
     # getters, the worker getters and the DNT / Sec-GPC headers all read the same

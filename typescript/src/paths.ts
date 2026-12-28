@@ -69,8 +69,7 @@ export const DATA_FILES: readonly string[] = [
 	"essential-fonts.json",
 	"fingerprint-presets.json",
 	"fingerprint-presets-v150.json",
-	"font-bases.json",
-	"font-groups.json",
+	"font-lists.json",
 	"fonts.json",
 	"fpgen.yml",
 	"launcher-constants.json",
@@ -102,7 +101,6 @@ export function loadDataFile<T = any>(file: string): T {
 
 /** Values both launchers use, kept in one file (python/src/camoufox/launcher-constants.json). */
 export interface LauncherConstants {
-	markerFonts: Record<"win" | "mac" | "lin", string[]>;
 	windows11MarkerFonts: string[];
 	plausibleCoreCounts: number[];
 	appleSiliconCores: number[];

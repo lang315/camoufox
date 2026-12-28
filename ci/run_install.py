@@ -16,7 +16,7 @@ probe (typescript/tests/fixtures/e2e/probe.js), then the probe clicks a button
 and types into a text input through Playwright's locators while the page logs
 the events. The launch must hold together: a stock Firefox User-Agent whose
 major is the launched browser's application.ini version, the same in navigator
-and on the wire, the fonts every Linux identity claims rendering from the
+and on the wire, the fonts of one recorded Linux list rendering from the
 bundle, and a trusted click and trusted keystrokes that leave the typed text in
 the input.
 
@@ -57,9 +57,10 @@ TYPESCRIPT = REPO_ROOT / "typescript"
 PROBE = TYPESCRIPT / "tests" / "fixtures" / "e2e" / "probe.js"
 PYTHON_PROBE = TYPESCRIPT / "scripts" / "e2e" / "python_probe.py"
 NODE_PROBE = TYPESCRIPT / "scripts" / "e2e" / "node_probe.mjs"
-# Every Linux identity reports these (pythonlib's base set), so each must
-# render from the bundle rather than fall back.
-ESSENTIAL_FONTS = PYTHONLIB / "src" / "camoufox" / "essential-fonts.json"
+# A launch claims one of these lists whole, so the page must see one of them.
+FONT_LISTS = PYTHONLIB / "src" / "camoufox" / "font-lists.json"
+# Names fontconfig rewrites: a browser released before #790 renders them for any list.
+FONT_ALIASES = {"Arial", "Helvetica", "Times New Roman", "Courier New", "Calibri"}
 LAUNCH = {"os": "linux", "headless": True}
 # Lowercase, so each character is one keydown: a capital adds Shift's.
 TYPED = "camoufox"
@@ -140,7 +141,7 @@ def browser_version(binary: Path) -> str:
     return ini["App"]["Version"]
 
 
-def identity_problems(probe: dict, header: str, version: str, essential: List[str]) -> List[str]:
+def identity_problems(probe: dict, header: str, version: str, font_lists: List[List[str]]) -> List[str]:
     """Why the page's identity does not hold together; empty when it does."""
     problems = []
     claimed = probe["navigator"]["userAgent"]
@@ -153,12 +154,13 @@ def identity_problems(probe: dict, header: str, version: str, essential: List[st
                         f"but the browser is Firefox {version}")
     if claimed != header:
         problems.append(f"navigator.userAgent {claimed!r} is not the request's User-Agent {header!r}")
-    probed = [f for f in essential if f in probe["fonts"]]
-    missing = [f for f in probed if not probe["fonts"][f]]
-    if not probed:
-        problems.append("the probe measures none of the fonts every Linux identity claims")
-    elif missing:
-        problems.append(f"fonts every Linux identity claims did not render: {missing}")
+    probed = set(probe["fonts"])
+    seen = {f for f, renders in probe["fonts"].items() if renders}
+    listed = set().union(*font_lists) - FONT_ALIASES
+    if not any(probed & set(fonts) for fonts in font_lists):
+        problems.append("the probe measures none of the fonts a launch claims")
+    elif not any(probed & set(fonts) <= seen and seen & listed <= set(fonts) for fonts in font_lists):
+        problems.append(f"the page sees {sorted(seen)}, which is no recorded font list")
     return problems
 
 
@@ -210,7 +212,6 @@ def launch(result: results.GateResult, name: str, cmd: List[str], cwd: Path, env
            binary: Path, label: str, extra: Dict[str, str], timeout: int) -> bool:
     """Launch `binary` through the installed package and check what the page saw."""
     test = f"{name}::launch {label}"
-    essential = json.loads(ESSENTIAL_FONTS.read_text(encoding="utf-8"))["lin"]
     with probe_page() as (url, headers):
         request = {"mode": "interact", "url": url, "probe": str(PROBE), "text": TYPED,
                    "kwargs": {**LAUNCH, **extra}}
@@ -221,7 +222,8 @@ def launch(result: results.GateResult, name: str, cmd: List[str], cwd: Path, env
         result.note(f"{name}: launching {label} exited {proc.code}: " + proc.combined().strip()[-600:])
         return False
     out = json.loads(lines[-1])
-    problems = (identity_problems(out["probe"], headers[0], browser_version(binary), essential)
+    font_lists = [entry["fonts"] for entry in json.loads(FONT_LISTS.read_text(encoding="utf-8"))["lin"]]
+    problems = (identity_problems(out["probe"], headers[0], browser_version(binary), font_lists)
                 + interaction_problems(out["events"], out["value"], TYPED))
     for problem in problems:
         result.note(f"{name}, {label}: {problem}")

@@ -540,8 +540,8 @@ function generateFontconfig(
 	// the allowlist for direct lookups, but still candidates for glyph fallback.
 	//
 	// The bundle stores each face ONCE, in a directory named for the set of
-	// OSes that use it (L, M, W, LM, LW, MW, LMW) -- see browser/bundle/fonts/groups.json
-	// and browser/scripts/gen-font-groups.py. An OS reads the groups its letter appears
+	// OSes that use it (L, M, W, LM, LW, MW, LMW) -- see
+	// browser/bundle/fonts/groups.json. An OS reads the groups its letter appears
 	// in, so nothing has to be hidden after the fact.
 	let scanDirs: string[] = [];
 	const groupsPath = path.join(fontsDir, "groups.json");
@@ -1608,6 +1608,26 @@ export function attachCpuIdentity(
  * browser the launcher did not start. */
 export function launchCoreCount(browser: any): number | null {
 	return browser._camoufoxLaunchCores ?? null;
+}
+
+/** Record the launch's font list, with the OS it is of: NewContext gives it to
+ * a context of that OS (#790). */
+export function attachLaunchFonts(
+	browser: any,
+	fromOptions: Record<string, any>,
+): void {
+	const cfg = JSON.parse(camouConfigBlob(fromOptions) || "{}");
+	if (!cfg.fonts?.length) return;
+	browser._camoufoxLaunchFonts = {
+		"navigator.platform": cfg["navigator.platform"],
+		fonts: cfg.fonts,
+	};
+}
+
+/** attachLaunchFonts' record, or null: a browser the launcher did not start, or
+ * one launched with no font list. */
+export function launchFonts(browser: any): Record<string, any> | null {
+	return browser._camoufoxLaunchFonts ?? null;
 }
 
 /**

@@ -233,22 +233,31 @@ func RandomVoices(targetOS, locale string, seed uint64) ([]config.Voice, error) 
 }
 
 // SpeechdGrid is _speechd_grid: the speech-dispatcher grid of the Ubuntu
-// release the identity runs. The release is the identity's first draw from
-// seed, so it is the one RandomFontSubset drew the fonts from.
+// release the identity runs, the one RandomFontSubset's list for seed shows.
 func SpeechdGrid(seed uint64) (config.SpeechdGrid, error) {
-	m, ok := voiceManifests["lin"]
-	if !ok || len(m.Releases) == 0 {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice releases")
-	}
-	release := pickRelease("lin", pyrandom.New(seed))
-	if release == nil {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux release to draw voices for")
-	}
-	r, ok := m.Releases[release.ID]
+	release := pickFontList("lin", seed).Release
+	r, ok := voiceManifests["lin"].Releases[release]
 	if !ok {
-		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", release.ID)
+		return config.SpeechdGrid{}, fmt.Errorf("fingerprint: no Linux voice grid for release %q", release)
 	}
 	return r.Speechd, nil
+}
+
+// SpeechdGridBeside is _speechd_grid for a list that is not the seed's draw: the
+// grid of the longest recorded list fonts holds; false when it holds none.
+func SpeechdGridBeside(fonts []string) (config.SpeechdGrid, bool) {
+	own := make(map[string]bool, len(fonts))
+	for _, f := range fonts {
+		own[f] = true
+	}
+	var held fontList
+	for _, l := range fontLists["lin"] {
+		if len(l.Fonts) > len(held.Fonts) && !slices.ContainsFunc(l.Fonts, func(f string) bool { return !own[f] }) {
+			held = l
+		}
+	}
+	r, ok := voiceManifests["lin"].Releases[held.Release]
+	return r.Speechd, ok
 }
 
 // ExpandSpeechdGrid is _speechd_voices over _generate_random_voice_subset's

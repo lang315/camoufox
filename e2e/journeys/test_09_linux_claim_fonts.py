@@ -1,7 +1,7 @@
 """Journey 9: a Linux claim draws the Linux faces, on every host (#325).
 
 fontconfig answers a Linux identity's named lookups through browser/bundle/
-fontconfig/linux/fonts.conf: Helvetica is Nimbus Sans, Arial is Arimo. Windows
+fontconfig/linux/fonts.conf: Helvetica is Nimbus Sans, Arial is Arimo when the list has it. Windows
 and macOS have no fontconfig, and their flat package also holds the Apple and
 Microsoft files under those names, so a Linux claim there used to draw
 Helvetica.ttc for Helvetica. The browser applies the conf's answer itself
@@ -189,7 +189,7 @@ def test_a_linux_claim_draws_the_linux_faces(binary, fonts):
 def test_a_list_with_no_chain_face_falls_to_the_rows(binary):
     """The known limit of the chains (#333): a list that refuses every face of a chain gets the old rows.
 
-    No drawn Linux list does (300 of 300 admit every chain face), so this pins the behaviour for a
+    No drawn Linux list does (each of `font-lists.json` has every chain's first face), so this pins the behaviour for a
     custom font list instead of leaving it accidental. Liberation Sans is on no chain, only on
     the sans-serif row, so serif and monospace answer from the second row (`step=rows`) and no
     generic answers from a chain.

@@ -55,6 +55,7 @@ async def run(binary):
 
     results = []
     async with AsyncCamoufox(headless=True, os="windows", canvas_noise=True,
+                             fonts=["Helvetica"],  # not in every recorded Windows list
                              executable_path=str(binary), i_know_what_im_doing=True) as browser:
         launch_page = await browser.new_page()
         await launch_page.set_content("<body></body>")
