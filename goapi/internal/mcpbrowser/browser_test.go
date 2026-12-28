@@ -175,12 +175,14 @@ func TestIdentityAndCookiesFollowTheProfile(t *testing.T) {
 		}
 	})
 	t.Run("without one", func(t *testing.T) {
-		first, second := run(t, config, srv.URL, probe), run(t, config, srv.URL, probe)
-		// Two draws on Linux never share their fonts, which the identity's
-		// seed picks. Elsewhere the host's own OS has the host's fonts, so only
-		// the whole of identity and canvas has to differ.
-		if second.identity == first.identity && (runtime.GOOS == "linux" || second.canvas == first.canvas) {
-			t.Errorf("the same identity twice: %s", first.identity)
+		// Two draws can agree on everything the probe reads: each takes one
+		// whole recorded font list (#790). The canvas seed is each launch's own,
+		// and a covered canvas, random on every launch, shows nothing about it.
+		thrown := config
+		thrown.OS = cmp.Or(thrown.OS, hostconfig.HostOS())
+		first, second := run(t, thrown, srv.URL, probe), run(t, thrown, srv.URL, probe)
+		if !first.covered && second.canvas == first.canvas {
+			t.Errorf("one canvas seed twice: %s", first.identity)
 		}
 		if hasCookie(second) {
 			t.Error("the cookie outlived a throwaway profile")
