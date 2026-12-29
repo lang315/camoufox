@@ -18,7 +18,10 @@ Arms, per OS identity:
 
 An identity of a Windows host's own OS draws the host's fonts, not a bundle, and a
 server runner lacks fonts a desktop has. There a name is judged only when DirectWrite on
-the runner has it, as a family name in any language or as a Win32 family name.
+the runner has it, as a family name in any language or as a Win32 family name. Such a
+launch reads the other family names later, as stock Firefox on the runner does (a legacy
+name such as "Segoe UI Light" misses the first script and draws 2 s on), so there the
+list is asked again until the runner's names draw or SETTLE seconds pass.
 
     python browser/tests/playwright/patches/claimed-names-draw.py
 """
@@ -27,6 +30,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -39,6 +43,9 @@ NOBODY = "No Such Family"
 # Its cmap holds NUL, CR and U+11FC0 up, and fallback draws those from the same family, so no
 # page can tell whether the name resolved.
 UNTELLABLE = "Noto Sans Tamil Supplement"
+SETTLE = 30  # seconds
+# Localized names of these families: the families are the control in the same reading.
+ASCII_FAMILIES = ["Microsoft JhengHei", "PMingLiU-ExtB"]
 MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
@@ -58,6 +65,7 @@ foreach ($f in [Windows.Media.Fonts]::SystemFontFamilies) {
 
 
 def host_names():
+    """The runner's family names, lowercased."""
     out = subprocess.run(["powershell", "-NoProfile", "-Command", HOST_NAMES], capture_output=True,
                          encoding="utf-8", check=True).stdout
     names = {line.strip().lower() for line in out.splitlines() if line.strip()}
@@ -75,13 +83,19 @@ def covering(lists):
         left -= set(best)
 
 
-async def misses(os_name, fonts, names):
+async def misses(os_name, fonts, names, settle=frozenset()):
+    """The names that miss; asked again while one of `settle` does."""
     from camoufox.async_api import AsyncCamoufox
 
     async with AsyncCamoufox(**launch_kwargs(os=os_name, config={"fonts": fonts}, i_know_what_im_doing=True)) as browser:
         page = await browser.new_page()
         await page.set_content("<!doctype html><body></body>")
-        return await page.evaluate(MISSES, names)
+        deadline = time.monotonic() + SETTLE
+        while True:
+            missed = await page.evaluate(MISSES, names)
+            if not settle.intersection(n.lower() for n in missed) or time.monotonic() > deadline:
+                return missed
+            await page.wait_for_timeout(250)
 
 
 async def main() -> int:
@@ -90,16 +104,19 @@ async def main() -> int:
     for os_name in drawable(["windows", "macos", "linux"]):
         lists = [e["fonts"] for e in recorded[{"windows": "win", "macos": "mac", "linux": "lin"}[os_name]]]
         for i, fonts in enumerate(covering(lists)):
-            missed = await misses(os_name, fonts, [*(n for n in fonts if n != UNTELLABLE), NOBODY])
+            native = os_name == HOST == "windows"
+            host = host_names() if native else frozenset()
+            missed = await misses(os_name, fonts, [*(n for n in fonts if n != UNTELLABLE), NOBODY], host)
             check(failures, f"{os_name} cover {i}: the name no one has misses", NOBODY in missed, True)
             missed = [n for n in missed if n != NOBODY]
             label = f"{os_name} cover {i} ({len(fonts)} names): claimed names that do not draw"
-            if os_name == HOST == "windows":
-                host = host_names()
+            if native:
                 absent = [n for n in missed if n.lower() not in host]
                 print(f"    {label}, not on this host: {len(absent)}: {json.dumps(absent, ensure_ascii=False)}")
                 present = [n for n in missed if n.lower() in host]
                 check(failures, f"{label}, which this host has", present, [])
+                check(failures, f"{os_name} cover {i}: the ASCII families of the localized names that do not draw",
+                      [n for n in ASCII_FAMILIES if n in missed], [])
             else:
                 check(failures, label, missed, [])
         if os_name == "linux":
