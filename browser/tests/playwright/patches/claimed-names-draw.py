@@ -6,9 +6,10 @@ the page sees it does not. On a Windows host, non-ASCII names broke (lowercased 
 byte in code page 1252), and a one-word legacy name asked before any other family with a
 space in its name missed until the browser had read the other family names.
 
-A name draws when 40 spaces, or 40 of "#", are as wide in it with monospace behind it
+A name draws when 40 spaces, 40 of "#" or 40 of "0" are as wide in it with monospace behind it
 as with serif: the two fallbacks give both different widths, and a name that resolves to
-nothing takes the fallback's. Twemoji Mozilla has no space, so "#" is for it.
+nothing takes the fallback's. Twemoji Mozilla has no space, so "#" is for it, and the
+symbol font Marlett is told apart by "0".
 
 Arms, per OS identity:
   - the fewest recorded lists of font-lists.json that hold every recorded name (the other
@@ -50,7 +51,7 @@ MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
   const w = (f, c) => { s.style.fontFamily = f; s.textContent = c.repeat(40); return s.getBoundingClientRect().width; };
-  return names.filter(n => [" ", "#"].every(c => w(`"${n}", monospace`, c) !== w(`"${n}", serif`, c)));
+  return names.filter(n => [" ", "#", "0"].every(c => w(`"${n}", monospace`, c) !== w(`"${n}", serif`, c)));
 }"""
 # WPF reads DirectWrite: every family name in every language, and the Win32 names, which hold the legacy ones.
 HOST_NAMES = """[Console]::OutputEncoding = [Text.Encoding]::UTF8
