@@ -45,7 +45,7 @@ NOBODY = "No Such Family"
 # page can tell whether the name resolved.
 UNTELLABLE = "Noto Sans Tamil Supplement"
 SETTLE = 30  # seconds
-# Only the macOS fonts.conf makes these names, which a Windows host does not read (#TBD).
+# Only the macOS fonts.conf makes these names, which a Windows host does not read (#905).
 NO_FONTCONFIG_GAP = {"PingFang MO", "Osaka-Mono"}
 # Localized names of these families: the families are the control in the same reading.
 ASCII_FAMILIES = ["Microsoft JhengHei", "PMingLiU-ExtB"]
