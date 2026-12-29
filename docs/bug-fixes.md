@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #903: a Windows host did not draw some of the font names an identity claimed
+
+- **Symptom**: on a Windows host, fork.13 claimed names a page could not draw: localized names (`微軟正黑體`, the Arabic and `ヒラギノ` names of macOS), for a Windows identity too, and one-word legacy names such as `Phosphate` or `NanumGothic` when a page asked for them first. Stock Firefox 159 on the same runner draws `微軟正黑體` and `細明體-ExtB` asked first (run 52472734631).
+- **Cause, two of them**: `MaskConfig::GetStringListLower` lowercased the claimed list with `std::tolower` byte by byte, which in code page 1252 rewrites bytes inside UTF-8 characters, so the entry no longer equalled the name Firefox looks up. And `font-other-names-sync.patch` forced the read of the other family names only for an ASCII name whose part before the last space is a family.
+- **Fix**: lowercase ASCII only, as Gecko does; a forced read follows any ASCII name the primary names miss. The gates above the lookup refuse every unclaimed name, so it costs no read.
+- **Not fixed**: `PingFang MO` and `Osaka-Mono` still miss for a macOS identity on Windows. Both exist only as fontconfig rules in the macOS conf, which Windows does not read (#TBD). The guard expects exactly these two to miss there.
+- **What misled**: a server runner lacks most desktop fonts, so most of a Windows identity's misses there are not bugs. Stock Firefox misses a legacy name such as `Segoe UI Light` in the first script too, so only the settled reading is judged for a host-OS launch.
+- **Guard**: `claimed-names-draw.py`. Red on fork.13 Windows (run 52472738765).
+
 ## #901: a goapi test demanded that two drawn identities differ
 
 - **Symptom**: `TestIdentityAndCookiesFollowTheProfile/without_one` failed once on Linux with `the same identity twice` (run 52244297045), on a commit that had passed before.

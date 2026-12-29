@@ -45,6 +45,8 @@ NOBODY = "No Such Family"
 # page can tell whether the name resolved.
 UNTELLABLE = "Noto Sans Tamil Supplement"
 SETTLE = 30  # seconds
+# Only the macOS fonts.conf makes these names, which a Windows host does not read (#TBD).
+NO_FONTCONFIG_GAP = {"PingFang MO", "Osaka-Mono"}
 # Localized names of these families: the families are the control in the same reading.
 ASCII_FAMILIES = ["Microsoft JhengHei", "PMingLiU-ExtB"]
 MISSES = """names => {
@@ -119,7 +121,8 @@ async def main() -> int:
                 check(failures, f"{os_name} cover {i}: the ASCII families of the localized names that do not draw",
                       [n for n in ASCII_FAMILIES if n in missed], [])
             else:
-                check(failures, label, missed, [])
+                gap = NO_FONTCONFIG_GAP & set(fonts) if (os_name, HOST) == ("macos", "windows") else set()
+                check(failures, label, sorted(missed), sorted(gap))
         if os_name == "linux":
             fonts = [n for n in next(f for f in lists if "Twemoji Mozilla" in f) if n != "Twemoji Mozilla"]
             check(failures, "linux: Twemoji Mozilla, left out of the list, misses",
