@@ -1,5 +1,5 @@
 diff --git a/gfx/thebes/gfxPlatformFontList.cpp b/gfx/thebes/gfxPlatformFontList.cpp
-index 40212b6835..1f52f98726 100644
+index 7cd9d3efbb..c08415b0e6 100644
 --- a/gfx/thebes/gfxPlatformFontList.cpp
 +++ b/gfx/thebes/gfxPlatformFontList.cpp
 @@ -31,6 +31,7 @@
@@ -44,7 +44,7 @@ index 40212b6835..1f52f98726 100644
      // If not found, and other family names have not yet been initialized,
      // initialize the rest of the list and try again. This is done lazily
      // since reading name table entries is expensive.
-@@ -2199,8 +2225,11 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2199,9 +2225,15 @@ bool gfxPlatformFontList::FindAndAddFamiliesLocked(
      // in practice, so avoid pulling in names at startup.
      if (!family && !mOtherFamilyNamesInitialized) {
        bool triggerLoading = true;
@@ -52,8 +52,13 @@ index 40212b6835..1f52f98726 100644
 +      // legacy family name until the loader has run, so it reads the names now.
        bool mayDefer =
 -          !(aFlags & FindFamiliesFlags::eForceOtherFamilyNamesLoading);
+-      if (IsAscii(key)) {
 +          !(aFlags & FindFamiliesFlags::eForceOtherFamilyNamesLoading) &&
 +          !camouForce;
-       if (IsAscii(key)) {
++      // Camoufox (#903): the gates above refused every name the identity does
++      // not claim, so a forced read is only ever for a claimed one, and a
++      // legacy name need not look like a styled family ("NanumGothic").
++      if (IsAscii(key) && !camouForce) {
          // If `key` is an ASCII name, only trigger loading if it includes a
          // space, and the "base" name (up to the last space) exists as a known
+         // family, so that this might be a legacy styled-family name.
