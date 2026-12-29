@@ -15,7 +15,8 @@ Arms, per OS identity:
   - the fewest recorded lists of font-lists.json that hold every recorded name (the other
     lists repeat those names), each asked in list order by a fresh launch;
   - a fresh launch per name of ASKED_FIRST, which asks for that name before any other;
-  - a name no one has misses, and so does Twemoji Mozilla left out of the claimed list.
+  - a name no one has misses, and so does Twemoji Mozilla left out of the claimed list;
+  - a localized name of ONE_FAMILY measures as the family's English name does.
 
 An identity of a Windows host's own OS draws the host's fonts, not a bundle, and a
 server runner lacks fonts a desktop has. There a name is judged only when DirectWrite on
@@ -49,6 +50,20 @@ SETTLE = 30  # seconds
 NO_FONTCONFIG_GAP = {"PingFang MO", "Osaka-Mono"}
 # Localized names of these families: the families are the control in the same reading.
 ASCII_FAMILIES = ["Microsoft JhengHei", "PMingLiU-ExtB"]
+# A localized name of the first, which its font file also gives a "." family with other line metrics.
+ONE_FAMILY = {"macos": ["Apple SD Gothic Neo", "Apple SD \uc0b0\ub3cc\uace0\ub515 Neo"]}
+MEASURE = """name => {
+  const s = document.body.appendChild(document.createElement("span"));
+  s.style.cssText = "white-space:pre;font-size:100px";
+  s.style.fontFamily = `"${name}", monospace`;
+  const c = document.createElement("canvas").getContext("2d");
+  c.font = `100px "${name}", monospace`;
+  return ["The quick brown fox 0123456789", "\\ub2e4\\ub78c\\uc950 \\ud5cc \\uccc7\\ubc14\\ud034"].map(t => {
+    s.textContent = t;
+    const r = s.getBoundingClientRect(), m = c.measureText(t);
+    return [r.width, r.height, m.width, m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
+  });
+}"""
 MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
@@ -101,6 +116,16 @@ async def misses(os_name, fonts, names, settle=frozenset()):
             await page.wait_for_timeout(250)
 
 
+async def measures(os_name, fonts, names):
+    """Each name's sizes, all read by one launch."""
+    from camoufox.async_api import AsyncCamoufox
+
+    async with AsyncCamoufox(**launch_kwargs(os=os_name, config={"fonts": fonts}, i_know_what_im_doing=True)) as browser:
+        page = await browser.new_page()
+        await page.set_content("<!doctype html><body></body>")
+        return [await page.evaluate(MEASURE, name) for name in names]
+
+
 async def main() -> int:
     recorded = json.loads((CAMOUFOX / "font-lists.json").read_text(encoding="utf-8"))
     failures = []
@@ -127,6 +152,10 @@ async def main() -> int:
             fonts = [n for n in next(f for f in lists if "Twemoji Mozilla" in f) if n != "Twemoji Mozilla"]
             check(failures, "linux: Twemoji Mozilla, left out of the list, misses",
                   await misses(os_name, fonts, ["Twemoji Mozilla"]), ["Twemoji Mozilla"])
+        if os_name in ONE_FAMILY:
+            names = ONE_FAMILY[os_name]
+            family, localized = await measures(os_name, next(f for f in lists if set(names) <= set(f)), names)
+            check(failures, f"{os_name}: {names[1]!r} measures as {names[0]!r} does", localized, family)
         for name in ASKED_FIRST.get(os_name, []):
             fonts = next(f for f in lists if name in f)
             check(failures, f"{os_name}: {name!r} asked first misses", await misses(os_name, fonts, [name]), [])
