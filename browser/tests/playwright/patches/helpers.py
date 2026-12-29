@@ -380,3 +380,38 @@ def subscribe_to_push(page) -> None:
     page.evaluate(
         "void navigator.serviceWorker.ready.then(r => r.pushManager.subscribe({ userVisibleOnly: true }))"
     )
+
+
+# --- #896: two Linux contexts of one browser with different recorded lists -------
+
+def ubuntu_font_lists():
+    """(a recorded Linux list with "Ubuntu Sans", one without it)."""
+    from camoufox.fingerprints import _load_font_lists
+
+    lists = [entry["fonts"] for entry in _load_font_lists()["lin"]]
+    return (next(f for f in lists if "Ubuntu Sans" in f),
+            next(f for f in lists if "Ubuntu Sans" not in f))
+
+
+def ubuntu_launch_options(binary):
+    """A Linux launch that loads the families of both lists."""
+    newer, older = ubuntu_font_lists()
+    return dict(os="linux", headless=True, fonts=sorted(set(newer) | set(older)),
+                i_know_what_im_doing=True, executable_path=str(binary))
+
+
+async def linux_list_context(browser, fonts):
+    """A Linux context whose own font list is `fonts`."""
+    from camoufox.fingerprints import generate_context_fingerprint, get_random_preset
+
+    for attempt in range(15):
+        try:
+            fp = generate_context_fingerprint(preset=get_random_preset(os="linux"),
+                                              config_overrides={"fonts": fonts})
+            break
+        except ValueError as e:
+            if "WebGL" not in str(e) or attempt == 14:
+                raise
+    context = await browser.new_context(**fp["context_options"])
+    await context.add_init_script(fp["init_script"])
+    return context

@@ -129,7 +129,9 @@ Round 3 (`fix/fonts-round3`) closed four more, and the distinction between
   class. `system-ui` now skips the table and is answered by the pref path, as
   in stock, in two cases. For a spoofed macOS, Windows or Linux identity, the
   pref path answers from system-ui-font-spoofing's per-OS cell
-  (`GetSystemUIFontFamilies`: Helvetica, Segoe UI, Ubuntu), when the list
+  (`GetSystemUIFontFamilies`: Helvetica, Segoe UI, and for Linux `Ubuntu Sans`
+  where the governing list names it, else `Ubuntu`, #896; the two have cells of
+  their own, `CamouLinuxUIFamily`), when the list
   allows that name and the face it resolves to; a refused family falls back
   to the table. A native identity (`SystemUISpoofedOS` is `None`) always takes
   the stock path, and stock's own system-ui family is exempt from the read

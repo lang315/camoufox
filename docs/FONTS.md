@@ -278,8 +278,9 @@ without `Ubuntu`. The alias rule alone drops
 `Courier`, without the family Ubuntu's fontconfig draws it with. Claiming the name
 would report a font that measures as the fallback.
 
-- **A Linux list needs `Ubuntu`**, because `font: caption` computes to it for every
-  Linux identity (`font-system-fonts-css2.patch`): a page would see a system font that
+- **A Linux list needs `Ubuntu`**, because `font: caption` and `system-ui` answer it
+  for a Linux identity whose list has no `Ubuntu Sans`
+  (`linux-interface-font-follows-the-list` in `ci/tribal-rules.yml`): a page would see a system font that
   measures as missing. This drops 32 more lists, from 90.3% of the weight to 70.7%.
   It is one line in the generator (`SYSTEM_FONT`).
 - **Linux weights are those of Ubuntu's user agents**, because a drawn Linux

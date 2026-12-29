@@ -11,24 +11,26 @@ index 2ec366ca45..bcdc4301b9 100644
      "/dom/base",
      "/dom/html",
 diff --git a/layout/base/nsLayoutUtils.cpp b/layout/base/nsLayoutUtils.cpp
-index 98152b5bc0..92d9cd38ba 100644
+index 98152b5bc0..81fd6c5903 100644
 --- a/layout/base/nsLayoutUtils.cpp
 +++ b/layout/base/nsLayoutUtils.cpp
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "nsLayoutUtils.h"
  
 +#include "MaskConfig.hpp"
++#include "gfxPlatformFontList.h"
 +#include "mozilla/dom/NavigatorManager.h"
  #include <algorithm>
  #include <limits>
  
-@@ -9852,8 +9854,83 @@ already_AddRefed<nsFontMetrics> nsLayoutUtils::GetMetricsFor(
+@@ -9852,8 +9855,85 @@ already_AddRefed<nsFontMetrics> nsLayoutUtils::GetMetricsFor(
    return aPresContext->GetMetricsFor(font, params);
  }
  
 -static void GetSpoofedSystemFontForRFP(LookAndFeel::FontID aFontID,
 +static void GetSpoofedSystemFontForRFP(MaskConfig::SpoofedOS aOS,
++                                       uint32_t aContextId,
 +                                       LookAndFeel::FontID aFontID,
                                         gfxFontStyle& aStyle, nsAString& aName) {
 +  // Camoufox: return the family-name string aOS, the OS the document's context
@@ -95,10 +97,11 @@ index 98152b5bc0..92d9cd38ba 100644
 +    return;
 +  }
 +  if (aOS == MaskConfig::SpoofedOS::Linux) {
-+    // A stock Ubuntu desktop: GTK interface font "Ubuntu 11" (11pt = 14.6667
-+    // CSS px). Upstream's RFP value for Linux ("sans-serif" 15px) is what a
-+    // resistFingerprinting user shows, not a regular desktop.
-+    aName = u"Ubuntu"_ns;
++    // A stock Ubuntu desktop: its GTK interface font at 11pt (14.6667 CSS
++    // px), for the keywords and the form controls. Upstream's RFP value for
++    // Linux ("sans-serif" 15px) is what a resistFingerprinting user shows,
++    // not a regular desktop.
++    aName.AssignASCII(gfxPlatformFontList::CamouLinuxUIFamily(aContextId));
 +    aStyle.size = 14.6667f;
 +    aStyle.systemFont = true;
 +    return;
@@ -108,7 +111,7 @@ index 98152b5bc0..92d9cd38ba 100644
  #if defined(XP_MACOSX) || defined(MOZ_WIDGET_UIKIT)
    aName = u"-apple-system"_ns;
    // Values taken from a macOS 10.15 system.
-@@ -9908,9 +9985,27 @@ void nsLayoutUtils::ComputeSystemFont(nsFont* aSystemFont,
+@@ -9908,9 +9988,30 @@ void nsLayoutUtils::ComputeSystemFont(nsFont* aSystemFont,
                                        const Document* aDocument) {
    gfxFontStyle fontStyle;
    nsAutoString systemFontName;
@@ -128,14 +131,17 @@ index 98152b5bc0..92d9cd38ba 100644
 +  // Linux, "-apple-system" on Windows) leaves the toolbar and menus falling
 +  // back to the default serif font -- see daijro/camoufox#695.
 +  const bool content = aDocument && !aDocument->IsInChromeDocShell();
-+  const auto os = content ? mozilla::dom::NavigatorManager::GetSpoofedOS(
-+                                mozilla::dom::RoverfoxStorageManager::
-+                                    UserContextId(aDocument))
-+                          : MaskConfig::SpoofedOS::None;
++  const uint32_t contextId =
++      content ? mozilla::dom::RoverfoxStorageManager::UserContextId(aDocument)
++              : 0;
++  const auto os = content
++                      ? mozilla::dom::NavigatorManager::GetSpoofedOS(contextId)
++                      : MaskConfig::SpoofedOS::None;
 +  if (content && (os != MaskConfig::SpoofedOS::None ||
 +                  aDocument->ShouldResistFingerprinting(
 +                      RFPTarget::FontVisibilityRestrictGenerics))) {
-+    GetSpoofedSystemFontForRFP(os, aFontID, fontStyle, systemFontName);
++    GetSpoofedSystemFontForRFP(os, contextId, aFontID, fontStyle,
++                               systemFontName);
    } else if (!LookAndFeel::GetFont(aFontID, systemFontName, fontStyle)) {
      return;
    }

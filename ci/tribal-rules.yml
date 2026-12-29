@@ -2517,7 +2517,7 @@ rules:
 
       Linux weights are conditioned on Ubuntu user agents, because a drawn Linux
       identity presents Ubuntu's Firefox. A Linux list must also have `Ubuntu`, the
-      family `font: caption` computes to for every Linux identity, or a page sees a
+      family `font: caption` computes to where the list has no `Ubuntu Sans`, or a page sees a
       system font that measures as missing; no source records the system font of
       the lists without it. The cost is concentration: two lists are 87.9% of the
       draws. The condition is SYSTEM_FONT in gen-fonts-json.py, and smoke.yml's Linux
@@ -2555,6 +2555,20 @@ rules:
       fingerprint is that source's claim and is kept, so pinned identities do
       not move.
 
+  - id: linux-interface-font-follows-the-list
+    title: A Linux context's system fonts are Ubuntu Sans where its font list names it, else Ubuntu (#896)
+    check: manual   # browser/tests/playwright/patches/context-os-system-font.py and system-ui-font-spoofing.py
+    evidence:
+      - "issue #896; stock Firefox 159.0 in an Ubuntu GNOME session (run 52208239487): caption, icon, menu, message-box, small-caption, status-bar, button, input, select and system-ui are Ubuntu on 22.04 and Ubuntu Sans on 24.04"
+      - "browser/scripts/data/font-manifests.json: both recorded desktop releases, 24.04 and 26.04, ship Ubuntu Sans"
+    rationale: >-
+      The list is what the identity says it has, so the system font is read from
+      the list and no launcher or config key is involved. The list's `release`
+      label is not used: gen-fonts-json.py gives a list without `Ubuntu Sans`
+      the oldest release it has voices for, which does not make it a 24.04. The
+      family must also load, so the launch's list and the context's are both
+      asked. A Linux claim with no list keeps `Ubuntu`.
+
   - id: windows-font-table-keeps-site-isolation
     title: Another OS's identity on a Windows host takes its fonts from a table, and keeps Firefox's site isolation (#345)
     check: manual   # python/tests/test_windows_identity.py, typescript/tests/launch.test.ts, goapi/windows_identity_test.go, windows-bundled-font-table.py
@@ -2569,3 +2583,18 @@ rules:
       as in Firefox. A new tab still takes 2.5 to 3 times a Windows identity's
       time and a new site 1.5 to 1.8 times, which was accepted. Do not bring the
       pref back for speed.
+
+  - id: gnome-look-only-without-a-desktop
+    title: The launchers set Ubuntu GNOME's look only where the launch has no real desktop (#883)
+    check: manual   # python/tests/test_headless_gnome_look.py, typescript/tests/launch.test.ts, goapi/headless_gnome_look_test.go, headless-gnome-look.py
+    evidence:
+      - "issue #883; maintainer decision 2026-12-28: headless and virtual displays, on a Linux and a Windows host; a headful launch keeps the host's theme"
+      - "e2e run 52208193500: a ui.* color pref replaces the real theme on a headful launch too, on both hosts"
+      - "launcher-constants.json gnomeLook names the runs its values were measured in"
+    rationale: >-
+      A ui.* pref comes before the platform's own value, so set on a headful launch
+      it would repaint the user's desktop theme. Headless Firefox and a virtual
+      display have none to keep. A value goes in only when stock Firefox in a GNOME
+      session and this build were both measured: headless-gnome-look.py reads them
+      by CSS name and by real behaviour, because a misspelled pref is silent.
+

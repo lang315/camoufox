@@ -51,9 +51,9 @@ OSDIRS = {'win': 'windows', 'mac': 'macos', 'lin': 'linux'}
 BROWSERFORGE = '2.0.1'
 FONT_EXT = ('.ttf', '.otf', '.ttc', '.dfont')
 
-# The family `font: caption` computes to for every Linux identity
-# (font-system-fonts-css2.patch): a list without it would show a page a system
-# font that measures as missing.
+# The family `font: caption` computes to for a Linux identity whose list has no
+# "Ubuntu Sans" (font-system-fonts-css2.patch): a list without it would show a
+# page a system font that measures as missing.
 SYSTEM_FONT = {'lin': 'Ubuntu'}
 
 # Aliases some OS version of the manifest lacks, so a native identity, which

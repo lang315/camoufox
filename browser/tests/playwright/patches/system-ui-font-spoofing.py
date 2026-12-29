@@ -29,7 +29,8 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from helpers import launch_camoufox
+from helpers import (launch_camoufox, linux_list_context, resolve_binary,  # noqa: E402
+                     ubuntu_font_lists, ubuntu_launch_options)
 
 
 EXPECTED_FONT = {
@@ -255,6 +256,63 @@ async def test_mixed_os_context(max_attempts: int = 15) -> bool:
     return not failures
 
 
+# #896: two Linux contexts, one list with "Ubuntu Sans" and one without, must
+# not share system-ui's per-OS cache cell. The cell is per process and two
+# contexts share a web content process only for file: pages (FF156), so both
+# load one, gated on one pid; a fresh browser per order, because whoever asks
+# first fills the cell.
+UBUNTU_JS = """() => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const width = font => { ctx.font = '72px ' + font; return ctx.measureText('mmmmmmmmmmlli').width; };
+  return {'system-ui': width('system-ui, monospace'), 'Ubuntu': width('"Ubuntu", monospace'),
+          'Ubuntu Sans': width('"Ubuntu Sans", monospace'), monospace: width('monospace')};
+}"""
+
+
+async def test_ubuntu_lists() -> bool:
+    from camoufox.async_api import AsyncCamoufox
+
+    work = Path(__file__).resolve().parents[4] / ".ci-work"
+    work.mkdir(exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix="sysui896-", dir=work))
+    newer, older = ubuntu_font_lists()
+    arms = [("Ubuntu Sans", newer), ("Ubuntu", older)]
+    failures = []
+    try:
+        for run, order in enumerate((arms, arms[::-1])):
+            os.environ["MOZ_LOG"] = "fontlist:4,sync,append"
+            os.environ["MOZ_LOG_FILE"] = str(scratch / f"cfx{run}-%PID")
+            uris = []
+            async with AsyncCamoufox(**ubuntu_launch_options(resolve_binary())) as browser:
+                for expected, fonts in order:
+                    path = scratch / f"page{run}-{len(uris)}.html"
+                    path.write_text("<h1>sysui896</h1>", encoding="utf-8")
+                    uris.append(path.as_uri())
+                    page = await (await linux_list_context(browser, fonts)).new_page()
+                    await page.goto(uris[-1])
+                    got = await page.evaluate(UBUNTU_JS)
+                    print(f"  run {run}, list for {expected}: {got}")
+                    if got["system-ui"] != got[expected] or got[expected] == got["monospace"]:
+                        failures.append(f"run {run}: system-ui does not measure as {expected}: {got}")
+            text = "".join(f.read_text(errors="replace", encoding="utf-8")
+                           for f in scratch.glob(f"cfx{run}-*"))
+            pids = [set(re.findall(r"\[Child (\d+):[^\n]*CAMOU-FL group [^\n]*uri=" + re.escape(u), text))
+                    for u in uris]
+            if not (pids[0] and pids[0] == pids[1]):
+                failures.append(f"run {run}: the two contexts did not share a process ({pids}), "
+                                "so a shared cache cell could not show")
+    finally:
+        os.environ.pop("MOZ_LOG", None)
+        os.environ.pop("MOZ_LOG_FILE", None)
+        shutil.rmtree(scratch, ignore_errors=True)
+
+    for failure in failures:
+        print(f"  FAIL: {failure}")
+    if not failures:
+        print("  PASS: each Linux context's system-ui follows its own list")
+    return not failures
+
+
 async def main() -> int:
     all_passed = True
     for target_os in ["macos", "windows"]:
@@ -265,6 +323,10 @@ async def main() -> int:
 
     print("\n=== macos context in a windows launch (#138) ===")
     if not await test_mixed_os_context():
+        all_passed = False
+
+    print("\n=== Linux contexts with and without Ubuntu Sans (#896) ===")
+    if not await test_ubuntu_lists():
         all_passed = False
 
     print()

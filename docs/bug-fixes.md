@@ -12,6 +12,31 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #901: a goapi test demanded that two drawn identities differ
+
+- **Symptom**: `TestIdentityAndCookiesFollowTheProfile/without_one` failed once on Linux with `the same identity twice` (run 52244297045), on a commit that had passed before.
+- **Cause**: the test launched twice without a profile and demanded two identities, on the premise that two Linux draws never share their fonts. Since #790 a drawn identity takes one whole recorded font list, so two draws of one OS can agree on the fonts, the screen, the GPU and all else the probe reads. The launcher is right.
+- **Fix**: the test checks what each launch has of its own, the canvas seed. It pins the host's OS, so that the canvas is seeded, and demands two canvases; a covered canvas is random on every launch and is not compared.
+- **Evidence**: run 52253080127, Linux: `without_one` passes with the launcher as it is, and fails with `one canvas seed twice` when `seedUncoveredCanvas` is changed to send one constant seed.
+
+## #896: an Ubuntu 24.04 identity named `Ubuntu` as its system font
+
+- **Symptom**: `font: caption`, the form controls and `system-ui` were `Ubuntu` for every Linux identity, also one whose font list holds `Ubuntu Sans`. Stock Firefox 159 in an Ubuntu 24.04 GNOME session answers `Ubuntu Sans` for all of them (run 52208239487). Found while working on #790.
+- **Cause**: two constants, `GetSpoofedSystemFontForRFP` (`font-system-fonts-css2.patch`) and `GetSystemUIFontFamilies` (`system-ui-font-spoofing.patch`).
+- **Fix**: both ask `gfxPlatformFontList::CamouLinuxUIFamily`, which answers `Ubuntu Sans` where the list that governs the context names it and lets it load, else `Ubuntu`. `system-ui`'s cache has a second Linux cell, because one process can hold both kinds of context.
+- **Not used**: the list's `release` label. The second commonest list (43.9%) is labelled `ubuntu2404` and has no `Ubuntu Sans`; `ubuntu_release` gives that label to any list without the families the next release added.
+- **Evidence**: the two Linux arms added to `context-os-system-font.py` and `system-ui-font-spoofing.py`, on the browser of fork.12, fail for the list with `Ubuntu Sans` only: keywords, form controls, canvas, frame, and `system-ui` in the page, in a worker and in both creation orders, on a Linux host (run 52214419081) and a Windows host (run 52214423383). Both lists' families measure apart on both hosts. On the fixed build the keywords, form controls and frame name `Ubuntu Sans` (run 52212344477, Linux). The Windows compile passed (run 52212473311); the fixed guards have not run on a Windows host, which the patch guards on the release build do.
+- **Decision**: [`linux-interface-font-follows-the-list`](../ci/tribal-rules.yml).
+
+## #883: headless Linux showed Firefox's stand-in look, not Ubuntu GNOME's
+
+- **Symptom**: a headless Linux identity read `AccentColor` 0,96,223 where GNOME draws Yaru orange, started a drag after 4 px instead of 8, and a click on the scrollbar track did nothing. A virtual display read GTK's Adwaita.
+- **Cause**: headless Firefox answers colours and integers from `HeadlessLookAndFeel`'s table, a virtual display has no desktop theme, and no launcher set any look pref.
+- **Fix**: all three launchers set `gnomeLook` from `launcher-constants.json` for a Linux claim that is headless or on a virtual display. No browser change. `ui.scrollToClick` alone did not bring the track click back: headless fades the overlay scrollbar after 0 ms, so the three scrollbar-fade prefs are needed too. The `ui.scrollButton*MouseButtonAction` prefs changed nothing on the track and are left out.
+- **Evidence**: the launcher tests fail before the change in all three. Stock Firefox 159 in a GNOME session: e2e run 52208239487 (colours) and 52210470864 (drag and track, xdotool). This build: runs 52208193500 and 52212168055. The `headless-gnome-look` guard, green with the prefs and red without them or with one name misspelled: run 52216034415.
+- **What misled**: several pref names are spelled with an underscore (`ui.-moz_menuhover`), and a wrong one is ignored in silence. `ui.font.*` changes nothing a page reads here, because `font-system-fonts-css2.patch` answers content (#896).
+- **Not covered**: right-clicking the track does not page on a Windows host; a headful Linux claim on a Windows host keeps Windows' theme; macOS hosts are not measured.
+
 ## #882: a context's window was larger than the screen it claimed
 
 - **Symptom**: on fork.12, `window.outerHeight` of a `NewContext` page was up to 141 px more than `screen.availHeight`, and `outerWidth` up to 52 more than `availWidth`, in all three claimed OSes. A browser with no launch record did it on every context.
