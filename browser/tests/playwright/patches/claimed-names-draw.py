@@ -6,9 +6,9 @@ the page sees it does not. On a Windows host, non-ASCII names broke (lowercased 
 byte in code page 1252), and a one-word legacy name asked before any other family with a
 space in its name missed until the browser had read the other family names.
 
-A name draws when 40 spaces in it are as wide with monospace behind it as with serif:
-every font has a space, and the two fallbacks give it different widths. A name that
-resolves to nothing takes the fallback's.
+A name draws when 40 spaces, or 40 of "#", are as wide in it with monospace behind it
+as with serif: the two fallbacks give both different widths, and a name that resolves to
+nothing takes the fallback's. Twemoji Mozilla has no space, so "#" is for it.
 
 Arms, per OS identity:
   - the fewest recorded lists of font-lists.json that hold every recorded name (the other
@@ -16,15 +16,16 @@ Arms, per OS identity:
   - a fresh launch per name of ASKED_FIRST, which asks for that name before any other;
   - a name no one has misses.
 
-An identity of a Windows host's own OS draws the host's fonts, not a bundle: a server
-runner lacks fonts a desktop has, so there only the names that differ from their lookup
-key by non-ASCII text are judged when the runner has the family, and the rest is printed.
+An identity of a Windows host's own OS draws the host's fonts, not a bundle, and a
+server runner lacks fonts a desktop has. There a name is judged only when DirectWrite on
+the runner has it, as a family name in any language or as a Win32 family name.
 
     python browser/tests/playwright/patches/claimed-names-draw.py
 """
 
 import asyncio
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -38,10 +39,28 @@ NOBODY = "No Such Family"
 MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
-  s.textContent = " ".repeat(40);
-  const w = f => { s.style.fontFamily = f; return s.getBoundingClientRect().width; };
-  return names.filter(n => w(`"${n}", monospace`) !== w(`"${n}", serif`));
+  const w = (f, c) => { s.style.fontFamily = f; s.textContent = c.repeat(40); return s.getBoundingClientRect().width; };
+  return names.filter(n => [" ", "#"].every(c => w(`"${n}", monospace`, c) !== w(`"${n}", serif`, c)));
 }"""
+# WPF reads DirectWrite: every family name in every language, and the Win32 names, which hold the legacy ones.
+HOST_NAMES = """[Console]::OutputEncoding = [Text.Encoding]::UTF8
+Add-Type -AssemblyName PresentationCore
+foreach ($f in [Windows.Media.Fonts]::SystemFontFamilies) {
+  $f.FamilyNames.Values
+  foreach ($t in $f.GetTypefaces()) {
+    $g = $null
+    if ($t.TryGetGlyphTypeface([ref]$g)) { $g.FamilyNames.Values; $g.Win32FamilyNames.Values }
+  }
+}"""
+
+
+def host_names():
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", HOST_NAMES], capture_output=True,
+                         encoding="utf-8", check=True).stdout
+    names = {line.strip().lower() for line in out.splitlines() if line.strip()}
+    if "arial" not in names:
+        raise SystemExit(f"DirectWrite listed no Arial among {len(names)} names")
+    return names
 
 
 def covering(lists):
@@ -73,7 +92,11 @@ async def main() -> int:
             missed = [n for n in missed if n != NOBODY]
             label = f"{os_name} cover {i} ({len(fonts)} names): claimed names that do not draw"
             if os_name == HOST == "windows":
-                print(f"    {label}, this host's own OS: {len(missed)}: {json.dumps(missed, ensure_ascii=False)}")
+                host = host_names()
+                absent = [n for n in missed if n.lower() not in host]
+                print(f"    {label}, not on this host: {len(absent)}: {json.dumps(absent, ensure_ascii=False)}")
+                present = [n for n in missed if n.lower() in host]
+                check(failures, f"{label}, which this host has", present, [])
             else:
                 check(failures, label, missed, [])
         for name in ASKED_FIRST.get(os_name, []):
