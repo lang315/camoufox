@@ -319,9 +319,12 @@ inline std::vector<std::string> GetStringList(std::string_view key) {
 
 inline std::vector<std::string> GetStringListLower(std::string_view key) {
   std::vector<std::string> result = GetStringList(key);
+  // ASCII only, as Gecko lowercases a family name. std::tolower follows the
+  // locale, and in code page 1252 it rewrites bytes inside UTF-8 characters (#903).
   for (auto& str : result) {
-    std::transform(str.begin(), str.end(), str.begin(),
-                   [](unsigned char c) { return std::tolower(c); });
+    std::transform(str.begin(), str.end(), str.begin(), [](char c) {
+      return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c;
+    });
   }
   return result;
 }
