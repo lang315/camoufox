@@ -14,7 +14,7 @@ Arms, per OS identity:
   - the fewest recorded lists of font-lists.json that hold every recorded name (the other
     lists repeat those names), each asked in list order by a fresh launch;
   - a fresh launch per name of ASKED_FIRST, which asks for that name before any other;
-  - a name no one has misses.
+  - a name no one has misses, and so does Twemoji Mozilla left out of the claimed list.
 
 An identity of a Windows host's own OS draws the host's fonts, not a bundle, and a
 server runner lacks fonts a desktop has. There a name is judged only when DirectWrite on
@@ -36,6 +36,9 @@ CAMOUFOX = Path(__file__).resolve().parents[4] / "python" / "src" / "camoufox"
 HOST = {"linux": "linux", "win32": "windows", "darwin": "macos"}[sys.platform]
 ASKED_FIRST = {"macos": ["Phosphate", "NanumGothic"]}
 NOBODY = "No Such Family"
+# Its cmap holds NUL, CR and U+11FC0 up, and fallback draws those from the same family, so no
+# page can tell whether the name resolved.
+UNTELLABLE = "Noto Sans Tamil Supplement"
 MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
@@ -87,7 +90,7 @@ async def main() -> int:
     for os_name in drawable(["windows", "macos", "linux"]):
         lists = [e["fonts"] for e in recorded[{"windows": "win", "macos": "mac", "linux": "lin"}[os_name]]]
         for i, fonts in enumerate(covering(lists)):
-            missed = await misses(os_name, fonts, [*fonts, NOBODY])
+            missed = await misses(os_name, fonts, [*(n for n in fonts if n != UNTELLABLE), NOBODY])
             check(failures, f"{os_name} cover {i}: the name no one has misses", NOBODY in missed, True)
             missed = [n for n in missed if n != NOBODY]
             label = f"{os_name} cover {i} ({len(fonts)} names): claimed names that do not draw"
@@ -99,6 +102,10 @@ async def main() -> int:
                 check(failures, f"{label}, which this host has", present, [])
             else:
                 check(failures, label, missed, [])
+        if os_name == "linux":
+            fonts = [n for n in next(f for f in lists if "Twemoji Mozilla" in f) if n != "Twemoji Mozilla"]
+            check(failures, "linux: Twemoji Mozilla, left out of the list, misses",
+                  await misses(os_name, fonts, ["Twemoji Mozilla"]), ["Twemoji Mozilla"])
         for name in ASKED_FIRST.get(os_name, []):
             fonts = next(f for f in lists if name in f)
             check(failures, f"{os_name}: {name!r} asked first misses", await misses(os_name, fonts, [name]), [])
