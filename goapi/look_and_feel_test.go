@@ -37,6 +37,25 @@ func TestLookAndFeelFollowsTheClaimedOS(t *testing.T) {
 	}
 }
 
+// Only macOS's build has -moz-osx-font-smoothing, so the pref is set both ways on
+// every host, and a caller's value is kept (#884).
+func TestLaunchPrefsSetTheFontSmoothingPropertyByClaimedOS(t *testing.T) {
+	const pref = "layout.css.osx-font-smoothing.enabled"
+	for _, osDir := range []string{"windows", "macos", "linux"} {
+		for _, host := range []string{"windows", "macos", "linux"} {
+			got := launchPrefs(&launchConfig{}, generatedConfig(t, osDir), host)[pref]
+			if got != (osDir == "macos") {
+				t.Errorf("%s on %s: %s = %v", osDir, host, pref, got)
+			}
+		}
+	}
+	prefs := map[string]any{pref: "caller"}
+	setLookAndFeel(prefs, "macos", nil)
+	if prefs[pref] != "caller" {
+		t.Errorf("a caller's pref was replaced: %v", prefs[pref])
+	}
+}
+
 // launchPrefs sets the look-and-feel before the Windows identity reads the
 // overlay pref, so a Windows 10 draw gets classic scrollbars (style 4) and a
 // Windows 11 one overlay scrollbars (style 5) on another host.

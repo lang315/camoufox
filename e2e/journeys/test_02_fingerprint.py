@@ -119,3 +119,24 @@ def test_system_ui_resolves_to_the_system_font_of_a_mac(drv, site, check):
     check(w["systemUi"]["serif"] == w["appleSystem"]["serif"], f"system-ui is the face -apple-system is: {w['systemUi']['serif']} vs {w['appleSystem']['serif']}")
     b.close()
     check.done()
+
+
+# What a page can read of macOS's font smoothing property and its alias, with no text drawn.
+FONT_SMOOTHING = """({
+  supportsMoz: CSS.supports("-moz-osx-font-smoothing", "grayscale"),
+  supportsWebkit: CSS.supports("-webkit-font-smoothing", "antialiased"),
+  inStyle: "MozOsxFontSmoothing" in document.documentElement.style,
+  listed: Array.from(getComputedStyle(document.documentElement)).includes("-moz-osx-font-smoothing"),
+})"""
+
+
+@pytest.mark.parametrize("os_name", ["windows", "macos", "linux"])
+def test_only_a_mac_identity_has_osx_font_smoothing(drv, site, os_name, check):
+    """Firefox has the property on macOS builds alone, so it follows the claimed OS, not the host's (#884)."""
+    b = drv.launch(os=os_name)
+    page = b.new_context().new_page()
+    page.goto(site.url("/"))
+    got = page.eval(FONT_SMOOTHING)
+    check(got == dict.fromkeys(got, os_name == "macos"), f"{os_name}: {got}")
+    b.close()
+    check.done()

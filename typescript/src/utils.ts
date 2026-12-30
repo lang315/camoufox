@@ -2583,6 +2583,14 @@ export async function launchOptions({
 		targetOs !== "mac",
 	);
 
+	// Only macOS's build has -moz-osx-font-smoothing (and -webkit-font-smoothing),
+	// and a page sees which properties a style declaration has.
+	setInto(
+		firefox_user_prefs,
+		"layout.css.osx-font-smoothing.enabled",
+		targetOs === "mac",
+	);
+
 	// A Windows identity on another host: answers that come from the host
 	// build's platform code are set to what stock Windows Firefox gives.
 	if (targetOs === "win" && utilsDeps.hostOsKey() !== "win") {

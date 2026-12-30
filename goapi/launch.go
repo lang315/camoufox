@@ -1091,7 +1091,7 @@ func setWindowsIdentity(prefs map[string]any, osDir, hostOS string) {
 	setDefault(prefs, "widget.non-native-theme.scrollbar.style", style)
 }
 
-// setLookAndFeel pins the scrollbars and the wheel to the claimed OS, as utils.py
+// setLookAndFeel pins the scrollbars, the wheel and font smoothing to the claimed OS, as utils.py
 // does, so headless, headed and stock agree: overlay scrollbars but for a Windows
 // 10 font draw (Windows 11 fonts with classic scrollbars is a pair no machine
 // produces), and the wheel's doubled lines but on macOS (docs/input-dispatch.md).
@@ -1102,6 +1102,9 @@ func setLookAndFeel(prefs map[string]any, osDir string, fonts []string) {
 	}
 	setDefault(prefs, "ui.useOverlayScrollbars", overlay)
 	setDefault(prefs, "mousewheel.system_scroll_override.enabled", osDir != "macos")
+	// Only macOS's build has -moz-osx-font-smoothing (and -webkit-font-smoothing),
+	// and a page sees which properties a style declaration has.
+	setDefault(prefs, "layout.css.osx-font-smoothing.enabled", osDir == "macos")
 }
 
 // setDefault sets a launch pref the caller did not set.

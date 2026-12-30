@@ -904,6 +904,24 @@ describe("test_launch_environment: prefs", () => {
 			expect("media.eme.enabled" in prefs).toBe(false);
 			expect(prefs["middlemouse.paste"]).toBe(false);
 		});
+		// Only macOS's build has -moz-osx-font-smoothing (#884).
+		it("has macOS's font smoothing property on a macOS identity only", async () => {
+			const PREF = "layout.css.osx-font-smoothing.enabled";
+			for (const host of ["lin", "win", "mac"] as const) {
+				for (const [u, enabled] of [
+					[WIN_UA, false],
+					[LINUX_UA, false],
+					[MAC_UA, true],
+				] as const) {
+					const { prefs } = await onHost(host as any, u);
+					expect(prefs[PREF]).toBe(enabled);
+				}
+			}
+			const caller = await onHost("lin", WIN_UA, {
+				firefox_user_prefs: { [PREF]: true },
+			});
+			expect(caller.prefs[PREF]).toBe(true);
+		});
 		it("doubles a wheel's lines as stock does on each OS", async () => {
 			for (const [u, enabled] of [
 				[WIN_UA, true],
