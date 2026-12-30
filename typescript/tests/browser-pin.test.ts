@@ -7,6 +7,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
+import AdmZip from "adm-zip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { freshCachePerTest } from "./cache-home.js";
 
@@ -226,5 +227,139 @@ describe("the fetcher", () => {
 			prerelease: false,
 		});
 		expect(newer !== null).toBe(acceptsNewer);
+	});
+});
+
+// #886: the cache is shared with upstream's package, which launches whatever
+// active_version names, so a copy under its pin leaves that alone.
+describe("active_version under a pin", () => {
+	const OTHER = "browsers/official/157.0-beta.34";
+
+	async function twoBuilds(config: Record<string, string>) {
+		const ctx = await setup({
+			pin: PIN,
+			installed: ["156.0.1-beta.33", "157.0-beta.34"],
+			config,
+		});
+		const file = path.join(ctx.root, "config.json");
+		return { ...ctx, file, before: fs.readFileSync(file, "utf-8") };
+	}
+
+	async function cli(...args: string[]): Promise<string> {
+		const argv = process.argv;
+		let output = "";
+		vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+			output += String(chunk);
+			return true;
+		});
+		process.argv = ["node", "camoufox", ...args];
+		vi.resetModules();
+		const paths = await import("../src/paths.js");
+		const { browserPinDeps } = await import("../src/browser-pin.js");
+		browserPinDeps.file = path.join(tmp, "browser-pin.json");
+		expect(paths.INSTALL_DIR).toContain("pin");
+		await import("../src/__main__.js");
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		process.argv = argv;
+		vi.mocked(process.stdout.write).mockRestore();
+		return output;
+	}
+
+	it.each([
+		["another is active", { active_version: OTHER }],
+		["none is", {}],
+	])("a launch runs the paired build and writes nothing (%s)", async (_, config) => {
+		const { multiversion, root, file, before } = await twoBuilds(config);
+		const files = fs.readdirSync(root).sort();
+		expect(multiversion.getActivePath()).toBe(
+			path.join(root, "browsers/official/156.0.1-beta.33"),
+		);
+		expect(fs.readFileSync(file, "utf-8")).toBe(before);
+		expect(fs.readdirSync(root).sort()).toEqual(files); // no lock file either
+	});
+
+	it("list and active show the paired build", async () => {
+		const { multiversion } = await twoBuilds({ active_version: OTHER });
+		expect(
+			multiversion
+				.listInstalled()
+				.filter((v) => v.isActive)
+				.map((v) => v.folderName),
+		).toEqual(["156.0.1-beta.33"]);
+		const listed = (await cli("list")).split("\n");
+		expect(listed.filter((line) => line.includes("(active)"))).toEqual(
+			listed.filter((line) => line.includes("156.0.1-beta.33")),
+		);
+		expect(await cli("active")).toContain(
+			"156.0.1-beta.33 (paired with this release)",
+		);
+	});
+
+	it.each([
+		["another is active", "156.0.1", "beta.33", { active_version: OTHER }],
+		["another is active", "158.0", "beta.35", { active_version: OTHER }],
+		["none is", "156.0.1", "beta.33", {}],
+		["none is", "158.0", "beta.35", {}],
+	])("an install leaves config.json alone (%s, %s-%s)", async (_, version, build, config) => {
+		const { pkgman, multiversion, root, file, before } =
+			await twoBuilds(config);
+		const archive = new AdmZip();
+		archive.addFile("camoufox-bin", Buffer.from("browser"));
+		class Fake extends pkgman.CamoufoxFetcher {
+			static async downloadFile(out: fs.WriteStream) {
+				out.write(archive.toBuffer());
+			}
+		}
+		// Skip the constructor: it would query GitHub.
+		const fetcher = Object.create(Fake.prototype);
+		const own = (value: unknown) => ({ value, configurable: true });
+		Object.defineProperties(fetcher, {
+			githubRepo: own("daijro/camoufox"),
+			version: own(version),
+			build: own(build),
+			verstr: own(`${version}-${build}`),
+			url: own("https://example.invalid/camoufox.zip"),
+			installedSha8: own(""),
+			installedSha256: own(undefined),
+			_selectedVersion: own(null),
+		});
+		vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+		await multiversion.installVersioned(fetcher);
+		const dir = path.join(root, "browsers/official", `${version}-${build}`);
+		expect(fs.existsSync(path.join(dir, "version.json"))).toBe(true);
+		expect(fs.readFileSync(file, "utf-8")).toBe(before);
+	});
+
+	it.each([
+		"official/stable",
+		"official/stable/157.0-beta.34",
+	])("`set %s` still writes active_version, and it decides", async (spec) => {
+		const { root, file } = await twoBuilds({});
+		fs.writeFileSync(
+			path.join(root, "repo_cache.json"),
+			JSON.stringify({
+				repos: [
+					{
+						name: "Official",
+						versions: [
+							{ version: "157.0", build: "beta.34", is_prerelease: false },
+						],
+					},
+				],
+			}),
+		);
+		const output = await cli("set", spec);
+		expect(
+			JSON.parse(fs.readFileSync(file, "utf-8")).active_version,
+			output,
+		).toBe(OTHER);
+		const multiversion = await import("../src/multiversion.js");
+		expect(multiversion.getActivePath()).toBe(path.join(root, OTHER));
+		expect(
+			multiversion
+				.listInstalled()
+				.filter((v) => v.isActive)
+				.map((v) => v.folderName),
+		).toEqual(["157.0-beta.34"]);
 	});
 });

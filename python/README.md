@@ -488,7 +488,10 @@ Each release of this package is paired with the one browser build it was built
 and tested with. `camoufox fetch` installs that build and every launch uses it,
 even when other builds are installed and even when the paired build is a
 prerelease. A launch with the paired build missing downloads it first, so
-upgrading the package never runs a browser it was not tested with.
+upgrading the package never runs a browser it was not tested with. While the
+pairing decides, neither a launch nor a `fetch` changes `active_version` in
+`config.json`: another `camoufox` package that shares the data directory
+launches whatever that names.
 
 `camoufox set` overrides the pairing. The choice is kept, and each launch warns
 that the build differs from the paired one. `camoufox set --release` goes back.

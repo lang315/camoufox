@@ -59,7 +59,7 @@ func TestAChoiceSurvivesConcurrentLaunches(t *testing.T) {
 	done := make(chan struct{})
 	var wg sync.WaitGroup
 	for _, launch := range []func() error{
-		func() error { return setActive(context.Background(), cache, dir, io.Discard) },
+		func() error { return setActive(context.Background(), cache, nil, dir, io.Discard) },
 		func() error { _, err := activePath(context.Background(), cache, nil, io.Discard); return err },
 	} {
 		wg.Add(1)
@@ -106,7 +106,7 @@ func TestAnUnreadableConfigIsAnError(t *testing.T) {
 	if dir, err := activePath(context.Background(), cache, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "read config.json") {
 		t.Errorf("activePath: %q, %v, want a read error", dir, err)
 	}
-	if err := setActive(context.Background(), cache, "x", io.Discard); err == nil || !strings.Contains(err.Error(), "read config.json") {
+	if err := setActive(context.Background(), cache, nil, "x", io.Discard); err == nil || !strings.Contains(err.Error(), "read config.json") {
 		t.Errorf("setActive: %v, want a read error", err)
 	}
 }
@@ -156,7 +156,7 @@ func TestAFileMissingWithoutTheLockIsReadAgain(t *testing.T) {
 	for name, use := range map[string]func(cache string) error{
 		"read": func(cache string) error { _, err := loadConfig(context.Background(), cache); return err },
 		"change": func(cache string) error {
-			return setActive(context.Background(), cache, filepath.Join("lang315", "x"), io.Discard)
+			return setActive(context.Background(), cache, nil, filepath.Join("lang315", "x"), io.Discard)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -241,7 +241,9 @@ func TestAHalfWrittenConfigIsReadAgain(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	set := func() error { return setActive(context.Background(), cache, filepath.Join("lang315", "x"), io.Discard) }
+	set := func() error {
+		return setActive(context.Background(), cache, nil, filepath.Join("lang315", "x"), io.Discard)
+	}
 
 	write(`{"channel": "lang3`)
 	done := make(chan error)
@@ -284,7 +286,7 @@ func TestAReadOnlyCacheStillLaunches(t *testing.T) {
 		t.Errorf("Ensure: %q, %v, want %s", got, err, exe)
 	}
 	start := time.Now()
-	err := setActive(context.Background(), cache, "x", io.Discard)
+	err := setActive(context.Background(), cache, nil, "x", io.Discard)
 	if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), cacheLock) {
 		t.Errorf("setActive: %v, want a permission error that names %s", err, cacheLock)
 	}
@@ -310,7 +312,7 @@ func TestRemovingAnInactiveBuildNeedsNoLock(t *testing.T) {
 	if err := env.Remove("150.0.1-beta.22", true); err != nil {
 		t.Error(err)
 	}
-	if found := listInstalled(cache, nil); len(found) != 1 || found[0].Build != "beta.33" {
+	if found := listInstalled(cache, nil, nil); len(found) != 1 || found[0].Build != "beta.33" {
 		t.Errorf("installs left: %v, want beta.33", found)
 	}
 }
@@ -356,7 +358,7 @@ func TestAChoiceMadeBeforeTheLockWins(t *testing.T) {
 	t.Run("already installed", func(t *testing.T) {
 		cache, _, newer := setup(t)
 		b := Build{RepoName: "lang315", Version: "156.0.1", Build: "beta.33"}
-		if err := alreadyInstalled(context.Background(), cache, b, newer, io.Discard); err != nil {
+		if err := alreadyInstalled(context.Background(), cache, nil, b, newer, io.Discard); err != nil {
 			t.Fatal(err)
 		}
 		check(t, cache)
@@ -375,7 +377,7 @@ func TestTheFlagIsThereBeforeTheLock(t *testing.T) {
 		}
 		return old(ctx, path)
 	}
-	if err := setActive(context.Background(), cache, "x", io.Discard); err != nil {
+	if err := setActive(context.Background(), cache, nil, "x", io.Discard); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -394,7 +396,7 @@ func TestAFlagTheUserCannotWriteIsEnough(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(flag, 0o644) })
-	if err := setActive(context.Background(), cache, "x", io.Discard); err != nil {
+	if err := setActive(context.Background(), cache, nil, "x", io.Discard); err != nil {
 		t.Error(err)
 	}
 }
@@ -434,7 +436,7 @@ func TestARefusedRenameEnds(t *testing.T) {
 	}
 	t.Cleanup(func() { os.Chmod(path, 0o644) })
 	start := time.Now()
-	err := setActive(context.Background(), cache, "x", io.Discard)
+	err := setActive(context.Background(), cache, nil, "x", io.Discard)
 	if !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), "write config.json") {
 		t.Errorf("setActive: %v, want a permission error about config.json", err)
 	}
@@ -458,7 +460,7 @@ func TestAHeldLockDoesNotHangAnUpdate(t *testing.T) {
 	defer unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
 	defer cancel()
-	if err := setActive(ctx, cache, "x", io.Discard); !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), path) {
+	if err := setActive(ctx, cache, nil, "x", io.Discard); !errors.Is(err, context.DeadlineExceeded) || !strings.Contains(err.Error(), path) {
 		t.Errorf("setActive: %v, want a deadline error that names %s", err, path)
 	}
 	// A reader waits for the lock too when there is no config.json.
@@ -474,7 +476,7 @@ func TestAFilesystemWithoutLocksWarns(t *testing.T) {
 	t.Cleanup(func() { lockFile = old })
 	lockFile = func(context.Context, string) (func(), error) { return nil, errors.ErrUnsupported }
 	var out bytes.Buffer
-	if err := setActive(context.Background(), cache, filepath.Join("lang315", "x"), &out); err != nil {
+	if err := setActive(context.Background(), cache, nil, filepath.Join("lang315", "x"), &out); err != nil {
 		t.Fatal(err)
 	}
 	if config(t, cache).str("active_version") != "browsers/lang315/x" || !strings.Contains(out.String(), "no file locks") {

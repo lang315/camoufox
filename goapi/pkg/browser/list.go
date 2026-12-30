@@ -32,7 +32,7 @@ func (e *Env) listInstalled(showPaths bool) error {
 	if err != nil {
 		return err
 	}
-	installed := listInstalled(e.Cache, cfg)
+	installed := listInstalled(e.Cache, cfg, e.Pin)
 	if len(installed) == 0 {
 		e.say("No versions installed.\n")
 		e.say("Run `camoufox fetch` to install.\n")
@@ -100,7 +100,7 @@ func (e *Env) listAll(showPaths bool) error {
 	}
 	// Python keys the installs by build alone, the last of a build winning.
 	byBuild := map[string]installedVersion{}
-	for _, v := range listInstalled(e.Cache, cfg) {
+	for _, v := range listInstalled(e.Cache, cfg, e.Pin) {
 		byBuild[v.Build] = v
 	}
 	e.say("Available versions:\n\n")
@@ -170,7 +170,7 @@ func (e *Env) Active() error {
 	if err != nil {
 		return err
 	}
-	installed := listInstalled(e.Cache, cfg)
+	installed := listInstalled(e.Cache, cfg, e.Pin)
 
 	if pin := effectivePin(cfg, e.Pin); pin != nil {
 		if v, ok := findInstalledSpec(installed, pin.RepoName+"/"+pin.Spec()); ok {

@@ -529,6 +529,9 @@ Python README explains the rules:
 One differs: Node has no file lock, so this package replaces `config.json` whole
 but without the lock the Python package takes. When a change from here and
 another one are made at the same moment, one of the two can be lost.
+While the pairing decides, neither a launch nor a `fetch` changes `active_version`
+in `config.json`: another `camoufox` package that shares the data directory launches
+whatever that names.
 
 ## Development
 

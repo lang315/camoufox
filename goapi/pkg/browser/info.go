@@ -37,7 +37,7 @@ func (e *Env) Version(library string) error {
 	} else {
 		row("Active", strings.ToLower(channel))
 	}
-	if active, ok := activeInstall(listInstalled(e.Cache, cfg)); !ok {
+	if active, ok := activeInstall(listInstalled(e.Cache, cfg, e.Pin)); !ok {
 		row("Current browser", "Not installed")
 		row("Installed", "No")
 	} else {

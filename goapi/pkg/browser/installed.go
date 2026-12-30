@@ -16,7 +16,7 @@ type installedVersion struct {
 	RepoName       string // the directory's name under browsers/
 	Version        string
 	Build          string
-	Active         bool // its relativePath is config.json's active_version
+	Active         bool // the install a launch runs, as config.json or the pin names it
 	Prerelease     bool
 	AssetSize      int64
 	AssetUpdatedAt string
@@ -58,8 +58,9 @@ func activeInstall(installed []installedVersion) (installedVersion, bool) {
 
 // listInstalled is multiversion.list_installed: the installs under browsers/,
 // by repository and build, newest first. A directory without a version.json
-// that reads as JSON naming a build is not an install.
-func listInstalled(cache string, cfg userConfig) []installedVersion {
+// that reads as JSON naming a build is not an install. pin is the library's,
+// which decides Active instead of active_version unless the user chose otherwise.
+func listInstalled(cache string, cfg userConfig, pin *Pin) []installedVersion {
 	var found []installedVersion
 	active := cfg.str("active_version")
 	repoDirs, _ := os.ReadDir(filepath.Join(cache, "browsers"))
@@ -117,6 +118,13 @@ func listInstalled(cache string, cfg userConfig) []installedVersion {
 		// filesystem decides; goapi takes the name order.
 		return a.Dir < b.Dir
 	})
+	if p := effectivePin(cfg, pin); p != nil {
+		marked := false
+		for i := range found {
+			found[i].Active = !marked && p.matches(found[i].RepoName, found[i].Version, found[i].Build)
+			marked = marked || found[i].Active
+		}
+	}
 	return found
 }
 

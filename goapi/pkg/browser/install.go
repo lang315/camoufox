@@ -72,7 +72,7 @@ func Ensure(ctx context.Context, out io.Writer) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := install(ctx, cache, b, out); err != nil {
+	if err := install(ctx, cache, pin, b, out); err != nil {
 		return "", err
 	}
 	// As camoufox_path does, ask again: an install that was already there may
@@ -187,14 +187,16 @@ func installDir(cache string, b Build) string {
 // install is multiversion.install_versioned, without its replace: it downloads
 // b, checks its digest, and unpacks it in a hidden directory of the cache that
 // Python's scan skips, renamed into place once version.json is written, so no
-// reader sees half a build. The install becomes config.json's active_version.
+// reader sees half a build. The install becomes config.json's active_version,
+// unless pin decides.
 //
 // A build that is already there is left as it is and reported on out; it
-// becomes the active one only when config.json names none.
-func install(ctx context.Context, cache string, b Build, out io.Writer) error {
+// becomes the active one only when config.json names none and pin does not
+// decide.
+func install(ctx context.Context, cache string, pin *Pin, b Build, out io.Writer) error {
 	dest := installDir(cache, b)
 	if _, err := os.Stat(filepath.Join(dest, "version.json")); err == nil {
-		return alreadyInstalled(ctx, cache, b, dest, out)
+		return alreadyInstalled(ctx, cache, pin, b, dest, out)
 	}
 	if err := os.MkdirAll(cache, 0o755); err != nil {
 		return fmt.Errorf("browser: %w", err)
@@ -243,7 +245,7 @@ func install(ctx context.Context, cache string, b Build, out io.Writer) error {
 	if err := moveIntoPlace(tree, dest, work); err != nil {
 		return err
 	}
-	if err := setActive(ctx, cache, dest, out); err != nil {
+	if err := setActive(ctx, cache, pin, dest, out); err != nil {
 		return err
 	}
 	fmt.Fprintf(out, "camoufox: %s installed at %s\n", desc, dest)
@@ -277,8 +279,11 @@ func moveIntoPlace(tree, dest, work string) error {
 }
 
 // setActive is multiversion.set_active for the install at dir.
-func setActive(ctx context.Context, cache, dir string, out io.Writer) error {
+func setActive(ctx context.Context, cache string, pin *Pin, dir string, out io.Writer) error {
 	return updateConfig(ctx, cache, out, func(cfg userConfig) bool {
+		if effectivePin(cfg, pin) != nil {
+			return false
+		}
 		cfg["active_version"] = relativePathOf(dir)
 		return true
 	})
@@ -290,9 +295,9 @@ func relativePathOf(dir string) string {
 
 // alreadyInstalled is install_versioned's answer to a build that is there: say
 // so, with what the release changed, and activate it if nothing is active.
-func alreadyInstalled(ctx context.Context, cache string, b Build, dest string, out io.Writer) error {
+func alreadyInstalled(ctx context.Context, cache string, pin *Pin, b Build, dest string, out io.Writer) error {
 	var changes []string
-	for _, i := range listInstalled(cache, nil) {
+	for _, i := range listInstalled(cache, nil, nil) {
 		if i.Build == b.Build && i.RepoName == b.RepoName {
 			changes = i.changes(b)
 			break
@@ -304,11 +309,11 @@ func alreadyInstalled(ctx context.Context, cache string, b Build, dest string, o
 	}
 	fmt.Fprintf(out, "camoufox: Camoufox v%s-%s is already installed%s.\n", b.Version, b.Build, note)
 	cfg, err := loadConfig(ctx, cache)
-	if err != nil || cfg.str("active_version") != "" {
+	if err != nil || cfg.str("active_version") != "" || effectivePin(cfg, pin) != nil {
 		return err
 	}
 	return updateConfig(ctx, cache, out, func(cfg userConfig) bool {
-		if cfg.str("active_version") != "" {
+		if cfg.str("active_version") != "" || effectivePin(cfg, pin) != nil {
 			return false
 		}
 		cfg["active_version"] = relativePathOf(dest)

@@ -412,6 +412,19 @@ def list_installed(config: Optional[Dict] = None) -> List[InstalledVersion]:
                 continue
 
     installed.sort(key=lambda x: (x.repo_name, x.version), reverse=True)
+
+    from .browser_pin import effective_pin, matches
+
+    pin = effective_pin(config)
+    if pin:
+        # Under the pin a launch runs the paired build, whatever active_version names.
+        paired = next(
+            (i for i in installed
+             if matches(pin, i.repo_name, i.version.version or '', i.version.build)),
+            None,
+        )
+        for inst in installed:
+            inst.is_active = inst is paired
     return installed
 
 
@@ -437,20 +450,16 @@ def _choose_active(config: Dict) -> Tuple[Optional[Path], bool]:
     """
     The install a launch runs, and whether config['active_version'] was changed to it
     """
-    active = config.get('active_version')
-
     # A released library launches the build it was released with, whatever
     # happens to be marked active, unless the user explicitly chose otherwise.
-    from .browser_pin import effective_pin, matches
+    # It records nothing: upstream's package shares the folder and launches
+    # whatever active_version names.
+    from .browser_pin import effective_pin
 
-    pin = effective_pin(config)
-    if pin:
-        for inst in list_installed(config):
-            if matches(pin, inst.repo_name, inst.version.version or '', inst.version.build):
-                config['active_version'] = inst.relative_path
-                return inst.path, active != inst.relative_path
-        return None, False
+    if effective_pin(config):
+        return next((i.path for i in list_installed(config) if i.is_active), None), False
 
+    active = config.get('active_version')
     if active:
         path = INSTALL_DIR / active
         if path.exists() and (path / 'version.json').exists():
@@ -468,9 +477,17 @@ def _choose_active(config: Dict) -> Tuple[Optional[Path], bool]:
 
 def set_active(relative_path: str) -> None:
     """
-    Set the active version by its relative path
+    Record an install as the active version, unless the release's pin decides
     """
-    update_config(lambda config: config.update(active_version=relative_path))
+    from .browser_pin import effective_pin
+
+    def activate(config: Dict) -> bool:
+        if effective_pin(config):
+            return False
+        config['active_version'] = relative_path
+        return True
+
+    update_config(activate)
 
 
 def find_installed_version(specifier: str) -> Optional[Path]:
@@ -561,8 +578,10 @@ def install_versioned(fetcher, replace: bool = False) -> bool:
                 rprint("Use --replace to reinstall.", fg="yellow")
             if not load_config().get('active_version'):
 
+                from .browser_pin import effective_pin
+
                 def activate(config: Dict) -> bool:
-                    if config.get('active_version'):
+                    if config.get('active_version') or effective_pin(config):
                         return False
                     config['active_version'] = f"browsers/{repo_name}/{version_folder}"
                     return True

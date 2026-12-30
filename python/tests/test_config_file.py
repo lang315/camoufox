@@ -13,7 +13,6 @@ import pytest
 from click.testing import CliRunner
 
 from camoufox import __main__ as cli
-from camoufox import browser_pin
 from camoufox import multiversion as mv
 from camoufox import pkgman
 from camoufox.exceptions import CamoufoxNotInstalled
@@ -92,32 +91,14 @@ def test_a_launch_with_nothing_to_record_writes_nothing():
     assert sorted(p.name for p in mv.INSTALL_DIR.iterdir()) == before
 
 
-@pytest.mark.parametrize(
-    "chosen, pin, launched",
-    [
-        ({}, None, "1.0-b.2"),
-        ({}, "1.0-b.1", "1.0-b.1"),
-        ({"channel": "lang315/stable", "active_version": "browsers/lang315/1.0-b.3"}, "1.0-b.1", "1.0-b.3"),
-    ],
-    ids=["active_version", "release pin over active_version", "user's choice over both"],
-)
-def test_a_choice_made_while_a_launch_decides_wins(monkeypatch, chosen, pin, launched):
-    for n in (1, 2, 3):
+def test_a_choice_made_while_a_launch_decides_wins(monkeypatch):
+    for n in (1, 2):
         build = mv.BROWSERS_DIR / "lang315" / f"1.0-b.{n}"
         build.mkdir(parents=True)
         (build / "version.json").write_text('{"version": "1.0", "build": "b.%d"}' % n)
-    if pin:
-        released = browser_pin.BrowserPin(tag="v" + pin, repo="x/y", repo_name="lang315", version="1.0", build="b.1")
-        monkeypatch.setattr(browser_pin, "load_pin", lambda: released)
-    update_config = mv.update_config
-
-    def after_the_user(edit):
-        update_config(lambda c: c.update({"active_version": "browsers/lang315/1.0-b.2", **chosen}))
-        update_config(edit)
-
-    monkeypatch.setattr(mv, "update_config", after_the_user)
-    assert mv.get_active_path().name == launched
-    assert mv.load_config()["active_version"] == f"browsers/lang315/{launched}"
+    _user_chooses_meanwhile(monkeypatch, "browsers/lang315/1.0-b.2")
+    assert mv.get_active_path().name == "1.0-b.2"
+    assert mv.load_config()["active_version"] == "browsers/lang315/1.0-b.2"
 
 
 def _user_chooses_meanwhile(monkeypatch, active):

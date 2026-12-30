@@ -85,7 +85,7 @@ func (e *Env) Set(specifier string) error {
 	if err != nil {
 		return err
 	}
-	inst, installed := findInstall(picked.vb(), picked.sha(), listInstalled(e.Cache, cfg), count)
+	inst, installed := findInstall(picked.vb(), picked.sha(), listInstalled(e.Cache, cfg, e.Pin), count)
 	return e.setPinned(repoData.Name, channelType(picked.IsPrerelease), picked, inst, installed, sha)
 }
 
@@ -123,7 +123,7 @@ func (e *Env) latestInstalled(repoName, channelType string) (installedVersion, b
 		if v.IsPrerelease != (channelType == "prerelease") {
 			continue
 		}
-		for _, inst := range listInstalled(e.Cache, nil) {
+		for _, inst := range listInstalled(e.Cache, nil, nil) {
 			if inst.Build == v.Build && inst.RepoName == repoName {
 				return inst, true
 			}

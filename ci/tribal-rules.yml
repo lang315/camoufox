@@ -2349,12 +2349,24 @@ rules:
       downloads the library pin's build, or the newest of the default
       repository when config.json chose a channel or build or there is no pin
       (camoufox_path's CamoufoxFetcher), and records the install as
-      active_version. goapi does not check a build's interface or
+      active_version unless the pin decides
+      (pinned-library-records-no-active-version). goapi does not check a build's interface or
       version floor, and warns on a release with no published sha256 where
       Python prints the same warning on stdout. A wrong digest is
       ErrCorruptedDownload. A build is unpacked in a hidden directory and
       renamed into place. The compatibility flag is touched before the
       download, or a Python launch would delete the cache under it (#860).
+
+  - id: pinned-library-records-no-active-version
+    title: While the release's pin decides, no launcher's launch or install changes config.json's active_version (#886)
+    check: manual   # python/tests/test_browser_pin.py, typescript/tests/browser-pin.test.ts, goapi/pkg/browser/pinned_test.go
+    evidence:
+      - "issue #886: upstream's camoufox package reads the same cache folder, may carry no pin, and launches whatever active_version names"
+    rationale: >-
+      The pin picks the build by name, so the record added nothing and chose
+      the other package's browser. Whatever shows the active build (list,
+      active, version) marks the paired one instead. `camoufox set` and
+      `remove` write config.json as before.
 
   - id: goapi-cli-writes-the-shared-config
     title: The goapi camoufox command writes config.json and repo_cache.json as pythonlib's does, has no menu, and touches the compatibility flag instead of clearing the cache on a write (#594)
