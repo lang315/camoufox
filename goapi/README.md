@@ -625,13 +625,16 @@ unpacked as `browsers/<repo>/<version>-<build>-<sha8>/`. A build the other
 launchers installed is used as it is, and one goapi installed is theirs.
 
 - **The pairing.** `pkg/browser/data/browser-pin.json` is the same file as pythonlib's,
-  and a copy of goapi whose file names a build runs exactly that build. goapi has no
+  and a copy of goapi whose file names a build runs exactly that build, without recording
+  it in config.json. goapi has no
   module release yet (no `goapi/v*` tag; #774), so every copy, `go get` included,
   carries `{}`: it runs the newest installed build, or fetches the newest release in
   the repository's version range.
 - **config.json.** The build in use is the one Python's `get_active_path` picks: the
   library pin, unless config.json holds a `channel` or `pinned` choice, then its
-  `active_version`, then the newest install. Python and goapi read and write the same
+  `active_version`, then the newest install. While the pin decides, a launch, `list` and
+  `active` name the paired build and no launch or install changes `active_version`, which
+  upstream's `camoufox` package, sharing the folder, launches from. Python and goapi read and write the same
   `config.json` and `repo_cache.json`, and `.0.5_FLAG` is there before an install
   or a write puts anything in the cache, instead of Python's `remove_incompatible_data`: a launch never deletes the cache, and of the commands only
   `camoufox remove` with no build does. A launch that finds no

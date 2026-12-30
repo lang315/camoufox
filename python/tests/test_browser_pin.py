@@ -8,9 +8,12 @@ fetcher accepts, and the explicit-choice escape hatch -- to that pairing.
 
 import json
 import warnings
+import zipfile
 
 import pytest
+from click.testing import CliRunner
 
+from camoufox import __main__ as cli
 from camoufox import browser_pin, multiversion, pkgman, utils
 from camoufox.exceptions import CamoufoxNotInstalled, UnsupportedVersion
 
@@ -241,3 +244,78 @@ def test_a_named_executable_without_application_ini_raises(tmp_path, monkeypatch
     monkeypatch.setattr(utils, "installed_verstr", lambda: "156.0.1-beta.33")
     with pytest.raises(FileNotFoundError, match="application.ini"):
         utils.resolve_verstr(tmp_path / "camoufox-bin")
+
+
+# #886: the cache is shared with upstream's package, which launches whatever
+# active_version names, so a copy under its pin leaves that alone.
+OTHER = "browsers/official/157.0-beta.34"
+
+
+def _two_builds(tmp_path, monkeypatch, config):
+    root = _setup(
+        tmp_path, monkeypatch, pin=PIN,
+        installed=["156.0.1-beta.33", "157.0-beta.34"], config=config,
+    )
+    for module in (multiversion, cli):
+        monkeypatch.setattr(module, "REPO_CACHE_FILE", root / "repo_cache.json")
+    return root, (root / "config.json").read_bytes()
+
+
+@pytest.mark.parametrize("config", [{"active_version": OTHER}, {}], ids=["another is active", "none is"])
+def test_a_launch_under_the_pin_runs_the_paired_build_and_writes_nothing(tmp_path, monkeypatch, config):
+    root, before = _two_builds(tmp_path, monkeypatch, config)
+    files = sorted(p.name for p in root.iterdir())
+    assert multiversion.get_active_path() == root / "browsers/official/156.0.1-beta.33"
+    assert (root / "config.json").read_bytes() == before
+    assert sorted(p.name for p in root.iterdir()) == files  # no lock file either
+
+
+def test_list_and_active_show_the_paired_build_under_the_pin(tmp_path, monkeypatch):
+    _two_builds(tmp_path, monkeypatch, {"active_version": OTHER})
+    assert [v.path.name for v in multiversion.list_installed() if v.is_active] == ["156.0.1-beta.33"]
+    listed = CliRunner().invoke(cli.cli, ["list"]).output
+    assert [line for line in listed.splitlines() if "(active)" in line] == [
+        line for line in listed.splitlines() if "156.0.1-beta.33" in line
+    ]
+    active = CliRunner().invoke(cli.cli, ["active"]).output
+    assert "156.0.1-beta.33 (paired with this release)" in active
+
+
+class _Fetcher:
+    """What install_versioned reads of a CamoufoxFetcher, without a network."""
+
+    github_repo = "daijro/camoufox"
+    _selected_version = None
+    url = "https://example.invalid/camoufox.zip"
+    is_prerelease = True
+
+    def __init__(self, version, build):
+        self.version, self.build, self.verstr = version, build, f"{version}-{build}"
+
+    def download_file(self, file, url):
+        with zipfile.ZipFile(file, "w") as archive:
+            archive.writestr("camoufox-bin", "browser")
+        file.seek(0)
+
+
+@pytest.mark.parametrize("config", [{"active_version": OTHER}, {}], ids=["another is active", "none is"])
+@pytest.mark.parametrize("build", [("156.0.1", "beta.33"), ("158.0", "beta.35")],
+                         ids=["already installed", "a new one"])
+def test_an_install_under_the_pin_leaves_config_json_alone(tmp_path, monkeypatch, config, build):
+    root, before = _two_builds(tmp_path, monkeypatch, config)
+    multiversion.install_versioned(_Fetcher(*build))
+    assert (root / "browsers/official" / "-".join(build) / "version.json").exists()
+    assert (root / "config.json").read_bytes() == before
+
+
+@pytest.mark.parametrize("specifier", ["official/stable", "official/stable/157.0-beta.34"], ids=["a channel", "a build"])
+def test_set_still_writes_active_version_and_it_decides(tmp_path, monkeypatch, specifier):
+    root, _ = _two_builds(tmp_path, monkeypatch, {})
+    (root / "repo_cache.json").write_text(json.dumps({"repos": [{"name": "Official", "versions": [
+        {"version": "157.0", "build": "beta.34", "is_prerelease": False},
+    ]}]}))
+    result = CliRunner().invoke(cli.cli, ["set", specifier])
+    assert result.exit_code == 0, result.output
+    assert multiversion.load_config()["active_version"] == OTHER
+    assert multiversion.get_active_path() == root / OTHER
+    assert [v.path.name for v in multiversion.list_installed() if v.is_active] == ["157.0-beta.34"]

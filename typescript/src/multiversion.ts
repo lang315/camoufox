@@ -424,6 +424,15 @@ export function listInstalled(
 		if (byRepo !== 0) return byRepo;
 		return b.version.compare(a.version);
 	});
+
+	// Under the pin a launch runs the paired build, whatever active_version names.
+	const pin = effectivePin(config);
+	if (pin) {
+		const paired = installed.find((i) =>
+			pinMatches(pin, i.repoName, i.version.version ?? "", i.version.build),
+		);
+		for (const inst of installed) inst.isActive = inst === paired;
+	}
 	return installed;
 }
 
@@ -448,28 +457,15 @@ export function getActivePath(): string | null {
  * The install a launch runs, and whether config.active_version was changed to it.
  */
 function chooseActive(config: CamoufoxConfig): [string | null, boolean] {
-	const active = config.active_version;
-
 	// A released library launches the build it was released with, whatever
 	// happens to be marked active, unless the user explicitly chose otherwise.
-	const pin = effectivePin(config);
-	if (pin) {
-		for (const inst of listInstalled(config)) {
-			if (
-				pinMatches(
-					pin,
-					inst.repoName,
-					inst.version.version ?? "",
-					inst.version.build,
-				)
-			) {
-				config.active_version = inst.relativePath;
-				return [inst.path, active !== inst.relativePath];
-			}
-		}
-		return [null, false];
+	// It records nothing: upstream's package shares the folder and launches
+	// whatever active_version names.
+	if (effectivePin(config)) {
+		return [listInstalled(config).find((i) => i.isActive)?.path ?? null, false];
 	}
 
+	const active = config.active_version;
 	if (active) {
 		const activePath = path.join(INSTALL_DIR, active);
 		if (
@@ -493,10 +489,11 @@ function chooseActive(config: CamoufoxConfig): [string | null, boolean] {
 }
 
 /**
- * Set the active version by its relative path.
+ * Record an install as the active version, unless the release's pin decides.
  */
 export function setActive(relativePath: string): void {
 	updateConfig((config) => {
+		if (effectivePin(config)) return false;
 		config.active_version = relativePath;
 	});
 }
@@ -617,7 +614,7 @@ export async function installVersioned(
 			);
 			if (!loadConfig().active_version) {
 				updateConfig((config) => {
-					if (config.active_version) return false;
+					if (config.active_version || effectivePin(config)) return false;
 					config.active_version = `browsers/${repoName}/${versionFolder}`;
 				});
 			}

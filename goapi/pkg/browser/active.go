@@ -25,12 +25,13 @@ func effectivePin(cfg userConfig, pin *Pin) *Pin {
 //
 //   - A library released with a browser (pin) runs that build, whatever is
 //     marked active, unless config.json holds a channel or a pin of the user's.
-//     The build is found by name and recorded as active_version.
+//     The build is found by name and nothing is recorded: upstream's package
+//     shares the folder and launches whatever active_version names.
 //   - Otherwise the install active_version names.
 //   - Otherwise, when the user chose nothing, the newest install, recorded as
 //     active_version.
 //
-// Python writes config.json on the two recorded cases, and so does this. The
+// Python writes config.json on the recorded case, and so does this. The
 // record is decided again under the lock, on the config it changes: the user may
 // have chosen another build since the first look. No record, no write, so a
 // cache the user cannot write still launches the install it names.
@@ -53,20 +54,9 @@ func activePath(ctx context.Context, cache string, pin *Pin, out io.Writer) (str
 // chooseActive is activePath's choice. record is whether it set cfg's
 // active_version.
 func chooseActive(cache string, cfg userConfig, pin *Pin) (dir string, record bool) {
-	choose := func(inst installedVersion) (string, bool) {
-		if cfg.str("active_version") == inst.relativePath() {
-			return inst.Dir, false
-		}
-		cfg["active_version"] = inst.relativePath()
-		return inst.Dir, true
-	}
-	if p := effectivePin(cfg, pin); p != nil {
-		for _, inst := range listInstalled(cache, cfg) {
-			if p.matches(inst.RepoName, inst.Version, inst.Build) {
-				return choose(inst)
-			}
-		}
-		return "", false
+	if effectivePin(cfg, pin) != nil {
+		inst, _ := activeInstall(listInstalled(cache, cfg, pin))
+		return inst.Dir, false
 	}
 	if active := cfg.str("active_version"); active != "" {
 		dir := filepath.Join(cache, filepath.FromSlash(active))
@@ -77,8 +67,9 @@ func chooseActive(cache string, cfg userConfig, pin *Pin) (dir string, record bo
 	if explicitChoice(cfg) {
 		return "", false
 	}
-	if installed := listInstalled(cache, cfg); len(installed) > 0 {
-		return choose(installed[0])
+	if installed := listInstalled(cache, cfg, pin); len(installed) > 0 {
+		cfg["active_version"] = installed[0].relativePath()
+		return installed[0].Dir, true
 	}
 	return "", false
 }

@@ -135,7 +135,7 @@ func TestEnsureInstallsAfterARefusedDownload(t *testing.T) {
 	if _, err := ensure(t, &bytes.Buffer{}); !errors.Is(err, errs.CorruptedDownload) {
 		t.Fatalf("Ensure error = %v, want CorruptedDownload", err)
 	}
-	if found := listInstalled(cache, nil); len(found) != 0 {
+	if found := listInstalled(cache, nil, nil); len(found) != 0 {
 		t.Errorf("a refused download is listed as installed: %v", found)
 	}
 	gh.Digest = digest
@@ -223,8 +223,8 @@ func TestActivePathPrefersThePinThenTheNewest(t *testing.T) {
 	if got := active(&Pin{RepoName: "lang315", Version: "150.0.3", Build: "beta.26"}); got != "" {
 		t.Errorf("pinned to a build that is not installed: %s, want none", got)
 	}
-	if err := os.Remove(filepath.Join(cache, "config.json")); err != nil {
-		t.Fatal(err)
+	if _, err := os.Stat(filepath.Join(cache, "config.json")); !os.IsNotExist(err) {
+		t.Errorf("a pinned launch wrote config.json (%v)", err)
 	}
 	if got := rel(active(nil)); got != "official/151.0-beta.28" {
 		t.Errorf("no pin: %s, want the first by repository, official/151.0-beta.28", got)

@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #886: a library under its pin chose the browser for upstream's package
+
+- **Symptom**: found by reading (#791). A `camoufox` with a browser pin wrote its paired build into `config.json` as `active_version`. Upstream's package shares the cache folder, and one without a pin launches that.
+- **Cause**: all three launchers recorded the paired build on a launch (`_choose_active`, `chooseActive`) and every install (`install_versioned`; goapi's `setActive`, `alreadyInstalled`). The tree's own `browser-pin.json` is `{}`, so only a released package did it.
+- **Fix**: while the pin decides, neither writes it, and a launch takes no lock. The installed list marks the paired build as active instead of the one `active_version` names, so `list`, `active`, `version` and `fetch`'s up-to-date check keep naming the build a launch runs. `camoufox set` and `remove` are unchanged ([`pinned-library-records-no-active-version`](../ci/tribal-rules.yml)).
+- **Not fixed**: a value an earlier release already wrote stays until `camoufox set` or `remove` changes it.
+- **Evidence**: the launch, install and listing tests fail before the change in Python, TypeScript and goapi; the `set` tests hold what must not change.
+
 ## #885: a caller's user agent of another Firefox version launched in silence
 
 - **Symptom**: a `navigator.userAgent` in `config` naming, say, Firefox 150 on a 159 browser was used as passed with no word about the version.

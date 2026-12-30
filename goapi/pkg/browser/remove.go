@@ -18,7 +18,7 @@ func (e *Env) Remove(specifier string, yes bool) error {
 	if err != nil {
 		return err
 	}
-	target, ok := findInstalledSpec(listInstalled(e.Cache, cfg), specifier)
+	target, ok := findInstalledSpec(listInstalled(e.Cache, cfg, e.Pin), specifier)
 	if !ok {
 		e.say("Version '%s' not found.\n", specifier)
 		return nil
@@ -84,7 +84,7 @@ func (e *Env) removeVersion(v installedVersion) error {
 			return false
 		}
 		var next any
-		if remaining := listInstalled(e.Cache, cfg); len(remaining) > 0 {
+		if remaining := listInstalled(e.Cache, cfg, e.Pin); len(remaining) > 0 {
 			next = remaining[0].relativePath()
 		}
 		cfg["active_version"] = next

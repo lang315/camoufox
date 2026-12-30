@@ -220,7 +220,7 @@ func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 	if err != nil {
 		return err
 	}
-	for _, i := range listInstalled(e.Cache, cfg) {
+	for _, i := range listInstalled(e.Cache, cfg, e.Pin) {
 		if dir != "" && i.Dir == dir {
 			current = &i
 			break
@@ -250,7 +250,7 @@ func (e *Env) update(ctx context.Context, b Build, paired bool) error {
 		action = "Installing"
 	}
 	e.say("%s Camoufox v%s...\n", action, verstr)
-	if err := install(ctx, e.Cache, b, e.Out); err != nil {
+	if err := install(ctx, e.Cache, e.Pin, b, e.Out); err != nil {
 		if isNotFound(err) { // as __main__.fetch does, which reads the 404 out of the message
 			e.say("Release not found (404). Asset may have been removed.\n")
 			return failf("Run 'camoufox sync' to refresh available versions.")
