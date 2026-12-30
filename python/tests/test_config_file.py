@@ -100,6 +100,7 @@ def test_a_choice_made_while_a_launch_decides_wins(monkeypatch):
     assert mv.get_active_path().name == "1.0-b.2"
     assert mv.load_config()["active_version"] == "browsers/lang315/1.0-b.2"
 
+
 def _user_chooses_meanwhile(monkeypatch, active):
     """Set active_version between a caller's look at the config and its change."""
     update_config = mv.update_config
