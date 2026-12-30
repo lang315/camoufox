@@ -108,7 +108,7 @@ Conclusion: no further C++ device-faking patches are warranted. Two low-value **
 | 30 | Audio realism (LCG delta is detectable-as-spoofed) | partial/weak | **P2** | M | C++ patch — real-device baseline + hardware-shaped jitter |
 | 31 | Canvas 2D noise distribution realism | partial/weak | **P2** | M | C++ patch — shape perturbation to real-device distribution |
 | 32 | Firefox video metrics (`moz*Frames`, playback quality) | missing | **P3** | S | FPP `+VideoElementMoz*` |
-| 33 | `-moz-osx-font-smoothing` normalization | missing | **P3** | S | FPP `+DOMStyleOsxFontSmoothing` |
+| 33 | `-moz-osx-font-smoothing` normalization | covered (per launch) | **P3** | S | launch pref from the claimed OS |
 | 34 | Timer precision pin (incl. COOP/COEP path) | partial | **P3** | S | pin `reduceTimerPrecision` prefs |
 | 35 | Gamepad enumeration gate | mostly covered | **P3** | S | FPP `+Gamepad` (optional) |
 
@@ -147,9 +147,9 @@ Conclusion: no further C++ device-faking patches are warranted. Two low-value **
 - **Current:** `privacy.resistFingerprinting=false` (`settings/camoufox.cfg:336`) and no `privacy.fingerprintingProtection` set ⇒ **none** of Mozilla's per-target normalizers run.
 - **Mechanism (pref):**
   `privacy.fingerprintingProtection=true` +
-  `privacy.fingerprintingProtection.overrides="-AllTargets,+KeyboardEvents,+JSMathFdlibm,+ScreenOrientation,+DiskStorageLimit,+FrameRate,+MediaCapabilities,+WebGPULimits,+WebGPUIsFallbackAdapter,+CSSPrefersReducedMotion,+CSSPrefersContrast,+CSSPrefersReducedTransparency,+CSSInvertedColors,+CSSColorInfo,+CSSVideoDynamicRange,+CSSResolution,+CSSDeviceSize,+VideoElementMozFrames,+VideoElementMozFrameDelay,+VideoElementPlaybackQuality,+DOMStyleOsxFontSmoothing,+Gamepad"`.
+  `privacy.fingerprintingProtection.overrides="-AllTargets,+KeyboardEvents,+JSMathFdlibm,+ScreenOrientation,+DiskStorageLimit,+FrameRate,+MediaCapabilities,+WebGPULimits,+WebGPUIsFallbackAdapter,+CSSPrefersReducedMotion,+CSSPrefersContrast,+CSSPrefersReducedTransparency,+CSSInvertedColors,+CSSColorInfo,+CSSVideoDynamicRange,+CSSResolution,+CSSDeviceSize,+VideoElementMozFrames,+VideoElementMozFrameDelay,+VideoElementPlaybackQuality,+Gamepad"`.
   The build already references the `RFPTargets` enum (patches cite `RFPTarget::ScreenPixelDepth`, `CSSPointerCapabilities`). Start from `-AllTargets`; add only what camoufox does **not** already own. Explicitly **exclude** `CanvasRandomization`, `AudioContext`, `WebGLRenderInfo`, `Navigator*`, `ScreenPixelDepth` (camoufox owns these; double-normalizing fights its values).
-- Resolves items 11, 12, 18, 19, 32, 33 and most of 8, partially 6. Validate each target does not clobber a camoufox-owned value before shipping.
+- Resolves items 11, 12, 18, 19, 32 and most of 8, partially 6. Validate each target does not clobber a camoufox-owned value before shipping.
 
 ### 6. Media codec / `mediaCapabilities` HW-decode matrix — MISSING
 - **API:** `mediaCapabilities.decodingInfo()/encodingInfo()` `{supported, smooth, powerEfficient}`, `HTMLMediaElement.canPlayType()`, `MediaSource.isTypeSupported()`, `MediaRecorder.isTypeSupported()` (also on `WorkerNavigator`).
@@ -241,7 +241,7 @@ Conclusion: no further C++ device-faking patches are warranted. Two low-value **
 ## P3 — low marginal entropy / niche
 
 - **32. Firefox video metrics** (`mozParsedFrames`/`mozDecodedFrames`/`getVideoPlaybackQuality().droppedVideoFrames`) — missing; leak decode performance. FPP `+VideoElementMozFrames/+VideoElementMozFrameDelay/+VideoElementPlaybackQuality` (pref via #5). **S.**
-- **33. `-moz-osx-font-smoothing`** — missing; distinguishes macOS at the CSS layer. FPP `+DOMStyleOsxFontSmoothing` (pref via #5). **S.**
+- **33. `-moz-osx-font-smoothing`** — covered: the launchers set `layout.css.osx-font-smoothing.enabled` from the claimed OS (#884). A `NewContext` of another OS keeps the launch's answer.
 - **34. Timer precision** — partial. FF default ~1ms clamp is inherited but not explicitly pinned; COOP/COEP cross-origin-isolated contexts can unlock finer timers. **Pref:** pin `privacy.reduceTimerPrecision`(+`.unconditional`/`.microseconds`). **S.**
 - **35. Gamepad** — mostly covered (FF gates enumeration behind user interaction). Optional FPP `+Gamepad` (pref via #5). **S.**
 - **Covered / authentic-FF (no action):** native system colors (`use_standins_for_native_colors=true`, `camoufox.cfg:550`), storage presence flags, DNT/GPC, motion/orientation sensors (desktop), `navigator.vendor`=''/`productSub`=20100101, `history.length`.

@@ -31,6 +31,13 @@ answers the six keys as Linux does, beside its own `navigator.platform`.
 from fpgen's mix, and a refusal would then come and go with the draw. Launch
 with the `os` whose behaviour the contexts need, or one browser per OS.
 
+**Font smoothing follows the launch in every direction.** Firefox has
+`-moz-osx-font-smoothing` (and its `-webkit-font-smoothing` alias) on macOS
+builds alone. The launchers set `layout.css.osx-font-smoothing.enabled` from the
+claimed OS on every host, so a `macos` identity has it on Linux and Windows and
+no other identity has it on a Mac (#884). It too is the browser's: a context of
+another OS keeps the launch's answer.
+
 ## Narrowed, not closed: the sign of a NaN made at run time
 
 A NaN that the CPU makes, rather than one the engine writes as a constant, has the sign

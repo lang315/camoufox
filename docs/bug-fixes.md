@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #884: `-moz-osx-font-smoothing` followed the host, not the claimed OS
+
+- **Symptom**: a macOS identity on a Linux or Windows host had no `-moz-osx-font-smoothing` (393 computed properties where a Mac has 394), and any other identity on a Mac host had it. A page sees it from a style declaration, without drawing text.
+- **Cause**: `layout.css.osx-font-smoothing.enabled` is true on macOS builds only, and no launcher set it.
+- **Fix**: all three launchers set the pref from the claimed OS on every launch, both ways, and keep a caller's value. It gates the `-webkit-font-smoothing` alias too. It is the browser's, so a `NewContext` of another OS keeps the launch's answer. The idea is camoucore's (`87541cb`).
+- **Evidence**: a probe on the fork.13 release, Linux and Windows hosts (run 52644644901). With the pref unset or false every claimed OS, and stock Firefox 159 on the same runner, answers no to `CSS.supports` for both names and to `"MozOsxFontSmoothing" in style`, and lists 393 computed properties; with it true all answer yes and list 394. The launcher tests fail before the change in all three.
+- **Not measured**: a Mac host (macOS is on hold), where the fix also turns the property off for other identities.
+
 ## #903: a Windows host did not draw some of the font names an identity claimed
 
 - **Symptom**: on a Windows host, fork.13 claimed names a page could not draw: localized names (`微軟正黑體`, the Arabic and `ヒラギノ` names of macOS), for a Windows identity too, and one-word legacy names such as `Phosphate` or `NanumGothic` when a page asked for them first. Stock Firefox 159 on the same runner draws `微軟正黑體` and `細明體-ExtB` asked first (run 52472734631).
