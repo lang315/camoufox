@@ -916,6 +916,31 @@ def warn_kept_incoherent(violations: List[coherence.Violation]) -> None:
             )
 
 
+def warn_other_firefox(config: Dict[str, Any], caller_keys: AbstractSet[str], executable_path: Optional[Path]) -> None:
+    """
+    Warns when a user agent the caller set names another Firefox than the one
+    that runs: every feature a page tests for says which one does. Not a
+    coherence rule: ff_version rewrites the drawn user agent on purpose, so only
+    the caller's own keys are read (#885).
+    """
+    claimed = {
+        key: match[1]
+        for key in ('navigator.userAgent', 'headers.User-Agent')
+        if key in caller_keys and (match := re.search(r'Firefox/(\d+)', str(config[key])))
+    }
+    if not claimed:
+        return
+    try:
+        running = resolve_verstr(executable_path).split('.', 1)[0]
+    except (OSError, ValueError):
+        return  # ff_version launches a build whose version cannot be read
+    other = {key: major for key, major in claimed.items() if major != running}
+    if other:
+        detail = (f'the user agent claims Firefox {", ".join(sorted(set(other.values())))}, '
+                  f'and the browser that runs is Firefox {running}')
+        warn_kept_incoherent([coherence.Violation('firefox-version', detail, tuple(other))])
+
+
 def warn_manual_config(config: Dict[str, Any]) -> None:
     """
     Warns the user if they are manually setting properties that Camoufox already sets internally.
@@ -2573,6 +2598,7 @@ def launch_options(
     # that are each fine on their own. See coherence.py.
     _incoherent = coherence.apply(config, target_os, _caller_keys)
     warn_kept_incoherent(_incoherent)
+    warn_other_firefox(config, _caller_keys, executable_path)
     warn_apple_silicon_over_host(config, target_os, _caller_keys, gpu_drawn, i_know_what_im_doing)
     if _incoherent and debug:
         for _violation in _incoherent:

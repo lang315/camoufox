@@ -8,26 +8,28 @@ i_know_what_im_doing does not silence names the key and what it contradicts.
 
 import warnings
 
+import pytest
+
 from camoufox import utils
 from camoufox._warnings import LeakWarning
 
 from test_launch_environment import isolated_launch_dependencies  # noqa: F401
 
-MAC = {"navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:158.0) Gecko/20100101 Firefox/158.0",
+MAC = {"navigator.userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0",
        "navigator.platform": "MacIntel", "webGl:vendor": "Apple", "webGl:renderer": "Apple M1, or similar",
        "screen.width": 1512, "screen.height": 982}
 
 
-WINDOWS = {"navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:158.0) Gecko/20100101 Firefox/158.0",
+WINDOWS = {"navigator.userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0",
            "navigator.platform": "Win32"}
 
 
-def launch(monkeypatch, config, os_name="macos"):
+def launch(monkeypatch, config, os_name="macos", **options):
     launched = {}
     monkeypatch.setattr(utils, "get_env_vars", lambda config_map, *args, **kwargs: launched.update(config_map) or {})
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        utils.launch_options(os=os_name, config=dict(config), i_know_what_im_doing=True, headless=True)
+        utils.launch_options(os=os_name, config=dict(config), headless=True, **{"i_know_what_im_doing": True, **options})
     return launched, [str(w.message) for w in caught if issubclass(w.category, LeakWarning)]
 
 
@@ -87,4 +89,49 @@ def test_drawn_intel_mac_keeps_colour_depth_24(monkeypatch, isolated_launch_depe
     launched, messages = launch(monkeypatch, {"navigator.userAgent": MAC["navigator.userAgent"]})
     assert launched["screen.colorDepth"] == 24
     assert launched["screen.pixelDepth"] == 24
+    assert not incoherent(messages), messages
+
+
+def ua(major, os="Macintosh; Intel Mac OS X 10.15"):
+    return f"Mozilla/5.0 ({os}; rv:{major}.0) Gecko/20100101 Firefox/{major}.0"
+
+
+@pytest.mark.parametrize("key", ["navigator.userAgent", "headers.User-Agent"])
+def test_caller_user_agent_of_another_firefox_is_kept_and_warned(key, monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    monkeypatch.setattr(utils, "resolve_verstr", lambda path=None: "159.0-beta.1")
+    launched, messages = launch(monkeypatch, {**MAC, "navigator.userAgent": ua(159), key: ua(150)})
+    assert launched[key] == ua(150)
+    (message,) = incoherent(messages)
+    assert key in message and "Firefox 150" in message and "Firefox 159" in message
+
+
+def test_caller_user_agent_of_the_running_firefox_is_silent(monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    monkeypatch.setattr(utils, "resolve_verstr", lambda path=None: "159.0-beta.1")
+    config = {**MAC, "navigator.userAgent": ua(159), "headers.User-Agent": ua(159)}
+    assert not incoherent(launch(monkeypatch, config)[1])
+
+
+def test_ff_version_alone_rewrites_the_drawn_user_agent_without_this_warning(
+        monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    monkeypatch.setattr(utils, "resolve_verstr", lambda path=None: "159.0-beta.1")
+    # The drawn user agent, rewritten to ff_version as from_fpgen does it.
+    monkeypatch.setattr(utils, "from_fpgen", lambda fingerprint, ff_version: {"navigator.userAgent": ua(ff_version)})
+    launched, messages = launch(monkeypatch, {}, ff_version=150, i_know_what_im_doing=False)
+    assert "Firefox/150.0" in launched["navigator.userAgent"]
+    assert not incoherent(messages), messages
+    assert any(m.startswith("Spoofing the Firefox version") for m in messages), messages
+
+
+def test_drawn_launch_is_silent_about_the_firefox_version(monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    assert not incoherent(launch(monkeypatch, {})[1])
+
+
+def test_unknown_browser_version_neither_warns_nor_fails(monkeypatch, isolated_launch_dependencies):  # noqa: F811
+    # ff_version is what lets a build with no readable version launch at all.
+    def unreadable(path=None):
+        raise ValueError("no Version")
+
+    monkeypatch.setattr(utils, "resolve_verstr", unreadable)
+    launched, messages = launch(monkeypatch, {**MAC, "navigator.userAgent": ua(150)}, ff_version=159)
+    assert launched["navigator.userAgent"] == ua(150)
     assert not incoherent(messages), messages

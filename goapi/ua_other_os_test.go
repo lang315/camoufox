@@ -15,9 +15,9 @@ import (
 // a warning i_know_what_im_doing does not silence names the contradiction.
 func TestAUserAgentOfAnotherOSThanThePresets(t *testing.T) {
 	const (
-		macUA   = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0"
-		winUA   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
-		linUA   = "Mozilla/5.0 (X11; Linux x86_64; rv:152.0) Gecko/20100101 Firefox/152.0"
+		macUA   = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:159.0) Gecko/20100101 Firefox/159.0"
+		winUA   = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0"
+		linUA   = "Mozilla/5.0 (X11; Linux x86_64; rv:159.0) Gecko/20100101 Firefox/159.0"
 		warning = "LEAK: config sets navigator.userAgent, which no real machine presents"
 	)
 	windows := fingerprint.Preset{

@@ -282,7 +282,8 @@ identity rules out is repaired where the right value is determined: an Apple Sil
 colorDepth of 30, and a touch-point count above 10 becomes 0. A GPU a preset brought that
 the identity cannot have, such as an Intel Mac GPU beside a core count no Intel Mac reports, is dropped
 and drawn again from those that fit. A value set in `WithConfig` is kept as passed, with a leak
-warning naming it that `WithIKnowWhatImDoing` does not silence. A fingerprint's devicePixelRatio that no
+warning naming it that `WithIKnowWhatImDoing` does not silence. So is a user agent in `WithConfig` that names
+another Firefox version than the build that runs. A fingerprint's devicePixelRatio that no
 display mode of its OS offers, or that Firefox would report at another ratio (a mode's nominal 1.75, which
 renders at 60/34), moves to the nearest display mode's rendered ratio, or to `layout.css.devPixelsPerPx`
 when that is set, with the screen rescaled. A pref that renders at no display mode leaves

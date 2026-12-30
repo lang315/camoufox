@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #885: a caller's user agent of another Firefox version launched in silence
+
+- **Symptom**: a `navigator.userAgent` in `config` naming, say, Firefox 150 on a 159 browser was used as passed with no word about the version.
+- **Cause**: no launcher compared a caller's user agent with the build's version.
+- **Fix**: after the coherence checks, all three launchers compare the Firefox major of a `navigator.userAgent` or `headers.User-Agent` the caller set with the running build's, keep the value and print the `caller_value_incoherent` warning. Not a coherence rule, and no repair: `ff_version` rewrites the drawn user agent on purpose ([`caller-user-agent-version-is-warned-not-repaired`](../ci/tribal-rules.yml)). A build whose version cannot be read (launchable only with `ff_version`) is not compared.
+- **Evidence**: the launch-entry tests fail before the change in Python, TypeScript and goapi.
+- **Not covered**: `NewContext`'s `config_overrides`, where no caller-value check runs.
+
 ## #884: `-moz-osx-font-smoothing` followed the host, not the claimed OS
 
 - **Symptom**: a macOS identity on a Linux or Windows host had no `-moz-osx-font-smoothing` (393 computed properties where a Mac has 394), and any other identity on a Mac host had it. A page sees it from a style declaration, without drawing text.

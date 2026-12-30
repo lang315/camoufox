@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/lang315/camoufox/goapi/pkg/config"
@@ -38,6 +40,41 @@ func warnKeptIncoherent(w io.Writer, found []fingerprint.Violation) {
 				Replace(leakWarning("caller_value_incoherent").text()))
 		}
 	}
+}
+
+var firefoxMajor = regexp.MustCompile(`Firefox/(\d+)`)
+
+// warnOtherFirefox is utils.py warn_other_firefox: a user agent the caller set
+// that names another Firefox than the one that runs. Not a coherence rule:
+// WithFirefoxVersion rewrites the drawn user agent on purpose, so only the
+// caller's own keys are read (#885).
+func warnOtherFirefox(w io.Writer, cfg *config.Config, caller map[string]bool, exe string) {
+	var keys, majors []string
+	for _, ua := range [][2]string{{"navigator.userAgent", cfg.NavigatorUserAgent}, {"headers.User-Agent", cfg.HeadersUserAgent}} {
+		if m := firefoxMajor.FindStringSubmatch(ua[1]); m != nil && caller[ua[0]] {
+			keys, majors = append(keys, ua[0]), append(majors, m[1])
+		}
+	}
+	if keys == nil {
+		return
+	}
+	running, err := buildFirefoxVersion(exe)
+	if err != nil {
+		return // WithFirefoxVersion launches a build whose version cannot be read.
+	}
+	var kept, claimed []string
+	for i, key := range keys {
+		if majors[i] != running {
+			kept, claimed = append(kept, key), append(claimed, majors[i])
+		}
+	}
+	slices.Sort(claimed)
+	warnKeptIncoherent(w, []fingerprint.Violation{{
+		Rule: "firefox-version",
+		Detail: fmt.Sprintf("the user agent claims Firefox %s, and the browser that runs is Firefox %s",
+			strings.Join(slices.Compact(claimed), ", "), running),
+		Kept: kept,
+	}})
 }
 
 // warnAppleSiliconOverHost is fingerprints.warn_apple_silicon_over_host: an

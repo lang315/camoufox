@@ -836,6 +836,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 		return nil, err
 	}
 	warnKeptIncoherent(warn, incoherent)
+	warnOtherFirefox(warn, cfg, keep, lc.executablePath)
 	warnAppleSiliconOverHost(quiet, cfg, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), keep, gpuDrawn, hostCPUCount())
 	if lc.debug {
 		for _, v := range incoherent {
