@@ -2538,6 +2538,86 @@ describe.each([
 	});
 });
 
+describe("a caller's user agent of another Firefox (#885)", () => {
+	beforeEach(() => {
+		stubHost();
+		deps.installedVerStr = () => "159.0-beta.1";
+	});
+	const ua = (major: number) =>
+		`Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:${major}.0) Gecko/20100101 Firefox/${major}.0`;
+	const run = async (options: Record<string, any>) => {
+		const {
+			result,
+			error,
+			warnings: caught,
+		} = await warnings.recordWarnings(() =>
+			utils.launchOptions({
+				env: { HOME },
+				os: "macos",
+				headless: true,
+				i_know_what_im_doing: true,
+				...options,
+			}),
+		);
+		if (error) throw error;
+		const messages = caught
+			.filter((w) => w.category === "LeakWarning")
+			.map((w) => w.message);
+		return {
+			config: configOf(result as Record<string, any>),
+			messages,
+			other: messages.filter((m) => m.startsWith("LEAK: config sets")),
+		};
+	};
+
+	it.each([
+		"navigator.userAgent",
+		"headers.User-Agent",
+	])("keeps %s and warns, naming both", async (key) => {
+		const { config, other } = await run({
+			config: { "navigator.userAgent": ua(159), [key]: ua(150) },
+		});
+		expect(config[key]).toBe(ua(150));
+		expect(other).toHaveLength(1);
+		for (const text of [key, "Firefox 150", "Firefox 159"])
+			expect(other[0]).toContain(text);
+	});
+
+	it("is silent for the running Firefox and for a drawn launch", async () => {
+		const same = {
+			"navigator.userAgent": ua(159),
+			"headers.User-Agent": ua(159),
+		};
+		expect((await run({ config: same })).other).toEqual([]);
+		expect((await run({})).other).toEqual([]);
+	});
+
+	it("leaves ff_version with its own warning and its user agent", async () => {
+		// The drawn user agent, rewritten to ff_version as fromFpgen does it.
+		deps.fromFpgen = (_fp: unknown, ffVersion?: string) => ({
+			"navigator.userAgent": ua(Number(ffVersion)),
+		});
+		const drawn = await run({ ff_version: 150, i_know_what_im_doing: false });
+		expect(drawn.config["navigator.userAgent"]).toBe(ua(150));
+		expect(drawn.other).toEqual([]);
+		expect(
+			drawn.messages.some((m) => m.startsWith("Spoofing the Firefox version")),
+		).toBe(true);
+	});
+
+	it("neither warns nor fails when the version is unknown", async () => {
+		deps.installedVerStr = () => {
+			throw new OSError("no version");
+		};
+		const { config, other } = await run({
+			ff_version: 159,
+			config: { "navigator.userAgent": ua(150) },
+		});
+		expect(config["navigator.userAgent"]).toBe(ua(150));
+		expect(other).toEqual([]);
+	});
+});
+
 describe("an empty cpu:arch beside other launch options", () => {
 	const refusal = "cpu:arch must be one of ('x86', 'arm'), not ''";
 

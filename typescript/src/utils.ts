@@ -1217,6 +1217,46 @@ function warnKeptIncoherent(violations: coherence.Violation[]): void {
 }
 
 /**
+ * Warns when a user agent the caller set names another Firefox than the one
+ * that runs: every feature a page tests for says which one does. Not a
+ * coherence rule: ff_version rewrites the drawn user agent on purpose, so only
+ * the caller's own keys are read (#885).
+ */
+function warnOtherFirefox(
+	config: Record<string, any>,
+	callerKeys: ReadonlySet<string>,
+	executablePath?: string | null,
+): void {
+	const claimed: [string, string][] = [];
+	for (const key of ["navigator.userAgent", "headers.User-Agent"]) {
+		const major =
+			callerKeys.has(key) && /Firefox\/(\d+)/.exec(String(config[key]))?.[1];
+		if (major) claimed.push([key, major]);
+	}
+	if (!claimed.length) return;
+	let running: string;
+	try {
+		running = resolveVerstr(executablePath).split(".")[0];
+	} catch (e) {
+		// ff_version launches a build whose version cannot be read.
+		if (isPyError(e, "OSError", "ValueError")) return;
+		throw e;
+	}
+	const other = claimed.filter(([, major]) => major !== running);
+	if (!other.length) return;
+	const majors = [...new Set(other.map(([, major]) => major))]
+		.sort()
+		.join(", ");
+	warnKeptIncoherent([
+		{
+			rule: "firefox-version",
+			detail: `the user agent claims Firefox ${majors}, and the browser that runs is Firefox ${running}`,
+			kept: other.map(([key]) => key),
+		},
+	]);
+}
+
+/**
  * Warns the user if they are manually setting properties that Camoufox already
  * sets internally.
  */
@@ -3057,6 +3097,7 @@ export async function launchOptions({
 	// assembled from parts that are each fine on their own. See coherence.ts.
 	const incoherent = coherence.apply(config, targetOs, callerKeys);
 	warnKeptIncoherent(incoherent);
+	warnOtherFirefox(config, callerKeys, executable_path);
 	warnAppleSiliconOverHost(
 		config,
 		targetOs,

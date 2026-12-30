@@ -2555,6 +2555,17 @@ rules:
       fingerprint is that source's claim and is kept, so pinned identities do
       not move.
 
+  - id: caller-user-agent-version-is-warned-not-repaired
+    title: A caller's user agent of another Firefox version is kept and warned, and no coherence rule repairs it (#885)
+    check: manual   # test_caller_config_kept.py, launch.test.ts and ua_firefox_version_test.go
+    evidence:
+      - "issue #885: every feature a page tests for names the Firefox that runs, whatever the user agent says"
+      - "camoucore 24c5a2b adds it as a coherence rule with a repair; this fork has the public ff_version option, which rewrites the drawn user agent on purpose"
+    rationale: >-
+      A repair would undo ff_version, and a rule would report its drawn user
+      agent, which already has its own warning. Only the user agent keys the
+      caller put in config are compared with the running build.
+
   - id: linux-interface-font-follows-the-list
     title: A Linux context's system fonts are Ubuntu Sans where its font list names it, else Ubuntu (#896)
     check: manual   # browser/tests/playwright/patches/context-os-system-font.py and system-ui-font-spoofing.py
