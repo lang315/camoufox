@@ -33,7 +33,7 @@ JS = """([langs, minimum]) => {
   const sizes = langs.map(lang => [lang, add(lang, tags).map(e => getComputedStyle(e).fontSize)]);
   const widths = add('th', [8, minimum, minimum + 1]
     .map(px => `<span style="font-size: ${px}px">MMMMMMMMMMMMMMMMMMMM</span>`).join(''))
-    .map(e => Math.round(e.getBoundingClientRect().width * 10) / 10);
+    .map(e => e.getBoundingClientRect().width);
   return {sizes, widths};
 }"""
 
@@ -52,7 +52,8 @@ def main() -> int:
             if sizes != [want] * 4:
                 failures.append(f"{claim}, lang {lang!r}: textarea, pre, code, monospace are {sizes}, expected {want}")
         small, at, above = read["widths"]
-        if not small == at < above:
+        # Equal widths differ by float noise on Windows; 1px more is some 16px over 20 letters.
+        if not (abs(small - at) < 0.1 and above > at + 1):
             failures.append(f"{claim}: Thai text at 8px, {minimum}px and {minimum + 1}px is "
                             f"{small}, {at}, {above} wide; the minimum is not {minimum}px")
         print(f"  {claim}: read {len(read['sizes'])} languages, Thai widths {read['widths']}")
