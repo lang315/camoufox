@@ -2615,7 +2615,7 @@ rules:
       - "e2e run 52208193500: a ui.* color pref replaces the real theme on a headful launch too, on both hosts"
       - "launcher-constants.json gnomeLook and windowsLook name the runs their values were measured in"
       - "#898: a Windows claim on a Linux host only; fork.13 headless on a Windows host reads stock's colours (e2e run 52858801447)"
-      - "#898, maintainer decision 2026-12-31: a Windows 10 identity (by windows11MarkerFonts) gets Highlight 0,120,215 and the menu hover of a Windows without mica popups; its Highlight is what fpgen records from Windows Firefox, not a measurement on a known Windows 10"
+      - "#898: a Windows 10 identity (by windows11MarkerFonts) gets Highlight 0,120,215, which most Windows Firefox records in fpgen have, and the menu hover nsLookAndFeel.cpp gives without mica popups; neither was measured on a known Windows 10"
     rationale: >-
       A ui.* pref comes before the platform's own value, so set on a headful launch
       it would repaint the user's desktop theme. Headless Firefox and a virtual
