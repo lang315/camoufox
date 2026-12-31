@@ -100,6 +100,17 @@ WINDOWS_BEHAVIOUR_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['windowsBehaviourPr
 
 # Ubuntu GNOME's look, for a Linux identity on a launch with no real desktop.
 GNOME_LOOK_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['gnomeLook']['prefs']
+WINDOWS_LOOK: Dict[str, Any] = LAUNCHER_CONSTANTS['windowsLook']
+
+
+def desktop_look(target_os: str, host_os: str, windows_11: bool) -> Dict[str, Any]:
+    """The ui.* prefs of the claimed desktop, for a launch that has none of its own.
+    A Windows host answers a Windows claim itself, headless too."""
+    if target_os == 'lin':
+        return GNOME_LOOK_PREFS
+    if target_os == 'win' and host_os == 'lin':
+        return {**WINDOWS_LOOK['prefs'], **({} if windows_11 else WINDOWS_LOOK['windows10Prefs'])}
+    return {}
 
 
 def _physical_scale(config: Dict[str, Any], prefs: Optional[Dict[str, Any]] = None) -> float:
@@ -2155,6 +2166,7 @@ def launch_options(
     # Windows to the version the identity's font draw presents
     # (WINDOWS_11_MARKER_FONTS): Win11 fonts with classic scrollbars
     # is a pair no real machine produces.
+    windows_11 = False
     if target_os == 'win':
         presented_fonts = config.get('fonts') or []
         windows_11 = not presented_fonts or any(
@@ -2167,8 +2179,8 @@ def launch_options(
     # Headless Firefox answers system colors from stand-ins, and a virtual display
     # has no desktop theme. A ui.* pref comes before both, so it would also replace
     # a real desktop's own theme: only where the launch has none.
-    if target_os == 'lin' and (headless or virtual_display):
-        for pref, value in GNOME_LOOK_PREFS.items():
+    if headless or virtual_display:
+        for pref, value in desktop_look(target_os, _host_os_key(), windows_11).items():
             firefox_user_prefs.setdefault(pref, value)
 
     # Stock doubles a wheel's lines on Windows and Linux and never on macOS, and

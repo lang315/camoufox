@@ -35,6 +35,47 @@
     "windowsHost": {"win": [16, 81], "mac": [16, 81], "lin": [16, 93]},
     "largest": [52, 137]
   },
+  "windowsLook": {
+    "measured": "Colours: what stock Firefox 159.0 reads headful on windows-11-arm (build 26200, default accent #0078D4) and windows-2025 (identical), e2e run 52863496314; fork.13 headless on a Windows host reads the same (run 52858801447). windows10Prefs is not measured on a known Windows 10: highlight and selecteditem 0,120,215 are what most Windows Firefox records in fpgen's model, and menuhover is nsLookAndFeel.cpp's branch without mica popups. rgba(2, 0, 0, 0) is NS_SAME_AS_FOREGROUND_COLOR, which a page reads as currentcolor. The drag threshold (SM_CXDRAG - 1) and the scrollbar fade are from nsLookAndFeel.cpp and fork.13 on a Windows host; stock Firefox had no input reading (#898)",
+    "prefs": {
+      "widget.non-native-theme.use-theme-accent": false,
+      "ui.-moz-cellhighlight": "rgb(206, 206, 206)",
+      "ui.-moz-cellhighlight.dark": "rgb(0, 221, 255)",
+      "ui.-moz_cellhighlighttext": "rgb(0, 0, 0)",
+      "ui.-moz_cellhighlighttext.dark": "rgb(43, 42, 51)",
+      "ui.-moz-dialog": "rgb(255, 255, 255)",
+      "ui.-moz-dialog.dark": "rgb(35, 34, 43)",
+      "ui.-moz-dialogtext": "rgb(0, 0, 0)",
+      "ui.-moz-dialogtext.dark": "rgb(251, 251, 254)",
+      "ui.-moz_menubarhovertext": "rgb(21, 20, 26)",
+      "ui.-moz_menubarhovertext.dark": "rgb(251, 251, 254)",
+      "ui.-moz_menuhover": "rgba(0, 0, 0, 0.118)",
+      "ui.-moz_menuhover.dark": "rgba(255, 255, 255, 0.118)",
+      "ui.-moz_menuhovertext": "rgb(21, 20, 26)",
+      "ui.-moz_menuhovertext.dark": "rgb(251, 251, 254)",
+      "ui.-moz_oddtreerow": "rgb(255, 255, 255)",
+      "ui.-moz_oddtreerow.dark": "rgb(35, 34, 43)",
+      "ui.highlight": "rgb(0, 120, 212)",
+      "ui.highlight.dark": "rgba(0, 221, 255, 0.306)",
+      "ui.highlighttext": "rgb(255, 255, 255)",
+      "ui.highlighttext.dark": "rgba(2, 0, 0, 0)",
+      "ui.selecteditem": "rgb(0, 120, 212)",
+      "ui.selecteditem.dark": "rgb(0, 221, 255)",
+      "ui.selecteditemtext": "rgb(255, 255, 255)",
+      "ui.selecteditemtext.dark": "rgb(43, 42, 51)",
+      "ui.dragThresholdX": 3,
+      "ui.dragThresholdY": 3,
+      "ui.scrollbarDisplayOnMouseMove": 1,
+      "ui.scrollbarFadeBeginDelay": 2500,
+      "ui.scrollbarFadeDuration": 350
+    },
+    "windows10Prefs": {
+      "ui.highlight": "rgb(0, 120, 215)",
+      "ui.selecteditem": "rgb(0, 120, 215)",
+      "ui.-moz_menuhover": "rgb(224, 224, 230)",
+      "ui.-moz_menuhover.dark": "rgb(82, 82, 94)"
+    }
+  },
   "gnomeLook": {
     "measured": "What stock Firefox 159.0 reads in a GNOME session with Ubuntu's defaults (Xvfb and gsd-xsettings, XDG_CURRENT_DESKTOP=ubuntu:GNOME), Ubuntu 24.04: ubuntu-settings 24.04.6, yaru-theme-gtk 24.04.2-0ubuntu1, gnome-settings-daemon 46.0, libgtk-3 3.24.41; 22.04 gives the same values. Colours: e2e run 52208239487. Drag threshold and scrollbar-track click, measured with xdotool there (run 52210470864) and on this build (run 52212168055) (#883)",
     "prefs": {

@@ -130,6 +130,11 @@ export interface LauncherConstants {
 	cachePrefs: Record<string, any>;
 	windowsBehaviourPrefs: Record<string, any>;
 	gnomeLook: { measured: string; prefs: Record<string, any> };
+	windowsLook: {
+		measured: string;
+		prefs: Record<string, any>;
+		windows10Prefs: Record<string, any>;
+	};
 }
 export const LAUNCHER_CONSTANTS: Readonly<LauncherConstants> = loadDataFile(
 	"launcher-constants.json",

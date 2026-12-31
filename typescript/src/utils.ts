@@ -189,6 +189,23 @@ export const WINDOWS_BEHAVIOUR_PREFS: Record<string, any> =
 	LAUNCHER_CONSTANTS.windowsBehaviourPrefs;
 // Ubuntu GNOME's look, for a Linux identity on a launch with no real desktop.
 const GNOME_LOOK_PREFS = LAUNCHER_CONSTANTS.gnomeLook.prefs;
+const WINDOWS_LOOK = LAUNCHER_CONSTANTS.windowsLook;
+
+/** The ui.* prefs of the claimed desktop, for a launch that has none of its own.
+ * A Windows host answers a Windows claim itself, headless too. */
+function desktopLook(
+	targetOs: string,
+	hostOs: string | null,
+	windows11: boolean,
+): Record<string, any> {
+	if (targetOs === "lin") return GNOME_LOOK_PREFS;
+	if (targetOs === "win" && hostOs === "lin")
+		return {
+			...WINDOWS_LOOK.prefs,
+			...(windows11 ? {} : WINDOWS_LOOK.windows10Prefs),
+		};
+	return {};
+}
 
 /** The layout.css.devPixelsPerPx that launchOptions writes for a ratio: Python's
  * `%g`, six significant digits, so 5/3 is "1.66667" and not 1.6666666666666667. Matches `%g` for 1e-4 to 1e5,
@@ -2596,9 +2613,10 @@ export async function launchOptions({
 	// == stock, and for Windows to the version the identity's font draw
 	// presents (Win11 fonts with classic scrollbars is a pair no real machine
 	// produces).
+	let windows11 = false;
 	if (targetOs === "win") {
 		const presentedFonts: string[] = config.fonts || [];
-		const windows11 =
+		windows11 =
 			!presentedFonts.length ||
 			presentedFonts.some((font) => WINDOWS_11_MARKER_FONTS.has(font));
 		setInto(firefox_user_prefs, "ui.useOverlayScrollbars", windows11 ? 1 : 0);
@@ -2609,8 +2627,9 @@ export async function launchOptions({
 	// Headless Firefox answers system colors from stand-ins, and a virtual display
 	// has no desktop theme. A ui.* pref comes before both, so it would also replace
 	// a real desktop's own theme: only where the launch has none.
-	if (targetOs === "lin" && (headless || virtual_display)) {
-		for (const [pref, value] of Object.entries(GNOME_LOOK_PREFS)) {
+	if (headless || virtual_display) {
+		const look = desktopLook(targetOs, utilsDeps.hostOsKey(), windows11);
+		for (const [pref, value] of Object.entries(look)) {
 			setInto(firefox_user_prefs, pref, value);
 		}
 	}

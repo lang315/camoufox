@@ -258,8 +258,10 @@ that card. The Python README explains the selectors, the checks and the
 errors: [The GPU display](https://github.com/daijro/camoufox/blob/main/python/README.md#the-gpu-display).
 
 On a launch with no real desktop (`headless: true`, `"virtual"` or `"virtual-gpu"`), a Linux identity gets Ubuntu GNOME's system colours, drag
-threshold and scrollbar-track click, through `ui.*` prefs; a pref you set wins. A headful launch keeps the
-host's theme. The look belongs to the launch, so a context of another OS on it reads the same colours.
+threshold and scrollbar-track click, through `ui.*` prefs, and a Windows identity on a Linux host gets Windows'
+(Windows 11's or Windows 10's, by its fonts; a Windows host answers its own). A macOS identity gets none. A pref
+you set wins. A headful launch keeps the host's theme. The look belongs to the launch, so a context of another
+OS on it reads the same colours.
 
 #### Headless on a Linux GPU
 

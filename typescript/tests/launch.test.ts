@@ -878,6 +878,74 @@ describe("test_launch_environment: prefs", () => {
 		});
 	});
 
+	// test_headless_gnome_look.py (#898)
+	describe("Windows' look for a Windows identity on a Linux host without a desktop", () => {
+		const WINDOWS_11: Record<string, any> = {
+			"ui.highlight": "rgb(0, 120, 212)",
+			"ui.selecteditem": "rgb(0, 120, 212)",
+			"ui.-moz_menuhover": "rgba(0, 0, 0, 0.118)",
+			"ui.-moz_menuhover.dark": "rgba(255, 255, 255, 0.118)",
+			"ui.-moz-dialog.dark": "rgb(35, 34, 43)",
+			// NS_SAME_AS_FOREGROUND_COLOR, which a page reads as currentcolor.
+			"ui.highlighttext.dark": "rgba(2, 0, 0, 0)",
+			"ui.dragThresholdX": 3,
+			"ui.dragThresholdY": 3,
+			"ui.scrollbarFadeBeginDelay": 2500,
+			"widget.non-native-theme.use-theme-accent": false,
+		};
+		const VERSIONS = [
+			// Segoe Fluent Icons is one of windows11MarkerFonts.
+			{ fonts: ["Arial", "Segoe Fluent Icons"], look: WINDOWS_11 },
+			{
+				fonts: ["Arial"],
+				look: {
+					...WINDOWS_11,
+					"ui.highlight": "rgb(0, 120, 215)",
+					"ui.selecteditem": "rgb(0, 120, 215)",
+					"ui.-moz_menuhover": "rgb(224, 224, 230)",
+					"ui.-moz_menuhover.dark": "rgb(82, 82, 94)",
+				},
+			},
+		];
+		const MODES = {
+			headless: { headless: true },
+			virtual: { headless: false, virtual_display: ":99" },
+			headful: { headless: false },
+		};
+		it("is set on a Linux host only, by the version the fonts present", async () => {
+			for (const host of ["lin", "win"] as const) {
+				deps.hostOsKey = () => host;
+				for (const [mode, options] of Object.entries(MODES)) {
+					for (const { fonts, look } of VERSIONS) {
+						const prefs = await prefsFor({
+							...ua(WIN_UA, { fonts }),
+							...options,
+						});
+						const set = Object.fromEntries(
+							Object.keys(look)
+								.filter((k) => k in prefs)
+								.map((k) => [k, prefs[k]]),
+						);
+						expect([host, mode, fonts, set]).toEqual([
+							host,
+							mode,
+							fonts,
+							host === "lin" && mode !== "headful" ? look : {},
+						]);
+					}
+				}
+			}
+		});
+		it("a caller pref wins", async () => {
+			const prefs = await prefsFor({
+				...ua(WIN_UA),
+				headless: true,
+				firefox_user_prefs: { "ui.highlight": "#000000" },
+			});
+			expect(prefs["ui.highlight"]).toBe("#000000");
+		});
+	});
+
 	// test_windows_identity.py
 	describe("a Windows identity on another host behaves as Windows", () => {
 		const STYLE = "widget.non-native-theme.scrollbar.style";
