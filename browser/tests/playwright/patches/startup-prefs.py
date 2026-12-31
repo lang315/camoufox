@@ -73,7 +73,10 @@ def main() -> int:
     failures = []
 
     control = gamepads_type(binary)
-    applied = gamepads_type(binary, env={"CAMOU_PREFS_1": json.dumps({"dom.gamepad.enabled": False})})
+    # The launcher may have a second chunk of its own prefs (Windows splits at 2047
+    # characters); an empty one ends the list after this one.
+    applied = gamepads_type(binary, env={"CAMOU_PREFS_1": json.dumps({"dom.gamepad.enabled": False}),
+                                         "CAMOU_PREFS_2": ""})
     print(f"  control launch        : typeof navigator.getGamepads = {control}")
     print(f"  CAMOU_PREFS_1 applied : typeof navigator.getGamepads = {applied}")
     if control != "function":

@@ -2650,6 +2650,13 @@ export async function launchOptions({
 		targetOs === "mac",
 	);
 
+	// A build's default monospace and Thai minimum sizes are its platform's.
+	for (const [pref, value] of Object.entries(
+		LAUNCHER_CONSTANTS.fontSizes.prefs[targetOs],
+	)) {
+		setInto(firefox_user_prefs, pref, value);
+	}
+
 	// A Windows identity on another host: answers that come from the host
 	// build's platform code are set to what stock Windows Firefox gives.
 	if (targetOs === "win" && utilsDeps.hostOsKey() !== "win") {

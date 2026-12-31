@@ -39,6 +39,13 @@ claimed OS on every host, so a `macos` identity has it on Linux and Windows and
 no other identity has it on a Mac (#884). It too is the browser's: a context of
 another OS keeps the launch's answer.
 
+**Default font sizes follow the launch in every direction.** A Linux build draws
+monospace text at 12px for `x-western`, `x-cyrillic`, `x-unicode`, `el`, `ar` and
+`he` where Windows and macOS builds draw 13px, and Thai text no smaller than 13px
+where they stop at 10px. The launchers set those prefs from the claimed OS on
+every host (#899). They too are the browser's: a context of another OS reads the
+launch's sizes.
+
 ## Narrowed, not closed: the sign of a NaN made at run time
 
 A NaN that the CPU makes, rather than one the engine writes as a constant, has the sign

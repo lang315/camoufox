@@ -141,6 +141,30 @@ def test_caller_osx_font_smoothing_wins(launch):
     assert prefs["layout.css.osx-font-smoothing.enabled"] is True
 
 
+# all.js sets these by build platform, so the pref is set for every claim on every host (#899).
+SIZE_LANGS = ["x-western", "x-cyrillic", "x-unicode", "el", "ar", "he"]
+
+
+def font_sizes(monospace, th_minimum):
+    prefs = {f"font.size.monospace.{lang}": monospace for lang in SIZE_LANGS}
+    return {**prefs, "font.minimum-size.th": th_minimum}
+
+
+@pytest.mark.parametrize("host", ["lin", "win", "mac"])
+@pytest.mark.parametrize(
+    "ua, sizes", [(WIN_UA, (13, 10)), (LIN_UA, (12, 13)), (MAC_UA, (13, 10))], ids=["windows", "linux", "macos"]
+)
+def test_default_font_sizes_follow_the_identity(launch, monkeypatch, host, ua, sizes):
+    monkeypatch.setattr(utils, "_host_os_key", lambda: host)
+    _, prefs = launch(ua)
+    assert {p: prefs.get(p) for p in font_sizes(*sizes)} == font_sizes(*sizes)
+
+
+def test_caller_font_size_wins(launch):
+    _, prefs = launch(WIN_UA, firefox_user_prefs={"font.size.monospace.x-western": 20})
+    assert prefs["font.size.monospace.x-western"] == 20
+
+
 # Scrollbars are drawn by the host build's theme: GTK's are 12 px where stock
 # Windows measures 17 (classic, ui.useOverlayScrollbars 0), so a Windows 10
 # identity on a Linux host showed a 12 px gutter.

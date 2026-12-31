@@ -130,6 +130,10 @@ export interface LauncherConstants {
 	cachePrefs: Record<string, any>;
 	windowsBehaviourPrefs: Record<string, any>;
 	gnomeLook: { measured: string; prefs: Record<string, any> };
+	fontSizes: {
+		measured: string;
+		prefs: Record<string, Record<string, number>>;
+	};
 	windowsLook: {
 		measured: string;
 		prefs: Record<string, any>;

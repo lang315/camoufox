@@ -101,6 +101,7 @@ WINDOWS_BEHAVIOUR_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['windowsBehaviourPr
 # Ubuntu GNOME's look, for a Linux identity on a launch with no real desktop.
 GNOME_LOOK_PREFS: Dict[str, Any] = LAUNCHER_CONSTANTS['gnomeLook']['prefs']
 WINDOWS_LOOK: Dict[str, Any] = LAUNCHER_CONSTANTS['windowsLook']
+FONT_SIZE_PREFS: Dict[str, Dict[str, int]] = LAUNCHER_CONSTANTS['fontSizes']['prefs']
 
 
 def desktop_look(target_os: str, host_os: str, windows_11: bool) -> Dict[str, Any]:
@@ -2190,6 +2191,10 @@ def launch_options(
     # Only macOS's build has -moz-osx-font-smoothing (and -webkit-font-smoothing),
     # and a page sees which properties a style declaration has.
     firefox_user_prefs.setdefault('layout.css.osx-font-smoothing.enabled', target_os == 'mac')
+
+    # A build's default monospace and Thai minimum sizes are its platform's.
+    for pref, value in FONT_SIZE_PREFS[target_os].items():
+        firefox_user_prefs.setdefault(pref, value)
 
     # A Windows identity on another host: answers that come from the host
     # build's platform code are set to what stock Windows Firefox gives. A
