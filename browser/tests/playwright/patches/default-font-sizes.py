@@ -33,7 +33,7 @@ JS = """([langs, minimum]) => {
   const sizes = langs.map(lang => [lang, add(lang, tags).map(e => getComputedStyle(e).fontSize)]);
   const widths = add('th', [8, minimum, minimum + 1]
     .map(px => `<span style="font-size: ${px}px">MMMMMMMMMMMMMMMMMMMM</span>`).join(''))
-    .map(e => e.getBoundingClientRect().width);
+    .map(e => Math.round(e.getBoundingClientRect().width * 10) / 10);
   return {sizes, widths};
 }"""
 
