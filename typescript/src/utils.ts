@@ -594,6 +594,12 @@ function generateFontconfig(
 		'<dir prefix="cwd">fonts</dir>',
 		scanDirs.map((d) => `<dir>${d}</dir>`).join("\n\t"),
 	);
+	// The cache is keyed by font directory and holds what the conf's scan rules made of it, so
+	// the OSes that share a directory must not share a cache (#914).
+	confContent = confContent.replace(
+		'<cachedir prefix="xdg">fontconfig</cachedir>',
+		`<cachedir prefix="xdg">fontconfig/${osDir}</cachedir>`,
+	);
 
 	// INSTALL_DIR is platformdirs' user_cache_dir("camoufox"); see paths.ts.
 	const cacheDir = path.join(utilsDeps.installDir(), "fontconfig");

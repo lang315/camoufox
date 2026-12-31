@@ -129,7 +129,8 @@ async def measures(os_name, fonts, names):
 async def main() -> int:
     recorded = json.loads((CAMOUFOX / "font-lists.json").read_text(encoding="utf-8"))
     failures = []
-    for os_name in drawable(["windows", "macos", "linux"]):
+    # Linux first: its fontconfig cache once left the names only the macOS conf makes out of the macOS arms (#914).
+    for os_name in drawable(["linux", "windows", "macos"]):
         lists = [e["fonts"] for e in recorded[{"windows": "win", "macos": "mac", "linux": "lin"}[os_name]]]
         for i, fonts in enumerate(covering(lists)):
             native = os_name == HOST == "windows"
