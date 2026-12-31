@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #912: font-alias-allowlist failed on two equal text widths
+
+- **Symptom**: `Windows: the button's text is Tahoma's width` failed now and then on Linux, 729.8666381835938 against 729.86669921875.
+- **Cause**: the guard compared the text of an inline button with that of a block. They start at different left edges, and `getBoundingClientRect().width` is the difference of two float edges, so it varies in the last digit with the position. At a devicePixelRatio of 1.75, which some Windows identities draw, the two positions round apart every time; at 1, 1.25, 1.5 and 2 they did not.
+- **Fix**: both elements are placed at the same left edge, and the comparison stays exact. A tolerance was not needed.
+- **Evidence**: with the ratio pinned, unequal in 3 of 3 launches at 1.75 and equal in 5 of 5 at the other ratios; at one position equal in 60 of 60 positions at every ratio (e2e run 52934735805).
+- **What misled**: it looked random, because the ratio is drawn. Twelve launches with the window size varying all drew a ratio of 1 and passed (run 52934283772).
+
 ## #899: the default monospace size followed the host's build, not the claimed OS
 
 - **Symptom**: on a Linux host a Windows or macOS identity drew a `textarea`, `pre`, `code` and `font-family: monospace` at 12px where Windows and macOS have 13px, and stopped small Thai text at 13px instead of 10px. On a Windows host a Linux identity read 13px where Ubuntu has 12px.

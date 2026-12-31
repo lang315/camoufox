@@ -104,7 +104,8 @@ BUTTON = """async () => {
     const text = document.createElement('span');
     text.textContent = 'mmmmmmmmmmlliWWWWWWWWWW';
     el.append(text);
-    el.style.fontSize = '40px';
+    // One left edge for both: a width is a difference of two float edges, so it varies with the position.
+    el.style.cssText = 'position: absolute; left: 0; padding: 0; border: 0; font-size: 40px';
     if (family) el.style.fontFamily = family;
     document.body.append(el);
     const got = text.getBoundingClientRect().width;
