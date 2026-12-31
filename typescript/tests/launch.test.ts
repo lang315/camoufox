@@ -990,6 +990,31 @@ describe("test_launch_environment: prefs", () => {
 			});
 			expect(caller.prefs[PREF]).toBe(true);
 		});
+		// all.js sets these by build platform (#899).
+		it("has the claimed OS's default monospace and Thai minimum sizes", async () => {
+			const sizes = (monospace: number, thMinimum: number) => ({
+				...Object.fromEntries(
+					["x-western", "x-cyrillic", "x-unicode", "el", "ar", "he"].map(
+						(lang) => [`font.size.monospace.${lang}`, monospace],
+					),
+				),
+				"font.minimum-size.th": thMinimum,
+			});
+			for (const host of ["lin", "win", "mac"] as const) {
+				for (const [u, want] of [
+					[WIN_UA, sizes(13, 10)],
+					[LINUX_UA, sizes(12, 13)],
+					[MAC_UA, sizes(13, 10)],
+				] as const) {
+					const { prefs } = await onHost(host as any, u);
+					expect(prefs).toMatchObject(want);
+				}
+			}
+			const caller = await onHost("lin", WIN_UA, {
+				firefox_user_prefs: { "font.size.monospace.x-western": 20 },
+			});
+			expect(caller.prefs["font.size.monospace.x-western"]).toBe(20);
+		});
 		it("doubles a wheel's lines as stock does on each OS", async () => {
 			for (const [u, enabled] of [
 				[WIN_UA, true],

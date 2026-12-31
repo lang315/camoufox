@@ -51,6 +51,7 @@ GROUPS: Dict[str, Tuple[str, ...]] = {
         "context-lists-across-processes",
         "context-os-system-font",
         "cpu-vendor-estimates",
+        "default-font-sizes",
         "detached-window-stock-values",
         "display-scale-resolution",
         "emoji-fallback-font-faces",

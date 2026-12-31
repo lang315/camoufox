@@ -35,6 +35,38 @@
     "windowsHost": {"win": [16, 81], "mac": [16, 81], "lin": [16, 93]},
     "largest": [52, 137]
   },
+  "fontSizes": {
+    "measured": "modules/libpref/init/all.js of Firefox 159 sets these by build platform; stock Firefox 159.0 on Linux and Windows hosts draws them so, e2e run 52896173224 (#899). macOS is from the source",
+    "prefs": {
+      "win": {
+        "font.size.monospace.x-western": 13,
+        "font.size.monospace.x-cyrillic": 13,
+        "font.size.monospace.x-unicode": 13,
+        "font.size.monospace.el": 13,
+        "font.size.monospace.ar": 13,
+        "font.size.monospace.he": 13,
+        "font.minimum-size.th": 10
+      },
+      "mac": {
+        "font.size.monospace.x-western": 13,
+        "font.size.monospace.x-cyrillic": 13,
+        "font.size.monospace.x-unicode": 13,
+        "font.size.monospace.el": 13,
+        "font.size.monospace.ar": 13,
+        "font.size.monospace.he": 13,
+        "font.minimum-size.th": 10
+      },
+      "lin": {
+        "font.size.monospace.x-western": 12,
+        "font.size.monospace.x-cyrillic": 12,
+        "font.size.monospace.x-unicode": 12,
+        "font.size.monospace.el": 12,
+        "font.size.monospace.ar": 12,
+        "font.size.monospace.he": 12,
+        "font.minimum-size.th": 13
+      }
+    }
+  },
   "windowsLook": {
     "measured": "Colours: what stock Firefox 159.0 reads headful on windows-11-arm (build 26200, default accent #0078D4) and windows-2025 (identical), e2e run 52863496314; fork.13 headless on a Windows host reads the same (run 52858801447). windows10Prefs is not measured on a known Windows 10: highlight and selecteditem 0,120,215 are what most Windows Firefox records in fpgen's model, and menuhover is nsLookAndFeel.cpp's branch without mica popups. rgba(2, 0, 0, 0) is NS_SAME_AS_FOREGROUND_COLOR, which a page reads as currentcolor. The drag threshold (SM_CXDRAG - 1) and the scrollbar fade are from nsLookAndFeel.cpp and fork.13 on a Windows host; stock Firefox had no input reading (#898)",
     "prefs": {

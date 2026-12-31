@@ -47,6 +47,7 @@ var (
 		CachePrefs               map[string]any                 `json:"cachePrefs"`
 		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
 		GnomeLook                gnomeLook                      `json:"gnomeLook"`
+		FontSizes                fontSizes                      `json:"fontSizes"`
 		WindowsLook              windowsLook                    `json:"windowsLook"`
 		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
 		MinDesktopScreenWidth    uint32                         `json:"minDesktopScreenWidth"`
@@ -86,6 +87,16 @@ type gnomeLook struct {
 // GnomeLookPrefs is launcher-constants.json's gnomeLook: what stock Firefox reads
 // on Ubuntu GNOME where headless Firefox answers from stand-ins.
 func GnomeLookPrefs() map[string]any { return maps.Clone(launcher.GnomeLook.Prefs) }
+
+type fontSizes struct {
+	Prefs map[string]map[string]any `json:"prefs"`
+}
+
+// FontSizePrefs is launcher-constants.json's fontSizes: the default monospace and
+// Thai minimum sizes the claimed OS's build has.
+func FontSizePrefs(targetOS string) map[string]any {
+	return maps.Clone(launcher.FontSizes.Prefs[osKey(targetOS)])
+}
 
 type windowsLook struct {
 	Prefs          map[string]any `json:"prefs"`

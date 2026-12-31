@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #899: the default monospace size followed the host's build, not the claimed OS
+
+- **Symptom**: on a Linux host a Windows or macOS identity drew a `textarea`, `pre`, `code` and `font-family: monospace` at 12px where Windows and macOS have 13px, and stopped small Thai text at 13px instead of 10px. On a Windows host a Linux identity read 13px where Ubuntu has 12px.
+- **Cause**: `modules/libpref/init/all.js` sets `font.size.monospace.<lang>` (`x-western`, `x-cyrillic`, `x-unicode`, `el`, `ar`, `he`) and `font.minimum-size.th` by build platform, and no launcher set them for the claim.
+- **Fix**: all three launchers set the seven prefs from `fontSizes` in `launcher-constants.json` by claimed OS, on every launch, and keep a caller's value. No browser change. They are the browser's, so a `NewContext` of another OS keeps the launch's sizes. `font.default.x-devanagari` also differs by build (`sans-serif` on Windows); it chooses a family, not a size, and is left alone.
+- **Evidence**: fork.13 against stock Firefox 159 on Linux and Windows hosts (e2e run 52896173224). The launcher tests fail before the change in all three.
+- **What misled**: the computed `font-size` of 8px Thai text stays 8px under every minimum, so only the drawn box shows it.
+- **Not measured**: a macOS host and a Mac's own readings; macOS's sizes are from the source.
+
 ## #898: a Windows identity on a Linux host showed the stand-in look, not Windows'
 
 - **Symptom**: headless on a Linux host, a Windows identity read `Highlight` 51,153,255 where Windows 11 has 0,120,212, a grey `-moz-dialog`, and a blue menu hover. A virtual display read GTK's theme. A drag started after 5 px headless and 9 px on a virtual display (Windows: 4), and headless a click on the scrollbar track did nothing.

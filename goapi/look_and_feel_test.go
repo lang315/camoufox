@@ -56,6 +56,32 @@ func TestLaunchPrefsSetTheFontSmoothingPropertyByClaimedOS(t *testing.T) {
 	}
 }
 
+// all.js sets these by build platform, so they are set for every claim on every
+// host, and a caller's value is kept (#899).
+func TestLaunchPrefsSetTheDefaultFontSizesByClaimedOS(t *testing.T) {
+	for osDir, want := range map[string]struct{ monospace, thMinimum float64 }{
+		"windows": {13, 10}, "macos": {13, 10}, "linux": {12, 13},
+	} {
+		for _, host := range []string{"windows", "macos", "linux"} {
+			got := launchPrefs(&launchConfig{}, generatedConfig(t, osDir), host)
+			for _, lang := range []string{"x-western", "x-cyrillic", "x-unicode", "el", "ar", "he"} {
+				if v := got["font.size.monospace."+lang]; v != want.monospace {
+					t.Errorf("%s on %s: monospace %s = %v", osDir, host, lang, v)
+				}
+			}
+			if v := got["font.minimum-size.th"]; v != want.thMinimum {
+				t.Errorf("%s on %s: th minimum = %v", osDir, host, v)
+			}
+		}
+	}
+	const pref = "font.size.monospace.x-western"
+	prefs := map[string]any{pref: "caller"}
+	setLookAndFeel(prefs, "windows", nil)
+	if prefs[pref] != "caller" {
+		t.Errorf("a caller's pref was replaced: %v", prefs[pref])
+	}
+}
+
 // launchPrefs sets the look-and-feel before the Windows identity reads the
 // overlay pref, so a Windows 10 draw gets classic scrollbars (style 4) and a
 // Windows 11 one overlay scrollbars (style 5) on another host.
