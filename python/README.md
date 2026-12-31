@@ -251,8 +251,10 @@ host's only when the identity claims the host's GPU. Otherwise
 | `"virtual-gpu"` | A headed browser on a private, headless Xorg server bound to one GPU | Linux only, needs Xorg and the card's driver. Canvas and WebGL render on the card. Handled like `"virtual"`. See [The GPU display](#the-gpu-display). It cannot start where `/tmp/.X11-unix` is on a read-only mount (WSLg). |
 
 On a launch with no real desktop (`headless=True`, `"virtual"` or `"virtual-gpu"`), a Linux identity gets Ubuntu GNOME's system colours, drag
-threshold and scrollbar-track click, through `ui.*` prefs; a pref you set wins. A headful launch keeps the
-host's theme. The look belongs to the launch, so a context of another OS on it reads the same colours.
+threshold and scrollbar-track click, through `ui.*` prefs, and a Windows identity on a Linux host gets Windows'
+(Windows 11's or Windows 10's, by its fonts; a Windows host answers its own). A macOS identity gets none. A pref
+you set wins. A headful launch keeps the host's theme. The look belongs to the launch, so a context of another
+OS on it reads the same colours.
 
 #### Headless on a Linux GPU
 

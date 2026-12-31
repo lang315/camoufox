@@ -2608,16 +2608,21 @@ rules:
       pref back for speed.
 
   - id: gnome-look-only-without-a-desktop
-    title: The launchers set Ubuntu GNOME's look only where the launch has no real desktop (#883)
+    title: The launchers set the claimed desktop's look only where the launch has no real desktop (#883, #898)
     check: manual   # python/tests/test_headless_gnome_look.py, typescript/tests/launch.test.ts, goapi/headless_gnome_look_test.go, headless-gnome-look.py
     evidence:
       - "issue #883; maintainer decision 2026-12-28: headless and virtual displays, on a Linux and a Windows host; a headful launch keeps the host's theme"
       - "e2e run 52208193500: a ui.* color pref replaces the real theme on a headful launch too, on both hosts"
-      - "launcher-constants.json gnomeLook names the runs its values were measured in"
+      - "launcher-constants.json gnomeLook and windowsLook name the runs their values were measured in"
+      - "#898: a Windows claim on a Linux host only; fork.13 headless on a Windows host reads stock's colours (e2e run 52858801447)"
+      - "#898: a Windows 10 identity (by windows11MarkerFonts) gets Highlight 0,120,215, which most Windows Firefox records in fpgen have, and the menu hover nsLookAndFeel.cpp gives without mica popups; neither was measured on a known Windows 10"
     rationale: >-
       A ui.* pref comes before the platform's own value, so set on a headful launch
       it would repaint the user's desktop theme. Headless Firefox and a virtual
       display have none to keep. A value goes in only when stock Firefox in a GNOME
       session and this build were both measured: headless-gnome-look.py reads them
-      by CSS name and by real behaviour, because a misspelled pref is silent.
+      by CSS name and by real behaviour, because a misspelled pref is silent. A Windows claim gets
+      Windows' look the same way; a macOS claim gets none until it is measured on a
+      Mac. Stock Firefox had no input reading on Windows, so the drag threshold and
+      the scrollbar fade are from nsLookAndFeel.cpp.
 

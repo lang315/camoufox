@@ -47,6 +47,7 @@ var (
 		CachePrefs               map[string]any                 `json:"cachePrefs"`
 		WindowsBehaviourPrefs    map[string]any                 `json:"windowsBehaviourPrefs"`
 		GnomeLook                gnomeLook                      `json:"gnomeLook"`
+		WindowsLook              windowsLook                    `json:"windowsLook"`
 		PlausibleCoreCounts      []uint32                       `json:"plausibleCoreCounts"`
 		MinDesktopScreenWidth    uint32                         `json:"minDesktopScreenWidth"`
 		AppleSiliconCores        []float64                      `json:"appleSiliconCores"`
@@ -85,6 +86,21 @@ type gnomeLook struct {
 // GnomeLookPrefs is launcher-constants.json's gnomeLook: what stock Firefox reads
 // on Ubuntu GNOME where headless Firefox answers from stand-ins.
 func GnomeLookPrefs() map[string]any { return maps.Clone(launcher.GnomeLook.Prefs) }
+
+type windowsLook struct {
+	Prefs          map[string]any `json:"prefs"`
+	Windows10Prefs map[string]any `json:"windows10Prefs"`
+}
+
+// WindowsLookPrefs is launcher-constants.json's windowsLook: what stock Firefox
+// reads on Windows 11, or on Windows 10, where a Linux host answers its own way.
+func WindowsLookPrefs(windows11 bool) map[string]any {
+	prefs := maps.Clone(launcher.WindowsLook.Prefs)
+	if !windows11 {
+		maps.Copy(prefs, launcher.WindowsLook.Windows10Prefs)
+	}
+	return prefs
+}
 
 func mustParse[T any](raw []byte) T {
 	var v T

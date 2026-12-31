@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #898: a Windows identity on a Linux host showed the stand-in look, not Windows'
+
+- **Symptom**: headless on a Linux host, a Windows identity read `Highlight` 51,153,255 where Windows 11 has 0,120,212, a grey `-moz-dialog`, and a blue menu hover. A virtual display read GTK's theme. A drag started after 5 px headless and 9 px on a virtual display (Windows: 4), and headless a click on the scrollbar track did nothing.
+- **Cause**: as #883: headless Firefox answers from its stand-in tables and a virtual display from GTK, and no launcher set a look for a Windows claim.
+- **Fix**: all three launchers set `windowsLook` from `launcher-constants.json` for a Windows claim on a Linux host that is headless or on a virtual display, with Windows 10's values where the identity's fonts present Windows 10. No browser change. Dark `HighlightText` is `currentcolor` on Windows; a pref says it as `rgba(2, 0, 0, 0)`, which is `NS_SAME_AS_FOREGROUND_COLOR`.
+- **Evidence**: the launcher tests fail before the change in all three. Stock Firefox 159 on windows-11-arm and windows-2025 answers every colour alike (e2e run 52863496314); fork.13 on both hosts before the change (run 52858801447). The `headless-gnome-look` guard: green on ubuntu-24.04 and windows-2025 with fork.13, red without the prefs and red with one name misspelled (run 52867607391).
+- **What misled**: the issue said a headless Windows claim reads the stand-ins on any host. A Windows build's headless mode uses the native look, so a Windows host was already right. The probe's synthetic mouse input never reached stock Firefox on a hosted runner, so drag and track have no stock reading.
+- **Not covered**: a macOS claim (needs readings from a Mac); Windows 10 is not measured (menu hover from the source, `Highlight` from fpgen's records); a headful launch keeps the host's theme.
+
 ## #886: a library under its pin chose the browser for upstream's package
 
 - **Symptom**: found by reading (#791). A `camoufox` with a browser pin wrote its paired build into `config.json` as `active_version`. Upstream's package shares the cache folder, and one without a pin launches that.

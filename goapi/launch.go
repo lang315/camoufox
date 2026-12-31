@@ -993,8 +993,8 @@ func launchPrefs(lc *launchConfig, cfg *config.Config, hostOS string) map[string
 	setLookAndFeel(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), cfg.Fonts)
 	setWindowsIdentity(prefs, fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS)
 	// Only where the launch has no real desktop: a ui.* pref would replace one's theme.
-	if fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS) == "linux" && (lc.headless || lc.virtualDisplay != "") {
-		for k, v := range fingerprint.GnomeLookPrefs() {
+	if lc.headless || lc.virtualDisplay != "" {
+		for k, v := range desktopLook(fingerprint.TargetOS(cfg.NavigatorUserAgent, hostOS), hostOS, cfg.Fonts) {
 			setDefault(prefs, k, v)
 		}
 	}
@@ -1106,6 +1106,18 @@ func setLookAndFeel(prefs map[string]any, osDir string, fonts []string) {
 	// Only macOS's build has -moz-osx-font-smoothing (and -webkit-font-smoothing),
 	// and a page sees which properties a style declaration has.
 	setDefault(prefs, "layout.css.osx-font-smoothing.enabled", osDir == "macos")
+}
+
+// desktopLook is the ui.* prefs of the claimed desktop, for a launch that has none
+// of its own. A Windows host answers a Windows claim itself, headless too.
+func desktopLook(osDir, hostOS string, fonts []string) map[string]any {
+	switch {
+	case osDir == "linux":
+		return fingerprint.GnomeLookPrefs()
+	case osDir == "windows" && hostOS == "linux":
+		return fingerprint.WindowsLookPrefs(fingerprint.PresentsWindows11(fonts))
+	}
+	return nil
 }
 
 // setDefault sets a launch pref the caller did not set.
