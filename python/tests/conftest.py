@@ -1,9 +1,11 @@
 """Shared fixtures for the camoufox test suite."""
 
 import json
+import random
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 # The cache constants are computed on camoufox's first import: isolate before it (#279).
@@ -37,6 +39,17 @@ def empty_cache_root():
     yield
     for child in CACHE_ROOT.iterdir():
         shutil.rmtree(child, ignore_errors=True) if child.is_dir() else child.unlink()
+
+
+@pytest.fixture(autouse=True)
+def fresh_random_after_each_test():
+    """A seed ends with the test that set it: fpgen draws from the global random (#892).
+
+    A fresh seed rather than the saved state, which would start every test at one draw.
+    """
+    yield
+    random.seed()
+    np.random.seed()
 
 
 GROUP_DIRS = {"lin": ["L", "LM", "LW", "LMW"], "mac": ["M", "LM", "MW", "LMW"], "win": ["W", "LW", "MW", "LMW"]}
