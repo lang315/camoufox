@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #897: a Windows identity on Linux missed 20 font names Windows answers
+
+- **Symptom**: on a Linux host a Windows identity drew nothing for `MS Shell Dlg`, `Helv`, `Arial CE` and 17 more names. Stock Firefox on Windows draws all of them, so a page could tell the host is not Windows.
+- **Cause**: they are not fonts. Windows substitutes them through its `FontSubstitutes` registry key, and `gfxDWriteFontList` follows that key for a page. No recorded font list holds them, because a list names installed families. The Linux font list let one such name through, `MS Shell Dlg 2` (#790), because form controls use it.
+- **Fix**: `kCamouWindowsSubstitutes` in `font-substitutes-gate.patch` maps the 21 names of the key that no list holds to their substitutes, for a claim of Windows only, before the list is asked. The list is then asked about the substitute. It replaces the exemption for `MS Shell Dlg 2`. Aliases in the Windows `fonts.conf` were not used: each name would also need an exemption in the browser, so it would be written down twice.
+- **Evidence**: stock Firefox 159 draws each of the 21 as its substitute on Windows Server 2022, Server 2025 and Windows 11, whose keys hold the same rows, and loads none through `local()` (run 53121652812). In the same run `font-alias-allowlist` fails on the fork.14 Linux build: one of the 21 draws. Fork.14 on Windows follows the host's key and needs no fix (run 53121054260).
+- **Not covered**: a macOS host. Quoted `"monospace"` and `"cursive"` in a Linux context of a Windows launch still draw nothing ([fonts-gating.md](fonts-gating.md)): that context has only the fonts both launches share, so those two names are not what gives it away.
+
 ## #894: a page whose tab opened late was never freed
 
 - **Symptom**: `closed-page-released` failed once in 34 CI runs (job 161307571646): a closed page was still alive after 10 s of forced collection, with no request of its left.
