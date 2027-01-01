@@ -586,7 +586,9 @@ export class TargetRegistry {
       // A tab that opens after its context is destroyed never gets a target.
       let removeListener;
       const created = new Promise(resolve => {
-        removeListener = helper.on(this, TargetRegistry.Events.TargetCreated, resolve);
+        // Not the target: |destroyed| keeps what the race below settled with for
+        // as long as the context lives, and would keep the page after its close.
+        removeListener = helper.on(this, TargetRegistry.Events.TargetCreated, () => resolve());
       });
       await Promise.race([created, browserContext.destroyed]);
       removeListener();

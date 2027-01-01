@@ -1,7 +1,7 @@
 r"""
 A closed page is freed while its HTTP connections stay open (#1107), while a
-request it made is suspended, and after a request it made was redirected to a
-non-HTTP channel (#1060).
+request it made is suspended, after a request it made was redirected to a
+non-HTTP channel (#1060), and when its tab opened late (#894).
 
 Juggler sets each NetworkRequest as its channel's notificationCallbacks, and
 Gecko keeps a connection's callbacks until the connection closes. A finished
@@ -22,10 +22,16 @@ that channel, so onStopRequest returned before Juggler stopped tracking it: the
 request, with its channel and listener, stayed alive for the browser's lifetime.
 It is now released there, as in Playwright's Juggler (microsoft/playwright#44301).
 
+A tab can open after newPage() first looks for its target: about one launch in
+280 on a busy runner. newPage() then waits for the target or for the end of the
+context, and that race settled with the target. The context's promise kept the
+race's result, and so the page, until the context closed.
+
 The guard loads a page from a local HTTP/2 server and closes it, then loads a
 second page, suspends one of its requests, and closes that, then loads a page
 whose script Firefox replaces with its Google Analytics shim (tracking
-protection on, the host marked as a tracker), and closes that. It checks
+protection on, the host marked as a tracker), and closes that, then opens a page
+whose target newPage() is made to miss at first, and closes that. It checks
 through Marionette that garbage collection frees each page's target and
 PageNetwork, and Juggler's request for the shimmed script.
 The server is HTTP/2 on this host's own address because that holds the
@@ -48,7 +54,8 @@ const http2 = require('node:http2'), fs = require('node:fs');
 const [key, cert, host] = process.argv.slice(1);
 const scripts = [...Array(6).keys()].map(i => `<script src="/a${i}.js"></script>`).join('');
 const pages = {'/': `<body>${scripts}</body>`, '/held': '<body><img src="/held.png"></body>',
-               '/shimmed': '<body><script src="https://www.google-analytics.com/analytics.js"></script></body>'};
+               '/shimmed': '<body><script src="https://www.google-analytics.com/analytics.js"></script></body>',
+               '/late': '<body></body>'};
 const server = http2.createSecureServer({key: fs.readFileSync(key), cert: fs.readFileSync(cert)});
 server.on('stream', (stream, headers) => {
   const page = pages[headers[':path']];
@@ -93,6 +100,28 @@ g.shimmedObserver = {observe(channel) {
 }};
 Services.obs.addObserver(g.shimmedObserver, 'http-on-modify-request');
 return 0;
+"""
+# newPage() misses the next page's target at its first look and hears of it after,
+# as when the tab opens late.
+OPEN_LATE = """
+const {TargetRegistry} = ChromeUtils.importESModule("resource://gre/modules/juggler/TargetRegistry.js");
+const registry = TargetRegistry.instance(), targets = registry._browserToTarget, on = registry.on;
+targets.get = browser => {
+  const target = Map.prototype.get.call(targets, browser);
+  if (Components.stack.caller?.name !== '_newPageInternal')
+    return target;
+  delete targets.get;
+  registry.on = (event, listener, options) => {
+    registry.on = on;
+    Services.tm.dispatchToMainThread(() => listener(event, target));
+    return on(event, listener, options);
+  };
+};
+return 0;
+"""
+OPENED_LATE = """
+const {TargetRegistry} = ChromeUtils.importESModule("resource://gre/modules/juggler/TargetRegistry.js");
+return !Object.hasOwn(TargetRegistry.instance()._browserToTarget, 'get');
 """
 SHIMMED = "return !!Cu.getGlobalForObject(Services).shimmedRequest;"
 PROBE = """
@@ -178,6 +207,12 @@ def main() -> int:
                 assert page.evaluate("mw:typeof window.ga") == "function", "the script was not replaced by its shim"
                 assert m.js(SHIMMED), "Juggler's request for the shimmed script was not captured"
                 results["a request redirected to a shim"] = close_and_collect(m, page, url + "shimmed")
+
+                m.js(OPEN_LATE)
+                page = context.new_page()
+                assert m.js(OPENED_LATE), "_newPageInternal() did not look for the page's target"
+                page.goto(url + "late", wait_until="load")
+                results["a tab that opened late"] = close_and_collect(m, page, url + "late")
             finally:
                 m.close()
             context.close()
@@ -196,7 +231,7 @@ def main() -> int:
         print("FAIL: a closed page stays in the parent")
         return 1
     print("PASS: a closed page is freed while its connections stay open, a request of its is suspended,"
-          " or a request of its was redirected to a non-HTTP channel.")
+          " a request of its was redirected to a non-HTTP channel, or its tab opened late.")
     return 0
 
 
