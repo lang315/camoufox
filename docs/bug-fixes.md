@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #892: Python tests left the global random seeded
+
+- **Symptom**: a test that looked unseeded drew the same identity in every CI run, so one that fails for about one draw in ten was green for weeks (#891).
+- **Cause**: fpgen draws from Python's global `random`. `test_claimed_screen.py`, `test_amd_igpu_cores.py` and `test_generate_os_list.py` seeded it, `test_geoip_locale_seed.py` seeded numpy's, and none put it back. `ci/tests/test_goapi_cpu_vectors.py` did the same in the pipeline's own suite.
+- **Fix**: an autouse fixture in `python/tests/conftest.py` seeds both generators afresh after each test. Restoring the saved state was tried first and dropped: every test of a run would start at the same draw. The `ci/` test restores the state itself, as its siblings do.
+- **Evidence**: `test_random_state.py` fails without the fixture and passes with it. With free draws nothing failed on ubuntu-24.04 or windows-2025: 30 runs of the whole suite on each (run 53064580645), then on each 400 runs of the 485 to 495 quick tests that draw and 40 of the 51 to 61 slow ones (run 53068545233).
+- **TypeScript**: not affected. Vitest gives each test file its own modules, the golden tests seed before each draw, and the files that mock `Math.random` restore it.
+
 ## #914: a macOS identity lost four font names after a Linux identity had run
 
 - **Symptom**: on a Linux host, `Noto Sans MeeteiMayek`, `Noto Sans NewTaiLue`, `Noto Sans PauCinHau` and `Noto Sans WarangCiti` were claimed and did not draw. `claimed-names-draw.py` was red on the fork.14 build (run 52964123396) and green in Tests on the same code.

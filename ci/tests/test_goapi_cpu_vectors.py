@@ -75,9 +75,13 @@ def cpu_vectors() -> str:
                          "realtimeOnly": utils.vpx_realtime_only(config, target_os)})
     # draw_os_for_cpu's draw is random, so a vector is the OSes 300 draws reach.
     draws = []
-    for arch in ("x86", "arm"):
-        random.seed(663)
-        draws.append({"arch": arch, "oses": sorted({webgl.draw_os_for_cpu(arch) for _ in range(300)})})
+    state = random.getstate()
+    try:
+        for arch in ("x86", "arm"):
+            random.seed(663)
+            draws.append({"arch": arch, "oses": sorted({webgl.draw_os_for_cpu(arch) for _ in range(300)})})
+    finally:
+        random.setstate(state)
     claimed = []
     for target_os, renderer, cores, caller in itertools.product(IDENTITY, RENDERERS, (4, 14), CALLERS):
         config = {"navigator.hardwareConcurrency": cores, **caller}
