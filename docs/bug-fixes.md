@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #894: a page whose tab opened late was never freed
+
+- **Symptom**: `closed-page-released` failed once in 34 CI runs (job 161307571646): a closed page was still alive after 10 s of forced collection, with no request of its left.
+- **Cause**: `_newPageInternal()` waits with `Promise.race([created, browserContext.destroyed])` when it looks for a page's target before the tab has opened. `created` resolved with the target, so the race did too. `destroyed` stays pending for as long as the context lives, and a pending promise keeps every race made on it, with its result. A context that lives long kept one page, and up to 100 MB of its responses, each time. The race came from upstream #1176.
+- **Fix**: `created` resolves with nothing. The loop looks the target up again anyway.
+- **Evidence**: on the fork.14 Linux build, 40 pages were held in 11334 launches, each through `destroyed` (run 53088302409), and none in 4634 launches with the fix (run 53091241674). `closed-page-released` now makes `_newPageInternal()` miss the target once: on Linux and on Windows that case failed in 2 of 2 runs without the fix and passed in 3 of 3 with it (runs 53092819479 and 53093103308).
+- **Not changed**: the race on the timezone override also stays on `destroyed`, but its result is a boolean, so it keeps no page.
+- **What misled**: the guard's case is about open connections, and its docstring names a past cause in the requests, but no request was left. A shortest path in a heap snapshot (`ChromeUtils.saveHeapSnapshot`, `computeShortestPaths`) named the holder at the first hit.
+
 ## #892: Python tests left the global random seeded
 
 - **Symptom**: a test that looked unseeded drew the same identity in every CI run, so one that fails for about one draw in ten was green for weeks (#891).
