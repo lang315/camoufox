@@ -55,7 +55,7 @@ index 2dfa081..e25b919 100644
        return true;
      }
 diff --git a/gfx/thebes/gfxFcPlatformFontList.cpp b/gfx/thebes/gfxFcPlatformFontList.cpp
-index 0683b41..867af01 100644
+index 0683b41..e45bda7 100644
 --- a/gfx/thebes/gfxFcPlatformFontList.cpp
 +++ b/gfx/thebes/gfxFcPlatformFontList.cpp
 @@ -4,6 +4,8 @@
@@ -75,7 +75,7 @@ index 0683b41..867af01 100644
  #include "mozilla/Preferences.h"
  #include "mozilla/Sprintf.h"
  #include "mozilla/StaticPrefs_gfx.h"
-@@ -2466,6 +2469,24 @@ static bool UseCustomFontconfigLookupsForLocale(const Locale& aLocale) {
+@@ -2466,6 +2469,50 @@ static bool UseCustomFontconfigLookupsForLocale(const Locale& aLocale) {
           aLocale.Script().EqualTo("Arab");
  }
  
@@ -83,9 +83,6 @@ index 0683b41..867af01 100644
 +// them, because the claimed OS answers them itself (docs/fonts-gating.md).
 +static bool CamouIsUnlistedName(MaskConfig::SpoofedOS aOS,
 +                                const nsACString& aKey) {
-+  if (aOS == MaskConfig::SpoofedOS::Windows) {
-+    return aKey.EqualsLiteral("ms shell dlg 2");
-+  }
 +  if (aOS == MaskConfig::SpoofedOS::Linux) {
 +    for (const CamouFontAlias* alias = kCamouLinuxAliases; alias->name;
 +         ++alias) {
@@ -97,10 +94,39 @@ index 0683b41..867af01 100644
 +  return false;
 +}
 +
++// Camoufox (#897): the names no font list holds that Windows substitutes, from
++// its FontSubstitutes registry key. Stock Firefox draws the substitute there.
++static const struct {
++  const char* name;
++  const char* target;
++} kCamouWindowsSubstitutes[] = {
++    {"arabic transparent", "arial"},
++    {"arial baltic", "arial"},
++    {"arial ce", "arial"},
++    {"arial cyr", "arial"},
++    {"arial greek", "arial"},
++    {"arial tur", "arial"},
++    {"courier new baltic", "courier new"},
++    {"courier new ce", "courier new"},
++    {"courier new cyr", "courier new"},
++    {"courier new greek", "courier new"},
++    {"courier new tur", "courier new"},
++    {"times new roman baltic", "times new roman"},
++    {"times new roman ce", "times new roman"},
++    {"times new roman cyr", "times new roman"},
++    {"times new roman greek", "times new roman"},
++    {"times new roman tur", "times new roman"},
++    {"helv", "microsoft sans serif"},
++    {"ms shell dlg", "microsoft sans serif"},
++    {"ms shell dlg 2", "tahoma"},
++    {"tahoma armenian", "tahoma"},
++    {"tms rmn", "times new roman"},
++};
++
  bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
      FontVisibilityProvider* aFontVisibilityProvider,
      StyleGenericFontFamily aGeneric, const nsACString& aFamily,
-@@ -2474,11 +2495,24 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2474,11 +2521,24 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
    nsAutoCString familyName(aFamily);
    ToLowerCase(familyName);
  
@@ -127,10 +153,19 @@ index 0683b41..867af01 100644
        familyName.AssignLiteral("sans-serif");
        isDeprecatedGeneric = true;
      } else if (familyName.EqualsLiteral("mono")) {
-@@ -2499,6 +2533,16 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
+@@ -2499,6 +2559,25 @@ bool gfxFcPlatformFontList::FindAndAddFamiliesLocked(
      }
    }
  
++  if (os == MaskConfig::SpoofedOS::Windows) {
++    for (const auto& substitute : kCamouWindowsSubstitutes) {
++      if (familyName.Equals(substitute.name)) {
++        familyName.Assign(substitute.target);
++        break;
++      }
++    }
++  }
++
 +  // Camoufox (#790): ask the font list about the family the page named, because
 +  // the gate in the base class only sees what fontconfig substitutes for it.
 +  if (os != MaskConfig::SpoofedOS::None &&

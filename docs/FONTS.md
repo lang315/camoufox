@@ -236,9 +236,9 @@ Deliberate choices:
   `Calibri Light -> Calibri`, `Futura Bold -> Futura`, `Arial -> Liberation Sans`
   on Linux). The browser asks the identity's list about the name first
   (`font-substitutes-gate.patch`). Two kinds of name are let through although no
-  recorded list has them. `MS Shell Dlg 2`, the font of buttons and fields, for a
-  context that claims Windows: it is a registry substitution to Tahoma, which stock
-  Windows Firefox answers for a page. And, for one that claims Linux, seven quoted
+  recorded list has them. For a context that claims Windows, 21 names its registry
+  substitutes, which stock Windows Firefox answers for a page: `MS Shell Dlg 2`, the
+  font of buttons and fields, is Tahoma there, and `Arial CE` is Arial. And, for one that claims Linux, seven quoted
   generics (`"monospace"`) and 28 aliases such as `ITC Bookman`, which stock Firefox
   on Ubuntu draws ([fonts-gating.md](fonts-gating.md)).
 - **Eight CJK aliases on Linux do as Ubuntu does.** `MS Gothic`, `MS PGothic`,

@@ -7,9 +7,9 @@ list was asked about the family fontconfig substituted, not the one the page nam
 so every alias of a listed family rendered, and a page saw a font the identity does
 not claim. font-substitutes-gate.patch asks about the named family first.
 
-One name is let through for a context that claims Windows: "MS Shell Dlg 2", the font
-of buttons and fields. It is a registry substitution to Tahoma there, not a family, so
-no font list holds it, and stock Windows Firefox answers it for a page too.
+21 names are answered for a context that claims Windows, such as "MS Shell Dlg 2", the font
+of buttons and fields, and "Arial CE" (#897). They are registry substitutions there, not
+families, so no font list holds them, and stock Windows Firefox answers them for a page too.
 
 More are let through for one that claims Linux. Seven are the generics fontconfig aliases,
 when a page quotes them ("monospace"): stock Firefox 162.0.2 in an Ubuntu 24.04 container
@@ -27,14 +27,13 @@ Arms:
   - a context of a Linux launch, drawn for Linux too, draws every font it claims: it has
     the launch's list, because the browser loads no other family;
   - a Windows launch draws a button in Tahoma, and not in the default font;
-  - a Linux context of that launch, whose list holds Tahoma, is refused MS Shell Dlg 2;
+  - each name Windows substitutes draws there as its substitute, and as no local() font;
+  - a macOS context and a Linux one of that launch, whose lists hold substitutes, are refused them;
   - quoted generics: the seven draw as the bare generic for a Linux launch and a short list,
     and no other does; a Windows and a macOS claim draw none, nor sans, mono and sans serif
     without quotes, which only Linux has. A Linux context of a Windows launch reads that
     launch's fonts.conf, which gives monospace and cursive to Windows families, so those two
     are not judged there (docs/fonts-gating.md). A page's own web font of such a name still draws.
-
-local("MS Shell Dlg 2") is printed, not judged: what stock Windows answers is unmeasured.
 
 Linux only: no other platform's build asks fontconfig.
 
@@ -57,6 +56,15 @@ from helpers import (  # noqa: E402
 GENERICS = {"serif", "sans-serif", "sans serif", "sans", "monospace", "mono", "cursive", "fantasy",
             "system-ui", "emoji", "math"}
 DIALOG_FONT = "MS Shell Dlg 2"
+# What stock Firefox 159 draws on Windows Server 2022 and 2025 and on Windows 11 for each name of
+# their FontSubstitutes registry key that no recorded font list holds.
+SUBSTITUTES = {
+    "Arabic Transparent": "Arial", "Helv": "Microsoft Sans Serif", "MS Shell Dlg": "Microsoft Sans Serif",
+    DIALOG_FONT: "Tahoma", "Tahoma Armenian": "Tahoma", "Tms Rmn": "Times New Roman",
+    **{f"{family} {charset}": family for family in ("Arial", "Courier New", "Times New Roman")
+       for charset in ("Baltic", "CE", "CYR", "Greek", "TUR")}}
+# In the same key, but its substitute is no family: stock draws nothing for it.
+NO_SUBSTITUTE = "Arabic Transparent Bold"
 # Quoted name -> the bare generic stock Firefox on Ubuntu draws it as.
 QUOTED = {"serif": "serif", "sans-serif": "sans-serif", "sans serif": "sans-serif", "sans": "sans-serif",
           "monospace": "monospace", "mono": "monospace", "cursive": "cursive"}
@@ -98,7 +106,14 @@ BARE_PROBE = f"(names) => {{{SIGNATURE}" + """
   return names.filter(n => ['monospace', 'sans-serif'].some(g => sig(`72px ${n}, ${g}`) !== sig(`72px ${g}`)));
 }"""
 
-BUTTON = """async () => {
+# The names local() loads.
+LOCAL = """async names => {
+  const loads = n => new FontFace('probe', `local("${n}")`).load().then(() => true, () => false);
+  const loaded = await Promise.all(names.map(loads));
+  return names.filter((_, i) => loaded[i]);
+}"""
+
+BUTTON = """() => {
   const width = (tag, family) => {
     const el = document.createElement(tag);
     const text = document.createElement('span');
@@ -112,7 +127,6 @@ BUTTON = """async () => {
     el.remove();
     return got;
   };
-  const local = name => new FontFace('probe', `local("${name}")`).load().then(() => 'loads', e => e.name);
   const button = document.body.appendChild(document.createElement('button'));
   return {
     platform: navigator.platform,
@@ -120,8 +134,6 @@ BUTTON = """async () => {
     button: width('button'),
     tahoma: width('div', 'Tahoma'),
     missing: width('div', '"No Such Family"'),
-    local: await local('MS Shell Dlg 2'),
-    localTahoma: await local('Tahoma'),
   };
 }"""
 
@@ -270,6 +282,12 @@ async def windows_arms(failures):
         check(failures, "Windows: the button's family", got["family"].replace("\\32 ", "2"), DIALOG_FONT)
         check(failures, "Windows: the button's text is Tahoma's width", got["button"], got["tahoma"])
         check(failures, "Windows: Tahoma is not the default font", got["tahoma"] != got["missing"], True)
+        check(failures, "Windows: the names it substitutes that draw",
+              await page.evaluate(PROBE, [*SUBSTITUTES, NO_SUBSTITUTE]), list(SUBSTITUTES))
+        check(failures, "Windows: those that do not draw as their substitute",
+              await page.evaluate(DIFFER, list(SUBSTITUTES.items())), [])
+        check(failures, "Windows: what of them and Tahoma local() loads",
+              await page.evaluate(LOCAL, [*SUBSTITUTES, "Tahoma"]), ["Tahoma"])
 
         await quoted_generics(failures, "a Windows launch", page, linux=False)
         check(failures, "a Windows launch: Linux's names a page's web font of that name does not draw",
@@ -278,6 +296,8 @@ async def windows_arms(failures):
         page = await context.new_page()
         await page.set_content("<!doctype html><body></body>")
         await quoted_generics(failures, "a macOS context of it", page, linux=False)
+        check(failures, "a macOS context of it: what of Tahoma and the names Windows substitutes draws",
+              await page.evaluate(PROBE, ["Tahoma", *SUBSTITUTES]), ["Tahoma"])
 
         page = await linux_context(browser, linux)
         await page.set_content("<!doctype html><body></body>")
@@ -286,8 +306,8 @@ async def windows_arms(failures):
         page = await linux_context(browser, ["Tahoma", "Arial"])
         await page.set_content("<!doctype html><body></body>")
         check(failures, "the context claims Linux", (await page.evaluate("navigator.platform")).split()[0], "Linux")
-        check(failures, "Linux context: what of Tahoma and the dialog font it sees",
-              await page.evaluate(PROBE, ["Tahoma", DIALOG_FONT]), ["Tahoma"])
+        check(failures, "Linux context: what of Tahoma and the names Windows substitutes it sees",
+              await page.evaluate(PROBE, ["Tahoma", *SUBSTITUTES]), ["Tahoma"])
 
 
 async def main() -> int:
@@ -298,7 +318,7 @@ async def main() -> int:
     if failures:
         print(f"FAIL: {len(failures)} checks: {failures}")
         return 1
-    print("PASS: an alias some OS lists renders only for a list that claims it, and Windows' dialog font renders on Windows")
+    print("PASS: an alias some OS lists renders only for a list that claims it, and the names Windows substitutes render on Windows")
     return 0
 
 
