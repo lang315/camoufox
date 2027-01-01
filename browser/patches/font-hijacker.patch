@@ -221,7 +221,7 @@ index 780964a875..4d356f5203 100644
    CTFontRef mDefaultFont;
  
 diff --git a/gfx/thebes/gfxDWriteFontList.cpp b/gfx/thebes/gfxDWriteFontList.cpp
-index a804e7154b..1a933d45dc 100644
+index a804e7154b..984dbc24ff 100644
 --- a/gfx/thebes/gfxDWriteFontList.cpp
 +++ b/gfx/thebes/gfxDWriteFontList.cpp
 @@ -5,11 +5,14 @@
@@ -358,7 +358,7 @@ index a804e7154b..1a933d45dc 100644
          RefPtr<IDWriteFontFace> dwFontFace;
          if (SUCCEEDED(dwFont->CreateFontFace(getter_AddRefs(dwFontFace)))) {
            if (name.IsEmpty()) {
-@@ -1588,24 +1645,49 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+@@ -1588,29 +1645,63 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
        if (!face) {
          continue;
        }
@@ -421,7 +421,21 @@ index a804e7154b..1a933d45dc 100644
        }
  
        AutoTArray<nsCString, 4> otherFamilyNames;
-@@ -1642,7 +1724,9 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
+       gfxFontUtils::ReadOtherFamilyNamesForFace(familyName, data, size,
+                                                 otherFamilyNames, false);
++      // Camoufox (#905): two names of macOS that no bundled file holds. On Linux
++      // rules of the macOS fonts.conf make them, and Windows reads no such file.
++      if (aFamily->IsBundled()) {
++        if (familyName.EqualsLiteral("PingFang HK")) {
++          otherFamilyNames.AppendElement("PingFang MO"_ns);
++        } else if (familyName.EqualsLiteral("Osaka Mono")) {
++          otherFamilyNames.AppendElement("Osaka-Mono"_ns);
++        }
++      }
+       for (const auto& alias : otherFamilyNames) {
+         nsAutoCString key(alias);
+         ToLowerCase(key);
+@@ -1642,7 +1733,9 @@ void gfxDWriteFontList::ReadFaceNamesForFamily(
          }
        }
  
@@ -432,7 +446,7 @@ index a804e7154b..1a933d45dc 100644
      }
    }
    MOZ_SEH_EXCEPT(EXCEPTION_EXECUTE_HANDLER) {
-@@ -1675,6 +1759,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
+@@ -1675,6 +1768,8 @@ void gfxDWriteFontList::InitSharedFontListForPlatform() {
    // We activate bundled fonts if the pref is > 0 (on) or < 0 (auto), only an
    // explicit value of 0 (off) will disable them.
    TimeStamp start1 = TimeStamp::Now();
@@ -441,7 +455,7 @@ index a804e7154b..1a933d45dc 100644
    if (StaticPrefs::gfx_bundled_fonts_activate_AtStartup() != 0) {
      RefPtr<IDWriteFactory> factory = Factory::EnsureDWriteFactory();
      mBundledFonts = CreateBundledFontsCollection(factory);
-@@ -2647,22 +2733,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
+@@ -2647,22 +2742,48 @@ class BundledFontFileEnumerator : public IDWriteFontFileEnumerator {
    nsCOMPtr<nsIFile> mFontDir;
    nsCOMPtr<nsIDirectoryEnumerator> mEntries;
    nsCOMPtr<nsISupports> mCurrent;
@@ -496,7 +510,7 @@ index a804e7154b..1a933d45dc 100644
      }
    }
    *aHasCurrentFile = hasMore;
-@@ -2729,6 +2841,46 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
+@@ -2729,6 +2850,46 @@ gfxDWriteFontList::CreateBundledFontsCollection(IDWriteFactory* aFactory) {
      return nullptr;
    }
  

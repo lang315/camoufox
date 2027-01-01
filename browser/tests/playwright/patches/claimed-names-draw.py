@@ -16,7 +16,8 @@ Arms, per OS identity:
     lists repeat those names), each asked in list order by a fresh launch;
   - a fresh launch per name of ASKED_FIRST, which asks for that name before any other;
   - a name no one has misses, and so does Twemoji Mozilla left out of the claimed list;
-  - a localized name of ONE_FAMILY measures as the family's English name does.
+  - the second name of each ONE_FAMILY pair measures as the first does, and a FIXED_PITCH name
+    draws "i" as wide as "M".
 
 An identity of a Windows host's own OS draws the host's fonts, not a bundle, and a
 server runner lacks fonts a desktop has. There a name is judged only when DirectWrite on
@@ -46,12 +47,14 @@ NOBODY = "No Such Family"
 # page can tell whether the name resolved.
 UNTELLABLE = "Noto Sans Tamil Supplement"
 SETTLE = 30  # seconds
-# Only the macOS fonts.conf makes these names, which a Windows host does not read (#905).
-NO_FONTCONFIG_GAP = {"PingFang MO", "Osaka-Mono"}
 # Localized names of these families: the families are the control in the same reading.
 ASCII_FAMILIES = ["Microsoft JhengHei", "PMingLiU-ExtB"]
-# A localized name of the first, which its font file also gives a "." family with other line metrics.
-ONE_FAMILY = {"macos": ["Apple SD Gothic Neo", "Apple SD \uc0b0\ub3cc\uace0\ub515 Neo"]}
+# Two names of one family. The Korean one is also in its font file for a "." family with other line
+# metrics. No file holds "PingFang MO": the macOS fonts.conf makes it, and the browser on Windows (#905).
+ONE_FAMILY = {"macos": [["Apple SD Gothic Neo", "Apple SD \uc0b0\ub3cc\uace0\ub515 Neo"],
+                        ["PingFang HK", "PingFang MO"]]}
+# Made like "PingFang MO". The face of Osaka that it names has one width, and Osaka's other face has not.
+FIXED_PITCH = {"macos": ["Osaka-Mono"]}
 MEASURE = """name => {
   const s = document.body.appendChild(document.createElement("span"));
   s.style.cssText = "white-space:pre;font-size:100px";
@@ -63,6 +66,11 @@ MEASURE = """name => {
     const r = s.getBoundingClientRect(), m = c.measureText(t);
     return [r.width, r.height, m.width, m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
   });
+}"""
+PITCH = """name => {
+  const c = document.createElement("canvas").getContext("2d");
+  c.font = `100px "${name}", serif`;
+  return ["i", "M"].map(t => c.measureText(t).width);
 }"""
 MISSES = """names => {
   const s = document.body.appendChild(document.createElement("span"));
@@ -116,14 +124,14 @@ async def misses(os_name, fonts, names, settle=frozenset()):
             await page.wait_for_timeout(250)
 
 
-async def measures(os_name, fonts, names):
+async def measures(os_name, fonts, names, script=MEASURE):
     """Each name's sizes, all read by one launch."""
     from camoufox.async_api import AsyncCamoufox
 
     async with AsyncCamoufox(**launch_kwargs(os=os_name, config={"fonts": fonts}, i_know_what_im_doing=True)) as browser:
         page = await browser.new_page()
         await page.set_content("<!doctype html><body></body>")
-        return [await page.evaluate(MEASURE, name) for name in names]
+        return [await page.evaluate(script, name) for name in names]
 
 
 async def main() -> int:
@@ -147,16 +155,17 @@ async def main() -> int:
                 check(failures, f"{os_name} cover {i}: the ASCII families of the localized names that do not draw",
                       [n for n in ASCII_FAMILIES if n in missed], [])
             else:
-                gap = NO_FONTCONFIG_GAP & set(fonts) if (os_name, HOST) == ("macos", "windows") else set()
-                check(failures, label, sorted(missed), sorted(gap))
+                check(failures, label, sorted(missed), [])
         if os_name == "linux":
             fonts = [n for n in next(f for f in lists if "Twemoji Mozilla" in f) if n != "Twemoji Mozilla"]
             check(failures, "linux: Twemoji Mozilla, left out of the list, misses",
                   await misses(os_name, fonts, ["Twemoji Mozilla"]), ["Twemoji Mozilla"])
-        if os_name in ONE_FAMILY:
-            names = ONE_FAMILY[os_name]
-            family, localized = await measures(os_name, next(f for f in lists if set(names) <= set(f)), names)
-            check(failures, f"{os_name}: {names[1]!r} measures as {names[0]!r} does", localized, family)
+        for names in ONE_FAMILY.get(os_name, []):
+            family, other = await measures(os_name, next(f for f in lists if set(names) <= set(f)), names)
+            check(failures, f"{os_name}: {names[1]!r} measures as {names[0]!r} does", other, family)
+        for name in FIXED_PITCH.get(os_name, []):
+            [[narrow, wide]] = await measures(os_name, next(f for f in lists if name in f), [name], PITCH)
+            check(failures, f"{os_name}: the width of \"M\" in {name!r}, as of \"i\"", wide, narrow)
         for name in ASKED_FIRST.get(os_name, []):
             fonts = next(f for f in lists if name in f)
             check(failures, f"{os_name}: {name!r} asked first misses", await misses(os_name, fonts, [name]), [])
