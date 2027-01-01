@@ -186,6 +186,29 @@ describe("the runtime fontconfig's font directories", () => {
 			getEnvVars({}, "win", bundle(JSON.stringify({ readBy }), ["L", "M"])),
 		).toThrow();
 	});
+	it.each([
+		["lin", "linux"],
+		["mac", "macos"],
+		["win", "windows"],
+	] as const)("%s has a font cache of its own (#914)", (key, osDir) => {
+		const exe = bundle(null, [osDir]);
+		const confDir = path.join(path.dirname(exe), "fontconfig", osDir);
+		fs.mkdirSync(confDir, { recursive: true });
+		fs.copyFileSync(
+			path.join(
+				__dirname,
+				`../../browser/bundle/fontconfig/${osDir}/fonts.conf`,
+			),
+			path.join(confDir, "fonts.conf"),
+		);
+		const conf = fs.readFileSync(
+			getEnvVars({}, key, exe).FONTCONFIG_FILE as string,
+			"utf-8",
+		);
+		expect(conf.match(/<cachedir.*<\/cachedir>/g)).toEqual([
+			`<cachedir prefix="xdg">fontconfig/${osDir}</cachedir>`,
+		]);
+	});
 });
 
 describe("spoofsWindowDimensions", () => {

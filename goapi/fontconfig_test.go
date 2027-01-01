@@ -104,6 +104,30 @@ func TestFontconfigEnvScanDirsFollowTheIdentityOS(t *testing.T) {
 	}
 }
 
+// fontconfig keys its cache by font directory, and the shipped confs name one cache (#914).
+func TestFontconfigEnvGivesEachOSItsOwnCache(t *testing.T) {
+	exe, _ := fakeBundle(t)
+	for osDir, ua := range map[string]string{"linux": linUA, "macos": macUA, "windows": winUA} {
+		shipped, err := os.ReadFile(filepath.Join("..", "browser", "bundle", "fontconfig", osDir, "fonts.conf"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, filepath.Join(filepath.Dir(exe), "fontconfig", osDir, "fonts.conf"), string(shipped))
+		entry, err := fontconfigEnv("linux", exe, ua)
+		if err != nil {
+			t.Fatal(err)
+		}
+		conf, err := os.ReadFile(confPath(t, entry))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := regexp.MustCompile(`<cachedir.*</cachedir>`).FindAllString(string(conf), -1)
+		if want := `<cachedir prefix="xdg">fontconfig/` + osDir + `</cachedir>`; len(got) != 1 || got[0] != want {
+			t.Errorf("%s: cache directories %q, want %q", osDir, got, want)
+		}
+	}
+}
+
 func TestFontconfigEnvPicksTheConfOfTheIdentityOS(t *testing.T) {
 	exe, _ := fakeBundle(t)
 	entry, err := fontconfigEnv("linux", exe, macUA)

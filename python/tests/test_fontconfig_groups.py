@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -60,3 +61,13 @@ def test_a_groups_json_whose_directories_are_missing_fails_instead_of_naming_the
     (fonts / "groups.json").write_text(json.dumps({"readBy": {"win": ["MW", "LMW"]}}))
     with pytest.raises(FileNotFoundError):
         utils._generate_fontconfig(str(conf), binary, "windows")
+
+
+@pytest.mark.parametrize("os_dir", ["linux", "macos", "windows"])
+def test_each_os_has_a_font_cache_of_its_own(bundle, os_dir):
+    """#914: fontconfig keys its cache by font directory, and the shipped confs name one cache."""
+    _, binary, fonts = bundle
+    (fonts / os_dir).mkdir()
+    shipped = Path(__file__).resolve().parents[2] / "browser" / "bundle" / "fontconfig" / os_dir
+    conf = Path(utils._generate_fontconfig(str(shipped), binary, os_dir)).read_text(encoding="utf-8")
+    assert re.findall("<cachedir.*</cachedir>", conf) == [f'<cachedir prefix="xdg">fontconfig/{os_dir}</cachedir>']

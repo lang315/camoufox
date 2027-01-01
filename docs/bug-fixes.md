@@ -12,6 +12,14 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #914: a macOS identity lost four font names after a Linux identity had run
+
+- **Symptom**: on a Linux host, `Noto Sans MeeteiMayek`, `Noto Sans NewTaiLue`, `Noto Sans PauCinHau` and `Noto Sans WarangCiti` were claimed and did not draw. `claimed-names-draw.py` was red on the fork.14 build (run 52964123396) and green in Tests on the same code.
+- **Cause**: the three confs name one cache directory. fontconfig keys a cache by font directory and stores in it what the conf's `scan` rules made of the faces. Only the macOS conf adds these names, and `fonts/LM` is read by Linux too: when a Linux identity scans it first, the names are not in the cache, and the macOS identity reads that cache.
+- **Fix**: all three launchers write `fontconfig/<os>` as the cache directory into the runtime conf. No browser change, so installed browsers get it too. The first launch of each OS scans its fonts once more. The old cache files in `~/.cache/fontconfig` are left there and no longer read.
+- **Evidence**: run 52971513639 (fork.14) and 52971525047 (fork.13), each arm twice: the four names miss after a Linux identity, and on that cache again; none misses on an empty cache, after a Windows identity, or with a cache directory of its own. The launcher tests fail before the change in all three.
+- **What misled**: Tests gives the stock-parity guards a runner of their own, so the cache was empty and the guard asked macOS before Linux. The guard now asks Linux first.
+
 ## #912: font-alias-allowlist failed on two equal text widths
 
 - **Symptom**: `Windows: the button's text is Tahoma's width` failed now and then on Linux, 729.8666381835938 against 729.86669921875.

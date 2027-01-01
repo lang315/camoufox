@@ -324,6 +324,11 @@ alias block above. macOS: Helvetica / Times / Menlo / Apple Chancery / Zapfino.
 `<dir prefix="cwd">fonts</dir>` line that `utils.py` rewrites is kept in all
 three — `verify-fonts.py` fails if it is missing.
 
+The launchers also give each claimed OS a font cache of its own,
+`~/.cache/fontconfig/<os>`. fontconfig keys a cache by the font directory, and
+what a conf's `scan` rules add to a family is stored in it, so one cache for all
+three let a Linux identity remove names from a later macOS one (#914).
+
 ## Verifying
 
 ```

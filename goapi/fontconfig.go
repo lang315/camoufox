@@ -55,6 +55,10 @@ func fontconfigEnv(hostOS, exe, ua string) (string, error) {
 		dirs[i] = "<dir>" + d + "</dir>"
 	}
 	runtimeConf := strings.ReplaceAll(string(conf), `<dir prefix="cwd">fonts</dir>`, strings.Join(dirs, "\n\t"))
+	// The cache is keyed by font directory and holds what the conf's scan rules made of it, so
+	// the OSes that share a directory must not share a cache (#914).
+	runtimeConf = strings.ReplaceAll(runtimeConf, `<cachedir prefix="xdg">fontconfig</cachedir>`,
+		`<cachedir prefix="xdg">fontconfig/`+osDir+`</cachedir>`)
 
 	path, err := writeRuntimeFontconfig(runtimeConf)
 	if err != nil {

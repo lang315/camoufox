@@ -335,6 +335,12 @@ def _generate_fontconfig(
         '<dir prefix="cwd">fonts</dir>',
         "\n\t".join(f'<dir>{d}</dir>' for d in scan_dirs),
     )
+    # The cache is keyed by font directory and holds what the conf's scan rules made of it, so
+    # the OSes that share a directory must not share a cache (#914).
+    conf_content = conf_content.replace(
+        '<cachedir prefix="xdg">fontconfig</cachedir>',
+        f'<cachedir prefix="xdg">fontconfig/{os_dir}</cachedir>',
+    )
 
     # INSTALL_DIR is platformdirs' user_cache_dir("camoufox"); see pkgman.
     cache_dir = str(INSTALL_DIR / 'fontconfig')
