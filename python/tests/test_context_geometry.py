@@ -52,6 +52,7 @@ def test_attach_launch_window_reads_the_launch_config_and_defaults_outer():
     b = attach_launch_window(B(), {"headless": True, "env": {"CAMOU_CONFIG_1": orjson.dumps(cfg).decode()}})
     assert b._camoufox_launch_window == {
         "outer": (1280, 1040), "inner": (1000, 600), "screen": (1920, 1080), "frame": (16, 93),
+        "unscaled": True,
     }
 
 

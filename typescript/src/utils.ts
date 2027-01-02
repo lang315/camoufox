@@ -255,6 +255,19 @@ function physicalScale(
 	);
 }
 
+/** Whether the page sees devicePixelRatio 1 whatever the host: no real display
+ * scales the launch, and neither its config nor its prefs name another ratio. */
+function rendersUnscaled(
+	noDisplay: boolean,
+	config: Record<string, any>,
+	prefs: Record<string, any>,
+): boolean {
+	return (
+		noDisplay &&
+		Number(callerScale(prefs) || config["window.devicePixelRatio"] || 1) === 1
+	);
+}
+
 /** The scale a caller's layout.css.devPixelsPerPx renders at; undefined for the system's. */
 function callerScale(prefs: Record<string, any>): number | undefined {
 	// -1 is Firefox's "the system's".
@@ -1785,6 +1798,11 @@ export function attachLaunchWindow(
 			cfg["window.innerHeight"] ?? null,
 		],
 		screen: [cfg["screen.width"] ?? null, cfg["screen.height"] ?? null],
+		unscaled: rendersUnscaled(
+			Boolean(fromOptions.headless) || virtualDisplay,
+			cfg,
+			fromOptions.firefoxUserPrefs ?? {},
+		),
 	};
 }
 
@@ -2399,6 +2417,11 @@ export async function launchOptions({
 			window,
 			os: targetOsOption,
 			intelMac,
+			unscaled: rendersUnscaled(
+				Boolean(headless || virtual_display),
+				config,
+				firefox_user_prefs,
+			),
 		});
 	}
 

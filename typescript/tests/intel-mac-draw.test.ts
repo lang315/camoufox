@@ -41,6 +41,7 @@ async function intelMacLaunch(
 	cpu: Record<string, string>,
 	headless: boolean,
 	os: string | string[] | null = "macos",
+	firefox_user_prefs: Record<string, any> = {},
 ) {
 	return configOf(
 		await quietly(() =>
@@ -49,6 +50,7 @@ async function intelMacLaunch(
 				cpu,
 				canvas_noise: true,
 				headless,
+				firefox_user_prefs,
 				env: { HOME },
 				i_know_what_im_doing: true,
 			}),
@@ -71,7 +73,8 @@ describe.skipIf(!MODEL.ok)("an Intel Mac launch", () => {
 		}
 	});
 
-	// #679: each seed's first draw is a Mac behind an Apple Silicon panel.
+	// #679: each seed's first draw is a Mac behind an Apple Silicon panel, which
+	// takes a scaled launch: at a ratio of 1 no Mac has one (#887).
 	it.each([
 		[undefined, 2],
 		[undefined, 5],
@@ -80,7 +83,9 @@ describe.skipIf(!MODEL.ok)("an Intel Mac launch", () => {
 	])("draws an Intel Mac when os %j draws macOS (seed %i)", async (os, seed) => {
 		seedRandom(seed);
 		// A default parameter would replace undefined with "macos".
-		const config = await intelMacLaunch({ arch: "x86" }, true, os ?? null);
+		const config = await intelMacLaunch({ arch: "x86" }, true, os ?? null, {
+			"layout.css.devPixelsPerPx": "2",
+		});
 		expect(config["navigator.userAgent"]).toContain("Macintosh");
 		expect(fitsAnIntelMac(config)).toBe(true);
 	});

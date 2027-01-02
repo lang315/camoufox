@@ -17,7 +17,7 @@ import pytest  # noqa: E402
 
 from camoufox import cpu_affinity, fingerprints, utils  # noqa: E402
 
-from test_intel_mac_draw import config_of, fits_an_intel_mac, stub_host  # noqa: E402,F401
+from test_intel_mac_draw import SCALED, config_of, fits_an_intel_mac, stub_host  # noqa: E402,F401
 
 
 def launch(cores, seed, pin=False, **kwargs):
@@ -53,8 +53,8 @@ def test_a_pinned_apple_silicon_mac_never_claims_more_than_the_host_has(stub_hos
 
 
 def test_a_pinned_x86_mac_capped_by_a_22_core_host_claims_20(stub_host):
-    # Seed 17 draws a Mac with more than 22 cores, which failed with "No recorded mac GPU fits".
-    config, pinned_to = launch(22, 17, pin=True, cpu={"arch": "x86"})
+    # In a scaled launch seed 17 draws a Mac with more than 22 cores, which failed with "No recorded mac GPU fits".
+    config, pinned_to = launch(22, 17, pin=True, cpu={"arch": "x86"}, firefox_user_prefs=dict(SCALED))
     assert "Macintosh" in config["navigator.userAgent"]
     assert (config["navigator.hardwareConcurrency"], pinned_to) == (20, 20)
     assert fits_an_intel_mac(config)

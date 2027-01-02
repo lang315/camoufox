@@ -72,20 +72,21 @@ func anyScreenFits(m *fpgen.Model, conds []fpgen.Condition, fits func(any) bool)
 // identity nothing describes. A caller that keeps it and launches with it again
 // presents the same machine.
 func Draw(oses ...string) (Fingerprint, error) {
-	return generateFingerprint(pyrandom.New(rand.Uint64()), oses, Screen{}, false)
+	return generateFingerprint(pyrandom.New(rand.Uint64()), oses, Screen{}, false, false)
 }
 
 // generateFingerprint is fingerprints.py generate_fingerprint for the OSes it
 // may claim (none: any), a screen bound, and, when intelMac, an Intel Mac's
 // screen and core count (coherence.intel_mac_conditions) for a drawn Mac, drawn
-// with rng as fpgen draws with Python's module generator. The bound is dropped
-// when the model has nothing inside it, as a small display must not stop
+// with rng as fpgen draws with Python's module generator. Unscaled draws a machine
+// recorded at devicePixelRatio 1, unless only others fit the bound (#887). The bound
+// is dropped when the model has nothing inside it, as a small display must not stop
 // generation.
-func generateFingerprint(rng *pyrandom.Random, oses []string, bound Screen, intelMac bool) (Fingerprint, error) {
+func generateFingerprint(rng *pyrandom.Random, oses []string, bound Screen, intelMac, unscaled bool) (Fingerprint, error) {
 	if intelMac && !slices.Equal(oses, []string{"macos"}) {
 		// fpgen conditions each node on its own, so "this screen only on a
 		// Mac" takes a second draw (#679).
-		fp, err := generateFingerprint(rng, oses, bound, false)
+		fp, err := generateFingerprint(rng, oses, bound, false, unscaled)
 		if drawn, _ := fp["os"].(string); err != nil || !strings.EqualFold(drawn, "macos") {
 			return fp, err
 		}
@@ -121,11 +122,20 @@ func generateFingerprint(rng *pyrandom.Random, oses []string, bound Screen, inte
 			return ok && slices.Contains(intelMacDgpuCores, float64(n))
 		}))
 	}
+	scaled := conds
+	if unscaled {
+		conds = append(slices.Clone(conds), fpgen.Is("window.devicePixelRatio", int64(1)))
+	}
 	fits := bound.fits(intelMac)
 	if bound != (Screen{}) {
 		// Asked before the draw: fpgen checks a predicate over several OSes
 		// against none of them, and then samples from nothing.
 		ok, err := anyScreenFits(m, conds, fits)
+		if err == nil && !ok && unscaled {
+			if ok, err = anyScreenFits(m, scaled, fits); ok {
+				conds = scaled
+			}
+		}
 		if err != nil {
 			return nil, fmt.Errorf("fingerprint: %w", err)
 		}

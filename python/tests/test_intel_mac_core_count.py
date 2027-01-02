@@ -16,7 +16,7 @@ import pytest  # noqa: E402
 from camoufox import cpu_affinity, fingerprints, utils  # noqa: E402
 from camoufox.fingerprints import get_random_preset  # noqa: E402
 
-from test_intel_mac_draw import config_of, fits_an_intel_mac, stub_host  # noqa: E402,F401
+from test_intel_mac_draw import SCALED, config_of, fits_an_intel_mac, stub_host  # noqa: E402,F401
 
 
 def launch(cores, os_, seed, **kwargs):
@@ -32,12 +32,12 @@ def launch(cores, os_, seed, **kwargs):
         random.setstate(state)
 
 
-# Each seed draws a Mac on a 16-core host.
+# Each seed draws a Mac on a 16-core host, in a scaled launch.
 @pytest.mark.parametrize("cores", [22, 23])
 @pytest.mark.parametrize("os_, seed", [(None, 6), (None, 11), (["macos", "linux"], 0), (["macos", "linux"], 3)])
 def test_no_mac_is_drawn_beside_a_count_no_intel_mac_has(stub_host, cores, os_, seed):
-    assert "Macintosh" in launch(16, os_, seed)["navigator.userAgent"]
-    assert "Macintosh" not in launch(cores, os_, seed)["navigator.userAgent"]
+    assert "Macintosh" in launch(16, os_, seed, firefox_user_prefs=dict(SCALED))["navigator.userAgent"]
+    assert "Macintosh" not in launch(cores, os_, seed, firefox_user_prefs=dict(SCALED))["navigator.userAgent"]
 
 
 def test_a_source_that_fixes_the_os_is_not_judged(stub_host):

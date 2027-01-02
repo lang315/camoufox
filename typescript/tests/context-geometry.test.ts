@@ -143,6 +143,7 @@ describe("attachLaunchWindow", () => {
 			inner: [1000, 600],
 			screen: [1920, 1080],
 			frame: [16, 93],
+			unscaled: true,
 		});
 	});
 

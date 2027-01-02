@@ -1687,7 +1687,8 @@ def generate_context_fingerprint(
             ({'outer': (w, h), 'inner': (w|None, h|None), 'screen': (w, h)}). The window is
             process-wide, so the context's viewport becomes the launch inner size (or, when
             the launch set none, the preset viewport clamped inside the launch outer window)
-            and its screen is made to hold the window.
+            and its screen is made to hold the window. With 'unscaled', a drawn identity is one
+            recorded at devicePixelRatio 1, which is what the browser renders at.
         cpu_arch: The CPU architecture the browser computes as (utils.launch_cpu_arch). A drawn
             GPU is one that sits beside it; an identity that claims another raises ValueError.
         launch_cores: The browser's navigator.hardwareConcurrency (utils.launch_core_count). The
@@ -1720,7 +1721,9 @@ def generate_context_fingerprint(
             from .webgl import draw_os_for_cpu
 
             os = draw_os_for_cpu(cpu_arch)
-        fp = generate_fingerprint(os=os, intel_mac=cpu_arch == 'x86')
+        fp = generate_fingerprint(
+            os=os, intel_mac=cpu_arch == 'x86', unscaled=bool(launch_window and launch_window.get('unscaled')),
+        )
         config = from_fpgen(fp, ff_version)
         # fpgen's Linux pool now and then pairs the Linux UA with a Windows
         # platform and oscpu. launch_options() corrects that; this path did
@@ -2063,6 +2066,7 @@ def generate_fingerprint(
     screen: Optional[Screen] = None,
     os: Optional[Any] = None,
     intel_mac: bool = False,
+    unscaled: bool = False,
     **conditions: Any,
 ) -> Dict[str, Any]:
     """
@@ -2071,18 +2075,21 @@ def generate_fingerprint(
     `screen` bounds the generated screen; `window` overrides the outer window
     size afterwards. `os` is Camoufox's name for the platform ('linux', 'macos',
     'windows', or several); `intel_mac` gives a Mac, if one is drawn, an Intel
-    Mac's screen and cores, whose GPU fits no other (#463); anything else is
-    passed to fpgen as a condition.
+    Mac's screen and cores, whose GPU fits no other (#463); `unscaled` draws a
+    machine recorded at devicePixelRatio 1, unless only others fit `screen`
+    (#887); anything else is passed to fpgen as a condition.
     """
     if intel_mac:
         if os != 'macos':
             # fpgen conditions each node on its own, so "this screen only on a
             # Mac" takes a second draw (#679).
-            fingerprint = generate_fingerprint(window, screen, os, **conditions)
+            fingerprint = generate_fingerprint(window, screen, os, unscaled=unscaled, **conditions)
             if fingerprint['os'].casefold() != 'macos':
                 return fingerprint
             os = 'macos'
         conditions.update(intel_mac_conditions())
+    if unscaled:
+        conditions['window.devicePixelRatio'] = 1
     if os:
         names = [os] if isinstance(os, str) else list(os)
         try:
@@ -2108,10 +2115,13 @@ def generate_fingerprint(
         # none of them, and then samples from nothing.
         from .fpgen_model import load_fpgen
 
-        others = {key: value for key, value in conditions.items() if key != 'screen'}
-        screens = load_fpgen().trace(target='screen', browser='Firefox', **others)
-        if any(fits(result.value) for result in screens):
-            conditions['screen'] = fits
+        scaled = {key: value for key, value in conditions.items() if key != 'window.devicePixelRatio'}
+        for tried in (conditions, scaled) if unscaled else (conditions,):
+            others = {key: value for key, value in tried.items() if key != 'screen'}
+            screens = load_fpgen().trace(target='screen', browser='Firefox', **others)
+            if any(fits(result.value) for result in screens):
+                conditions = {**tried, 'screen': fits}
+                break
     fingerprint = _generator().generate(browser='Firefox', **conditions)
 
     if window:  # User-specified outer window size

@@ -135,6 +135,12 @@ def _caller_scale(prefs: Dict[str, Any]) -> Optional[float]:
     return coherence.rendered_scale(pref) if pref > 0 else None
 
 
+def _renders_unscaled(no_display: bool, config: Dict[str, Any], prefs: Dict[str, Any]) -> bool:
+    """Whether the page sees devicePixelRatio 1 whatever the host: no real display
+    scales the launch, and neither its config nor its prefs name another ratio."""
+    return no_display and (_caller_scale(prefs) or config.get('window.devicePixelRatio') or 1) == 1
+
+
 def _check_scale_pref(prefs: Dict[str, Any]) -> None:
     """Leave a caller's layout.css.devPixelsPerPx absent or a positive number as a string (#750).
 
@@ -1185,15 +1191,16 @@ def attach_launch_window(
     cfg = _launch_config(from_options)
     platform = cfg.get('navigator.platform')
     claimed = OS_KEYS[platform_to_os(platform)] if platform else OS_MAP[sys.platform]
-    frame = window_frame(
-        claimed, bool((from_options or {}).get('headless')), virtual_display, starts_maximized(cfg)
-    )
+    options = from_options or {}
+    headless = bool(options.get('headless'))
+    frame = window_frame(claimed, headless, virtual_display, starts_maximized(cfg))
     try:
         target._camoufox_launch_window = {
             'frame': frame,
             'outer': (cfg.get('window.outerWidth') or 1280, cfg.get('window.outerHeight') or 1040),
             'inner': (cfg.get('window.innerWidth'), cfg.get('window.innerHeight')),
             'screen': (cfg.get('screen.width'), cfg.get('screen.height')),
+            'unscaled': _renders_unscaled(headless or virtual_display, cfg, options.get('firefox_user_prefs') or {}),
         }
     except AttributeError:
         pass  # a Playwright object that does not accept attributes
@@ -1982,7 +1989,8 @@ def launch_options(
         # bounds no draw either: the draw would be held to screens that fit it
         portrait = screen is None and screen_cons and screen_cons.max_height >= screen_cons.max_width
         fingerprint = generate_fingerprint(
-            screen=None if portrait else screen_cons, window=window, os=os, intel_mac=intel_mac
+            screen=None if portrait else screen_cons, window=window, os=os, intel_mac=intel_mac,
+            unscaled=_renders_unscaled(bool(headless or virtual_display), config, firefox_user_prefs),
         )
 
     if not _used_preset and fingerprint is not None:

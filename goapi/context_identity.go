@@ -140,7 +140,7 @@ func (b *Browser) planContext(ctx context.Context, co contextConfig) (*contextPl
 	intelMac := b.cpuArch == "x86" && targetOS == "macos"
 	// HostOS stays empty: it also narrows Generate's font draw to the host's own.
 	// The codec maps it then draws are not sent; hevcState tells the context its own.
-	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, FirefoxVersion: ffVersion, Preset: co.preset, UnpinnedPreset: true, Rand: rng}); err != nil {
+	if err := fingerprint.Generate(cfg, fingerprint.Options{OS: targetOS, IntelMac: intelMac, Unscaled: b.unscaled, FirefoxVersion: ffVersion, Preset: co.preset, UnpinnedPreset: true, Rand: rng}); err != nil {
 		return nil, fmt.Errorf("camoufox: generate the context's fingerprint: %w", err)
 	}
 	if hostGPU != nil {

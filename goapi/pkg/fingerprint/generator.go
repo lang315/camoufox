@@ -25,6 +25,10 @@ type Options struct {
 	// IntelMac is for an x86 CPU: a Mac drawn from the fpgen model has the
 	// screen and cores an Intel Mac has.
 	IntelMac bool
+	// Unscaled is for a browser that renders at a devicePixelRatio of 1: an
+	// identity drawn from the fpgen model is one recorded at 1, unless only
+	// others fit Bound (#887).
+	Unscaled bool
 	// FirefoxVersion, if non-empty, is patched into the preset UA
 	// (replaces Firefox/<n> and rv:<n>) — matches from_preset() in
 	// python/src/camoufox/fingerprints.py.
@@ -312,7 +316,7 @@ func Generate(cfg *config.Config, opts Options) error {
 				if b != nil {
 					bound = *b
 				}
-				return generateFingerprint(pyrandom.New(rng.Uint64()), oses(targetOS, opts.OneOf), bound, opts.IntelMac)
+				return generateFingerprint(pyrandom.New(rng.Uint64()), oses(targetOS, opts.OneOf), bound, opts.IntelMac, opts.Unscaled)
 			}
 		}
 		if opts.Fingerprint, err = gen(opts.OS, opts.Bound); err != nil {
