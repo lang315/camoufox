@@ -2230,6 +2230,25 @@ rules:
       WithMainWorldEval, and the canvas noise and WebRTC IP options win over the
       caller's keys (rule goapi-extra-key-with-a-field-is-moved-into-it).
 
+  - id: no-display-draws-a-machine-recorded-at-ratio-1
+    title: A launch with no real display, and its contexts, draw only machines fpgen recorded at devicePixelRatio 1 (#887)
+    check: manual   # python/tests/test_unscaled_draw.py, typescript/tests/unscaled-draw.test.ts, goapi/unscaled_draw_test.go, the unscaled rows of ci/tests/test_goapi_identity_draw_vectors.py
+    evidence:
+      - "issue #887, fpgen model-2/2026, Firefox: 65% of drawn Macs, 34% of Windows and 13% of Linux identities claimed a screen size never recorded at 1"
+      - "maintainer decision, 2027-01-02 (#887): condition the draw, on all three OSes"
+    rationale: >-
+      A browser with no real display renders at 1, so a screen recorded at 2
+      beside it is a machine that does not exist. The condition takes the
+      screen with the rest of its machine, at its recorded frequency. It costs
+      variety: 5 screen sizes instead of 19 for macOS, 16 instead of 44 for
+      Windows, 11 instead of 21 for Linux. A common size shared by many
+      identities stands out less than one no machine has. A ratio the caller
+      sets, and a screen bound that only scaled machines fit, come first.
+      Rejected: claiming the drawn ratio (four times the pixels to render at 2),
+      and swapping in a screen from the presets recorded at 1, as
+      resample_screen_for_dpr1 does for a preset (15 macOS entries, so 1024x768
+      comes up as often as 2560x1440, beside another machine's cores and GPU).
+
   - id: a-pref-no-display-mode-offers-leaves-the-ratio
     title: A zoom-drawn ratio moved to a scale no display mode offers leaves the config, and the pref decides what the page renders at (#725)
     check: manual   # python/tests/test_claimed_screen.py, typescript/tests/claimed-screen.test.ts, goapi/claimed_screen_test.go, the ratios rows of ci/tests/test_goapi_coherence_vectors.py

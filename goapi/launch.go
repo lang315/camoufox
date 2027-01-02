@@ -74,6 +74,7 @@ type Browser struct {
 	window         launchWindow
 	launchFonts    []string
 	launchPlatform string // navigator.platform of the launch, whose OS launchFonts belongs to
+	unscaled       bool   // the launch renders at a devicePixelRatio of 1
 	launchCores    uint32 // navigator.hardwareConcurrency of the launch; 0 is not recorded
 	// The host OS against which each context is told its HEVC answer; "" when the
 	// caller set the launch's codec keys, which then answer for every context.
@@ -324,6 +325,7 @@ func (b *Browser) recordLaunch(plan *launchPlan, hostOS string, headless, virtua
 	b.launchPlatform = plan.cfg.NavigatorPlatform
 	b.launchCores = orZeroU(plan.cfg.NavigatorHardwareConcurrency)
 	b.hevcHost = plan.hevcHost
+	b.unscaled = plan.unscaled
 }
 
 // launchPlan is what a launch hands the browser: the identity, the command-line
@@ -339,6 +341,7 @@ type launchPlan struct {
 	// they ask.
 	contextHost *contextHost
 	hevcHost    string // Browser.hevcHost
+	unscaled    bool   // Browser.unscaled
 	// The cores the browser is pinned to (0: all of them).
 	pinCores int
 }
@@ -589,6 +592,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 			OS:             osName,
 			OneOf:          oneOf,
 			IntelMac:       intelMac,
+			Unscaled:       lc.rendersUnscaled(cfg),
 			FirefoxVersion: lc.firefoxVersion,
 			Rand:           lc.rand,
 			Headless:       lc.headless,
@@ -926,7 +930,7 @@ func planLaunch(ctx context.Context, lc *launchConfig, hostOS string, warn io.Wr
 	if err != nil {
 		return nil, err
 	}
-	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs}
+	plan := &launchPlan{cfg: cfg, args: args, env: env, prefs: prefs, unscaled: lc.rendersUnscaled(cfg)}
 	// A launch WithNoFingerprint claims no decoders, so its contexts claim none either.
 	if !callerCodecs && !lc.skipFingerprint {
 		plan.hevcHost = hostOS
@@ -1287,6 +1291,17 @@ func baseEnv(lc *launchConfig) []string {
 		env = append(env, lc.renderNode)
 	}
 	return env
+}
+
+// rendersUnscaled is utils.py _renders_unscaled: whether the page sees
+// devicePixelRatio 1 whatever the host. No real display scales the launch, and
+// neither its config nor its prefs name another ratio.
+func (lc *launchConfig) rendersUnscaled(cfg *config.Config) bool {
+	ratio := lc.callerRenderedScale
+	if ratio == 0 && cfg.WindowDevicePixelRatio != nil {
+		ratio = *cfg.WindowDevicePixelRatio
+	}
+	return (lc.headless || lc.virtualDisplay != "") && (ratio == 0 || ratio == 1)
 }
 
 // physicalScale is utils.py _physical_scale: monitor pixels per CSS pixel of

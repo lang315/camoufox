@@ -67,16 +67,20 @@ const fitsAnIntelMac = (config: Record<string, any>) =>
 	);
 
 describe.skipIf(!MODEL.ok)("an x86 launch on a 22-core host", () => {
-	// Each seed draws a Mac on a 16-core host.
+	// Each seed draws a Mac on a 16-core host, in a scaled launch.
 	it.each([
 		[undefined, 2],
 		[undefined, 5],
 		[["macos", "linux"], 6],
 		[["macos", "linux"], 7],
 	])("draws no Mac for os %j (seed %i)", async (os, seed) => {
+		const scaled = { "layout.css.devPixelsPerPx": "2" };
+		host.cores = 16;
+		const config = await launch(os, seed, { firefox_user_prefs: scaled });
+		expect(config["navigator.userAgent"]).toContain("Macintosh");
 		for (const cores of [22, 23]) {
 			host.cores = cores;
-			const config = await launch(os, seed);
+			const config = await launch(os, seed, { firefox_user_prefs: scaled });
 			expect(config["navigator.userAgent"]).not.toContain("Macintosh");
 		}
 	});

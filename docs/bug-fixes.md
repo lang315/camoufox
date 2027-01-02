@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #887: a launch with no display claimed screens that exist only at another devicePixelRatio
+
+- **Symptom**: a headless Mac claimed a MacBook's 1440x900 or 1512x982 at a `devicePixelRatio` of 1. Those panels run at 2. Found by reading, in the audit of #791.
+- **Cause**: fpgen records a screen in CSS pixels beside the ratio of its machine. The launchers leave the ratio out of the config, and a browser with no real display renders at 1. Of the identities drawn, 65% on macOS, 34% on Windows and 13% on Linux claimed a size never recorded at 1. The issue named macOS only.
+- **Fix**: with no real display, and no other ratio from the caller, all three launchers draw with the condition `window.devicePixelRatio = 1`. The browser records it, so its contexts draw the same way ([`no-display-draws-a-machine-recorded-at-ratio-1`](../ci/tribal-rules.yml)).
+- **Evidence**: the new tests fail before the change in Python, TypeScript and goapi, for launches and for contexts. 32 new vectors hold goapi's draw to Python's, and no earlier vector moved.
+- **What misled**: three tests named a seed that draws a Mac. With the condition the seed draws another OS, and the two that assert "no Mac" stayed green for nothing. They now ask for a ratio of 2, which draws as before, and check that the seed gives a Mac first.
+- **Not covered**: a headful launch on a real monitor still draws at any ratio. A preset recorded at another ratio is swapped to a screen at 1 only with `headless=True`, not on a virtual display.
+
 ## #905: a macOS identity on Windows claimed two fonts it could not draw
 
 - **Symptom**: on a Windows host a macOS identity claimed `PingFang MO` and `Osaka-Mono`, and a page that asked for either got the fallback. A Linux host draws both. Found while working on #903.

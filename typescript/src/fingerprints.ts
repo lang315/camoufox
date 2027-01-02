@@ -1919,6 +1919,8 @@ export interface LaunchWindow {
 	screen: [number | null, number | null];
 	/** What a window adds around the viewport; absent, the largest measured. */
 	frame?: [number, number];
+	/** The browser renders at devicePixelRatio 1, so a drawn identity is one recorded at 1. */
+	unscaled?: boolean;
 }
 
 function isLaunchWindow(v: unknown): v is LaunchWindow {
@@ -2006,6 +2008,7 @@ export function generateContextFingerprint({
 		const fp = generateFingerprint({
 			os: os ?? undefined,
 			intelMac: cpu_arch === "x86",
+			unscaled: lw?.unscaled,
 		});
 		config = fromFpgen(fp, ff_version);
 		// fpgen's Linux pool now and then pairs the Linux UA with a Windows
@@ -2420,6 +2423,8 @@ export interface GenerateFingerprintOptions {
 	os?: string | readonly string[] | null;
 	/** For an x86 CPU: a drawn Mac has an Intel Mac's screen and cores. */
 	intelMac?: boolean;
+	/** Draw a machine recorded at devicePixelRatio 1, unless only others fit `screen` (#887). */
+	unscaled?: boolean;
 	/** Any other fpgen conditions. */
 	[condition: string]: any;
 }
@@ -2439,18 +2444,26 @@ export function generateFingerprint({
 	screen,
 	os,
 	intelMac,
+	unscaled,
 	...conditions
 }: GenerateFingerprintOptions = {}): Record<string, any> {
 	if (intelMac) {
 		if (os !== "macos") {
 			// fpgen conditions each node on its own, so "this screen only on a
 			// Mac" takes a second draw (#679).
-			const drawn = generateFingerprint({ window, screen, os, ...conditions });
+			const drawn = generateFingerprint({
+				window,
+				screen,
+				os,
+				unscaled,
+				...conditions,
+			});
 			if (drawn.os.toLowerCase() !== "macos") return drawn;
 			os = "macos";
 		}
 		Object.assign(conditions, intelMacConditions());
 	}
+	if (unscaled) conditions["window.devicePixelRatio"] = 1;
 	if (os?.length) {
 		const names = typeof os === "string" ? [os] : [...os];
 		const resolved = names.map((n) => {
@@ -2482,12 +2495,18 @@ export function generateFingerprint({
 		// still bounds the result afterwards. Asked before the draw: fpgen checks
 		// a predicate over several OSes against none of them, and then samples
 		// from nothing.
-		const { screen: _, ...others } = conditions;
-		const screens = trace("screen", {
-			browser: "Firefox",
-			...others,
-		}) as TraceResult[];
-		if (screens.some((result) => fits(result.value))) conditions.screen = fits;
+		const { "window.devicePixelRatio": _ratio, ...scaled } = conditions;
+		for (const tried of unscaled ? [conditions, scaled] : [conditions]) {
+			const { screen: _, ...others } = tried;
+			const screens = trace("screen", {
+				browser: "Firefox",
+				...others,
+			}) as TraceResult[];
+			if (screens.some((result) => fits(result.value))) {
+				conditions = { ...tried, screen: fits };
+				break;
+			}
+		}
 	}
 	const fingerprint: Record<string, any> = generate({
 		browser: "Firefox",

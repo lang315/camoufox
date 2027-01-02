@@ -29,19 +29,19 @@ func TestAnX86LaunchOnA22CoreHostDrawsNoMac(t *testing.T) {
 		}
 		return planLaunch(context.Background(), lc, "macos", io.Discard)
 	}
-	// Each seed draws a Mac on a 10-core host.
+	// Each seed draws a Mac on a 10-core host, in a scaled launch.
 	for _, c := range []struct {
 		oses  []string
 		seeds []uint64
 	}{{nil, []uint64{1, 14}}, {[]string{"macos", "linux"}, []uint64{10, 11}}} {
 		for _, seed := range c.seeds {
-			for _, cores = range []int{22, 23} {
-				p, err := plan(seed, c.oses)
+			for _, cores = range []int{10, 22, 23} {
+				p, err := plan(seed, c.oses, WithFirefoxUserPref("layout.css.devPixelsPerPx", "2"))
 				if err != nil {
 					t.Fatalf("os %v, seed %d, %d cores: %v", c.oses, seed, cores, err)
 				}
-				if got := fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "macos"); got == "macos" {
-					t.Errorf("os %v, seed %d, %d cores: drew a Mac", c.oses, seed, cores)
+				if got := fingerprint.TargetOS(p.cfg.NavigatorUserAgent, "macos"); (got == "macos") != (cores == 10) {
+					t.Errorf("os %v, seed %d, %d cores: drew %s", c.oses, seed, cores, got)
 				}
 			}
 		}

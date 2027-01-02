@@ -238,6 +238,11 @@ host's only when the identity claims the host's GPU. Otherwise
 | `"virtual"` | A headed browser on a private Xvfb display | Linux only, needs `Xvfb` and `setpriv` (util-linux). Handled by `Camoufox()`, `NewBrowser()` and `launchServer()`. The display is 1x1 unless `CAMOUFOX_VIRTUAL_DISPLAY_SIZE` (e.g. `1920x1080x24`) says otherwise. Xvfb has no GPU: canvas and WebGL render in software. Where `/tmp/.X11-unix` is not writable (WSLg mounts it read-only), Xvfb listens on its abstract socket only, on a free number from :99 to :199. |
 | `"virtual-gpu"` | A headed browser on a private, headless Xorg server bound to one GPU | Linux only, needs Xorg and the card's driver. Canvas and WebGL render on the card. Handled like `"virtual"`. It cannot start where `/tmp/.X11-unix` is on a read-only mount (WSLg). |
 
+A launch with no real desktop renders at a `devicePixelRatio` of 1, so an identity it draws, and that of each of its
+contexts, is a machine recorded at 1: a Mac has a 2560x1440 monitor, say, and never a MacBook's 1512x982. A
+`layout.css.devPixelsPerPx` pref or a `window.devicePixelRatio` other than 1 that you
+set keeps the draw open to every recorded machine, and so does a `screen` bound that only others fit.
+
 ```javascript
 import { Camoufox } from "camoufox";
 

@@ -381,7 +381,11 @@ puts it back and fails with `ErrGpuVtTakeover`.
 `WithVirtualGPU` cannot be combined with `WithHeadless(true)`, `WithManagedDisplay` or `WithVirtualDisplay`, and
 `WithRequireGPU` applies to it only.
 
-On a launch with no real desktop (`WithHeadless(true)`, `WithManagedDisplay`, `WithVirtualDisplay` or `WithVirtualGPU`), a Linux identity gets Ubuntu GNOME's system colours, drag
+A launch with no real desktop (`WithHeadless(true)`, `WithManagedDisplay`, `WithVirtualDisplay` or `WithVirtualGPU`) renders at a `devicePixelRatio` of 1,
+so an identity it draws, and that of each of its contexts, is a machine recorded at 1, as in Python. Another ratio in the
+`layout.css.devPixelsPerPx` pref or in `window.devicePixelRatio`, or a `WithScreen` bound that only other machines fit, leaves the draw open to all of them.
+
+On a launch with no real desktop, a Linux identity gets Ubuntu GNOME's system colours, drag
 threshold and scrollbar-track click, through `ui.*` prefs, and a Windows identity on a Linux host gets Windows'
 (Windows 11's or Windows 10's, by its fonts; a Windows host answers its own). A macOS identity gets none. A pref
 you set wins. A headful launch keeps the host's theme. The look belongs to the launch, so a context of another

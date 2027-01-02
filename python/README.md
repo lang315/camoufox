@@ -256,6 +256,11 @@ threshold and scrollbar-track click, through `ui.*` prefs, and a Windows identit
 you set wins. A headful launch keeps the host's theme. The look belongs to the launch, so a context of another
 OS on it reads the same colours.
 
+A launch with no real desktop renders at a `devicePixelRatio` of 1, so an identity it draws, and that of each of its
+contexts, is a machine recorded at 1: a Mac has a 2560x1440 monitor, say, and never a MacBook's 1512x982. A
+`layout.css.devPixelsPerPx` pref or a `window.devicePixelRatio` other than 1 that you
+set keeps the draw open to every recorded machine, and so does a `screen` bound that only others fit.
+
 #### Headless on a Linux GPU
 
 `headless=True` names the card's render node to the browser in

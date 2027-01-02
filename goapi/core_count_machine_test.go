@@ -43,8 +43,8 @@ func TestADrawnIdentityClaimsACountItsMachineHas(t *testing.T) {
 		{"an Apple Silicon Mac on 22 cores", 22, 0, []Option{mac, arm}, 20},
 		// The seed draws more than 22 cores, which was capped to 22 and then raised to 24.
 		{"a pinned Apple Silicon Mac", 22, 187, []Option{mac, arm, pin}, 20},
-		// The seed draws more than 22 cores, which failed with "No recorded mac GPU fits".
-		{"a pinned x86 Mac", 22, 251, []Option{x86, pin}, 20},
+		// In a scaled launch the seed draws more than 22 cores, which failed with "No recorded mac GPU fits".
+		{"a pinned x86 Mac", 22, 251, []Option{x86, pin, WithFirefoxUserPref("layout.css.devPixelsPerPx", "2")}, 20},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := plan(t, c.host, c.seed, c.opts...)

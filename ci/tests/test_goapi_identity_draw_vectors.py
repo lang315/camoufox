@@ -83,6 +83,14 @@ def _generate_cases():
     for seed, machine in ((406, None), (407, "intel_mac")):
         bound = {"max_width": 1152, "max_height": 864}
         out.append({**case(seed, ["macos", "linux"], bound, intel_mac=bool(machine)), "machine": machine})
+    # A browser that renders at devicePixelRatio 1, with a bound some, only scaled and no Mac fits (#887).
+    only_scaled = {"min_width": 1400, "max_width": 1600, "min_height": 850, "max_height": 1000}
+    for seed in range(501, 533):
+        os_name = ("macos", "windows", "linux", ["macos", "linux"])[seed % 4]
+        bound = (None, bounds[1], only_scaled, bounds[3])[seed // 4 % 4]
+        machine = "intel_mac" if seed % 8 in (0, 3) else None
+        out.append({**case(seed, os_name, bound, intel_mac=bool(machine), unscaled=True),
+                    "machine": machine, "unscaled": True})
     return out
 
 

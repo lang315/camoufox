@@ -11,7 +11,8 @@ import (
 
 // #679: an x86 launch that draws macOS among several OSes gets an Intel Mac's
 // screen and cores. Each seed's first draw is a Mac behind an Apple Silicon
-// panel, which no recorded Intel Mac GPU fits.
+// panel, which no recorded Intel Mac GPU fits. At a ratio of 1 no Mac has such a
+// panel (#887), so the launch is a scaled one.
 func TestAnX86MacDrawnAmongSeveralOSesIsAnIntelMac(t *testing.T) {
 	exe := plannedBuild(t)
 	t.Cleanup(SetHostGPU("", ""))
@@ -25,7 +26,7 @@ func TestAnX86MacDrawnAmongSeveralOSesIsAnIntelMac(t *testing.T) {
 		for _, seed := range c.seeds {
 			lc := &launchConfig{}
 			for _, o := range []Option{WithExecutablePath(exe), WithHeadless(true), WithEnv("PATH=/usr/bin"), WithCanvasPlaceholder(true),
-				WithCPU(fingerprint.CPU{Arch: "x86"}), WithOS(c.oses...), WithRand(rand.New(rand.NewPCG(seed, 679)))} {
+				WithCPU(fingerprint.CPU{Arch: "x86"}), WithFirefoxUserPref("layout.css.devPixelsPerPx", "2"), WithOS(c.oses...), WithRand(rand.New(rand.NewPCG(seed, 679)))} {
 				o(lc)
 			}
 			plan, err := planLaunch(context.Background(), lc, "macos", io.Discard)
