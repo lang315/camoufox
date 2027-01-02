@@ -94,7 +94,7 @@ later change should read first.
 - **Cause**: no launcher compared a caller's user agent with the build's version.
 - **Fix**: after the coherence checks, all three launchers compare the Firefox major of a `navigator.userAgent` or `headers.User-Agent` the caller set with the running build's, keep the value and print the `caller_value_incoherent` warning. Not a coherence rule, and no repair: `ff_version` rewrites the drawn user agent on purpose ([`caller-user-agent-version-is-warned-not-repaired`](../ci/tribal-rules.yml)). A build whose version cannot be read (launchable only with `ff_version`) is not compared.
 - **Evidence**: the launch-entry tests fail before the change in Python, TypeScript and goapi.
-- **Not covered**: `NewContext`'s `config_overrides`, where no caller-value check runs.
+- **Not covered**: `generate_context_fingerprint`'s `config_overrides`, where no caller-value check runs.
 
 ## #884: `-moz-osx-font-smoothing` followed the host, not the claimed OS
 
