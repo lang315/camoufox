@@ -73,6 +73,12 @@ whole or names another bundle, and every face is read from its font file. With t
 single face it has no usable row for is read from its font file too, and `MOZ_LOG=fontinit:4`
 names it: `CAMOU-FL bundled-face source=file family=... index=... why=...`.
 
+Two claimed names of macOS are in no font file: `PingFang MO`, which draws `PingFang HK`, and
+`Osaka-Mono`, one face of Osaka. On Linux rules of `browser/bundle/fontconfig/macos/fonts.conf` make
+them. On Windows `gfxDWriteFontList::ReadFaceNamesForFamily` (`font-hijacker.patch`) adds them to the
+families DirectWrite calls `PingFang HK` and `Osaka Mono` (#905). A new name that only that conf makes
+needs a line there too; `claimed-names-draw.py` fails on Windows without it.
+
 A new font bundle needs new tables, and Windows packaging fails until they are there.
 No package exists at that point to take the `fonts` folder from, so make one: put the
 files of all the bundle's groups in one folder, renamed as `ascii_name` in `package.py`

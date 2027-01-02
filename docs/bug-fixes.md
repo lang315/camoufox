@@ -12,6 +12,15 @@ from the diff:
 The issue and the PR hold the full record. This file is the short version a
 later change should read first.
 
+## #905: a macOS identity on Windows claimed two fonts it could not draw
+
+- **Symptom**: on a Windows host a macOS identity claimed `PingFang MO` and `Osaka-Mono`, and a page that asked for either got the fallback. A Linux host draws both. Found while working on #903.
+- **Cause**: no font file holds either name. Two rules of `browser/bundle/fontconfig/macos/fonts.conf` make them, and Windows reads no such file.
+- **Fix**: in `font-hijacker.patch`, `gfxDWriteFontList::ReadFaceNamesForFamily` adds the two names to the other family names of `PingFang HK` and `Osaka Mono`, so they resolve as a legacy name from a font file does, after the same checks of the claimed list.
+- **Not used**: the issue proposed a generated table like `FontAliasesLinux.hpp`. Only these two of the conf's names missed, so a generator and a third table would cost more than they save. Adding them to `windows-font-names.tsv` would make `windows-font-table check` differ from DirectWrite's own answer.
+- **What misled**: `Osaka-Mono` looked like one face of the family `Osaka`, as on macOS and Linux, which no family alias can name. DirectWrite makes `v2__OsakaMono.ttf` a family of its own, `Osaka Mono`.
+- **Evidence**: `claimed-names-draw` now demands both names. On fork.14 it fails on Windows for these two alone and passes on Linux (run 53141443808).
+
 ## #897: a Windows identity on Linux missed 20 font names Windows answers
 
 - **Symptom**: on a Linux host a Windows identity drew nothing for `MS Shell Dlg`, `Helv`, `Arial CE` and 17 more names. Stock Firefox on Windows draws all of them, so a page could tell the host is not Windows.
